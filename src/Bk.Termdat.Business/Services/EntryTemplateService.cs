@@ -71,7 +71,12 @@ public class EntryTemplateService : IEntryTemplateService
     {
         var entryTemplate = await repository.GetById(id);
 
-        var entry = JsonSerializer.Deserialize<Entry>(entryTemplate!.Template, jsonSerializerOptions)!;
+        if (entryTemplate == null)
+        {
+            throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryTemplateNotFound, id));
+        }
+
+        var entry = JsonSerializer.Deserialize<Entry>(entryTemplate.Template, jsonSerializerOptions)!;
         entry.Office = (await officeRepository.GetById(entry.OfficeId))!;
         entry.Collection = (await collectionRepository.GetById(entry.CollectionId))!;
 

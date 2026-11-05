@@ -11,6 +11,7 @@ using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Services;
 using Bk.Termdat.Business.Services.Interfaces;
 using Bk.Termdat.Common.Resources;
+using Bk.Termdat.CrossCutting.Exceptions;
 using NSubstitute;
 using NSubstitute.ClearExtensions;
 using NUnit.Framework;
@@ -275,6 +276,64 @@ internal class SourceTemplateServiceTests
         await unitOfWorkMock.Received(1).SaveChangesAsync();
 
         Assert.That(deletedTemplate, Is.Not.Null);
+    }
+
+    [Test]
+    public async Task Update_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        sourceTemplateRepositoryMock.GetById(999).Returns((SourceTemplate)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(999, sourceTemplateUpdate));
+
+        sourceTemplateRepositoryMock.DidNotReceive().Update(Arg.Any<SourceTemplate>(), Arg.Any<SourceTemplate>());
+        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task Delete_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        sourceTemplateRepositoryMock.GetById(999).Returns((SourceTemplate)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Delete(999));
+
+        sourceTemplateRepositoryMock.DidNotReceive().Delete(Arg.Any<SourceTemplate>());
+        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Test]
+    public void GetAllForCurrentUser_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => service.GetAllForCurrentUser());
+    }
+
+    [Test]
+    public void GetAllForCurrentUserAsText_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => service.GetAllForCurrentUserAsText("de"));
+    }
+
+    [Test]
+    public async Task Create_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Create(sourceTemplateCreate));
+
+        await sourceTemplateRepositoryMock.DidNotReceive().Create(Arg.Any<SourceTemplate>());
+    }
+
+    [Test]
+    public async Task Update_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(1, sourceTemplateUpdate));
+
+        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
     }
 
     [Test]

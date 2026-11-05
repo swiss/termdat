@@ -11,6 +11,7 @@ using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Services.Interfaces;
 using Bk.Termdat.Common.Resources;
 using Bk.Termdat.CrossCutting;
+using Bk.Termdat.CrossCutting.Exceptions;
 
 namespace Bk.Termdat.Business.Services;
 
@@ -58,9 +59,9 @@ public class SourceTemplateService : ISourceTemplateService
 
     public async Task<IEnumerable<SourceTemplateSummary>> GetAllForCurrentUser()
     {
-        var user = await _userAccountRepository.GetByEmail(_identityService.GetCurrentEmail());
+        var user = await GetUserByEmail(_identityService.GetCurrentEmail());
 
-        var sourceTemplates = await _sourceTemplateRepository.GetAll(user!.Id);
+        var sourceTemplates = await _sourceTemplateRepository.GetAll(user.Id);
 
         return _mapper.Map<IEnumerable<SourceTemplateSummary>>(sourceTemplates);
     }
@@ -69,9 +70,9 @@ public class SourceTemplateService : ISourceTemplateService
     {
         ArgumentNullException.ThrowIfNull(isoCode);
 
-        var user = await _userAccountRepository.GetByEmail(_identityService.GetCurrentEmail());
+        var user = await GetUserByEmail(_identityService.GetCurrentEmail());
 
-        var sourceTemplates = await _sourceTemplateRepository.GetAll(user!.Id);
+        var sourceTemplates = await _sourceTemplateRepository.GetAll(user.Id);
 
         var listOfSourceTemplatesAsString = isoCode.ToUpperInvariant() switch
         {
@@ -90,11 +91,11 @@ public class SourceTemplateService : ISourceTemplateService
     {
         var currentEmail = _identityService.GetCurrentEmail();
 
-        var user = await _userAccountRepository.GetByEmail(currentEmail);
+        var user = await GetUserByEmail(currentEmail);
 
         var newSourceTemplate = _mapper.Map<SourceTemplate>(sourceTemplateCreate);
 
-        newSourceTemplate.UserId = user!.Id;
+        newSourceTemplate.UserId = user.Id;
         newSourceTemplate.Created = DateTime.UtcNow;
         newSourceTemplate.CreatedBy = currentEmail;
         newSourceTemplate.Modified = DateTime.UtcNow;
@@ -109,15 +110,15 @@ public class SourceTemplateService : ISourceTemplateService
     {
         var currentEmail = _identityService.GetCurrentEmail();
 
-        var user = await _userAccountRepository.GetByEmail(currentEmail);
+        var user = await GetUserByEmail(currentEmail);
 
-        var oldSourceTemplate = await _sourceTemplateRepository.GetById(id);
+        var oldSourceTemplate = await GetSourceTemplate(id);
 
         var updatedSourceTemplate = _mapper.Map<SourceTemplate>(sourceTemplateUpdate);
 
         updatedSourceTemplate.Id = id;
-        updatedSourceTemplate.UserId = user!.Id;
-        updatedSourceTemplate.Created = oldSourceTemplate!.Created;
+        updatedSourceTemplate.UserId = user.Id;
+        updatedSourceTemplate.Created = oldSourceTemplate.Created;
         updatedSourceTemplate.CreatedBy = oldSourceTemplate.CreatedBy;
         updatedSourceTemplate.Modified = DateTime.UtcNow;
         updatedSourceTemplate.ModifiedBy = currentEmail;
@@ -129,10 +130,34 @@ public class SourceTemplateService : ISourceTemplateService
 
     public async Task Delete(int id)
     {
-        var oldTemplate = await _sourceTemplateRepository.GetById(id);
+        var oldTemplate = await GetSourceTemplate(id);
 
-        _sourceTemplateRepository.Delete(oldTemplate!);
+        _sourceTemplateRepository.Delete(oldTemplate);
 
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<UserAccount> GetUserByEmail(string email)
+    {
+        var user = await _userAccountRepository.GetByEmail(email);
+
+        if (user == null)
+        {
+            throw new EntityNotFoundException($"User with email '{email}' not found");
+        }
+
+        return user;
+    }
+
+    private async Task<SourceTemplate> GetSourceTemplate(int id)
+    {
+        var sourceTemplate = await _sourceTemplateRepository.GetById(id);
+
+        if (sourceTemplate == null)
+        {
+            throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryTemplateNotFound, id));
+        }
+
+        return sourceTemplate;
     }
 }
