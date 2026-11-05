@@ -13,5 +13,5 @@ public class DomainSummary
     /// <summary>
     /// Language specific text of the domain.
     /// </summary>
-    public string Text { get; set; }
+    public string Text { get; set; } = null!;
 }

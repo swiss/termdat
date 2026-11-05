@@ -165,7 +165,7 @@ internal class CollectionsControllerTests
     [Test]
     public async Task CreateShouldReturnBadRequest()
     {
-        var result = await collectionController.Create(null);
+        var result = await collectionController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -192,7 +192,7 @@ internal class CollectionsControllerTests
     [Test]
     public async Task UpdateShouldReturnBadRequestForEmptyForm()
     {
-        var result = await collectionController.Update(1, null);
+        var result = await collectionController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

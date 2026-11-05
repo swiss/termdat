@@ -56,7 +56,7 @@ internal class FilesControllerTests
         };
         identityServiceMock.GetCurrentEmail().Returns("A");
         fileMock.FileName.Returns("file.tbx");
-        fileImportServiceMock.IsFileValid(fileMock).Returns((true, null, xDocumentMock, "tbx"));
+        fileImportServiceMock.IsFileValid(fileMock).Returns((true, null!, xDocumentMock, "tbx"));
         optionsMock.Value.Returns(new FileImportOptions { Email = "dummy" });
         var sut = CreateSystemUnderTest();
 
@@ -88,7 +88,7 @@ internal class FilesControllerTests
         };
         identityServiceMock.GetCurrentEmail().Returns("A");
         fileMock.FileName.Returns("file.xlsx");
-        fileImportServiceMock.IsFileValid(fileMock).Returns((true, null, xlWorkbook, "xlsx"));
+        fileImportServiceMock.IsFileValid(fileMock).Returns((true, null!, xlWorkbook, "xlsx"));
         optionsMock.Value.Returns(new FileImportOptions { Email = "dummy" });
         var sut = CreateSystemUnderTest();
 

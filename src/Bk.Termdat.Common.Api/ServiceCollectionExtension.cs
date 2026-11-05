@@ -67,7 +67,7 @@ public static class ServiceCollectionExtension
     {
         var serviceProvider = context.HttpContext.RequestServices;
 
-        var email = context.Principal.FindFirstValue(ClaimTypes.Email);
+        var email = context.Principal!.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrWhiteSpace(email))
         {
             return;
@@ -88,7 +88,7 @@ public static class ServiceCollectionExtension
              userAccount.AuthorizedGlossaries != null ? string.Join(",", userAccount.AuthorizedGlossaries.Select(y => y.Id)) :  string.Empty),
         });
 
-        context.Principal.AddIdentity(identity);
+        context.Principal!.AddIdentity(identity);
     }
 
     public static void AddTermdatAuthorizationPolicies(this IServiceCollection services, AuthorizationOptions authorizationOptions)

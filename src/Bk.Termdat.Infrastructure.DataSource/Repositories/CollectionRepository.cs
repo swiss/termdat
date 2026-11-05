@@ -18,7 +18,7 @@ public class CollectionRepository : ICollectionRepository
         this.context = context;
     }
 
-    public async Task<Collection> GetById(int id)
+    public async Task<Collection?> GetById(int id)
     {
         return await context.Collections
             .Include(e => e.Translations)
@@ -28,7 +28,7 @@ public class CollectionRepository : ICollectionRepository
             .SingleOrDefaultAsync(c => c.Id == id);
     }
 
-    public async Task<CollectionWithEntryCount> GetByIdForDelete(int id)
+    public async Task<CollectionWithEntryCount?> GetByIdForDelete(int id)
     {
         return await context.Collections
             .Where(c => c.Id == id)
@@ -127,7 +127,7 @@ public class CollectionRepository : ICollectionRepository
                 .ThenInclude(t => t.Language)
             .Include(c => c.ConceptSystem)
             .Include(c => c.Classification)
-                .ThenInclude(c => c.Translations)
+                .ThenInclude(c => c!.Translations)
                     .ThenInclude(c => c.Language)
             .OrderBy(c => c.Code)
             .AsNoTracking()

@@ -50,7 +50,7 @@ public class LanguageRepository : ILanguageRepository
             .ToListAsync();
     }
 
-    public async Task<Language> GetById(int id)
+    public async Task<Language?> GetById(int id)
     {
         return await context.Languages
             .Include(e => e.Translations)

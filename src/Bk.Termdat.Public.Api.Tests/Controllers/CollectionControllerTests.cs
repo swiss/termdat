@@ -46,7 +46,7 @@ internal class CollectionControllerTests
     [Test]
     public async Task GetCollectionsShouldReturnBadRequest()
     {
-        var result = await collectionController.GetCollections(null);
+        var result = await collectionController.GetCollections(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

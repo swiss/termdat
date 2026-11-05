@@ -169,7 +169,7 @@ internal class PublicApiMappingProfileTests
 
         entry.Office.Translations.First().LanguageId = languageId;
         entry.Collection.Translations.First().LanguageId = languageId;
-        entry.Collection.Classification.Translations.First().LanguageId = languageId;
+        entry.Collection.Classification!.Translations.First().LanguageId = languageId;
         entry.Subjects.ToList().ForEach(s => s.Translations.First().LanguageId = languageId);
         var domain = entry.Domains.First();
         domain.Translations.First().LanguageId = languageId;
@@ -251,7 +251,7 @@ internal class PublicApiMappingProfileTests
         Assert.That(result.Collection.Code, Is.EqualTo(entry.Collection.Code));
         Assert.That(result.Collection.Text,
             Is.EqualTo(entry.Collection.Translations.Single(t => t.LanguageId == languageId).Name));
-        Assert.That(result.Classification.Id, Is.EqualTo(entry.Collection.Classification.Id));
+        Assert.That(result.Classification.Id, Is.EqualTo(entry.Collection.Classification!.Id));
         Assert.That(result.Classification.Code, Is.EqualTo(entry.Collection.Classification.Code));
         Assert.That(result.Classification.Text,
             Is.EqualTo(entry.Collection.Classification.Translations.Single(t => t.LanguageId == languageId).Name));
@@ -265,12 +265,12 @@ internal class PublicApiMappingProfileTests
 
         entry.Office.Translations.First().LanguageId = languageId;
         entry.Collection.Translations.First().LanguageId = languageId;
-        entry.Collection.Classification.Translations.First().LanguageId = languageId;
+        entry.Collection.Classification!.Translations.First().LanguageId = languageId;
         entry.Subjects.ToList().ForEach(s => s.Translations.First().LanguageId = languageId);
         var domain = entry.Domains.First();
         domain.Translations.First().LanguageId = languageId;
         domain.SubjectId = entry.Subjects.First().Id;
-        entry.Translations = null;
+        entry.Translations = null!;
 
         var url = fixture.Create<string>();
         termdatUrlServiceMock.GetTermdatUrl(entry.Id).Returns(url);
@@ -300,7 +300,7 @@ internal class PublicApiMappingProfileTests
 
         entry.Office.Translations.First().LanguageId = languageId;
         entry.Collection.Translations.First().LanguageId = languageId;
-        entry.Collection.Classification.Translations.First().LanguageId = languageId;
+        entry.Collection.Classification!.Translations.First().LanguageId = languageId;
         entry.Subjects.ToList().ForEach(s => s.Translations.First().LanguageId = languageId);
         var domain = entry.Domains.First();
         domain.Translations.First().LanguageId = languageId;

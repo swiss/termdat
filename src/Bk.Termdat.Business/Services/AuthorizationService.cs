@@ -114,7 +114,7 @@ public class AuthorizationService : IAuthorizationService
         return ParseClaim(ids);
     }
 
-    private static IEnumerable<int> ParseClaim(string value) => string.IsNullOrWhiteSpace(value) ? Enumerable.Empty<int>() : value.Split(",").Select(int.Parse);
-    private string FindClaim(string claimType) => httpContextAccessor.HttpContext?.User.FindFirst(claimType)?.Value;
+    private static IEnumerable<int> ParseClaim(string? value) => string.IsNullOrWhiteSpace(value) ? Enumerable.Empty<int>() : value.Split(",").Select(int.Parse);
+    private string? FindClaim(string claimType) => httpContextAccessor.HttpContext?.User.FindFirst(claimType)?.Value;
     private bool IsInRole(string role) => httpContextAccessor?.HttpContext?.User.IsInRole(role) ?? false;
 }

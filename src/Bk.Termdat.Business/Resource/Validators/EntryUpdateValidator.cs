@@ -10,7 +10,7 @@ public class EntryUpdateValidator : EntryModificationValidator<EntryUpdate>
         RuleFor(e => e.Id)
             .NotEmpty();
 
-        RuleFor(e => e.Picture)
+        RuleFor(e => e.Picture!)
             .SetValidator(new PictureValidator());
     }
 }

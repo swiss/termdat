@@ -56,7 +56,7 @@ internal class SearchControllerTests
         var recommendQuery = recommendQueryFaker.Generate();
         var result = await searchController.Recommend(recommendQuery);
 
-        await searchQueryServiceMock.Received().Recommend(recommendQuery.Phrase, recommendQuery.SourceLanguageIds);
+        await searchQueryServiceMock.Received().Recommend(recommendQuery.Phrase!, recommendQuery.SourceLanguageIds);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
@@ -71,7 +71,7 @@ internal class SearchControllerTests
         var recommendQuery = recommendQueryFaker.Generate();
 
         searchQueryServiceMock
-            .Recommend(recommendQuery.Phrase, recommendQuery.SourceLanguageIds)
+            .Recommend(recommendQuery.Phrase!, recommendQuery.SourceLanguageIds)
             .Throws(new ArgumentException("boom"));
 
         var result = await searchController.Recommend(recommendQuery);
@@ -87,7 +87,7 @@ internal class SearchControllerTests
     [Test]
     public async Task Recommend_ShouldReturnBadRequestWhenRecommendQueryIsNull()
     {
-        var result = await searchController.Recommend(null);
+        var result = await searchController.Recommend(null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }
@@ -95,7 +95,7 @@ internal class SearchControllerTests
     [Test]
     public async Task Search_ShouldReturnBadRequestWhenSearchQueryIsNull()
     {
-        var result = await searchController.Search(null);
+        var result = await searchController.Search(null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }

@@ -5,7 +5,7 @@ namespace Bk.Termdat.Common.Api.ModelBinder;
 
 public class StringSanitizerModelBinderProvider : IModelBinderProvider
 {
-    public IModelBinder GetBinder(ModelBinderProviderContext context)
+    public IModelBinder? GetBinder(ModelBinderProviderContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 

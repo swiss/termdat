@@ -8,5 +8,5 @@ public interface ISearchApiClient
 {
     Task<bool> IsAlive();
     Task<SearchResult> Search(SearchFilterParameter searchFilterParameter, SearchFields searchFields);
-    Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int> languageIds = null);
+    Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int>? languageIds = null);
 }

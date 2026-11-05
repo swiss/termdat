@@ -4,9 +4,9 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class EntrySourceUpdate
 {
-    public IEnumerable<int> Ids { get; set; }
-    public IEnumerable<int> LanguageIds { get; set; }
-    public IEnumerable<string> TargetFields { get; set; }
-    public string UpdateValue { get; set; }
+    public IEnumerable<int> Ids { get; set; } = null!;
+    public IEnumerable<int> LanguageIds { get; set; } = null!;
+    public IEnumerable<string> TargetFields { get; set; } = null!;
+    public string UpdateValue { get; set; } = null!;
     public MultiEditAction Action { get; set; }
 }

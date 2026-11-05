@@ -5,7 +5,7 @@ namespace Bk.Termdat.Business.Domain.Models;
 
 public class UserAccount : EntityChangeTracking
 {
-    public string Email { get; set; }
+    public string Email { get; set; } = null!;
 
     public string? LastName { get; set; }
 
@@ -19,7 +19,7 @@ public class UserAccount : EntityChangeTracking
 
     public string? Information { get; set; }
 
-    public ICollection<Glossary> AuthorizedGlossaries { get; set; }
+    public ICollection<Glossary> AuthorizedGlossaries { get; set; } = null!;
 
-    public ICollection<Collection> AuthorizedCollections { get; set; }
+    public ICollection<Collection> AuthorizedCollections { get; set; } = null!;
 }

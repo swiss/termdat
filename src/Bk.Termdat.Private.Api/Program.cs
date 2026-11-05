@@ -47,12 +47,12 @@ try
     builder.Services.AddValidatedOptions<StatisticDeleteOptions>(builder.Configuration, StatisticDeleteOptions.SectionKey);
     builder.Services.AddValidatedOptions<EmailOptions>(builder.Configuration, EmailOptions.SectionKey);
     builder.Services.AddValidatedOptions<FrontendOptions>(builder.Configuration, FrontendOptions.SectionKey);
-    var migrationOptions = builder.Services.AddValidatedOptions<MigrationOptions>(builder.Configuration, MigrationOptions.SectionKey).Get<MigrationOptions>();
+    var migrationOptions = builder.Services.AddValidatedOptions<MigrationOptions>(builder.Configuration, MigrationOptions.SectionKey).Get<MigrationOptions>()!;
     var searchApiOptionsSection = builder.Services.AddValidatedOptions<SearchApiOptions>(builder.Configuration, SearchApiOptions.SectionKey);
     var authenticationOptionsSection = builder.Services.AddValidatedOptions<AuthenticationOptions>(builder.Configuration, AuthenticationOptions.SectionKey);
     var authorizationOptionsSection = builder.Services.AddValidatedOptions<AuthorizationOptions>(builder.Configuration, AuthorizationOptions.SectionKey);
     var swaggerOptionsSection = builder.Services.AddValidatedOptions<SwaggerOptions>(builder.Configuration, SwaggerOptions.SectionKey);
-    var autoMapperOptions = builder.Services.AddValidatedOptions<AutoMapperOptions>(builder.Configuration, AutoMapperOptions.SectionKey).Get<AutoMapperOptions>();
+    var autoMapperOptions = builder.Services.AddValidatedOptions<AutoMapperOptions>(builder.Configuration, AutoMapperOptions.SectionKey).Get<AutoMapperOptions>()!;
 
     builder.Services.AddHttpContextAccessor();
     builder.Services
@@ -85,9 +85,9 @@ try
 
     builder.Services.AddAutoMapper((_, cfg) => cfg.LicenseKey = autoMapperOptions.LicenseKey, typeof(SharedMappingProfile));
 
-    var authenticationOptions = authenticationOptionsSection.Get<AuthenticationOptions>();
+    var authenticationOptions = authenticationOptionsSection.Get<AuthenticationOptions>()!;
 
-    var swaggerOptions = swaggerOptionsSection.Get<SwaggerOptions>();
+    var swaggerOptions = swaggerOptionsSection.Get<SwaggerOptions>()!;
     if (swaggerOptions.Enabled.GetValueOrDefault(false))
     {
         builder.Services.AddSwaggerGenWithKeyCloak(authenticationOptions);
@@ -98,10 +98,10 @@ try
     builder.Services.AddValidatorsFromAssemblyContaining<RecommendQueryValidator>();
 
     builder.Services.AddAuthenticationWithJwtBearer(authenticationOptions);
-    var authorizationOptions = authorizationOptionsSection.Get<AuthorizationOptions>();
+    var authorizationOptions = authorizationOptionsSection.Get<AuthorizationOptions>()!;
     builder.Services.AddTermdatAuthorizationPolicies(authorizationOptions);
 
-    var searchApiOptions = searchApiOptionsSection.Get<SearchApiOptions>();
+    var searchApiOptions = searchApiOptionsSection.Get<SearchApiOptions>()!;
     builder.Services.AddHttpClient(SearchApiOptions.HttpClientName, client =>
     {
         client.BaseAddress = new Uri(searchApiOptions.BaseUrl);

@@ -8,5 +8,5 @@ public class PrivateOptions
     [Required]
     public int AchOfficeId { get; set; }
     [Required]
-    public string ConceptUriFormat { get; set; }
+    public string ConceptUriFormat { get; set; } = null!;
 }

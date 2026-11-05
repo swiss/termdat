@@ -104,7 +104,7 @@ internal class EntriesControllerTests
     [Test]
     public async Task GetDetail_ForNull_ShouldReturnBadRequest()
     {
-        var result = await entryController.GetDetail(1, null);
+        var result = await entryController.GetDetail(1, null!);
 
         Assert.That(result, Is.Not.Null);
 
@@ -160,7 +160,7 @@ internal class EntriesControllerTests
     {
         entryServiceMock.Create(entryCreate).Returns(entryModificationDetail);
 
-        var result = await entryController.Create(null);
+        var result = await entryController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
@@ -199,7 +199,7 @@ internal class EntriesControllerTests
     [Test]
     public async Task Update_ForNull_ShouldReturnBadRequest()
     {
-        var result = await entryController.Update(1, null);
+        var result = await entryController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
@@ -415,7 +415,7 @@ internal class EntriesControllerTests
     [Test]
     public async Task UpdateMandatoryHeaderFields_ForNull_ShouldReturnBadRequest()
     {
-        var result = await entryController.UpdateMandatoryHeaderFields(null);
+        var result = await entryController.UpdateMandatoryHeaderFields(null!);
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
@@ -426,7 +426,7 @@ internal class EntriesControllerTests
     [Test]
     public async Task UpdateMandatoryHeaderFields_ForNullIdList_ShouldReturnBadRequest()
     {
-        var result = await entryController.UpdateMandatoryHeaderFields(new EntryHeaderUpdate() { Ids = null });
+        var result = await entryController.UpdateMandatoryHeaderFields(new EntryHeaderUpdate() { Ids = null! });
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
@@ -593,7 +593,7 @@ internal class EntriesControllerTests
             LanguageIds = new List<int> { 1, 2 },
             SearchValue = "value1",
             ReplaceValue = "value2",
-            SearchField = null
+            SearchField = null!
         };
         var result = await entryController.MultipleSearchAndReplace(dto);
 
@@ -610,7 +610,7 @@ internal class EntriesControllerTests
         {
             Ids = new List<int> { 1, 2 },
             LanguageIds = new List<int> { 1, 2 },
-            SearchValue = null,
+            SearchValue = null!,
             ReplaceValue = "value2",
             SearchField = "note"
         };

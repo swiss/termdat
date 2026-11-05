@@ -148,7 +148,7 @@ public class SearchService : ISearchService
                 .Where(h => !string.IsNullOrWhiteSpace(h.Value))
                 .Select(h => new Dictionary<string, string>(new[] { h }))
                 .ToList();
-            entryDetail.LanguageDetails = null;
+            entryDetail.LanguageDetails = null!;
         }
 
         return entryDetails;

@@ -517,7 +517,7 @@ internal class SearchApiClientTests
         return stringBuilder.ToString();
     }
 
-    private static string BuildQueryString(string searchPhrase, IEnumerable<int> languageIds = null)
+    private static string BuildQueryString(string searchPhrase, IEnumerable<int>? languageIds = null)
     {
         var stringBuilder = new StringBuilder();
 
@@ -546,7 +546,7 @@ internal class SearchApiClientTests
     {
         private readonly HttpResponseMessage response;
 
-        public HttpRequestMessage RequestMessage { get; private set; }
+        public HttpRequestMessage RequestMessage { get; private set; } = null!;
 
         public HttpMessageHandlerMock(HttpResponseMessage responseMessage)
         {

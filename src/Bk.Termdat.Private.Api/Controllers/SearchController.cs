@@ -57,7 +57,7 @@ public class SearchController : ControllerBase
 
         try
         {
-            var result = await searchQueryService.Recommend(recommendQuery.Phrase, recommendQuery.SourceLanguageIds);
+            var result = await searchQueryService.Recommend(recommendQuery.Phrase!, recommendQuery.SourceLanguageIds);
             return Ok(result);
         }
         catch (Exception ex)

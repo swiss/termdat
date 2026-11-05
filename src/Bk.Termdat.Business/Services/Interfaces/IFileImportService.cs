@@ -7,7 +7,7 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 
 public interface IFileImportService
 {
-    Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, object document, string fileType)> IsFileValid(
+    Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, object? document, string? fileType)> IsFileValid(
         IFormFile file);
 
     Task ImportDocument(object document, string fileType, string importJobLabel, string currentUserEmail, int entryOfficeId, int entryCollectionId,

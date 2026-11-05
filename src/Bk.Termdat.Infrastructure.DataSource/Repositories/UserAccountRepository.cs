@@ -40,7 +40,7 @@ public class UserAccountRepository : IUserAccountRepository
             .ToListAsync();
     }
 
-    public async Task<UserAccount> GetDetail(int id)
+    public async Task<UserAccount?> GetDetail(int id)
     {
         return await context.UserAccounts
             .Include(y => y.AuthorizedCollections)
@@ -54,13 +54,13 @@ public class UserAccountRepository : IUserAccountRepository
             .SingleOrDefaultAsync(c => c.Id == id);
     }
 
-    public Task<UserAccount> GetByEmail(string email)
+    public Task<UserAccount?> GetByEmail(string email)
     {
         return context.UserAccounts
             .SingleOrDefaultAsync(ua => ua.Email == email.ToLowerInvariant());
     }
 
-    public Task<UserAccount> GetDetailByEmail(string email)
+    public Task<UserAccount?> GetDetailByEmail(string email)
     {
         return context.UserAccounts
             .Include(y => y.AuthorizedCollections)
@@ -74,7 +74,7 @@ public class UserAccountRepository : IUserAccountRepository
             .SingleOrDefaultAsync(ua => ua.Email == email.ToLowerInvariant());
     }
 
-    public Task<UserAccount> GetDetailByEmailForUpdate(string email)
+    public Task<UserAccount?> GetDetailByEmailForUpdate(string email)
     {
         return context.UserAccounts
             .Include(y => y.AuthorizedCollections)
@@ -87,7 +87,7 @@ public class UserAccountRepository : IUserAccountRepository
             .SingleOrDefaultAsync(ua => ua.Email == email.ToLowerInvariant());
     }
 
-    public Task<UserAccount> GetDetailByIdForUpdate(int id)
+    public Task<UserAccount?> GetDetailByIdForUpdate(int id)
     {
         return context.UserAccounts
             .Include(y => y.AuthorizedCollections)

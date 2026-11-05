@@ -7,5 +7,5 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 public interface IDuplicateCheckService
 {
     Task<DuplicateCheckResponse> GetDuplicateEntryIds(DuplicateCheckRequest request);
-    Task<(string fileName, Stream content)> ExportDuplicateCheckXlsx(DuplicateCheckRequest request);
+    Task<(string? fileName, Stream? content)> ExportDuplicateCheckXlsx(DuplicateCheckRequest request);
 }

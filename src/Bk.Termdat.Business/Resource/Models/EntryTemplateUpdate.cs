@@ -7,7 +7,9 @@ public class EntryTemplateUpdate : IEntryModification
     public int Id { get; set; }
     public Status Status { get; set; }
     public Reliability Reliability { get; set; }
-    public string Comment { get; set; }
+#pragma warning disable CS8767 // Non-nullable keeps MVC's implicit [Required] validation on this request model.
+    public string Comment { get; set; } = null!;
+#pragma warning restore CS8767
     public int? Identification { get; set; }
 
     public int OfficeId { get; set; }

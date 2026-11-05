@@ -36,7 +36,7 @@ internal class RabbitMqHealthCheckTests
         channel.IsOpen.Returns(true);
         channelFactory.CreateChannel().Returns(channel);
 
-        var result = await healthCheck.CheckHealthAsync(null);
+        var result = await healthCheck.CheckHealthAsync(null!);
 
         Assert.That(result.Status, Is.EqualTo(HealthStatus.Healthy));
     }
@@ -48,7 +48,7 @@ internal class RabbitMqHealthCheckTests
         channel.IsOpen.Returns(false);
         channelFactory.CreateChannel().Returns(channel);
 
-        var result = await healthCheck.CheckHealthAsync(null);
+        var result = await healthCheck.CheckHealthAsync(null!);
 
         Assert.That(result.Status, Is.EqualTo(HealthStatus.Unhealthy));
     }
@@ -58,7 +58,7 @@ internal class RabbitMqHealthCheckTests
     {
         channelFactory.CreateChannel().Throws(new ArgumentException("SHOULD BE CAUGHT"));
 
-        var result = await healthCheck.CheckHealthAsync(null);
+        var result = await healthCheck.CheckHealthAsync(null!);
 
         Assert.That(result.Status, Is.EqualTo(HealthStatus.Unhealthy));
     }

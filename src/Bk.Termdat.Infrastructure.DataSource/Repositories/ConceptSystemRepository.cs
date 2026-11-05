@@ -37,12 +37,12 @@ public class ConceptSystemRepository : IConceptSystemRepository
             .ToListAsync();
     }
 
-    public Task<ConceptSystem> GetById(int id)
+    public Task<ConceptSystem?> GetById(int id)
     {
         return context.ConceptSystems.SingleOrDefaultAsync(c => c.Id == id);
     }
 
-    public Task<ConceptSystem> GetByIdForEdit(int id)
+    public Task<ConceptSystem?> GetByIdForEdit(int id)
     {
         return context.ConceptSystems
             .Include(c => c.ConceptSystemPositions)

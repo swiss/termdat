@@ -7,8 +7,8 @@ namespace Bk.Termdat.Business.Repositories;
 
 public interface IStatisticRepository
 {
-    Task<Statistic> GetById(int id);
-    Task<Statistic> GetBySummary(StatisticSummary summary);
+    Task<Statistic?> GetById(int id);
+    Task<Statistic?> GetBySummary(StatisticSummary summary);
     Task<IEnumerable<Statistic>> GetAll();
     Task<IEnumerable<Statistic>> GetBySearchQuery(StatisticSearchQuery searchQuery);
     Task<IEnumerable<Statistic>> GetObsoleteStatistics();

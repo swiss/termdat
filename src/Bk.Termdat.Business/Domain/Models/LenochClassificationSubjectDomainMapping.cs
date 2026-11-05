@@ -7,7 +7,7 @@ public class LenochClassificationSubjectDomainMapping
     public int SubjectId { get; set; }
     public int? DomainId { get; set; }
 
-    public LenochClassification LenochClassification { get; set; }
-    public Subject Subject { get; set; }
-    public Domain Domain { get; set; }
+    public LenochClassification LenochClassification { get; set; } = null!;
+    public Subject Subject { get; set; } = null!;
+    public Domain? Domain { get; set; }
 }

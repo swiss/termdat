@@ -58,7 +58,7 @@ public class DomainsControllerTests
     [Test]
     public async Task UpdateShouldReturnBadRequestForEmptyModel()
     {
-        var result = await domainController.Update(1, null);
+        var result = await domainController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

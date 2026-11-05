@@ -53,7 +53,7 @@ public class DomainRepository : IDomainRepository
             .ToListAsync();
     }
 
-    public async Task<Domain> GetById(int id)
+    public async Task<Domain?> GetById(int id)
     {
         return await context.Domains
             .Include(d => d.Translations)

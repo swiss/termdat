@@ -20,20 +20,20 @@ public class Entry : EntityChangeTracking, IMultiLingualEntity<EntryLanguage>
     public DateTime? Locked { get; set; }
     public string? LockedBy { get; set; }
 
-    public Collection Collection { get; set; }
-    public Office Office { get; set; }
-    public Picture Picture { get; set; }
-    public ConceptSystemPosition ConceptSystemPosition { get; set; }
-    public ICollection<Subject> Subjects { get; set; }
-    public ICollection<Domain> Domains { get; set; }
-    public ICollection<Collection> RelatedCollections { get; set; }
-    public ICollection<LenochClassification> LenochClassifications { get; set; }
-    public ICollection<Glossary> Glossaries { get; set; }
-    public ICollection<EntryLanguage> Translations { get; set; }
-    public ICollection<EntryReference> ReferencedByEntries { get; set; }
-    public ICollection<EntryReference> References { get; set; }
-    public ICollection<EntryExternalLink> ExternalLinks { get; set; }
-    public ICollection<AdminInfo> AdminInfos { get; set; }
+    public Collection Collection { get; set; } = null!;
+    public Office Office { get; set; } = null!;
+    public Picture Picture { get; set; } = null!;
+    public ConceptSystemPosition? ConceptSystemPosition { get; set; }
+    public ICollection<Subject> Subjects { get; set; } = null!;
+    public ICollection<Domain> Domains { get; set; } = null!;
+    public ICollection<Collection> RelatedCollections { get; set; } = null!;
+    public ICollection<LenochClassification> LenochClassifications { get; set; } = null!;
+    public ICollection<Glossary> Glossaries { get; set; } = null!;
+    public ICollection<EntryLanguage> Translations { get; set; } = null!;
+    public ICollection<EntryReference> ReferencedByEntries { get; set; } = null!;
+    public ICollection<EntryReference> References { get; set; } = null!;
+    public ICollection<EntryExternalLink> ExternalLinks { get; set; } = null!;
+    public ICollection<AdminInfo> AdminInfos { get; set; } = null!;
 
     //Note: Contains the ID provided by the TBX import and originally generated in the Star software.
     public string? ExternalSystemId { get; set; }

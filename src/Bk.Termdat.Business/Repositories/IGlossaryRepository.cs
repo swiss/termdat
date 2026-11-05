@@ -11,7 +11,7 @@ public interface IGlossaryRepository
     Task<IEnumerable<Glossary>> GetAuthorizedByIds(IEnumerable<int> authorizedGlossaryIds);
     Task<IEnumerable<GlossaryWithEntryCount>> GetAllDetails();
     Task<IEnumerable<Glossary>> GetByIds(IEnumerable<int> glossaryIds);
-    Task<Glossary> GetById(int id);
+    Task<Glossary?> GetById(int id);
     Task Create(Glossary glossary);
     void Update(Glossary existing, Glossary update);
     void Delete(Glossary glossary);

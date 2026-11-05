@@ -21,7 +21,7 @@ public class FileImportService : IFileImportService
         this.excelDataService = excelDataService;
     }
 
-    public async Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, object document, string
+    public async Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, object? document, string?
         fileType)> IsFileValid(
         IFormFile file)
     {

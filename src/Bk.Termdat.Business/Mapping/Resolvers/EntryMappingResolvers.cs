@@ -189,7 +189,7 @@ public class EntryLockedByResolver : IValueResolver<DomainModels.Entry, Resource
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        return authorizationService.CanEdit(source) ? source.LockedBy : null;
+        return (authorizationService.CanEdit(source) ? source.LockedBy : null)!;
     }
 }
 
@@ -211,7 +211,7 @@ public class EntryDetailConceptUriResolver : IValueResolver<DomainModels.Entry, 
 
         if (source.Collection == null || !source.Collection.Active || source.Collection.Deleted || !source.Collection.ExportLindas)
         {
-            return null;
+            return null!;
         }
 
         return string.Format(CultureInfo.InvariantCulture, privateOptions.ConceptUriFormat, source.Id);
@@ -275,8 +275,8 @@ public class EntryDetailCommentResolver : IValueResolver<DomainModels.Entry, Res
         ArgumentNullException.ThrowIfNull(source);
 
         return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() || authorizationService.IsSuperReader()
-            ? source.Comment
-            : null;
+            ? source.Comment!
+            : null!;
     }
 }
 
@@ -318,7 +318,7 @@ public class EntryDetailCreatedByResolver : IValueResolver<DomainModels.Entry, R
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.CreatedBy : null;
+        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.CreatedBy : null!;
     }
 }
 
@@ -335,7 +335,7 @@ public class EntryDetailModifiedByResolver : IValueResolver<DomainModels.Entry, 
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.ModifiedBy : null;
+        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.ModifiedBy : null!;
     }
 }
 

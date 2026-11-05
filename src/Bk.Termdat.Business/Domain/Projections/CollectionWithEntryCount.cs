@@ -4,6 +4,6 @@ namespace Bk.Termdat.Business.Domain.Projections;
 
 public class CollectionWithEntryCount
 {
-    public Collection Collection { get; set; }
+    public Collection Collection { get; set; } = null!;
     public int EntryCount { get; set; }
 }

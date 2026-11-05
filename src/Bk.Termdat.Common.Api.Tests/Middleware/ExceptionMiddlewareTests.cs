@@ -27,7 +27,7 @@ namespace Bk.Termdat.Common.Api.Tests.Middleware;
 [SetCulture("de")]
 internal class ExceptionMiddlewareTests
 {
-    private ExceptionMiddleware middleware;
+    private ExceptionMiddleware middleware = null!;
 
     private RequestDelegate next;
     private readonly ILogger<ExceptionMiddleware> loggerMock = Substitute.For<ILogger<ExceptionMiddleware>>();
@@ -57,7 +57,7 @@ internal class ExceptionMiddlewareTests
             Arg.Any<EventId>(),
             Arg.Any<object>(),
             null,
-            Arg.Any<Func<object, Exception, string>>());
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     [Test]

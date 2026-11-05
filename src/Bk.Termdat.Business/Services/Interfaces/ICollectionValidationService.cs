@@ -5,5 +5,5 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 
 public interface ICollectionValidationService
 {
-    Task<Domain.Models.Classification> ValidateClassification(ICollectionModification collectionModification);
+    Task<Domain.Models.Classification?> ValidateClassification(ICollectionModification collectionModification);
 }

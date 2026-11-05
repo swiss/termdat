@@ -155,10 +155,10 @@ public class AdministrationMappingProfile : Profile
             })
             .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.LenochClassificationId))
             .ForMember(dest => dest.Code, opt => opt.MapFrom(src => src.LenochClassification != null ? src.LenochClassification.Code : null))
-            .ForMember(dest => dest.Name, opt => opt.MapFrom<TranslationResolver<DomainModels.LenochClassificationSubjectDomainMapping, ResourceModels.LenochClassificationDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.LenochClassification != null ? src.LenochClassification.Translations : null))
+            .ForMember(dest => dest.Name, opt => opt.MapFrom<TranslationResolver<DomainModels.LenochClassificationSubjectDomainMapping, ResourceModels.LenochClassificationDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.LenochClassification != null ? src.LenochClassification.Translations : null!))
             .ForMember(dest => dest.EntryCount, opt => opt.Ignore())
             .ForMember(dest => dest.Subject, opt => opt.MapFrom<TranslationResolver<DomainModels.LenochClassificationSubjectDomainMapping, ResourceModels.LenochClassificationDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Subject.Translations))
-            .ForMember(dest => dest.Domain, opt => opt.MapFrom<TranslationResolver<DomainModels.LenochClassificationSubjectDomainMapping, ResourceModels.LenochClassificationDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Domain != null ? src.Domain.Translations : null));
+            .ForMember(dest => dest.Domain, opt => opt.MapFrom<TranslationResolver<DomainModels.LenochClassificationSubjectDomainMapping, ResourceModels.LenochClassificationDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Domain != null ? src.Domain.Translations : null!));
     }
 
     private void CreateGlossaryMapping()
@@ -276,10 +276,10 @@ public class AdministrationMappingProfile : Profile
             .ForMember(dest => dest.Code, opt => opt.MapFrom(src => src.Collection.Code))
             .ForMember(dest => dest.Name, opt => opt.MapFrom<TranslationResolver<CollectionWithEntryCount, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Collection.Translations))
             .ForMember(dest => dest.IsObsolete, opt => opt.MapFrom(src => src.Collection.IsObsolete))
-            .ForMember(dest => dest.Classification, opt =>
+            .ForMember(dest => dest.Classification!, opt =>
             {
                 opt.PreCondition(src => src.Collection.Classification != null);
-                opt.MapFrom<TranslationResolver<CollectionWithEntryCount, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Collection.Classification.Translations);
+                opt.MapFrom<TranslationResolver<CollectionWithEntryCount, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Collection.Classification!.Translations);
             })
             .ForMember(dest => dest.Active, opt => opt.MapFrom(src => src.Collection.Active))
             .ForMember(dest => dest.ActiveApi, opt => opt.MapFrom(src => src.Collection.ActiveApi))
@@ -295,7 +295,7 @@ public class AdministrationMappingProfile : Profile
             .ForMember(dest => dest.Code, opt => opt.MapFrom(src => src.Code))
             .ForMember(dest => dest.Name, opt => opt.MapFrom<TranslationResolver<DomainModels.Collection, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Translations))
             .ForMember(dest => dest.IsObsolete, opt => opt.MapFrom(src => src.IsObsolete))
-            .ForMember(dest => dest.Classification, opt =>
+            .ForMember(dest => dest.Classification!, opt =>
             {
                 opt.PreCondition(src => src.Classification != null);
                 opt.MapFrom<TranslationResolver<DomainModels.Collection, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Translations);

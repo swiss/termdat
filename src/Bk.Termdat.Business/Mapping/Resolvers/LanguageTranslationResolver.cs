@@ -21,6 +21,6 @@ public class LanguageTranslationResolver<TSource, TDestination> : IMemberValueRe
         string destMember,
         ResolutionContext context)
     {
-        return cultureService.GetLanguageTranslation(sourceMember);
+        return cultureService.GetLanguageTranslation(sourceMember)!;
     }
 }

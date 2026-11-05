@@ -38,30 +38,30 @@ public class ExportWatchlistEntryLanguageItemAction : IMappingAction<Entry, Watc
                     Details = group.Select(detail => new WatchlistExportEntryLanguageDetail
                     {
                         TerminusKey = BackendTexts.EntryLanguageTerminus,
-                        Terminus = detail.Terminus,
+                        Terminus = detail.Terminus!,
                         TerminusSource = ToHtmlText(detail.TerminusSource),
                         NameKey = BackendTexts.EntryLanguageName,
-                        Name = detail.Name,
+                        Name = detail.Name!,
                         NameSource = ToHtmlText(detail.NameSource),
                         AbbreviationKey = BackendTexts.EntryLanguageAbbreviation,
-                        Abbreviation = detail.Abbreviation,
+                        Abbreviation = detail.Abbreviation!,
                         AbbreviationSource = ToHtmlText(detail.AbbreviationSource),
                         PhraseologyKey = BackendTexts.EntryLanguagePhraseology,
-                        Phraseology = detail.Phraseology,
+                        Phraseology = detail.Phraseology!,
                         PhraseologySource = ToHtmlText(detail.PhraseologySource),
                         DefinitionKey = BackendTexts.EntryLanguageDefinition,
-                        Definition = detail.Definition,
+                        Definition = detail.Definition!,
                         DefinitionSource = ToHtmlText(detail.DefinitionSource),
                         NoteKey = BackendTexts.EntryLanguageNote,
-                        Note = detail.Note,
+                        Note = detail.Note!,
                         NoteSource = ToHtmlText(detail.NoteSource),
                         ContextKey = BackendTexts.EntryLanguageContext,
-                        Context = detail.Context,
+                        Context = detail.Context!,
                         ContextSource = ToHtmlText(detail.ContextSource),
                         CountryKey = BackendTexts.EntryLanguageCountry,
-                        Country = detail.Country,
+                        Country = detail.Country!,
                         MetadataKey = BackendTexts.EntryLanguageMetadata,
-                        Metadata = detail.Metadata,
+                        Metadata = detail.Metadata!,
                         ReferencesKey = BackendTexts.EntryLanguageReference,
                         References = detail.Sequence == 1 ? GetReferenceTexts(source.References, group.Key) : string.Empty
                     }).ToList(),
@@ -174,11 +174,11 @@ public class ExportWatchlistEntryLanguageItemAction : IMappingAction<Entry, Watc
         return string.Empty;
     }
 
-    private string GetReferenceHtmlText(EntryLanguage entryLanguage)
+    private string GetReferenceHtmlText(EntryLanguage? entryLanguage)
     {
         if (entryLanguage is null)
         {
-            return null;
+            return null!;
         }
 
         var value = string.Empty;
@@ -209,11 +209,11 @@ public class ExportWatchlistEntryLanguageItemAction : IMappingAction<Entry, Watc
     /// <summary>
     /// Find and replace all Markdown-Links [...](...) occurrences with respective html tags <a href="...">...</a>
     /// </summary>
-    private static string ToHtmlText(string text)
+    private static string ToHtmlText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
-            return null;
+            return null!;
         }
 
         var regex = new Regex(@"\[([^\]]+)\]\(([^\)]+)\)", RegexOptions.None, TimeSpan.FromSeconds(1));

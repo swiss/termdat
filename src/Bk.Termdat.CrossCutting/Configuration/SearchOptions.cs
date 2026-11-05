@@ -10,7 +10,7 @@ public class SearchOptions
     [Required]
     public float RefreshDelay { get; set; }
     [Required]
-    public string PreferredEntrySequenceId { get; set; }
+    public string PreferredEntrySequenceId { get; set; } = null!;
     [Required]
     public int AchOfficeId { get; set; }
     [Required]

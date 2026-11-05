@@ -4,11 +4,11 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class EntrySearchAndReplaceUpdate
 {
-    public IEnumerable<int> Ids { get; set; }
-    public string SearchField { get; set; }
-    public string SearchValue { get; set; }
-    public string ReplaceValue { get; set; }
-    public IEnumerable<int> LanguageIds { get; set; }
+    public IEnumerable<int> Ids { get; set; } = null!;
+    public string SearchField { get; set; } = null!;
+    public string SearchValue { get; set; } = null!;
+    public string ReplaceValue { get; set; } = null!;
+    public IEnumerable<int> LanguageIds { get; set; } = null!;
 
     public const string Definition = "definition";
     public const string Note = "note";

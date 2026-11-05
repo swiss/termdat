@@ -24,7 +24,7 @@ public class EntryLanguageDetail : IEntryLanguageDetail
     public string? DefinitionSource { get; set; }
     public string? Note { get; set; }
     public string? NoteSource { get; set; }
-    public IList<NoteSubCodeTooltip> NoteTooltips { get; set; }
+    public IList<NoteSubCodeTooltip> NoteTooltips { get; set; } = null!;
     public string? Context { get; set; }
     public string? ContextSource { get; set; }
     public string? Country { get; set; }

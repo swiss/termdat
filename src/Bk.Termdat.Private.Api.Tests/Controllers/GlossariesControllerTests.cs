@@ -91,7 +91,7 @@ public class GlossariesControllerTests
     [Test]
     public async Task CreateShouldReturnBadRequest()
     {
-        var result = await glossaryController.Create(null);
+        var result = await glossaryController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -118,7 +118,7 @@ public class GlossariesControllerTests
     [Test]
     public async Task UpdateShouldReturnBadRequestForEmptyForm()
     {
-        var result = await glossaryController.Update(1, null);
+        var result = await glossaryController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

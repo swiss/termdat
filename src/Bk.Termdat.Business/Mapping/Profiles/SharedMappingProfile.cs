@@ -200,11 +200,11 @@ public class SharedMappingProfile : Profile
             .ForMember(dest => dest.DescriptionRm, opt => opt.Ignore())
             .AfterMap((src, dest) =>
             {
-                dest.DescriptionDe = src.Translations.FirstOrDefault(t => IsoCode.De.IsEqualTo(t.IsoCode))?.Name;
-                dest.DescriptionFr = src.Translations.FirstOrDefault(t => IsoCode.Fr.IsEqualTo(t.IsoCode))?.Name;
-                dest.DescriptionIt = src.Translations.FirstOrDefault(t => IsoCode.It.IsEqualTo(t.IsoCode))?.Name;
-                dest.DescriptionRm = src.Translations.FirstOrDefault(t => IsoCode.Rm.IsEqualTo(t.IsoCode))?.Name;
-                dest.DescriptionEn = src.Translations.FirstOrDefault(t => IsoCode.En.IsEqualTo(t.IsoCode))?.Name;
+                dest.DescriptionDe = src.Translations.FirstOrDefault(t => IsoCode.De.IsEqualTo(t.IsoCode))?.Name!;
+                dest.DescriptionFr = src.Translations.FirstOrDefault(t => IsoCode.Fr.IsEqualTo(t.IsoCode))?.Name!;
+                dest.DescriptionIt = src.Translations.FirstOrDefault(t => IsoCode.It.IsEqualTo(t.IsoCode))?.Name!;
+                dest.DescriptionRm = src.Translations.FirstOrDefault(t => IsoCode.Rm.IsEqualTo(t.IsoCode))?.Name!;
+                dest.DescriptionEn = src.Translations.FirstOrDefault(t => IsoCode.En.IsEqualTo(t.IsoCode))?.Name!;
             });
     }
 
@@ -220,10 +220,10 @@ public class SharedMappingProfile : Profile
             .ForMember(dest => dest.Active, opt => opt.MapFrom(src => src.Active))
             .ForMember(dest => dest.ActiveApi, opt => opt.MapFrom(src => src.ActiveApi))
             .ForMember(dest => dest.ExportLindas, opt => opt.MapFrom(src => src.ExportLindas))
-            .ForMember(dest => dest.Classification, opt =>
+            .ForMember(dest => dest.Classification!, opt =>
             {
                 opt.PreCondition(src => src.Classification != null);
-                opt.MapFrom<TranslationResolver<DomainModels.Collection, ResourceModels.CollectionSummary>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Classification.Translations);
+                opt.MapFrom<TranslationResolver<DomainModels.Collection, ResourceModels.CollectionSummary>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Classification!.Translations);
             });
     }
 

@@ -21,7 +21,7 @@ public class StatisticRepository : IStatisticRepository
         this.context = context;
     }
 
-    public async Task<Statistic> GetById(int id)
+    public async Task<Statistic?> GetById(int id)
     {
         return await context.Statistics
             .SingleOrDefaultAsync(s => s.Id == id);
@@ -58,7 +58,7 @@ public class StatisticRepository : IStatisticRepository
         return databaseStatistics;
     }
 
-    public async Task<Statistic> GetBySummary(StatisticSummary summary)
+    public async Task<Statistic?> GetBySummary(StatisticSummary summary)
     {
         return await context.Statistics
             .Where(s => s.SearchText.Equals(summary.SearchText))
@@ -112,7 +112,7 @@ public class StatisticRepository : IStatisticRepository
             .Where(s => s.DateLastSearch <= searchQuery.ToDate);
     }
 
-    private static IQueryable<Statistic> OrderStatisticQueryable(IQueryable<Statistic> filteredStatistics, string sort)
+    private static IQueryable<Statistic> OrderStatisticQueryable(IQueryable<Statistic> filteredStatistics, string? sort)
     {
         IQueryable<Statistic> orderedStatistics = sort switch
         {

@@ -8,24 +8,24 @@ public class EntryModificationDetail : IEntryDetail<EntryModificationLanguageDet
     public int Id { get; set; }
     public Status Status { get; set; }
     public Reliability Reliability { get; set; }
-    public string Comment { get; set; }
+    public string Comment { get; set; } = null!;
     public int? Identification { get; set; }
 
-    public OfficeSummary Office { get; set; }
-    public CollectionSummary Collection { get; set; }
-    public ConceptSystemPositionSummary ConceptSystemPosition { get; set; }
-    public PictureDetail Picture { get; set; }
+    public OfficeSummary Office { get; set; } = null!;
+    public CollectionSummary Collection { get; set; } = null!;
+    public ConceptSystemPositionSummary ConceptSystemPosition { get; set; } = null!;
+    public PictureDetail Picture { get; set; } = null!;
 
-    public IList<EntryModificationLanguageDetail> LanguageDetails { get; set; }
-    public IList<LenochClassificationSummary> LenochClassifications { get; set; }
-    public IList<SubjectSummary> Subjects { get; set; }
-    public IList<DomainSummary> Domains { get; set; }
-    public IList<CollectionSummary> RelatedCollections { get; set; }
-    public IList<GlossarySummary> Glossaries { get; set; }
-    public IList<EntryReferenceDetail> References { get; set; }
-    public IList<ExternalLinkDetail> ExternalLinks { get; set; }
-    public IList<AdminInfoSummary> AdminInfos { get; set; }
-    public IList<EntryExternalLinkSummary> ExternalLinkSummary { get; set; }
+    public IList<EntryModificationLanguageDetail> LanguageDetails { get; set; } = null!;
+    public IList<LenochClassificationSummary> LenochClassifications { get; set; } = null!;
+    public IList<SubjectSummary> Subjects { get; set; } = null!;
+    public IList<DomainSummary> Domains { get; set; } = null!;
+    public IList<CollectionSummary> RelatedCollections { get; set; } = null!;
+    public IList<GlossarySummary> Glossaries { get; set; } = null!;
+    public IList<EntryReferenceDetail> References { get; set; } = null!;
+    public IList<ExternalLinkDetail> ExternalLinks { get; set; } = null!;
+    public IList<AdminInfoSummary> AdminInfos { get; set; } = null!;
+    public IList<EntryExternalLinkSummary> ExternalLinkSummary { get; set; } = null!;
 
     public bool Deleted { get; set; }
     public uint ConcurrencyToken { get; set; }
@@ -35,5 +35,5 @@ public class EntryModificationDetail : IEntryDetail<EntryModificationLanguageDet
     public bool CanRestore { get; set; }
 
     public DateTime? Locked { get; set; }
-    public string LockedBy { get; set; }
+    public string LockedBy { get; set; } = null!;
 }

@@ -10,7 +10,7 @@ public interface ISubjectRepository
     Task<IEnumerable<Subject>> GetAll();
     Task<IEnumerable<SubjectWithEntryCount>> GetAllDetails();
     Task<IEnumerable<Subject>> GetByIds(IEnumerable<int> subjectIds);
-    Task<Subject> GetById(int id);
+    Task<Subject?> GetById(int id);
     Task Create(Subject subject);
     void Update(Subject existing, Subject update);
     void Delete(Subject subject);

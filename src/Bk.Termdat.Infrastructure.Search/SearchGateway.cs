@@ -21,8 +21,8 @@ public class SearchGateway : ISearchGateway
 {
     public LuceneVersion LuceneVersion { get; }
     public Analyzer DefaultAnalyzer { get; protected set; }
-    public IndexWriter Writer { get; protected set; }
-    public SearcherManager SearcherManager { get; protected set; }
+    public IndexWriter Writer { get; protected set; } = null!;
+    public SearcherManager SearcherManager { get; protected set; } = null!;
 
     public const string IdField = nameof(IndexEntry.EntryId);
     public const string OfficeIdField = nameof(IndexEntry.OfficeId);
@@ -91,7 +91,7 @@ public class SearchGateway : ISearchGateway
     public const string LanguageCountSortField = "LanguageCountSort";
     public const string ModifiedSortField = nameof(IndexEntry.Modified) + "Sort";
 
-    protected Directory Directory { get; set; }
+    protected Directory Directory { get; set; } = null!;
     protected Dictionary<string, Analyzer> FieldSpecificAnalyzer { get; set; }
     protected IndexWriterConfig IndexWriterConfig { get; set; }
 

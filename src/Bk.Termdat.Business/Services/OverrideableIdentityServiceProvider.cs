@@ -26,7 +26,7 @@ public class OverrideableIdentityServiceProvider : IIdentityService
         return Provider.GetCurrentFirstName();
     }
 
-    public string GetCurrentRole()
+    public string? GetCurrentRole()
     {
         return Provider.GetCurrentRole();
     }

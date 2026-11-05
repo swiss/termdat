@@ -47,12 +47,12 @@ public class SourceTemplateService : ISourceTemplateService
     {
         return new SourceTemplateDefault
         {
-            FederalLawSr = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawSr), cultureInfo),
-            FederalLawAs = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawAs), cultureInfo),
-            FederalLawBbl = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawBbl), cultureInfo),
-            FederalCourt = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalCourt), cultureInfo),
-            FederalCouncilMessage = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateBundesratMessage), cultureInfo),
-            Internet = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateInternet), cultureInfo)
+            FederalLawSr = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawSr), cultureInfo)!,
+            FederalLawAs = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawAs), cultureInfo)!,
+            FederalLawBbl = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawBbl), cultureInfo)!,
+            FederalCourt = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalCourt), cultureInfo)!,
+            FederalCouncilMessage = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateBundesratMessage), cultureInfo)!,
+            Internet = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateInternet), cultureInfo)!
         };
     }
 
@@ -60,7 +60,7 @@ public class SourceTemplateService : ISourceTemplateService
     {
         var user = await _userAccountRepository.GetByEmail(_identityService.GetCurrentEmail());
 
-        var sourceTemplates = await _sourceTemplateRepository.GetAll(user.Id);
+        var sourceTemplates = await _sourceTemplateRepository.GetAll(user!.Id);
 
         return _mapper.Map<IEnumerable<SourceTemplateSummary>>(sourceTemplates);
     }
@@ -71,7 +71,7 @@ public class SourceTemplateService : ISourceTemplateService
 
         var user = await _userAccountRepository.GetByEmail(_identityService.GetCurrentEmail());
 
-        var sourceTemplates = await _sourceTemplateRepository.GetAll(user.Id);
+        var sourceTemplates = await _sourceTemplateRepository.GetAll(user!.Id);
 
         var listOfSourceTemplatesAsString = isoCode.ToUpperInvariant() switch
         {
@@ -83,7 +83,7 @@ public class SourceTemplateService : ISourceTemplateService
             _ => sourceTemplates.Where(y => !string.IsNullOrEmpty(y.TextDe)).Select(y => y.TextDe).ToList(),
         };
 
-        return listOfSourceTemplatesAsString;
+        return listOfSourceTemplatesAsString!;
     }
 
     public async Task Create(SourceTemplateModification sourceTemplateCreate)
@@ -94,7 +94,7 @@ public class SourceTemplateService : ISourceTemplateService
 
         var newSourceTemplate = _mapper.Map<SourceTemplate>(sourceTemplateCreate);
 
-        newSourceTemplate.UserId = user.Id;
+        newSourceTemplate.UserId = user!.Id;
         newSourceTemplate.Created = DateTime.UtcNow;
         newSourceTemplate.CreatedBy = currentEmail;
         newSourceTemplate.Modified = DateTime.UtcNow;
@@ -116,8 +116,8 @@ public class SourceTemplateService : ISourceTemplateService
         var updatedSourceTemplate = _mapper.Map<SourceTemplate>(sourceTemplateUpdate);
 
         updatedSourceTemplate.Id = id;
-        updatedSourceTemplate.UserId = user.Id;
-        updatedSourceTemplate.Created = oldSourceTemplate.Created;
+        updatedSourceTemplate.UserId = user!.Id;
+        updatedSourceTemplate.Created = oldSourceTemplate!.Created;
         updatedSourceTemplate.CreatedBy = oldSourceTemplate.CreatedBy;
         updatedSourceTemplate.Modified = DateTime.UtcNow;
         updatedSourceTemplate.ModifiedBy = currentEmail;
@@ -131,7 +131,7 @@ public class SourceTemplateService : ISourceTemplateService
     {
         var oldTemplate = await _sourceTemplateRepository.GetById(id);
 
-        _sourceTemplateRepository.Delete(oldTemplate);
+        _sourceTemplateRepository.Delete(oldTemplate!);
 
         await _unitOfWork.SaveChangesAsync();
     }

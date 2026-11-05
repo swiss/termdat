@@ -7,5 +7,5 @@ namespace Bk.Termdat.Business.Mapping;
 public interface IPictureTranslationMapper
 {
     IEnumerable<PictureTranslation> Map(ResourceModels.PictureDetail pictureDto, IEnumerable<Language> languages);
-    PictureTranslation Map(ResourceModels.PictureDetail pictureDto, Language language);
+    PictureTranslation? Map(ResourceModels.PictureDetail pictureDto, Language language);
 }

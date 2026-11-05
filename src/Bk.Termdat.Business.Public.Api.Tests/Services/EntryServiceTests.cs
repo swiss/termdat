@@ -140,7 +140,7 @@ internal class EntryServiceTests
         {
             e.Collection.ActiveApi = false;
         });
-        List<Entry> mappedEntries = null;
+        List<Entry> mappedEntries = null!;
         mapperMock.WhenForAnyArgs(x => x.Map<IEnumerable<EntryDetail>>(null, null))
             .Do(x => mappedEntries = ((x[0] as IEnumerable<Entry>) ?? Array.Empty<Entry>()).ToList());
         var entryIds = fixture.CreateMany<int>().ToArray();
@@ -168,7 +168,7 @@ internal class EntryServiceTests
         {
             e.OfficeId = publicApiOptions.DefaultOfficeIds.Max() + fixture.Create<int>();
         });
-        List<Entry> mappedEntries = null;
+        List<Entry> mappedEntries = null!;
         mapperMock.WhenForAnyArgs(x => x.Map<IEnumerable<EntryDetail>>(null, null))
             .Do(x => mappedEntries = ((x[0] as IEnumerable<Entry>) ?? Array.Empty<Entry>()).ToList());
         var entryIds = fixture.CreateMany<int>().ToArray();
@@ -199,7 +199,7 @@ internal class EntryServiceTests
             e.Deleted = deleted;
             e.Status = status;
         });
-        List<Entry> mappedEntries = null;
+        List<Entry> mappedEntries = null!;
         mapperMock.WhenForAnyArgs(x => x.Map<IEnumerable<EntryDetail>>(null, null))
             .Do(x => mappedEntries = ((x[0] as IEnumerable<Entry>) ?? Array.Empty<Entry>()).ToList());
         var entryIds = fixture.CreateMany<int>().ToArray();

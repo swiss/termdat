@@ -22,5 +22,5 @@ public class EntryTemplateCreate : IEntryModification
     public IList<EntryModificationExternalLink>? ExternalLinks { get; set; }
     public IList<int>? SubjectIds { get; set; }
     public IList<int>? DomainIds { get; set; }
-    public string TemplateName { get; set; }
+    public string TemplateName { get; set; } = null!;
 }

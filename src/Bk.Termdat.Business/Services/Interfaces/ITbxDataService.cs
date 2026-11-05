@@ -8,7 +8,7 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 
 public interface ITbxDataService
 {
-    Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, XDocument document)> IsFileValid(
+    Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, XDocument? document)> IsFileValid(
         IFormFile file);
 
     Task ImportDocument(XDocument document, string importJobLabel, string currentUserEmail, int entryOfficeId, int entryCollectionId,

@@ -222,7 +222,7 @@ public class SearchRepository : ISearchRepository
         }
     }
 
-    public IEnumerable<string> Recommend(string searchPhrase, IEnumerable<int> languageIds = null, bool includeDeleted = false, bool includeDeactivatedCollectionEntries = false)
+    public IEnumerable<string> Recommend(string searchPhrase, IEnumerable<int>? languageIds = null, bool includeDeleted = false, bool includeDeactivatedCollectionEntries = false)
     {
         if (searchPhrase is null || searchPhrase.Length < options.RecommendationMinLength)
         {
@@ -774,7 +774,7 @@ public class SearchRepository : ISearchRepository
     }
 
 
-    private BooleanQuery GetSearchQuery(string searchPhrase, SearchFields searchFields, int[] sourceLanguageIds = null)
+    private BooleanQuery GetSearchQuery(string searchPhrase, SearchFields searchFields, int[]? sourceLanguageIds = null)
     {
         var fields = GetSearchFields(searchFields);
         var keywordFields = GetSearchKeywordFields(searchFields);
@@ -997,7 +997,7 @@ public class SearchRepository : ISearchRepository
         };
     }
 
-    private static BooleanFilter? GetFilter(IEnumerable<int> languageIds, bool includeDeleted, bool includeDeactivatedCollectionEntries)
+    private static BooleanFilter? GetFilter(IEnumerable<int>? languageIds, bool includeDeleted, bool includeDeactivatedCollectionEntries)
     {
         var languageIdArray = languageIds?.ToArray() ?? Array.Empty<int>();
         if (languageIdArray.Length == 0 && includeDeleted)
@@ -1155,7 +1155,7 @@ public class SearchRepository : ISearchRepository
         }, false);
         AddFilterIfSet(searchFilterParameter.Status, () =>
         {
-            var statusFilter = new TermsFilter(searchFilterParameter.Status.Select(i => new Term(SearchGateway.StatusField, ((int)i).ToString(CultureInfo.InvariantCulture))).ToList());
+            var statusFilter = new TermsFilter(searchFilterParameter.Status!.Select(i => new Term(SearchGateway.StatusField, ((int)i).ToString(CultureInfo.InvariantCulture))).ToList());
             filter.Add(statusFilter, Occur.MUST);
         }, searchFilterParameter.StatusPriority);
         AddFilterIfSet(officeIdArray, () =>
@@ -1189,14 +1189,14 @@ public class SearchRepository : ISearchRepository
         }, false, searchFilterParameter.GlossariesExclude);
         AddFilterIfSet(searchFilterParameter.AdminInfos, () =>
         {
-            var adminInfoFilter = new TermsFilter(searchFilterParameter.AdminInfos.Select(i => new Term(SearchGateway.AdminInfosField, i.ToString(CultureInfo.InvariantCulture))).ToList());
+            var adminInfoFilter = new TermsFilter(searchFilterParameter.AdminInfos!.Select(i => new Term(SearchGateway.AdminInfosField, i.ToString(CultureInfo.InvariantCulture))).ToList());
             filter.Add(adminInfoFilter, searchFilterParameter.AdminInfosExclude ? Occur.MUST_NOT : Occur.MUST);
         }, searchFilterParameter.AdminInfosPriority, searchFilterParameter.AdminInfosExclude);
         AddFilterIfSet(filter, searchFilterParameter.CreatedBy, SearchGateway.CreatedByField, searchFilterParameter.CreatedByPriority, searchFilterParameter.CreatedByExclude);
         AddFilterIfSet(filter, searchFilterParameter.ModifiedBy, SearchGateway.ModifiedByField, searchFilterParameter.ModifiedByPriority, searchFilterParameter.ModifiedByExclude);
         AddFilterIfSet(searchFilterParameter.Reliability, () =>
         {
-            var reliabilityFilter = new TermsFilter(searchFilterParameter.Reliability.Select(i => new Term(SearchGateway.ReliabilityField, ((int)i).ToString(CultureInfo.InvariantCulture))).ToList());
+            var reliabilityFilter = new TermsFilter(searchFilterParameter.Reliability!.Select(i => new Term(SearchGateway.ReliabilityField, ((int)i).ToString(CultureInfo.InvariantCulture))).ToList());
             filter.Add(reliabilityFilter, Occur.MUST);
         }, searchFilterParameter.ReliabilityPriority);
         if (searchFilterParameter.ModifiedFrom != null && searchFilterParameter.ModifiedTo != null && (searchFilterParameter.ModifiedPeriodExclude || !searchFilterParameter.ModifiedPeriodPriority))
@@ -1223,7 +1223,7 @@ public class SearchRepository : ISearchRepository
 
         AddFilterIfSet(searchFilterParameter.CommentStatus, () =>
         {
-            var commentStatusFilter = new TermsFilter(searchFilterParameter.CommentStatus.Select(i => new Term(SearchGateway.CommentStatusField, ((int)i).ToString(CultureInfo.InvariantCulture))).ToList());
+            var commentStatusFilter = new TermsFilter(searchFilterParameter.CommentStatus!.Select(i => new Term(SearchGateway.CommentStatusField, ((int)i).ToString(CultureInfo.InvariantCulture))).ToList());
             filter.Add(commentStatusFilter, Occur.MUST);
         }, false);
 
@@ -1305,7 +1305,7 @@ public class SearchRepository : ISearchRepository
         return queries;
     }
 
-    private static void AddFilterIfSet<T>(T[] parameter, Action filterAction, bool priority, bool exclude = false)
+    private static void AddFilterIfSet<T>(T[]? parameter, Action filterAction, bool priority, bool exclude = false)
     {
         if (parameter != null && parameter.Length > 0 && (exclude || !priority))
         {
@@ -1313,7 +1313,7 @@ public class SearchRepository : ISearchRepository
         }
     }
 
-    private static void AddFilterIfSet(BooleanFilter filter, string parameter, string fieldName, bool priority, bool exclude = false)
+    private static void AddFilterIfSet(BooleanFilter filter, string? parameter, string fieldName, bool priority, bool exclude = false)
     {
         if (!string.IsNullOrEmpty(parameter) && (exclude || !priority))
         {
@@ -1404,7 +1404,7 @@ public class SearchRepository : ISearchRepository
 
     private sealed class Recommendation
     {
-        public string Value { get; set; }
+        public string Value { get; set; } = null!;
         public float Score { get; set; }
     }
 }

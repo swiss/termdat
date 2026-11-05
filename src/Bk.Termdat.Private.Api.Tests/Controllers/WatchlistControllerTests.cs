@@ -35,7 +35,7 @@ internal class WatchlistControllerTests
     [Test]
     public async Task GetEntries_WithNullQuery_ShouldReturnBadRequest()
     {
-        var result = await watchlistController.GetEntries(null);
+        var result = await watchlistController.GetEntries(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -60,7 +60,7 @@ internal class WatchlistControllerTests
     [Test]
     public async Task ExportPdf_WithNullQuery_ShouldReturnBadRequestResult()
     {
-        var result = await watchlistController.ExportPdf(null);
+        var result = await watchlistController.ExportPdf(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -101,7 +101,7 @@ internal class WatchlistControllerTests
     [Test]
     public async Task ExportXlsx_WithNullQuery_ShouldReturnBadRequest()
     {
-        var result = await watchlistController.ExportXlsx(null);
+        var result = await watchlistController.ExportXlsx(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

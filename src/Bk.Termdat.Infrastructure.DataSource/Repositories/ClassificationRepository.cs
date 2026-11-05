@@ -43,7 +43,7 @@ public class ClassificationRepository : IClassificationRepository
             }).ToListAsync();
     }
 
-    public async Task<Classification> GetById(int id)
+    public async Task<Classification?> GetById(int id)
     {
         return await context.Classifications
             .FirstOrDefaultAsync(c => c.Id == id);

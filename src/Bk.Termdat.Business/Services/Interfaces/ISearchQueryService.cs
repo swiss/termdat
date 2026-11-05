@@ -7,5 +7,5 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 public interface ISearchQueryService
 {
     Task<SearchPage> Search(SearchQuery query);
-    Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int> languageIds = null);
+    Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int>? languageIds = null);
 }

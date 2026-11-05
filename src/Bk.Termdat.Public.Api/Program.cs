@@ -38,7 +38,7 @@ try
     builder.Services.AddValidatedOptions<PublicApiOptions>(builder.Configuration, PublicApiOptions.SectionKey);
     builder.Services.AddValidatedOptions<TermdatClientOptions>(builder.Configuration, TermdatClientOptions.SectionKey);
     builder.Services.AddValidatedOptions<AnalyticsOptions>(builder.Configuration, AnalyticsOptions.SectionKey);
-    var autoMapperOptions = builder.Services.AddValidatedOptions<AutoMapperOptions>(builder.Configuration, AutoMapperOptions.SectionKey).Get<AutoMapperOptions>();
+    var autoMapperOptions = builder.Services.AddValidatedOptions<AutoMapperOptions>(builder.Configuration, AutoMapperOptions.SectionKey).Get<AutoMapperOptions>()!;
 
     builder.Services.AddHttpContextAccessor();
     builder.Services
@@ -87,7 +87,7 @@ try
 
     builder.Services.AddSwaggerExamplesFromAssemblies(Assembly.GetEntryAssembly());
 
-    var searchApiOptions = searchApiOptionsSection.Get<SearchApiOptions>();
+    var searchApiOptions = searchApiOptionsSection.Get<SearchApiOptions>()!;
     builder.Services.AddHttpClient(SearchApiOptions.HttpClientName, client =>
     {
         client.BaseAddress = new Uri(searchApiOptions.BaseUrl);

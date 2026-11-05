@@ -19,7 +19,7 @@ public class CollectionValidationService : ICollectionValidationService
         this.classificationRepository = classificationRepository;
     }
 
-    public async Task<Classification> ValidateClassification(ICollectionModification collectionModification)
+    public async Task<Classification?> ValidateClassification(ICollectionModification collectionModification)
     {
         ArgumentNullException.ThrowIfNull(collectionModification);
 

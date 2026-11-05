@@ -42,7 +42,7 @@ public class SearchController : ControllerBase
 
     [HttpGet("recommend")]
     [ProducesResponseType(typeof(IEnumerable<string>), StatusCodes.Status200OK)]
-    public ActionResult Recommend([FromQuery] string searchPhrase, [FromQuery] IEnumerable<int> languageIds = null)
+    public ActionResult Recommend([FromQuery] string searchPhrase, [FromQuery] IEnumerable<int>? languageIds = null)
     {
         if (searchPhrase is null)
         {

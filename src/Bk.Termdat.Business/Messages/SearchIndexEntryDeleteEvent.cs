@@ -4,5 +4,5 @@ namespace Bk.Termdat.Business.Messages;
 
 public class SearchIndexEntryDeleteEvent
 {
-    public IEnumerable<int> EntryIds { get; set; }
+    public IEnumerable<int> EntryIds { get; set; } = null!;
 }

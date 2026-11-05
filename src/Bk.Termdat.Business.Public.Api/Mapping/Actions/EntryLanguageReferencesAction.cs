@@ -68,6 +68,6 @@ public class EntryLanguageReferencesAction : IMappingAction<EntryLanguage, Entry
             return entryLanguage.Name;
         }
 
-        return !string.IsNullOrWhiteSpace(entryLanguage.Phraseology) ? entryLanguage.Phraseology : entryLanguage.Abbreviation;
+        return !string.IsNullOrWhiteSpace(entryLanguage.Phraseology) ? entryLanguage.Phraseology : entryLanguage.Abbreviation!;
     }
 }

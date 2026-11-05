@@ -4,7 +4,7 @@ namespace Bk.Termdat.Business.Domain.Projections;
 
 public class ConceptSystemWithEntryCount
 {
-    public ConceptSystem ConceptSystem { get; set; }
+    public ConceptSystem ConceptSystem { get; set; } = null!;
 
     public int EntryCount { get; set; }
 }

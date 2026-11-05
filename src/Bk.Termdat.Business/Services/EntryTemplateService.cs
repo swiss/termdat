@@ -71,9 +71,9 @@ public class EntryTemplateService : IEntryTemplateService
     {
         var entryTemplate = await repository.GetById(id);
 
-        var entry = JsonSerializer.Deserialize<Entry>(entryTemplate.Template, jsonSerializerOptions);
-        entry.Office = await officeRepository.GetById(entry.OfficeId);
-        entry.Collection = await collectionRepository.GetById(entry.CollectionId);
+        var entry = JsonSerializer.Deserialize<Entry>(entryTemplate!.Template, jsonSerializerOptions)!;
+        entry.Office = (await officeRepository.GetById(entry.OfficeId))!;
+        entry.Collection = (await collectionRepository.GetById(entry.CollectionId))!;
 
         var entryModificationDetail = mapper.Map<EntryModificationDetail>(entry);
 
@@ -101,7 +101,7 @@ public class EntryTemplateService : IEntryTemplateService
 
         var entry = mapper.Map<Entry>(entryTemplateCreate);
         entry.RelatedCollections = await entryValidationService.ValidateRelatedCollections(entryTemplateCreate);
-        entry.LenochClassifications = null;
+        entry.LenochClassifications = null!;
         entry.Subjects = await entryValidationService.ValidateSubjects(entryTemplateCreate);
         entry.Domains = await entryValidationService.ValidateDomains(entryTemplateCreate);
         entry.Glossaries = await entryValidationService.ValidateGlossaries(entryTemplateCreate);
@@ -138,7 +138,7 @@ public class EntryTemplateService : IEntryTemplateService
 
         var entry = mapper.Map<Entry>(entryTemplateUpdate);
         entry.RelatedCollections = await entryValidationService.ValidateRelatedCollections(entryTemplateUpdate);
-        entry.LenochClassifications = null;
+        entry.LenochClassifications = null!;
         entry.Subjects = await entryValidationService.ValidateSubjects(entryTemplateUpdate);
         entry.Domains = await entryValidationService.ValidateDomains(entryTemplateUpdate);
         entry.Glossaries = await entryValidationService.ValidateGlossaries(entryTemplateUpdate);

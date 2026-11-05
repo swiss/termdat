@@ -11,7 +11,7 @@ public interface IEntryRepository
     Task<IEnumerable<Entry>> GetByIdsForSearchResultsAdminOrWriterOrSuperReader(IEnumerable<int> ids);
     Task<IEnumerable<Entry>> GetByIdsForSearchResults(IEnumerable<int> ids);
     Task<IEnumerable<Entry>> GetByIdsForWatchlist(IEnumerable<int> ids);
-    Task<Entry> GetByIdForEntryDetail(int id);
+    Task<Entry?> GetByIdForEntryDetail(int id);
     IAsyncEnumerable<IndexEntry> GetPageForIndex(int skip, int take);
     Task Create(Entry entry);
     void Update(Entry existing, Entry update);
@@ -21,15 +21,15 @@ public interface IEntryRepository
     void UpdateWithoutRelations(Entry existing, Entry update);
     void UpdateMandatoryHeaderFields(Entry existing, Entry update);
     void Delete(Entry entry);
-    Task<Entry> GetById(int id);
+    Task<Entry?> GetById(int id);
     Task<IEnumerable<IndexEntry>> GetByIdForIndex(int entryId);
     Task<IEnumerable<IndexEntry>> GetByIdsForIndex(IEnumerable<int> ids);
     Task<IEnumerable<int>> GetIdsByCollectionId(int collectionId);
     Task<IEnumerable<int>> GetIdsByGlossaryId(int glossaryId);
-    Task<Entry> GetByIdForUpdate(int id);
-    Task<Entry> GetByExternalSystemId(string externalSystemId);
+    Task<Entry?> GetByIdForUpdate(int id);
+    Task<Entry?> GetByExternalSystemId(string externalSystemId);
     Task<IEnumerable<Entry>> GetByIdsForUpdate(IEnumerable<int> ids);
-    Task<Entry> GetByIdForReferenceDetail(int id);
+    Task<Entry?> GetByIdForReferenceDetail(int id);
     Task<IEnumerable<Entry>> GetByIds(IEnumerable<int> ids);
     Task<IEnumerable<Entry>> GetByIdsForApiDetail(IEnumerable<int> ids);
     Task<IEnumerable<Entry>> GetByIdsForExport(IEnumerable<int> ids);

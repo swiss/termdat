@@ -37,9 +37,9 @@ public class SearchMappingProfile : Profile
             .ForMember(dest => dest.AdminInfos, opt => opt.MapFrom(src => src.AdminInfos))
             .ForMember(dest => dest.AdminInfosPriority, opt => opt.MapFrom(src => src.AdminInfosPriority))
             .ForMember(dest => dest.CommentStatus, opt => opt.MapFrom(src => src.CommentStatus))
-            .ForMember(dest => dest.CreatedBy, opt => opt.MapFrom(src => src.CreatedBy.ToLowerInvariant()))
+            .ForMember(dest => dest.CreatedBy, opt => opt.MapFrom(src => src.CreatedBy!.ToLowerInvariant()))
             .ForMember(dest => dest.CreatedByPriority, opt => opt.MapFrom(src => src.CreatedByPriority))
-            .ForMember(dest => dest.ModifiedBy, opt => opt.MapFrom(src => src.ModifiedBy.ToLowerInvariant()))
+            .ForMember(dest => dest.ModifiedBy, opt => opt.MapFrom(src => src.ModifiedBy!.ToLowerInvariant()))
             .ForMember(dest => dest.ModifiedByPriority, opt => opt.MapFrom(src => src.ModifiedByPriority))
             .ForMember(dest => dest.ModifiedFrom, opt => opt.MapFrom(src => src.ModifiedFrom))
             .ForMember(dest => dest.ModifiedTo, opt => opt.MapFrom(src => src.ModifiedTo))
@@ -64,61 +64,61 @@ public class SearchMappingProfile : Profile
             .ForMember(dest => dest.Terminus, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Term);
+                opt.MapFrom(src => src.Fields!.Term);
             })
             .ForMember(dest => dest.Name, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Name);
+                opt.MapFrom(src => src.Fields!.Name);
             })
             .ForMember(dest => dest.Abbreviation, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Abbreviation);
+                opt.MapFrom(src => src.Fields!.Abbreviation);
             })
             .ForMember(dest => dest.Phraseology, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Phraseology);
+                opt.MapFrom(src => src.Fields!.Phraseology);
             })
             .ForMember(dest => dest.Definition, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Definition);
+                opt.MapFrom(src => src.Fields!.Definition);
             })
             .ForMember(dest => dest.Note, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Note);
+                opt.MapFrom(src => src.Fields!.Note);
             })
             .ForMember(dest => dest.Context, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Context);
+                opt.MapFrom(src => src.Fields!.Context);
             })
             .ForMember(dest => dest.Source, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Source);
+                opt.MapFrom(src => src.Fields!.Source);
             })
             .ForMember(dest => dest.Metadata, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Metadata);
+                opt.MapFrom(src => src.Fields!.Metadata);
             })
             .ForMember(dest => dest.Country, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Country);
+                opt.MapFrom(src => src.Fields!.Country);
             })
             .ForMember(dest => dest.Comment, opt =>
             {
                 opt.PreCondition(src => src.Fields != null);
-                opt.MapFrom(src => src.Fields.Comment);
+                opt.MapFrom(src => src.Fields!.Comment);
             });
     }
 
-    private static int[] SplitEntryIds(string entryIds)
+    private static int[] SplitEntryIds(string? entryIds)
     {
         if (!string.IsNullOrEmpty(entryIds))
         {

@@ -23,7 +23,7 @@ public class WatchlistExportEntryValueResolver : IValueResolver<Entry, object, s
         var entryLanguage = source.Translations.OrderBy(t => t.Sequence).FirstOrDefault(t => t.Language.IsoCode == currentLang);
         if (entryLanguage is null)
         {
-            return null;
+            return null!;
         }
 
         if (!string.IsNullOrWhiteSpace(entryLanguage.Terminus))
@@ -41,6 +41,6 @@ public class WatchlistExportEntryValueResolver : IValueResolver<Entry, object, s
             return entryLanguage.Abbreviation;
         }
 
-        return entryLanguage.Phraseology;
+        return entryLanguage.Phraseology!;
     }
 }

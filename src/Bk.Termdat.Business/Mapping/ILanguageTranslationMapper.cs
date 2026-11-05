@@ -7,5 +7,5 @@ namespace Bk.Termdat.Business.Mapping;
 public interface ILanguageTranslationMapper
 {
     IEnumerable<LanguageTranslation> Map(ILanguageModification languageModification, IEnumerable<Language> languages, int languageId);
-    LanguageTranslation Map(int languageId, ILanguageModification languageModification, Language language);
+    LanguageTranslation? Map(int languageId, ILanguageModification languageModification, Language language);
 }

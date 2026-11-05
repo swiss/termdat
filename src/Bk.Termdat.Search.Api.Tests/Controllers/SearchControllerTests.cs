@@ -146,7 +146,7 @@ internal class SearchControllerTests
     [Test]
     public void RecommendShouldReturnBadRequestWhenRecommendQueryIsNull()
     {
-        var result = searchController.Recommend(null);
+        var result = searchController.Recommend(null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }
@@ -154,7 +154,7 @@ internal class SearchControllerTests
     [Test]
     public void SearchShouldReturnBadRequestWhenSearchQueryIsNull()
     {
-        var result = searchController.Search(null, null);
+        var result = searchController.Search(null!, null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }

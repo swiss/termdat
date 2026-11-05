@@ -33,7 +33,7 @@ internal class EntryTemplatesControllerTests
     [Test]
     public async Task Create_WithNull_ShouldReturnBadRequest()
     {
-        var result = await entryTemplateController.CreateTemplate(null);
+        var result = await entryTemplateController.CreateTemplate(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

@@ -25,7 +25,7 @@ public class EntryTemplateRepository : IEntryTemplateRepository
             .ToListAsync();
     }
 
-    public async Task<EntryTemplate> GetById(int id)
+    public async Task<EntryTemplate?> GetById(int id)
     {
         return await context.EntryTemplates
             .SingleOrDefaultAsync(et => et.Id == id);

@@ -23,7 +23,7 @@ public class NewsItemTitleResolver<TSource, TDestination>
         ResolutionContext context)
     {
         var translation = cultureService.GetTranslation(sourceMember);
-        return translation?.Title;
+        return translation?.Title!;
     }
 }
 
@@ -45,6 +45,6 @@ public class NewsItemTextResolver<TSource, TDestination>
         ResolutionContext context)
     {
         var translation = cultureService.GetTranslation(sourceMember);
-        return translation?.Text;
+        return translation?.Text!;
     }
 }

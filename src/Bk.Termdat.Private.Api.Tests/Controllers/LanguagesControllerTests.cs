@@ -41,7 +41,7 @@ internal class LanguagesControllerTests
         languageCreate = new Faker<LanguageCreate>().RuleFor(x => x.IsoCode, f => f.Random.String(1, 10)).Generate();
         languageUpdate = new Faker<LanguageUpdate>().RuleFor(x => x.IsoCode, f => f.Random.String(1, 10)).Generate();
 
-        languageServiceMock.GetTranslationByIsoCode(null).ReturnsForAnyArgs(translations);
+        languageServiceMock.GetTranslationByIsoCode(null!).ReturnsForAnyArgs(translations);
         languageServiceMock.GetAllDetails().ReturnsForAnyArgs(languageDetails);
 
         languageServiceMock.GetDetail(0).ReturnsForAnyArgs(languageUpdate);
@@ -60,7 +60,7 @@ internal class LanguagesControllerTests
     [Test]
     public async Task GetLanguageTranslationsWithoutAnIsoCodeReturnsBadRequest()
     {
-        var result = await languageController.GetByIsoCode(null);
+        var result = await languageController.GetByIsoCode(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.GetType().IsAssignableFrom(typeof(BadRequestObjectResult)));
@@ -91,7 +91,7 @@ internal class LanguagesControllerTests
     [Test]
     public async Task CreateShouldReturnBadRequest()
     {
-        var result = await languageController.Create(null);
+        var result = await languageController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -118,7 +118,7 @@ internal class LanguagesControllerTests
     [Test]
     public async Task UpdateShouldReturnBadRequestForEmptyForm()
     {
-        var result = await languageController.Update(1, null);
+        var result = await languageController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

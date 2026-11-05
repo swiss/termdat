@@ -9,7 +9,7 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 
 public interface IExcelDataService
 {
-    Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, XLWorkbook workbook)> IsFileValid(
+    Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, XLWorkbook? workbook)> IsFileValid(
         IFormFile file);
 
     Task ImportDocument(XLWorkbook workbook, string importJobLabel, string currentUserEmail, int entryOfficeId, int entryCollectionId,

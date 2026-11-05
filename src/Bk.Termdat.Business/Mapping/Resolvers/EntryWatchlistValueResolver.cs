@@ -27,7 +27,7 @@ public class EntryWatchlistValueResolver : IValueResolver<DomainModels.Entry, Re
 
         if (entryLanguage == null)
         {
-            return null;
+            return null!;
         }
 
         if (!string.IsNullOrWhiteSpace(entryLanguage.Terminus))
@@ -45,6 +45,6 @@ public class EntryWatchlistValueResolver : IValueResolver<DomainModels.Entry, Re
             return entryLanguage.Abbreviation;
         }
 
-        return entryLanguage.Phraseology;
+        return entryLanguage.Phraseology!;
     }
 }

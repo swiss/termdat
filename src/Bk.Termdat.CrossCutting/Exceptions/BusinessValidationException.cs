@@ -4,7 +4,7 @@ namespace Bk.Termdat.CrossCutting.Exceptions;
 
 public class BusinessValidationException : Exception
 {
-    public string ModelKey { get; }
+    public string? ModelKey { get; }
 
     public BusinessValidationException()
     {

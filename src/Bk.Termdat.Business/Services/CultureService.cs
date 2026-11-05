@@ -27,7 +27,7 @@ public class CultureService : ICultureService
         return GetIso(defaultCulture);
     }
 
-    public string GetTranslation(IEnumerable<IEntityNameTranslation> srcTranslations)
+    public string? GetTranslation(IEnumerable<IEntityNameTranslation>? srcTranslations)
     {        
         var currentLang = GetCurrentIsoCode();
         var defaultLang = GetDefaultIsoCode();
@@ -50,7 +50,7 @@ public class CultureService : ICultureService
             ?? list.FirstOrDefault(t => string.Equals(t.Language.IsoCode, defaultLang, StringComparison.OrdinalIgnoreCase));
     }
 
-    public string GetLanguageTranslation(IEnumerable<LanguageTranslation> srcTranslations)
+    public string? GetLanguageTranslation(IEnumerable<LanguageTranslation> srcTranslations)
     {
         var currentLang = GetCurrentIsoCode();
         var defaultLang = GetDefaultIsoCode();

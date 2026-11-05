@@ -44,7 +44,7 @@ internal class OfficesControllerTests
     [Test]
     public async Task CreateShouldReturnBadRequest()
     {
-        var result = await officeController.Create(null);
+        var result = await officeController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -71,7 +71,7 @@ internal class OfficesControllerTests
     [Test]
     public async Task UpateShouldReturnBadRequest()
     {
-        var result = await officeController.Update(1, null);
+        var result = await officeController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());

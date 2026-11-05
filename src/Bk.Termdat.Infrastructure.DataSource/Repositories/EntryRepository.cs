@@ -24,12 +24,12 @@ public class EntryRepository : IEntryRepository
         return context.Entries.CountAsync();
     }
 
-    public async Task<Entry> GetById(int id)
+    public async Task<Entry?> GetById(int id)
     {
         return await context.Entries.FindAsync(id);
     }
 
-    public Task<Entry> GetByIdForEntryDetail(int id)
+    public Task<Entry?> GetByIdForEntryDetail(int id)
     {
         return context.Entries
             .Include(e => e.Translations)
@@ -124,7 +124,7 @@ public class EntryRepository : IEntryRepository
         return entries.OrderBy(e => ids.ToList().IndexOf(e.Id));
     }
 
-    public Task<Entry> GetByIdForUpdate(int id)
+    public Task<Entry?> GetByIdForUpdate(int id)
     {
         return context.Entries
             .Include(e => e.Translations)
@@ -147,7 +147,7 @@ public class EntryRepository : IEntryRepository
             .SingleOrDefaultAsync(e => e.Id == id);
     }
 
-    public Task<Entry> GetByExternalSystemId(string externalSystemId)
+    public Task<Entry?> GetByExternalSystemId(string externalSystemId)
     {
         return context.Entries
             .Include(e => e.Translations)
@@ -201,20 +201,20 @@ public class EntryRepository : IEntryRepository
         return await context.Entries
             .Include(e => e.Translations)
             .AsSplitQuery()
-            .Where(e => ids.Contains(e.Id) && ((searchField == EntrySearchAndReplaceUpdate.Comment && e.Comment.Contains(searchText)) ||
-            (searchField == EntrySearchAndReplaceUpdate.Country && e.Translations.Any(t => t.Country.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.Definition && e.Translations.Any(t => t.Definition.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.Note && e.Translations.Any(t => t.Note.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.Context && e.Translations.Any(t => t.Context.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.Metadata && e.Translations.Any(t => t.Metadata.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.DefinitionSource && e.Translations.Any(t => t.DefinitionSource.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.NoteSource && e.Translations.Any(t => t.NoteSource.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.ContextSource && e.Translations.Any(t => t.ContextSource.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.MetadataSource && e.Translations.Any(t => t.MetadataSource.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.TerminusSource && e.Translations.Any(t => t.TerminusSource.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.NameSource && e.Translations.Any(t => t.NameSource.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.AbbreviationSource && e.Translations.Any(t => t.AbbreviationSource.Contains(searchText))) ||
-            (searchField == EntrySearchAndReplaceUpdate.PhraseologySource && e.Translations.Any(t => t.PhraseologySource.Contains(searchText)))))
+            .Where(e => ids.Contains(e.Id) && ((searchField == EntrySearchAndReplaceUpdate.Comment && e.Comment!.Contains(searchText)) ||
+            (searchField == EntrySearchAndReplaceUpdate.Country && e.Translations.Any(t => t.Country!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.Definition && e.Translations.Any(t => t.Definition!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.Note && e.Translations.Any(t => t.Note!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.Context && e.Translations.Any(t => t.Context!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.Metadata && e.Translations.Any(t => t.Metadata!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.DefinitionSource && e.Translations.Any(t => t.DefinitionSource!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.NoteSource && e.Translations.Any(t => t.NoteSource!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.ContextSource && e.Translations.Any(t => t.ContextSource!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.MetadataSource && e.Translations.Any(t => t.MetadataSource!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.TerminusSource && e.Translations.Any(t => t.TerminusSource!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.NameSource && e.Translations.Any(t => t.NameSource!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.AbbreviationSource && e.Translations.Any(t => t.AbbreviationSource!.Contains(searchText))) ||
+            (searchField == EntrySearchAndReplaceUpdate.PhraseologySource && e.Translations.Any(t => t.PhraseologySource!.Contains(searchText)))))
             .ToListAsync();
     }
 
@@ -225,7 +225,7 @@ public class EntryRepository : IEntryRepository
             .ToListAsync();
     }
 
-    public Task<Entry> GetByIdForReferenceDetail(int id)
+    public Task<Entry?> GetByIdForReferenceDetail(int id)
     {
         return context.Entries
             .Include(e => e.Translations)
@@ -300,7 +300,7 @@ public class EntryRepository : IEntryRepository
                 .ThenInclude(o => o.Translations)
             .Include(e => e.Collection)
                 .ThenInclude(c => c.Classification)
-                    .ThenInclude(c => c.Translations)
+                    .ThenInclude(c => c!.Translations)
             .Include(e => e.Collection)
                 .ThenInclude(c => c.Translations)
             .Include(e => e.Translations)
@@ -331,7 +331,7 @@ public class EntryRepository : IEntryRepository
                 .ThenInclude(o => o.Translations)
             .Include(e => e.Collection)
                 .ThenInclude(c => c.Classification)
-                    .ThenInclude(c => c.Translations)
+                    .ThenInclude(c => c!.Translations)
             .Include(e => e.Collection)
                 .ThenInclude(c => c.Translations)
             .Include(e => e.Translations)
@@ -401,7 +401,7 @@ public class EntryRepository : IEntryRepository
     public async Task<IEnumerable<int>> GetIdsByConceptPositionIds(IEnumerable<int> positionIds)
     {
         return await context.Entries
-            .Where(e => e.ConceptSystemPosition != null && positionIds.Contains(e.ConceptSystemPositionId.Value))
+            .Where(e => e.ConceptSystemPosition != null && positionIds.Contains(e.ConceptSystemPositionId!.Value))
             .Select(e => e.Id)
             .ToListAsync();
     }
@@ -614,28 +614,28 @@ public class EntryRepository : IEntryRepository
             Subjects = entry.Subjects?.Select(s => s.Id).ToArray() ?? Array.Empty<int>(),
             Domains = entry.Domains?.Select(d => d.Id).ToArray() ?? Array.Empty<int>(),
             AdminInfos = entry.AdminInfos?.Select(a => a.Id).ToArray() ?? Array.Empty<int>(),
-            Comment = entry.Comment,
+            Comment = entry.Comment!,
             Status = entry.Status,
             Reliability = entry.Reliability,
             LanguageId = translation.LanguageId,
             SequenceId = translation.Sequence,
-            Terminus = translation.Terminus,
-            TerminusSource = translation.TerminusSource,
-            Name = translation.Name,
-            NameSource = translation.NameSource,
-            Abbreviation = translation.Abbreviation,
-            AbbreviationSource = translation.AbbreviationSource,
-            Phraseology = translation.Phraseology,
-            PhraseologySource = translation.PhraseologySource,
-            Definition = translation.Definition,
-            DefinitionSource = translation.DefinitionSource,
-            Note = translation.Note,
-            NoteSource = translation.NoteSource,
-            Context = translation.Context,
-            ContextSource = translation.ContextSource,
-            Country = translation.Country,
-            Metadata = translation.Metadata,
-            MetadataSource = translation.MetadataSource,
+            Terminus = translation.Terminus!,
+            TerminusSource = translation.TerminusSource!,
+            Name = translation.Name!,
+            NameSource = translation.NameSource!,
+            Abbreviation = translation.Abbreviation!,
+            AbbreviationSource = translation.AbbreviationSource!,
+            Phraseology = translation.Phraseology!,
+            PhraseologySource = translation.PhraseologySource!,
+            Definition = translation.Definition!,
+            DefinitionSource = translation.DefinitionSource!,
+            Note = translation.Note!,
+            NoteSource = translation.NoteSource!,
+            Context = translation.Context!,
+            ContextSource = translation.ContextSource!,
+            Country = translation.Country!,
+            Metadata = translation.Metadata!,
+            MetadataSource = translation.MetadataSource!,
             CreatedBy = entry.CreatedBy,
             Modified = entry.Modified,
             ModifiedBy = entry.ModifiedBy,

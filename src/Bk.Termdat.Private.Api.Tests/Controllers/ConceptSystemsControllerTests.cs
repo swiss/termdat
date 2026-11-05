@@ -88,7 +88,7 @@ internal class ConceptSystemsControllerTests
     [Test]
     public async Task CreateShouldReturnBadRequest()
     {
-        var result = await conceptSystemController.Create(null);
+        var result = await conceptSystemController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -115,7 +115,7 @@ internal class ConceptSystemsControllerTests
     [Test]
     public async Task UpdateShouldReturnBadRequestForEmptyForm()
     {
-        var result = await conceptSystemController.Update(1, null);
+        var result = await conceptSystemController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
