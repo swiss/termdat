@@ -34,7 +34,7 @@ internal class EntryMappingProfileTests
     private Entry referencedEntry4;
     private EntryLanguage entryLanguage;
     private EntryTemplate entryTemplate;
-    private readonly PrivateOptions optionsMock = new();
+    private readonly PrivateOptions optionsMock = new() { ConceptUriFormat = "https://example.com/{0}" };
     private readonly IOptions<PrivateOptions> privateOptionsMock = Substitute.For<IOptions<PrivateOptions>>();
     private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
     private readonly INoteSubCodeTranslationService noteSubCodeTranslationService = Substitute.For<INoteSubCodeTranslationService>();
@@ -55,7 +55,6 @@ internal class EntryMappingProfileTests
         cultureServiceMock.GetCurrentIsoCode().ReturnsForAnyArgs("current");
 
         optionsMock.AchOfficeId = 10;
-        optionsMock.ConceptUriFormat = "https://example.com/{0}";
         privateOptionsMock.Value.Returns(optionsMock);
 
         authorizationServiceMock.IsAdmin().Returns(true);

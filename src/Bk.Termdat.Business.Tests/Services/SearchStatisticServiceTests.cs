@@ -22,7 +22,7 @@ internal class SearchStatisticServiceTests
 
     private IStatisticService statisticServiceMock;
     private ILanguageRepository languageRepositoryMock;
-    private readonly PrivateOptions optionsMock = new();
+    private readonly PrivateOptions optionsMock = new() { ConceptUriFormat = "https://example.com/{0}" };
     private readonly IOptions<PrivateOptions> privateOptionsMock = Substitute.For<IOptions<PrivateOptions>>();
     private IEnumerable<Language> languages;
 

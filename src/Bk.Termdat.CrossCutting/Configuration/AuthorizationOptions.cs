@@ -7,13 +7,13 @@ public class AuthorizationOptions
     public const string SectionKey = "Authorization";
 
     [Required]
-    public string Allow { get; set; } = null!;
+    public required string Allow { get; set; }
     [Required]
-    public string Writer { get; set; } = null!;
+    public required string Writer { get; set; }
     [Required]
-    public string SuperUser { get; set; } = null!;
+    public required string SuperUser { get; set; }
     [Required]
-    public string SuperReader { get; set; } = null!;
+    public required string SuperReader { get; set; }
     [Required]
-    public string Admin { get; set; } = null!;
+    public required string Admin { get; set; }
 }

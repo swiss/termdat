@@ -7,9 +7,9 @@ public class PublicApiOptions
     public const string SectionKey = "PublicApi";
 
     [Required]
-    public int[] DefaultOfficeIds { get; set; } = null!;
+    public required int[] DefaultOfficeIds { get; set; }
     [Required]
-    public string DefaultVariaClassification { get; set; } = null!;
+    public required string DefaultVariaClassification { get; set; }
     [Required]
     public int MaximumEntryIds { get; set; }
 }

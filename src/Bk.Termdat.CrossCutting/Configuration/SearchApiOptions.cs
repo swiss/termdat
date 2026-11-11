@@ -9,9 +9,9 @@ public class SearchApiOptions
     public const string HttpClientName = "search.api";
 
     [Required]
-    public string BaseUrl { get; set; } = null!;
+    public required string BaseUrl { get; set; }
     [Required]
-    public string UrnSearch { get; set; } = null!;
+    public required string UrnSearch { get; set; }
     [Required]
-    public string UrnRecommend { get; set; } = null!;
+    public required string UrnRecommend { get; set; }
 }

@@ -31,7 +31,7 @@ internal class CreateIndexBackgroundServiceTests
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddScoped(_ => searchIndexServiceMock);
         serviceProvider = serviceCollection.BuildServiceProvider();
-        searchOptionsMock.Value.Returns(new SearchOptions { ContinueOnError = false, RecreateIndexOnStartUp = true });
+        searchOptionsMock.Value.Returns(new SearchOptions { PreferredEntrySequenceId = "1", ContinueOnError = false, RecreateIndexOnStartUp = true });
 
         backgroundService = new CreateIndexBackgroundService(loggerMock, serviceProvider, searchOptionsMock);
     }
@@ -57,7 +57,7 @@ internal class CreateIndexBackgroundServiceTests
     [Test]
     public async Task ExecuteAsync_ShouldNotCreateIndexWhenRecreateIndexOnStartUpIsFalse()
     {
-        searchOptionsMock.Value.Returns(new SearchOptions { ContinueOnError = false, RecreateIndexOnStartUp = false });
+        searchOptionsMock.Value.Returns(new SearchOptions { PreferredEntrySequenceId = "1", ContinueOnError = false, RecreateIndexOnStartUp = false });
         backgroundService = new CreateIndexBackgroundService(loggerMock, serviceProvider, searchOptionsMock);
 
         using var source = new CancellationTokenSource();

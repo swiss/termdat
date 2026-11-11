@@ -23,10 +23,12 @@ internal class SearchIndexServiceTests
     private readonly ISearchRepository searchRepositoryMock = Substitute.For<ISearchRepository>();
     private readonly SearchOptions searchOptions = new()
     {
+        PreferredEntrySequenceId = "1",
         IndexPageSize = 15000,
     };
     private readonly SearchOptions searchOptionsMissingPageSize = new()
     {
+        PreferredEntrySequenceId = "1",
         IndexPageSize = 0,
     };
 

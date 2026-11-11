@@ -7,9 +7,9 @@ public class TermdatClientOptions
     public const string SectionKey = "TermdatClient";
 
     [Required]
-    public string BaseUrl { get; set; } = null!;
+    public required string BaseUrl { get; set; }
     [Required]
-    public string EntryDetailPath { get; set; } = null!;
+    public required string EntryDetailPath { get; set; }
     [Required]
-    public string EntryIdSearchQueryParameter { get; set; } = null!;
+    public required string EntryIdSearchQueryParameter { get; set; }
 }

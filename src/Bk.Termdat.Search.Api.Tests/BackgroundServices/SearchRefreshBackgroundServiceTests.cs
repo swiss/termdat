@@ -27,6 +27,7 @@ internal class SearchRefreshBackgroundServiceTests
     {
         searchOptionsMock.Value.Returns(new SearchOptions
         {
+            PreferredEntrySequenceId = "1",
             RefreshDelay = 5.0f
         });
         backgroundService = new SearchRefreshBackgroundService(loggerMock, searchGatewayMock, searchOptionsMock);
