@@ -4,6 +4,6 @@ namespace Bk.Termdat.Business.Domain.Projections;
 
 public class ClassificationWithEntryCount
 {
-    public Classification Classification { get; set; } = null!;
+    public required Classification Classification { get; set; }
     public int EntryCount { get; set; }
 }

@@ -585,6 +585,6 @@ public class TbxDataService : ITbxDataService
     private sealed record LanguageItem
     {
         public int LanguageId { get; init; }
-        public string TwoLetterIsoCode { get; init; } = null!;
+        public required string TwoLetterIsoCode { get; init; }
     }
 }

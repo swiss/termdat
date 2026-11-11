@@ -1404,7 +1404,7 @@ public class SearchRepository : ISearchRepository
 
     private sealed class Recommendation
     {
-        public string Value { get; set; } = null!;
+        public required string Value { get; set; }
         public float Score { get; set; }
     }
 }
