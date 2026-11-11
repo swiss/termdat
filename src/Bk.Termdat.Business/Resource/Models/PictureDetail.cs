@@ -3,15 +3,15 @@ namespace Bk.Termdat.Business.Resource.Models;
 public class PictureDetail
 {
     public int? EntryId { get; set; }
-    public required string EntityTag { get; set; }
-    public required string SourceDe { get; set; }
-    public required string DescriptionDe { get; set; }
-    public required string SourceFr { get; set; }
-    public required string DescriptionFr { get; set; }
-    public required string SourceEn { get; set; }
-    public required string DescriptionEn { get; set; }
-    public required string SourceIt { get; set; }
-    public required string DescriptionIt { get; set; }
-    public required string SourceRm { get; set; }
-    public required string DescriptionRm { get; set; }
+    public string? EntityTag { get; set; }
+    public string? SourceDe { get; set; }
+    public string? DescriptionDe { get; set; }
+    public string? SourceFr { get; set; }
+    public string? DescriptionFr { get; set; }
+    public string? SourceEn { get; set; }
+    public string? DescriptionEn { get; set; }
+    public string? SourceIt { get; set; }
+    public string? DescriptionIt { get; set; }
+    public string? SourceRm { get; set; }
+    public string? DescriptionRm { get; set; }
 }

@@ -18,9 +18,9 @@ public class FileImportRequest
     [Required]
     public required IList<int> SubjectIds { get; set; }
 
-    public required IList<int> DomainIds { get; set; }
+    public IList<int>? DomainIds { get; set; }
 
-    public required IList<int> GlossaryIds { get; set; }
+    public IList<int>? GlossaryIds { get; set; }
 
     [Required]
     public Status Status { get; set; }
@@ -28,7 +28,7 @@ public class FileImportRequest
     [Required]
     public Reliability Reliability { get; set; }
 
-    public required string Comment { get; set; }
+    public string? Comment { get; set; }
 
     public IList<AdminInfoSummary> AdminInfos { get; set; } = new List<AdminInfoSummary>();
 }

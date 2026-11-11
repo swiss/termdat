@@ -128,8 +128,8 @@ public class TbxDataService : ITbxDataService
 
     public async Task ImportDocument(XDocument document, string importJobLabel, string currentUserEmail,
         int entryOfficeId, int entryCollectionId, Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds, IList<AdminInfoSummary> adminInfos,
-        string comment)
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds, IList<AdminInfoSummary> adminInfos,
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(adminInfos);
 
@@ -223,8 +223,8 @@ public class TbxDataService : ITbxDataService
     protected async Task<IList<IEntryModification>> ComposeEntryModificationItems(XDocument document, int entryOfficeId,
         int entryCollectionId,
         Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds, IList<AdminInfoSummary> adminInfos,
-        string comment)
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds, IList<AdminInfoSummary> adminInfos,
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(document);
 

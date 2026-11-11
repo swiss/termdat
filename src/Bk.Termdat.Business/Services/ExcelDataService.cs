@@ -154,9 +154,9 @@ public class ExcelDataService : IExcelDataService
 
     public async Task ImportDocument(XLWorkbook workbook, string importJobLabel, string currentUserEmail,
         int entryOfficeId, int entryCollectionId, Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds,
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds,
         IList<AdminInfoSummary> adminInfos,
-        string comment)
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(adminInfos);
 
@@ -570,9 +570,9 @@ public class ExcelDataService : IExcelDataService
     protected async Task<IList<EntryCreate>> ComposeEntryCreateItems(XLWorkbook workbook, int entryOfficeId,
         int entryCollectionId,
         Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds,
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds,
         IList<AdminInfoSummary> adminInfos,
-        string comment)
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(workbook);
 

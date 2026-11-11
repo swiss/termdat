@@ -2,6 +2,6 @@ import {MultiEditAction} from './MultiEditAction';
 
 export interface EntryCommentUpdate {
     ids: number[];
-    comment: string;
+    comment: string | null;
     action: MultiEditAction;
 }

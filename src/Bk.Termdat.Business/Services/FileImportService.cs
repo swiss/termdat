@@ -50,8 +50,8 @@ public class FileImportService : IFileImportService
 
     public async Task ImportDocument(object document, string fileType, string importJobLabel, string currentUserEmail,
         int entryOfficeId, int entryCollectionId,
-        Status status, Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds,
-        IList<AdminInfoSummary> adminInfos, string comment)
+        Status status, Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds,
+        IList<AdminInfoSummary> adminInfos, string? comment)
     {
         switch (fileType)
         {

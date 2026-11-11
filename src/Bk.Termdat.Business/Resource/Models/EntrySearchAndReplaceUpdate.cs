@@ -7,7 +7,7 @@ public class EntrySearchAndReplaceUpdate
     public required IEnumerable<int> Ids { get; set; }
     public required string SearchField { get; set; }
     public required string SearchValue { get; set; }
-    public required string ReplaceValue { get; set; }
+    public string? ReplaceValue { get; set; }
     public required IEnumerable<int> LanguageIds { get; set; }
 
     public const string Definition = "definition";

@@ -6,9 +6,9 @@ export interface FileImport {
     reliability: number;
     status: number;
     subjectIds: number[];
-    domainIds: number[];
-    comment: string;
-    glossaryIds: number[];
+    domainIds?: number[];
+    comment?: string;
+    glossaryIds?: number[];
     adminInfos: AdminInfoSummary[];
     file: File;
 }
