@@ -5,8 +5,8 @@ namespace Bk.Termdat.Business.Resource.Models;
 public class StatisticUpdate : IStatisticModification
 {
     public int Id { get; set; }
-    public string SearchText { get; set; } = null!;
-    public string Languages { get; set; } = null!;
-    public string SearchFields { get; set; } = null!;
+    public required string SearchText { get; set; }
+    public required string Languages { get; set; }
+    public required string SearchFields { get; set; }
     public DateTime DateLastSearch { get; set; }
 }

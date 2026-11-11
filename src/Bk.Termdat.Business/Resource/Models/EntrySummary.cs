@@ -8,7 +8,7 @@ public class EntrySummary
     public Status Status { get; set; }
     public bool Deleted { get; set; }
     public bool IsMainOffice { get; set; }
-    public CollectionSummary Collection { get; set; } = null!;
-    public ICollection<EntryLanguageSummary> Terms { get; set; } = null!;
+    public required CollectionSummary Collection { get; set; }
+    public required ICollection<EntryLanguageSummary> Terms { get; set; }
     public bool CanBeAddedToWatchList { get; set; }
 }

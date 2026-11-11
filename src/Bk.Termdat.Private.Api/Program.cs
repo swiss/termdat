@@ -2,10 +2,12 @@ using System;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Bk.Termdat.Business.Mapping.Profiles;
 using Bk.Termdat.Business.Resource.Validators;
 using Bk.Termdat.Common.Api;
 using Bk.Termdat.Common.Api.ModelBinder;
+using Bk.Termdat.CrossCutting;
 using Bk.Termdat.CrossCutting.Configuration;
 using Bk.Termdat.Infrastructure.DataSource;
 using Bk.Termdat.Infrastructure.Service;
@@ -65,6 +67,8 @@ try
             options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
             options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
             options.JsonSerializerOptions.Converters.Add(new SanitizeStringJsonConverter());
+            options.JsonSerializerOptions.TypeInfoResolver = (options.JsonSerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+                .WithAddedModifier(RequiredMemberJsonModifier.IgnoreRequiredMembers);
         });
 
     builder.Services.AddDbContext<DataContext>(o =>

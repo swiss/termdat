@@ -15,7 +15,7 @@ public class MappingUtilTests
         Assert.Throws<AutoMapperMappingException>(() => MappingUtil.AssertTranslationsLanguageNotNull(null));
 
         var translation1 = Substitute.For<IEntityTranslation>();
-        var language = new Language();
+        var language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null };
         translation1.Language.ReturnsForAnyArgs(language);
         var translation2 = Substitute.For<IEntityTranslation>();
         var translations = new List<IEntityTranslation>

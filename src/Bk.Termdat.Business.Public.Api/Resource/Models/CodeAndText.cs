@@ -8,9 +8,9 @@ public class CodeAndText
     /// <summary>
     /// Language independent Code.
     /// </summary>
-    public string Code { get; set; } = null!;
+    public required string Code { get; set; }
     /// <summary>
     /// Language dependent text.
     /// </summary>
-    public string Text { get; set; } = null!;
+    public required string Text { get; set; }
 }

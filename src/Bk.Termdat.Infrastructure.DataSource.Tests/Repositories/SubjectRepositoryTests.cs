@@ -135,6 +135,7 @@ internal class SubjectRepositoryTests
         var oldSubject = await subjectRepository.GetById(1);
         var newSubject = new Subject
         {
+            CreatedBy = null,
             Id = oldSubject.Id,
             Translations = new List<SubjectTranslation>
             {

@@ -51,6 +51,7 @@ internal class SourceTemplateServiceTests
 
         sourceTemplate1 = new SourceTemplate()
         {
+            ModifiedBy = null,
             Id = 1,
             TextDe = "Text De",
             TextFr = "Text Fr",
@@ -72,6 +73,7 @@ internal class SourceTemplateServiceTests
 
         sourceTemplate2 = new SourceTemplate()
         {
+            CreatedBy = null,
             Id = 2,
             TextDe = "Update De",
             TextFr = "Update Fr",
@@ -161,6 +163,7 @@ internal class SourceTemplateServiceTests
 
         user = new UserAccount
         {
+            ModifiedBy = null,
             Id = 1,
             CreatedBy = "SYSTEM",
             Created = new DateTime(2026, 1, 1),

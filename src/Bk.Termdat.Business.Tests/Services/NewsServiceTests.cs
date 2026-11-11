@@ -47,12 +47,18 @@ internal class NewsServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,                
             }
         };
 
         newsItemSummary = new NewsItemSummary
         {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Text = null,
+            Title = null,
             Id = 1
         };
 
@@ -115,6 +121,8 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Translations = new List<DomainModels.NewsItemTranslation>
             {
@@ -122,6 +130,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE",
@@ -131,6 +141,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR",
@@ -188,6 +200,8 @@ internal class NewsServiceTests
 
         var mappedNewsItem = new DomainModels.NewsItem()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,            
             ValidFrom = new DateTime(2025, 1, 1),
             ValidTo = new DateTime(2025, 1, 3),
@@ -197,6 +211,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE",
@@ -206,6 +222,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR",
@@ -215,6 +233,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "it"
                     },
                     Title = "Title IT",
@@ -224,6 +244,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "em"
                     },
                     Title = "Title RM",
@@ -233,13 +255,15 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "en"
                     },
                     Title = "Title EN",
                     Text = "Text EN"
                 }]
         };
-        var expectedDetail = new NewsItemDetail();
+        var expectedDetail = new NewsItemDetail { TextDe = null, TextEn = null, TextFr = null, TextIt = null, TextRm = null, TitleDe = null, TitleEn = null, TitleFr = null, TitleIt = null, TitleRm = null, CreatedBy = null, ModifiedBy = null, Text = null, Title = null };
 
         mapperMock.Map<DomainModels.NewsItem>(newsItemCreate).Returns(mappedNewsItem);
         languageNewsTranslationMapperMock.Map(newsItemCreate)
@@ -287,6 +311,7 @@ internal class NewsServiceTests
 
         var existingNews = new DomainModels.NewsItem
         {
+            ModifiedBy = null,
             Id = 1,
             Created = createdDate,
             CreatedBy = "creator@test.ch",
@@ -295,6 +320,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE old",
@@ -304,6 +331,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR old",
@@ -311,7 +340,7 @@ internal class NewsServiceTests
                 }]
         };
 
-        var expectedDetail = new NewsItemDetail();
+        var expectedDetail = new NewsItemDetail { TextDe = null, TextEn = null, TextFr = null, TextIt = null, TextRm = null, TitleDe = null, TitleEn = null, TitleFr = null, TitleIt = null, TitleRm = null, CreatedBy = null, ModifiedBy = null, Text = null, Title = null };
 
         newsRepositoryMock.GetById(1).Returns(existingNews);
 
@@ -322,6 +351,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE",
@@ -331,6 +362,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR",
@@ -367,12 +400,16 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 2,
             SortIndex = 2
         };
 
         var previousItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             SortIndex = 1
         };
@@ -393,6 +430,8 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             SortIndex = 1
         };
@@ -412,12 +451,16 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             SortIndex = 1
         };
 
         var nextItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 2,
             SortIndex = 2
         };
@@ -438,6 +481,8 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 2,
             SortIndex = 2
         };

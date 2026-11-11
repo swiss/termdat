@@ -95,11 +95,15 @@ internal class ConceptSystemServiceTests
 
         conceptSystem = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Title = "My CS",
             CollectionId = 10,
             Collection = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 10,
                 Code = "Col1"
             },
@@ -122,6 +126,8 @@ internal class ConceptSystemServiceTests
 
         conceptSystemDetail = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Title = "My updated CS",
             Collection = "Col1"
@@ -239,7 +245,10 @@ internal class ConceptSystemServiceTests
         conceptSystemUpdate.CollectionId = 11;
         collectionRepositoryMock.GetById(11).Returns(new Collection
         {
-            ConceptSystem = new()
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            ConceptSystem = new() { Title = null, CreatedBy = null, ModifiedBy = null }
         });
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));
@@ -249,7 +258,7 @@ internal class ConceptSystemServiceTests
     public void UpdateShouldThrowWhenPositionsUsed()
     {
         conceptSystemUpdate.CollectionId = 11;
-        collectionRepositoryMock.GetById(11).Returns(new Collection());
+        collectionRepositoryMock.GetById(11).Returns(new Collection { Code = null, CreatedBy = null, ModifiedBy = null });
         entryRepositoryMock.GetIdsByConceptPositionIds(null).ReturnsForAnyArgs(Enumerable.Range(1, 2));
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));

@@ -6,7 +6,7 @@ namespace Bk.Termdat.Business.Domain.Models;
 public class Collection : EntityChangeTracking, IMultiLingualEntity<CollectionTranslation>
 {
 #pragma warning restore CA1711
-    public string Code { get; set; } = null!;
+    public required string Code { get; set; }
     public string? Description { get; set; }
     public string? Documentation { get; set; }
     public bool IsObsolete { get; set; }

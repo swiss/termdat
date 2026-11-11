@@ -54,6 +54,8 @@ internal class CollectionServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Active = true,
                 ActiveApi = false,
@@ -64,6 +66,8 @@ internal class CollectionServiceTests
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 Active = false,
                 ActiveApi = false,
@@ -91,6 +95,8 @@ internal class CollectionServiceTests
 
         collectionUpdate = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Active = true,
             ActiveApi = false,
@@ -107,6 +113,8 @@ internal class CollectionServiceTests
 
         collection = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Active = collectionCreate.Active,
             ActiveApi = collectionCreate.ActiveApi,
@@ -116,8 +124,8 @@ internal class CollectionServiceTests
             Documentation = collectionCreate.Documentation,
             Entries = new List<DomainModels.Entry>
             {
-                new() { Id = 10 },
-                new() { Id = 11 }
+                new() { CreatedBy = null, ModifiedBy = null, Id = 10 },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 11 }
             }
         };
 
@@ -319,7 +327,7 @@ internal class CollectionServiceTests
     [Test]
     public async Task GetById_ExistingCollection_ReturnsCorrectCollectionDetail()
     {
-        var collectionDetailMock = new CollectionDetail { Id = 1 };
+        var collectionDetailMock = new CollectionDetail { Code = null, Id = 1 };
         mapperMock.Map<CollectionDetail>(collection).Returns(collectionDetailMock);
 
         var result = await collectionService.GetById(1);

@@ -52,7 +52,7 @@ internal class LindasExportServiceTests
         var idsToExport = new[] { 1, 3, 3, 4 };
         collectionRepository.GetIdsForLindasExport().Returns(idsToExport);
         collectionRepository.GetByIdForLindasExport(Arg.Any<int>())
-            .Returns(new Business.Domain.Models.Collection());
+            .Returns(new Business.Domain.Models.Collection { Code = null!, CreatedBy = null!, ModifiedBy = null! });
         lindasMapper.Map(Arg.Any<Business.Domain.Models.Collection>())
             .Returns(new Collection { Code = string.Empty });
 

@@ -3,9 +3,9 @@ namespace Bk.Termdat.Business.Resource.Models;
 public class DomainUpdate
 {
     public int Id { get; set; }
-    public string NameEn { get; set; } = null!;
-    public string NameDe { get; set; } = null!;
-    public string NameFr { get; set; } = null!;
-    public string NameIt { get; set; } = null!;
-    public string NameRm { get; set; } = null!;
+    public required string NameEn { get; set; }
+    public required string NameDe { get; set; }
+    public required string NameFr { get; set; }
+    public required string NameIt { get; set; }
+    public required string NameRm { get; set; }
 }

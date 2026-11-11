@@ -2,10 +2,10 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class SourceTemplateDefault
 {
-    public string FederalLawSr { get; set; } = null!;
-    public string FederalLawBbl { get; set; } = null!;
-    public string FederalLawAs { get; set; } = null!;
-    public string FederalCourt { get; set; } = null!;
-    public string FederalCouncilMessage { get; set; } = null!;
-    public string Internet { get; set; } = null!;
+    public required string FederalLawSr { get; set; }
+    public required string FederalLawBbl { get; set; }
+    public required string FederalLawAs { get; set; }
+    public required string FederalCourt { get; set; }
+    public required string FederalCouncilMessage { get; set; }
+    public required string Internet { get; set; }
 }

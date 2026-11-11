@@ -23,12 +23,12 @@ internal class LanguageNewsTranslationMapperTests
     {
         languages = new()
         {
-            new() { Id = 1, IsoCode = "DE" },
-            new() { Id = 2, IsoCode = "EN" },
-            new() { Id = 3, IsoCode = "FR" },
-            new() { Id = 4, IsoCode = "IT" },
-            new() { Id = 5, IsoCode = "RM" },
-            new() { Id = 6, IsoCode = "ES" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "EN" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "FR" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4, IsoCode = "IT" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 5, IsoCode = "RM" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "ES" },
         };
 
         languageRepositoryMock = Substitute.For<ILanguageRepository>();
@@ -47,9 +47,9 @@ internal class LanguageNewsTranslationMapperTests
     {
         languageRepositoryMock.GetAll().Returns(new List<DomainModels.Language>
         {
-            new() { Id = 1, IsoCode = "de" },
-            new() { Id = 2, IsoCode = "fr" },
-            new() { Id = 3, IsoCode = "es" }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "es" }
         });
 
         var source = new NewsItemCreate
@@ -100,13 +100,13 @@ internal class LanguageNewsTranslationMapperTests
         [
             new()
             {
-                Language = new DomainModels.Language { IsoCode = "de" },
+                Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "de" },
                 Title = "Titel",
                 Text = "Text"
             },
             new()
             {
-                Language = new DomainModels.Language { IsoCode = "fr" },
+                Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "fr" },
                 Title = "Titre",
                 Text = "Texte"
             }
@@ -124,8 +124,8 @@ internal class LanguageNewsTranslationMapperTests
     {
         languageRepositoryMock.GetAll().Returns(new List<DomainModels.Language>
         {
-            new() { Id = 1, IsoCode = "de" },
-            new() { Id = 2, IsoCode = "fr" }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" }
         });
 
         var source = new NewsItemCreate
@@ -156,9 +156,9 @@ internal class LanguageNewsTranslationMapperTests
     {
         languageRepositoryMock.GetAll().Returns(new List<DomainModels.Language>
         {
-            new() { Id = 1, IsoCode = "de" },
-            new() { Id = 2, IsoCode = "es" },
-            new() { Id = 3, IsoCode = "pt" }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "es" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "pt" }
         });
 
         var source = new NewsItemCreate
@@ -207,6 +207,8 @@ internal class LanguageNewsTranslationMapperTests
             {
                 Language = new DomainModels.Language
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     IsoCode = "es"
                 },
                 Title = "Titulo",

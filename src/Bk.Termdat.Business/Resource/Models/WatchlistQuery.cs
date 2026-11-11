@@ -4,5 +4,5 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class WatchlistQuery
 {
-    public IEnumerable<int> EntryIds { get; set; } = null!;
+    public required IEnumerable<int> EntryIds { get; set; }
 }

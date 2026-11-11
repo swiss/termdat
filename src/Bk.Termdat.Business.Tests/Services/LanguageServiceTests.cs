@@ -45,6 +45,8 @@ internal class LanguageServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 IsoCode = "de",
                 SortIndex = 1,
@@ -60,6 +62,8 @@ internal class LanguageServiceTests
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 IsoCode = "en",
                 SortIndex = 1,
@@ -75,6 +79,8 @@ internal class LanguageServiceTests
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 20,
                 IsoCode = "ru",
                 SortIndex = 23,
@@ -115,6 +121,8 @@ internal class LanguageServiceTests
 
         language = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             IsoCode = languageCreate.IsoCode,
             IsUiLanguage = languageCreate.IsUiLanguage,
@@ -156,6 +164,8 @@ internal class LanguageServiceTests
         var languageDetails = new List<LanguageDetail> {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = languages.First().Id,
                 IsoCode = languages.First().IsoCode,
                 Name = languages.First().Translations.First().Name,
@@ -164,6 +174,8 @@ internal class LanguageServiceTests
             },
              new()
              {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = languages.Last().Id,
                 IsoCode = languages.Last().IsoCode,
                 Name = languages.Last().Translations.First().Name,

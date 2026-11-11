@@ -27,15 +27,15 @@ internal class NoteSubCodeTranslationServiceTests
             {
                 Name = "German tooltip",
                 LanguageId = 1,
-                Language = new Language { Id = 1, IsoCode = "de" },
-                NoteSubCode = new NoteSubCode { Code = "ABC" }
+                Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
+                NoteSubCode = new NoteSubCode { CreatedBy = null, ModifiedBy = null, Code = "ABC" }
             },
             new NoteSubCodeTranslation
             {
                 Name = "English tooltip",
                 LanguageId = 3,
-                Language = new Language { Id = 3, IsoCode = "en" },
-                NoteSubCode = new NoteSubCode { Code = "ABC" }
+                Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "en" },
+                NoteSubCode = new NoteSubCode { CreatedBy = null, ModifiedBy = null, Code = "ABC" }
             }
         ]);
 
@@ -69,9 +69,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "German tooltip",
                     LanguageId = 1,
-                    Language = new Language { Id = 1, IsoCode = "DE" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 }]);
@@ -98,9 +100,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "English tooltip",
                     LanguageId = 3,
-                    Language = new Language { Id = 3, IsoCode = "EN" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 }]);
@@ -122,9 +126,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "German tooltip",
                     LanguageId = 1,
-                    Language = new Language { Id = 1, IsoCode = "DE" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 },
@@ -132,9 +138,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "English tooltip",
                     LanguageId = 3,
-                    Language = new Language { Id = 3, IsoCode = "EN" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 }]);
@@ -156,9 +164,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "English tooltip",
                     LanguageId = 3,
-                    Language = new Language { Id = 3, IsoCode = "EN" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 }]);
@@ -180,9 +190,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "English tooltip",
                     LanguageId = 3,
-                    Language = new Language { Id = 3, IsoCode = "EN" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 }]);
@@ -204,9 +216,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "Deutsch Apfel tooltip",
                     LanguageId = 1,
-                    Language = new Language { Id = 1, IsoCode = "DE" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 },
@@ -214,9 +228,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "Deutsch Birne tooltip",
                     LanguageId = 1,
-                    Language = new Language { Id = 1, IsoCode = "DE" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "DEF",
                     }
                 }]);
@@ -245,9 +261,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "English tooltip",
                     LanguageId = 1,
-                    Language = new Language { Id = 1, IsoCode = "DE" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 }]);
@@ -272,9 +290,11 @@ internal class NoteSubCodeTranslationServiceTests
                 {
                     Name = "Deutsch tooltip",
                     LanguageId = 1,
-                    Language = new Language { Id = 1, IsoCode = "DE" },
+                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
                     NoteSubCode = new NoteSubCode
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "ABC",
                     }
                 }]);

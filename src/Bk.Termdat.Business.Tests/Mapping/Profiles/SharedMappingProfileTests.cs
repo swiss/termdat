@@ -75,6 +75,8 @@ internal class SharedMappingProfileTests
         cultureServiceMock.GetCurrentIsoCode().Returns("current");
         var glossary = new DomainModels.Glossary
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "g1",
             Translations = new List<DomainModels.GlossaryTranslation>
@@ -84,6 +86,8 @@ internal class SharedMappingProfileTests
                     Name = "Default Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -92,6 +96,8 @@ internal class SharedMappingProfileTests
                     Name = "Current Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -120,6 +126,8 @@ internal class SharedMappingProfileTests
 
         var collection = new DomainModels.Collection
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             IsObsolete = false,
@@ -138,6 +146,8 @@ internal class SharedMappingProfileTests
     {
         var office = new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             Translations = new List<DomainModels.OfficeTranslation>()
@@ -147,6 +157,8 @@ internal class SharedMappingProfileTests
                     Name = "Default Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -155,6 +167,8 @@ internal class SharedMappingProfileTests
                     Name = "Current Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -180,6 +194,8 @@ internal class SharedMappingProfileTests
 
         var office = new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             Translations = translations
@@ -206,6 +222,8 @@ internal class SharedMappingProfileTests
 
         var domain = new DomainModels.LenochClassification
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             Translations = translations
@@ -223,6 +241,8 @@ internal class SharedMappingProfileTests
     {
         var domain = new DomainModels.LenochClassification
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             Translations = new List<DomainModels.LenochClassificationTranslation>()
@@ -232,6 +252,8 @@ internal class SharedMappingProfileTests
                     Name = "Default Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -240,6 +262,8 @@ internal class SharedMappingProfileTests
                     Name = "Current Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -256,6 +280,7 @@ internal class SharedMappingProfileTests
     {
         var conceptSystem = new DomainModels.ConceptSystem
         {
+            Title = null,
             Id = 13,
             Created = DateTime.UtcNow.AddDays(-10),
             CreatedBy = "pp@bit.admin.ch",
@@ -275,6 +300,8 @@ internal class SharedMappingProfileTests
         cultureServiceMock.GetCurrentIsoCode().Returns("current");
         var office = new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             Translations = new List<DomainModels.OfficeTranslation>()
@@ -284,6 +311,8 @@ internal class SharedMappingProfileTests
                     Name = "Default Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -292,6 +321,8 @@ internal class SharedMappingProfileTests
                     Name = "Current Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -321,6 +352,8 @@ internal class SharedMappingProfileTests
                     Name = "SUBJECT 1",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 },
@@ -332,6 +365,8 @@ internal class SharedMappingProfileTests
                     Name = "SUBJECT 1 ALT",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -360,6 +395,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 1",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         },
@@ -371,6 +408,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 1 ALT",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -394,6 +433,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 2",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         },
@@ -405,6 +446,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 2 ALT",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -448,6 +491,8 @@ internal class SharedMappingProfileTests
                     IsoCode = "default",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -457,6 +502,8 @@ internal class SharedMappingProfileTests
                     IsoCode = "current",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -489,6 +536,8 @@ internal class SharedMappingProfileTests
 
         var language = new DomainModels.Language
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             IsoCode = "de",
             Translations = translations
@@ -544,6 +593,8 @@ internal class SharedMappingProfileTests
                     Text = "German text",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -563,6 +614,8 @@ internal class SharedMappingProfileTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Translations = new List<DomainModels.NewsItemTranslation>
             {
                 new()

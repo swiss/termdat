@@ -3,6 +3,6 @@ namespace Bk.Termdat.Business.Resource.Models;
 public class OfficeSummary
 {
     public int Id { get; set; }
-    public string Code { get; set; } = null!;
-    public string Name { get; set; } = null!;
+    public required string Code { get; set; }
+    public string? Name { get; set; }
 }

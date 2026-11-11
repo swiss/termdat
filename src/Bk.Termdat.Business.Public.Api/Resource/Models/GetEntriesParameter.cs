@@ -35,7 +35,7 @@ public class GetEntriesParameter
     /// - ZH = Chinese
     /// </summary>
     [Required]
-    public string InLanguageCode { get; set; } = null!;
+    public required string InLanguageCode { get; set; }
 
     /// <summary>
     /// Iso Code - Defines the language you will receive the entries language details (if available) in your results. Case insensitive, e.g. "DE" / "De" / "de" all yield the same result
@@ -67,11 +67,11 @@ public class GetEntriesParameter
     /// - KR = Korean
     /// - ZH = Chinese
     /// </summary>
-    public string OutLanguageCode { get; set; } = null!;
+    public required string OutLanguageCode { get; set; }
 
     /// <summary>
     /// List of entry id's to get.
     /// </summary>
     [Required]
-    public int[] EntryIds { get; set; } = null!;
+    public required int[] EntryIds { get; set; }
 }

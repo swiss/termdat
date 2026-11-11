@@ -4,10 +4,10 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class ConceptSystemDetail : ConceptSystemSummary
 {
-    public string Collection { get; set; } = null!;
+    public required string Collection { get; set; }
     public DateTime Created { get; set; }
-    public string CreatedBy { get; set; } = null!;
+    public required string CreatedBy { get; set; }
     public DateTime Modified { get; set; }
-    public string ModifiedBy { get; set; } = null!;
+    public required string ModifiedBy { get; set; }
     public int EntryCount { get; set; }
 }

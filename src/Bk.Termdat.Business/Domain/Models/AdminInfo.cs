@@ -5,7 +5,7 @@ namespace Bk.Termdat.Business.Domain.Models;
 // AdminInfo - Verwaltungsangaben
 public class AdminInfo : EntityChangeTracking
 {
-    public string Code { get; set; } = null!;
+    public required string Code { get; set; }
 
     public string? Description { get; set; }
 

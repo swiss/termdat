@@ -39,7 +39,7 @@ internal class CollectionServiceTest
     [Test]
     public async Task GetAllActiveShouldReturnActiveCollections()
     {
-        var collections = Enumerable.Range(1, 3).Select(id => new Collection { Id = id });
+        var collections = Enumerable.Range(1, 3).Select(id => new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id });
         collectionRepositoryMock.GetAllActiveApi().Returns(collections);
 
         var isoCode = fixture.Create<string>();

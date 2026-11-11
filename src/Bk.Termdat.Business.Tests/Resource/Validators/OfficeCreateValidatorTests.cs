@@ -20,7 +20,7 @@ internal class OfficeCreateValidatorTests
     [Test]
     public void ValidatorShouldHaveErrorsForEmptyModel()
     {
-        var model = new OfficeCreate();
+        var model = new OfficeCreate { Code = null, DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Code);
@@ -37,6 +37,11 @@ internal class OfficeCreateValidatorTests
         var faker = new Faker();
         var model = new OfficeCreate
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             Code = faker.Random.String(6)
         };
 

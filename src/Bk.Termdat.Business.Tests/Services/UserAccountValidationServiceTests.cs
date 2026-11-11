@@ -29,9 +29,12 @@ internal class UserAccountValidationServiceTests
     {
         userAccount = new UserAccount
         {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Email = null,
             Id = 1,
-            AuthorizedCollections = new List<Collection> { new() { Id = 101, Code = "C01" }, new() { Id = 102, Code = "C02" } },
-            AuthorizedGlossaries = new List<Glossary> { new() { Id = 201, Code = "G01" }, new() { Id = 202, Code = "G02" } }
+            AuthorizedCollections = new List<Collection> { new() { CreatedBy = null, ModifiedBy = null, Id = 101, Code = "C01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 102, Code = "C02" } },
+            AuthorizedGlossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Id = 201, Code = "G01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 202, Code = "G02" } }
         };
         userAccountModification = new UserAccountModification
         {
@@ -65,7 +68,7 @@ internal class UserAccountValidationServiceTests
     [Test]
     public void ValidateCollections_WithInvalidCollection_ThrowsBusinessValidationException()
     {
-        var collections = userAccount.AuthorizedCollections.Select(collection => new Collection { Id = collection.Id + 10 }).ToList();
+        var collections = userAccount.AuthorizedCollections.Select(collection => new Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = collection.Id + 10 }).ToList();
         userAccount.AuthorizedCollections = collections;
         collectionRepositoryMock.GetByIds(userAccount.AuthorizedCollections.Select(y => y.Id)).Returns(collections);
 
@@ -77,7 +80,7 @@ internal class UserAccountValidationServiceTests
     {
         var collectionIds = Enumerable.Range(3, 5).ToList();
         userAccountModification.AuthorizedCollectionIds = collectionIds;
-        var collections = collectionIds.Select(id => new Collection { Id = id }).ToList();
+        var collections = collectionIds.Select(id => new Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = id }).ToList();
         userAccount.AuthorizedCollections = collections;
 
         collectionRepositoryMock.GetByIds(collectionIds).Returns(collections);
@@ -114,7 +117,7 @@ internal class UserAccountValidationServiceTests
     [Test]
     public void ValidateGlossaries_WithInvalidGlossary_ThrowsBusinessValidationException()
     {
-        var glossaries = userAccount.AuthorizedGlossaries.Select(glossary => new Glossary { Id = glossary.Id + 10 }).ToList();
+        var glossaries = userAccount.AuthorizedGlossaries.Select(glossary => new Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossary.Id + 10 }).ToList();
         userAccount.AuthorizedGlossaries = glossaries;
         glossaryRepositoryMock.GetByIds(userAccount.AuthorizedGlossaries.Select(y => y.Id)).Returns(glossaries);
 
@@ -126,7 +129,7 @@ internal class UserAccountValidationServiceTests
     {
         var glossaryIds = Enumerable.Range(3, 5).ToList();
         userAccountModification.AuthorizedGlossaryIds = glossaryIds;
-        var glossaries = glossaryIds.Select(id => new Glossary { Id = id }).ToList();
+        var glossaries = glossaryIds.Select(id => new Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = id }).ToList();
         userAccount.AuthorizedGlossaries = glossaries;
 
         glossaryRepositoryMock.GetByIds(glossaryIds).Returns(glossaries);

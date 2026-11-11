@@ -206,9 +206,11 @@ internal class SearchQueryServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Translations = new List<EntryLanguage>
                 {
-                    new() { Note = "X", Language = new Language { SortIndex = 1 }, Sequence = 1 }
+                    new() { Note = "X", Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1 }, Sequence = 1 }
                 }
             }
         });

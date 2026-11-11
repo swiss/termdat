@@ -49,12 +49,16 @@ internal class OfficeServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Code = "ABC123",
                 Entries = new List<DomainModels.Entry>()
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 Code = "DEF456",
             }
@@ -156,11 +160,15 @@ internal class OfficeServiceTests
         var officeDetails = new List<OfficeDetail> {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = offices.First().Code,
                 EntryCount = 12
             },
              new()
              {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = offices.Last().Code,
                 EntryCount = 0
             }
@@ -187,11 +195,13 @@ internal class OfficeServiceTests
     {
         officeRepositoryMock.GetById(1).Returns(new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "OFFICE1",
             Entries = new List<DomainModels.Entry>
             {
-                new()
+                new() { CreatedBy = null, ModifiedBy = null }
             }
         });
         officeRepositoryMock.GetEntryCountById(1).Returns(1);

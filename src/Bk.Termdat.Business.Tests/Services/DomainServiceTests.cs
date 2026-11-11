@@ -39,6 +39,8 @@ internal class DomainServiceTests
         domainDetail = new() { Id = 1, SubjectId = 2, Name = "name", ModifiedBy = CurrentEmail, CreatedBy = CurrentEmail };
         domain = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             SubjectId = 2,
             Entries = Array.Empty<DomainModels.Entry>()
@@ -47,6 +49,8 @@ internal class DomainServiceTests
         {
             domain,
             new () {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 SubjectId = 2,
                 Entries = Array.Empty<DomainModels.Entry>()

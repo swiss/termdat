@@ -54,12 +54,16 @@ internal class EntryTemplateServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Name = "123",
                 Template = GetTestEntryJson()
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 Name = "abc",
                 Template = "\"Identification\":336,\"Comment\":\"CommentTest\",\"Subjects\":[{\"Name\":\"SubjectNameTest\"}]"
@@ -84,6 +88,8 @@ internal class EntryTemplateServiceTests
 
         entry = new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             OfficeId = 1,
             CollectionId = 1,
@@ -91,6 +97,13 @@ internal class EntryTemplateServiceTests
 
         entryModificationDetail = new EntryModificationDetail
         {
+            ExternalLinkSummary = null,
+            ExternalLinks = null,
+            LenochClassifications = null,
+            Office = null,
+            Picture = null,
+            References = null,
+            RelatedCollections = null,
             Id = 1,
             Reliability = Business.Resource.Models.Reliability.Tentative,
             Status = Business.Resource.Models.Status.InProgress,
@@ -118,7 +131,7 @@ internal class EntryTemplateServiceTests
             },
             Subjects = new List<SubjectSummary>
             {
-                new() { Id= 240, Name = "Chemie"}
+                new() { Domains = null, Id= 240, Name = "Chemie"}
             }
         };
 
@@ -130,11 +143,17 @@ internal class EntryTemplateServiceTests
 
         office = new Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
             Id = 1
         };
 
         collection = new Collection
         {
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1
         };
 
@@ -153,19 +172,19 @@ internal class EntryTemplateServiceTests
 
         entryValidationService.ValidateRelatedCollections(Arg.Any<IEntryModification>()).Returns(new List<Collection>
         {
-            new() { Id = 11, Translations = new List<CollectionTranslation> { new() { Id = 111, Name = "Collection 1"} } }
+            new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 11, Translations = new List<CollectionTranslation> { new() { Id = 111, Name = "Collection 1"} } }
         });
         entryValidationService.ValidateSubjects(Arg.Any<IEntryModification>()).Returns(new List<Subject>
         {
-            new() { Id = 22, Translations = new List<SubjectTranslation> { new() { Id = 222, Name = "Subject 1"} } }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 22, Translations = new List<SubjectTranslation> { new() { Id = 222, Name = "Subject 1"} } }
         });
         entryValidationService.ValidateDomains(Arg.Any<IEntryModification>()).Returns(new List<Domain.Models.Domain>
         {
-            new() { Id = 33, Translations = new List<DomainTranslation> { new() { Id = 333, Name = "Domain 1"} } }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 33, Translations = new List<DomainTranslation> { new() { Id = 333, Name = "Domain 1"} } }
         });
         entryValidationService.ValidateGlossaries(Arg.Any<IEntryModification>()).Returns(new List<Glossary>
         {
-            new() { Id = 44, Code = "Glossary" }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 44, Code = "Glossary" }
         });
         entryValidationService.ValidateReferences(Arg.Any<IEntryModification>(), Arg.Any<Entry>()).Returns(new List<EntryReference>
         {
@@ -173,10 +192,10 @@ internal class EntryTemplateServiceTests
         });
         entryValidationService.ValidateAdminInfos(Arg.Any<IEntryModification>()).Returns(new List<AdminInfo>
         {
-            new() { Id = 66, Code = "AdminInfo" }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 66, Code = "AdminInfo" }
         });
 
-        var user = new UserAccount { Id = 1, };
+        var user = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null, Id = 1, };
         userAccountRepository.GetByEmail(Arg.Any<string>()).Returns(user);
     }
 

@@ -48,9 +48,9 @@ internal class SubjectServiceTests
 
         subjects = new List<Subject>
         {
-            new() { Id = 1 },
-            new() { Id = 2 },
-            new() { Id = 3 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3 },
         };
         subjectModification = new SubjectModification
         {
@@ -64,11 +64,11 @@ internal class SubjectServiceTests
         };
         domains = new List<Domain.Models.Domain>
         {
-            new() { Id = 1, SubjectId = 1 },
-            new() { Id = 2, SubjectId = 1 },
-            new() { Id = 3, SubjectId = 1 },
-            new() { Id = 4, SubjectId = 2 },
-            new() { Id = 5, SubjectId = 2 }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, SubjectId = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, SubjectId = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, SubjectId = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4, SubjectId = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 5, SubjectId = 2 }
         }.Select(d => new DomainWithEntryCount { Domain = d, EntryCount = d.Id - 1 });
 
         subjectWithEntryCoutns = subjects.Select(s => new SubjectWithEntryCount { Subject = s, EntryCount = s.Id - 1 });
@@ -250,17 +250,17 @@ internal class SubjectServiceTests
     {
         var mappedSubjects = new List<SubjectDetail>
         {
-            new(){Id = 1},
-            new(){Id = 2},
-            new(){Id = 3}
+            new(){ CreatedBy = null, Domains = null, ModifiedBy = null,Id = 1},
+            new(){ CreatedBy = null, Domains = null, ModifiedBy = null,Id = 2},
+            new(){ CreatedBy = null, Domains = null, ModifiedBy = null,Id = 3}
         };
         mapperMock.Map<IEnumerable<SubjectDetail>>(subjectWithEntryCoutns).Returns(mappedSubjects);
 
         var domains1 = new List<DomainDetail>
         {
-            new() {Id = 1, SubjectId = 1, Name = "Domain 1"},
-            new() {Id =2, SubjectId = 1, Name = "Domain 2"},
-            new() {Id = 3, SubjectId = 1, Name = "Domain 3"}
+            new() { CreatedBy = null, ModifiedBy = null,Id = 1, SubjectId = 1, Name = "Domain 1"},
+            new() { CreatedBy = null, ModifiedBy = null,Id =2, SubjectId = 1, Name = "Domain 2"},
+            new() { CreatedBy = null, ModifiedBy = null,Id = 3, SubjectId = 1, Name = "Domain 3"}
         };
         var empty = Array.Empty<DomainDetail>();
         mapperMock.Map<IEnumerable<DomainDetail>>(Arg.Any<object>()).Returns(domains1, empty);

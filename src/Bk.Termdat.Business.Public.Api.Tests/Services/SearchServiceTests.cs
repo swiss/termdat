@@ -71,8 +71,8 @@ internal class SearchServiceTests
         var searchParameter = fixture.Create<SearchParameter>();
         searchParameter.ReturnType = ReturnType.Detail;
 
-        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Id = id }));
-        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { Id = id, Code = fixture.Create<string>() }).ToList();
+        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id }));
+        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { CreatedBy = null!, ModifiedBy = null!, Id = id, Code = fixture.Create<string>() }).ToList();
         classifications.First().Code = publicApiOptions.DefaultVariaClassification;
         classificationRepositoryMock.GetAll().Returns(classifications);
 
@@ -113,8 +113,8 @@ internal class SearchServiceTests
         var searchParameter = fixture.Create<SearchParameter>();
         searchParameter.ReturnType = ReturnType.Detail;
 
-        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Id = id }));
-        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { Id = id, Code = fixture.Create<string>() }).ToList();
+        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id }));
+        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { CreatedBy = null!, ModifiedBy = null!, Id = id, Code = fixture.Create<string>() }).ToList();
         classifications.First().Code = publicApiOptions.DefaultVariaClassification;
         classificationRepositoryMock.GetAll().Returns(classifications);
 
@@ -170,8 +170,8 @@ internal class SearchServiceTests
         var searchParameter = fixture.Create<SearchParameter>();
         searchParameter.ReturnType = ReturnType.Summary;
 
-        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Id = id }));
-        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { Id = id, Code = fixture.Create<string>() }).ToList();
+        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id }));
+        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { CreatedBy = null!, ModifiedBy = null!, Id = id, Code = fixture.Create<string>() }).ToList();
         classifications.First().Code = publicApiOptions.DefaultVariaClassification;
         classificationRepositoryMock.GetAll().Returns(classifications);
 
@@ -235,8 +235,8 @@ internal class SearchServiceTests
         var searchParameter = fixture.Create<SearchParameter>();
         searchParameter.ReturnType = ReturnType.Summary;
 
-        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Id = id }));
-        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { Id = id, Code = fixture.Create<string>() }).ToList();
+        collectionRepositoryMock.GetAllActiveApi().Returns(searchParameter.CollectionIds.Select(id => new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id }));
+        var classifications = searchParameter.ClassificationIds.Select(id => new Classification { CreatedBy = null!, ModifiedBy = null!, Id = id, Code = fixture.Create<string>() }).ToList();
         classifications.First().Code = publicApiOptions.DefaultVariaClassification;
         classificationRepositoryMock.GetAll().Returns(classifications);
 
@@ -295,100 +295,100 @@ internal class SearchServiceTests
         Assert.That(result, Is.EqualTo(entryDetails));
         if (terminus)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("terminus", StringComparison.Ordinal) && kvp.Value.StartsWith("Terminus", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("terminus", StringComparison.Ordinal) && kvp.Value.StartsWith("Terminus", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("terminus", StringComparison.Ordinal) && kvp.Value.StartsWith("Terminus", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("terminus", StringComparison.Ordinal) && kvp.Value.StartsWith("Terminus", StringComparison.Ordinal)))));
         }
         if (name)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("name", StringComparison.Ordinal) && kvp.Value.StartsWith("Name", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("name", StringComparison.Ordinal) && kvp.Value.StartsWith("Name", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("name", StringComparison.Ordinal) && kvp.Value.StartsWith("Name", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("name", StringComparison.Ordinal) && kvp.Value.StartsWith("Name", StringComparison.Ordinal)))));
         }
         if (abbreviation)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviation", StringComparison.Ordinal) && kvp.Value.StartsWith("Abbreviation", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviation", StringComparison.Ordinal) && kvp.Value.StartsWith("Abbreviation", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviation", StringComparison.Ordinal) && kvp.Value.StartsWith("Abbreviation", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviation", StringComparison.Ordinal) && kvp.Value.StartsWith("Abbreviation", StringComparison.Ordinal)))));
         }
         if (phraseology)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("phraseology", StringComparison.Ordinal) && kvp.Value.StartsWith("Phraseology", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("phraseology", StringComparison.Ordinal) && kvp.Value.StartsWith("Phraseology", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("phraseology", StringComparison.Ordinal) && kvp.Value.StartsWith("Phraseology", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("phraseology", StringComparison.Ordinal) && kvp.Value.StartsWith("Phraseology", StringComparison.Ordinal)))));
         }
         if (definition)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("definition", StringComparison.Ordinal) && kvp.Value.StartsWith("Definition", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("definition", StringComparison.Ordinal) && kvp.Value.StartsWith("Definition", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("definition", StringComparison.Ordinal) && kvp.Value.StartsWith("Definition", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("definition", StringComparison.Ordinal) && kvp.Value.StartsWith("Definition", StringComparison.Ordinal)))));
         }
         if (note)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("note", StringComparison.Ordinal) && kvp.Value.StartsWith("Note", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("note", StringComparison.Ordinal) && kvp.Value.StartsWith("Note", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("note", StringComparison.Ordinal) && kvp.Value.StartsWith("Note", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("note", StringComparison.Ordinal) && kvp.Value.StartsWith("Note", StringComparison.Ordinal)))));
         }
         if (context)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("context", StringComparison.Ordinal) && kvp.Value.StartsWith("Context", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("context", StringComparison.Ordinal) && kvp.Value.StartsWith("Context", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("context", StringComparison.Ordinal) && kvp.Value.StartsWith("Context", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("context", StringComparison.Ordinal) && kvp.Value.StartsWith("Context", StringComparison.Ordinal)))));
         }
         if (source)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviationsource", StringComparison.Ordinal) && kvp.Value.StartsWith("AbbreviationSource", StringComparison.Ordinal)))));
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("contextsource", StringComparison.Ordinal) && kvp.Value.StartsWith("ContextSource", StringComparison.Ordinal)))));
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("definitionsource", StringComparison.Ordinal) && kvp.Value.StartsWith("DefinitionSource", StringComparison.Ordinal)))));
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("metadatasource", StringComparison.Ordinal) && kvp.Value.StartsWith("MetadataSource", StringComparison.Ordinal)))));
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("notesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NoteSource", StringComparison.Ordinal)))));
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("namesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NameSource", StringComparison.Ordinal)))));
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("phraseologysource", StringComparison.Ordinal) && kvp.Value.StartsWith("PhraseologySource", StringComparison.Ordinal)))));
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("terminussource", StringComparison.Ordinal) && kvp.Value.StartsWith("TerminusSource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviationsource", StringComparison.Ordinal) && kvp.Value.StartsWith("AbbreviationSource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("contextsource", StringComparison.Ordinal) && kvp.Value.StartsWith("ContextSource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("definitionsource", StringComparison.Ordinal) && kvp.Value.StartsWith("DefinitionSource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("metadatasource", StringComparison.Ordinal) && kvp.Value.StartsWith("MetadataSource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("notesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NoteSource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("namesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NameSource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("phraseologysource", StringComparison.Ordinal) && kvp.Value.StartsWith("PhraseologySource", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("terminussource", StringComparison.Ordinal) && kvp.Value.StartsWith("TerminusSource", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviationsource", StringComparison.Ordinal) && kvp.Value.StartsWith("AbbreviationSource", StringComparison.Ordinal)))));
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("contextsource", StringComparison.Ordinal) && kvp.Value.StartsWith("ContextSource", StringComparison.Ordinal)))));
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("definitionsource", StringComparison.Ordinal) && kvp.Value.StartsWith("DefinitionSource", StringComparison.Ordinal)))));
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("metadatasource", StringComparison.Ordinal) && kvp.Value.StartsWith("MetadataSource", StringComparison.Ordinal)))));
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("notesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NoteSource", StringComparison.Ordinal)))));
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("namesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NameSource", StringComparison.Ordinal)))));
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("phraseologysource", StringComparison.Ordinal) && kvp.Value.StartsWith("PhraseologySource", StringComparison.Ordinal)))));
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("terminussource", StringComparison.Ordinal) && kvp.Value.StartsWith("TerminusSource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("abbreviationsource", StringComparison.Ordinal) && kvp.Value.StartsWith("AbbreviationSource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("contextsource", StringComparison.Ordinal) && kvp.Value.StartsWith("ContextSource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("definitionsource", StringComparison.Ordinal) && kvp.Value.StartsWith("DefinitionSource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("metadatasource", StringComparison.Ordinal) && kvp.Value.StartsWith("MetadataSource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("notesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NoteSource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("namesource", StringComparison.Ordinal) && kvp.Value.StartsWith("NameSource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("phraseologysource", StringComparison.Ordinal) && kvp.Value.StartsWith("PhraseologySource", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("terminussource", StringComparison.Ordinal) && kvp.Value.StartsWith("TerminusSource", StringComparison.Ordinal)))));
         }
         if (metadata)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("metadata", StringComparison.Ordinal) && kvp.Value.StartsWith("Metadata", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("metadata", StringComparison.Ordinal) && kvp.Value.StartsWith("Metadata", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("metadata", StringComparison.Ordinal) && kvp.Value.StartsWith("Metadata", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("metadata", StringComparison.Ordinal) && kvp.Value.StartsWith("Metadata", StringComparison.Ordinal)))));
         }
         if (country)
         {
-            Assert.That(result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("country", StringComparison.Ordinal) && kvp.Value.StartsWith("Country", StringComparison.Ordinal)))));
+            Assert.That(result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("country", StringComparison.Ordinal) && kvp.Value.StartsWith("Country", StringComparison.Ordinal)))));
         }
         else
         {
-            Assert.That(!result.All(r => r.Hits.Any(h => h.Any(kvp => kvp.Key.Equals("country", StringComparison.Ordinal) && kvp.Value.StartsWith("Country", StringComparison.Ordinal)))));
+            Assert.That(!result.All(r => r.Hits!.Any(h => h.Any(kvp => kvp.Key.Equals("country", StringComparison.Ordinal) && kvp.Value.StartsWith("Country", StringComparison.Ordinal)))));
         }
         // The entry comment is internal and must never be returned as a hit, even if the comment field was searched
-        Assert.That(result.All(r => r.Hits.All(h => !h.ContainsKey("comment"))));
+        Assert.That(result.All(r => r.Hits!.All(h => !h.ContainsKey("comment"))));
     }
 
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using AutoMapper;
 using Bk.Termdat.Business.Domain;
@@ -11,6 +12,7 @@ using Bk.Termdat.Business.Repositories;
 using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Services.Interfaces;
 using Bk.Termdat.Common.Resources;
+using Bk.Termdat.CrossCutting;
 using Bk.Termdat.CrossCutting.Exceptions;
 
 namespace Bk.Termdat.Business.Services;
@@ -49,7 +51,8 @@ public class EntryTemplateService : IEntryTemplateService
         jsonSerializerOptions = new JsonSerializerOptions
         {
             ReferenceHandler = ReferenceHandler.Preserve,
-            WriteIndented = true
+            WriteIndented = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver().WithAddedModifier(RequiredMemberJsonModifier.IgnoreRequiredMembers)
         };
     }
 

@@ -2,12 +2,12 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class LanguageCreate : ILanguageModification
 {
-    public string IsoCode { get; set; } = null!;
+    public required string IsoCode { get; set; }
     public bool IsUiLanguage { get; set; }
     public int SortIndex { get; set; }
-    public string DescriptionEn { get; set; } = null!;
-    public string DescriptionDe { get; set; } = null!;
-    public string DescriptionFr { get; set; } = null!;
-    public string DescriptionIt { get; set; } = null!;
-    public string DescriptionRm { get; set; } = null!;
+    public required string DescriptionEn { get; set; }
+    public required string DescriptionDe { get; set; }
+    public required string DescriptionFr { get; set; }
+    public required string DescriptionIt { get; set; }
+    public required string DescriptionRm { get; set; }
 }

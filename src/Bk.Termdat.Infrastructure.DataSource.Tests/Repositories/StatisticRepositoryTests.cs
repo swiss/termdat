@@ -87,6 +87,7 @@ internal class StatisticRepositoryTests
         var databaseStatistic = await statisticRepository.GetById(5);
         var updatedStatistic = new Statistic
         {
+            CreatedBy = null,
             Id = databaseStatistic.Id,
             SearchText = "Friedenspanzer2",
             SearchFields = "AB, Na",

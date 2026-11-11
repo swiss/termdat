@@ -55,12 +55,16 @@ internal class GlossaryServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Code = "123",
                 Description = "Description",
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 Code = "abc",
                 Description = "Description 2",
@@ -80,6 +84,8 @@ internal class GlossaryServiceTests
 
         glossaryUpdate = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "123",
             DescriptionDe = "de",
@@ -92,13 +98,15 @@ internal class GlossaryServiceTests
 
         glossary = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = glossaryCreate.Code,
             Description = glossaryCreate.Description,
             Entries = new List<DomainModels.Entry>
             {
-                new() { Id = 10 },
-                new() { Id = 11 }
+                new() { CreatedBy = null, ModifiedBy = null, Id = 10 },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 11 }
             }
         };
 
@@ -159,12 +167,14 @@ internal class GlossaryServiceTests
         var glossaryDetails = new List<GlossaryDetail> {
             new()
             {
+                CreatedBy = null,
                 Code = glossaries.First().Code,
                 Description = glossaries.First().Description,
                 EntryCount = 12
             },
             new()
             {
+                CreatedBy = null,
                 Code = glossaries.Last().Code,
                 Description = glossaries.Last().Description,
                 EntryCount = 0

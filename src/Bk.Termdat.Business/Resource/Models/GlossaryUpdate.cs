@@ -5,15 +5,15 @@ namespace Bk.Termdat.Business.Resource.Models;
 public class GlossaryUpdate : IGlossaryModification
 {
     public int Id { get; set; }
-    public string Code { get; set; } = null!;
+    public required string Code { get; set; }
     public string? Description { get; set; }
-    public string DescriptionEn { get; set; } = null!;
-    public string DescriptionDe { get; set; } = null!;
-    public string DescriptionFr { get; set; } = null!;
-    public string DescriptionIt { get; set; } = null!;
-    public string DescriptionRm { get; set; } = null!;
+    public required string DescriptionEn { get; set; }
+    public required string DescriptionDe { get; set; }
+    public required string DescriptionFr { get; set; }
+    public required string DescriptionIt { get; set; }
+    public required string DescriptionRm { get; set; }
     public DateTime Created { get; set; }
-    public string CreatedBy { get; set; } = null!;
+    public required string CreatedBy { get; set; }
     public DateTime Modified { get; set; }
-    public string ModifiedBy { get; set; } = null!;
+    public required string ModifiedBy { get; set; }
 }

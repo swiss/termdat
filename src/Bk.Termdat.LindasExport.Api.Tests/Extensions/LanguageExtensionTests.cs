@@ -33,7 +33,7 @@ internal class LanguageExtensionTests
     [TestCase("EN", Language.En)]
     public void ToSparqlLanguage_WhenCalled_ReturnsLanguage(string language, Language expectedLanguage)
     {
-        var languageModel = new Business.Domain.Models.Language { IsoCode = language };
+        var languageModel = new Business.Domain.Models.Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = language };
 
         Assert.That(languageModel.ToSparqlLanguage(), Is.EqualTo(expectedLanguage));
     }
@@ -43,7 +43,7 @@ internal class LanguageExtensionTests
     [TestCase("")]
     public void ToSparqlLanguage_WhenCalledWithUnsupportedLanguage_ThrowsArgumentOutOfRangeException(string language)
     {
-        var languageModel = new Business.Domain.Models.Language { IsoCode = language };
+        var languageModel = new Business.Domain.Models.Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = language };
 
         Assert.That(() => languageModel.ToSparqlLanguage(), Throws.Exception.InstanceOf<ArgumentOutOfRangeException>());
     }
@@ -54,7 +54,7 @@ internal class LanguageExtensionTests
         var translations = new[] { "DE", "FR", "IT", "RM", "EN", "XY" }
             .Select(isoCode => new Business.Domain.Models.OfficeTranslation
             {
-                Language = new Business.Domain.Models.Language { IsoCode = isoCode }
+                Language = new Business.Domain.Models.Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = isoCode }
             });
 
         var result = translations.FilterSupportedLanguages().Select(translation => translation.Language.IsoCode);

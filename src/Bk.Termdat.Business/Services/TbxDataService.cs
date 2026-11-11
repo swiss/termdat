@@ -135,7 +135,7 @@ public class TbxDataService : ITbxDataService
 
         try
         {
-            adminInfos.Add(new AdminInfoDetail { Code = importJobLabel });
+            adminInfos.Add(new AdminInfoSummary { Code = importJobLabel });
 
             var modificationItems = await ComposeEntryModificationItems(document, entryOfficeId, entryCollectionId,
                 status, reliability, subjectIds, domainIds, glossaryIds, adminInfos, comment);

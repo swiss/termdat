@@ -162,7 +162,7 @@ public class ExcelDataService : IExcelDataService
 
         try
         {
-            adminInfos.Add(new AdminInfoDetail { Code = importJobLabel });
+            adminInfos.Add(new AdminInfoSummary { Code = importJobLabel });
 
             var entryCreateItems = await ComposeEntryCreateItems(workbook, entryOfficeId, entryCollectionId,
                 status, reliability, subjectIds, domainIds, glossaryIds, adminInfos, comment);

@@ -45,6 +45,7 @@ internal class FilesControllerTests
         var xDocumentMock = new XDocument();
         var importRequest = new FileImportRequest
         {
+            GlossaryIds = null!,
             File = fileMock,
             EntryOffice = 1,
             EntryCollection = 2,
@@ -77,6 +78,7 @@ internal class FilesControllerTests
         using var xlWorkbook = new XLWorkbook();
         var importRequest = new FileImportRequest
         {
+            GlossaryIds = null!,
             File = fileMock,
             EntryOffice = 1,
             EntryCollection = 2,
@@ -108,7 +110,7 @@ internal class FilesControllerTests
     {
         identityServiceMock.GetCurrentEmail().Returns("A");
         fileMock.FileName.Returns("file.xyz");
-        var request = new FileImportRequest { File = fileMock };
+        var request = new FileImportRequest { Comment = null!, DomainIds = null!, GlossaryIds = null!, SubjectIds = null!, File = fileMock };
         fileImportServiceMock.IsFileValid(fileMock)
             .Returns((false, new List<KeyValuePair<string, string>> { new("A", "B") }, null, null));
         var sut = CreateSystemUnderTest();
@@ -134,7 +136,7 @@ internal class FilesControllerTests
         identityServiceMock.GetCurrentEmail().Returns("");
         var sut = CreateSystemUnderTest();
 
-        var result = await sut.Import(new FileImportRequest());
+        var result = await sut.Import(new FileImportRequest { Comment = null!, DomainIds = null!, File = null!, GlossaryIds = null!, SubjectIds = null! });
 
         var response = result as BadRequestObjectResult;
         Assert.That(response, Is.Not.Null);
@@ -156,7 +158,7 @@ internal class FilesControllerTests
         identityServiceMock.GetCurrentEmail().Returns("A");
         fileMock.FileName.Returns("file.tbx");
         fileImportServiceMock.IsFileValid(fileMock).Throws(new ArgumentException("test"));
-        var request = new FileImportRequest { File = fileMock };
+        var request = new FileImportRequest { Comment = null!, DomainIds = null!, GlossaryIds = null!, SubjectIds = null!, File = fileMock };
         var sut = CreateSystemUnderTest();
 
         var result = await sut.Import(request);

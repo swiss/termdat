@@ -2,31 +2,31 @@ namespace Bk.Termdat.Business.Resource.Models.Export;
 
 public class WatchlistExportEntryLanguageDetail
 {
-    public string TerminusKey { get; set; } = null!;
-    public string Terminus { get; set; } = null!;
-    public string TerminusSource { get; set; } = null!;
-    public string NameKey { get; set; } = null!;
-    public string Name { get; set; } = null!;
-    public string NameSource { get; set; } = null!;
-    public string AbbreviationKey { get; init; } = null!;
-    public string Abbreviation { get; init; } = null!;
-    public string AbbreviationSource { get; init; } = null!;
-    public string PhraseologyKey { get; set; } = null!;
-    public string Phraseology { get; set; } = null!;
-    public string PhraseologySource { get; set; } = null!;
-    public string DefinitionKey { get; set; } = null!;
-    public string Definition { get; set; } = null!;
-    public string DefinitionSource { get; set; } = null!;
-    public string NoteKey { get; set; } = null!;
-    public string Note { get; set; } = null!;
-    public string NoteSource { get; set; } = null!;
-    public string ContextKey { get; set; } = null!;
-    public string Context { get; set; } = null!;
-    public string ContextSource { get; set; } = null!;
-    public string CountryKey { get; set; } = null!;
-    public string Country { get; set; } = null!;
-    public string MetadataKey { get; set; } = null!;
-    public string Metadata { get; set; } = null!;
-    public string ReferencesKey { get; set; } = null!;
-    public string References { get; set; } = null!;
+    public required string TerminusKey { get; set; }
+    public string? Terminus { get; set; }
+    public string? TerminusSource { get; set; }
+    public required string NameKey { get; set; }
+    public string? Name { get; set; }
+    public string? NameSource { get; set; }
+    public required string AbbreviationKey { get; init; }
+    public string? Abbreviation { get; init; }
+    public string? AbbreviationSource { get; init; }
+    public required string PhraseologyKey { get; set; }
+    public string? Phraseology { get; set; }
+    public string? PhraseologySource { get; set; }
+    public required string DefinitionKey { get; set; }
+    public string? Definition { get; set; }
+    public string? DefinitionSource { get; set; }
+    public required string NoteKey { get; set; }
+    public string? Note { get; set; }
+    public string? NoteSource { get; set; }
+    public required string ContextKey { get; set; }
+    public string? Context { get; set; }
+    public string? ContextSource { get; set; }
+    public required string CountryKey { get; set; }
+    public string? Country { get; set; }
+    public required string MetadataKey { get; set; }
+    public string? Metadata { get; set; }
+    public required string ReferencesKey { get; set; }
+    public required string References { get; set; }
 }

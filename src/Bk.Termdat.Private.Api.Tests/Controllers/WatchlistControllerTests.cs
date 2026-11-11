@@ -25,7 +25,7 @@ internal class WatchlistControllerTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        entries = [new WatchlistEntry()];
+        entries = [new WatchlistEntry { AdminInfos = null!, Collection = null!, Glossaries = null!, Value = null! }];
         watchlistServiceMock.GetEntries(Arg.Any<IEnumerable<int>>()).ReturnsForAnyArgs(entries);
         watchlistServiceMock.CreateExportPdf(Arg.Any<IEnumerable<int>>());
 

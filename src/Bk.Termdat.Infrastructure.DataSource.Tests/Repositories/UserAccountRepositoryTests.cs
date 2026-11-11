@@ -162,6 +162,8 @@ internal class UserAccountRepositoryTests
         var databaseUserAccount = await userAccountRepository.GetByEmail("anna.genie@test.it");
         var updatedUserAccount = new UserAccount
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = databaseUserAccount.Id,
             Email = "updated@participant.ch",
             FirstName = "Updated",
@@ -185,6 +187,8 @@ internal class UserAccountRepositoryTests
 
         var updatedUserAccount = new UserAccount
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = databaseUserAccount.Id,
             Email = "updated@participant.ch",
             FirstName = "Updated",

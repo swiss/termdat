@@ -20,7 +20,7 @@ internal class LanguageCreateValidatorTests
     [Test]
     public void ValidationShouldHaveErrorsForEmptyModel()
     {
-        var model = new LanguageCreate();
+        var model = new LanguageCreate { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, IsoCode = null };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.IsoCode);
@@ -37,6 +37,11 @@ internal class LanguageCreateValidatorTests
         var faker = new Faker();
         var model = new LanguageCreate
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             IsoCode = faker.Random.String(3)
         };
 

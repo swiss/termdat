@@ -24,6 +24,11 @@ internal class CollectionValidationServiceTests
 
         collectionCreate = new CollectionCreate
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             ActiveApi = true,
             ClassificationId = 1,
             Code = "1234567890"
@@ -42,6 +47,12 @@ internal class CollectionValidationServiceTests
     {
         var collectionCreateNull = new CollectionCreate
         {
+            Code = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             ActiveApi = false,
             ClassificationId = null
         };
@@ -54,6 +65,9 @@ internal class CollectionValidationServiceTests
     {
         var classification = new Classification
         {
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1
         };
 

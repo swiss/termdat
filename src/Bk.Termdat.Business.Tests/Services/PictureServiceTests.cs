@@ -51,15 +51,22 @@ internal class PictureServiceTests
         };
         languages = new List<Language>
         {
-            new() { Id = 1, IsoCode = "DE" },
-            new() { Id = 2, IsoCode = "EN" },
-            new() { Id = 3, IsoCode = "FR" },
-            new() { Id = 4, IsoCode = "IT" },
-            new() { Id = 5, IsoCode = "RM" },
-            new() { Id = 6, IsoCode = "ES" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "EN" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "FR" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4, IsoCode = "IT" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 5, IsoCode = "RM" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "ES" },
         };
         dto = new PictureDetail
         {
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionRm = null,
+            EntityTag = null,
+            SourceFr = null,
+            SourceIt = null,
+            SourceRm = null,
             EntryId = 1,
             DescriptionDe = "DescriptionDe",
             SourceDe = "SourceDe",

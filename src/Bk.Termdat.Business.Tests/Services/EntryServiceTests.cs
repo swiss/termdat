@@ -62,6 +62,8 @@ internal class EntryServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 OfficeId = 1,
                 CollectionId = 1,
@@ -106,6 +108,8 @@ internal class EntryServiceTests
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 OfficeId = 2,
                 CollectionId = 3,
@@ -167,6 +171,8 @@ internal class EntryServiceTests
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 3,
                 OfficeId = 2,
                 CollectionId = 3,
@@ -231,6 +237,8 @@ internal class EntryServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 3,
                 OfficeId = 1,
                 CollectionId = 1,
@@ -302,6 +310,19 @@ internal class EntryServiceTests
         };
         entryModificationDetail = new()
         {
+            AdminInfos = null,
+            Collection = null,
+            Domains = null,
+            ExternalLinkSummary = null,
+            ExternalLinks = null,
+            Glossaries = null,
+            LanguageDetails = null,
+            LenochClassifications = null,
+            Office = null,
+            Picture = null,
+            References = null,
+            RelatedCollections = null,
+            Subjects = null,
             Id = 1
         };
         indexEntries = new List<IndexEntry> { new() { EntryId = 1 } };
@@ -326,23 +347,23 @@ internal class EntryServiceTests
         pictureServiceMock.Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>()).ReturnsForAnyArgs(new DomainModel.Picture());
         pictureServiceMock.Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>()).ReturnsForAnyArgs(new DomainModel.Picture());
 
-        adminInfoServiceMock.Create(Arg.Any<ResourceModel.AdminInfoCreate>()).ReturnsForAnyArgs(new ResourceModel.AdminInfoDetail());
+        adminInfoServiceMock.Create(Arg.Any<ResourceModel.AdminInfoCreate>()).ReturnsForAnyArgs(new ResourceModel.AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = null });
 
         entryValidationServiceMock.ValidateRelatedCollections(entryUpdate).Returns(new List<DomainModel.Collection>
         {
-            new() { Id = 1 }
+            new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 }
         });
         entryValidationServiceMock.ValidateLenochClassification(entryUpdate).Returns(new List<DomainModel.LenochClassification>
         {
-            new() { Id = 1 }
+            new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 }
         });
         entryValidationServiceMock.ValidateSubjects(Arg.Any<ResourceModel.IEntryModification>()).Returns(new List<DomainModel.Subject>
         {
-            new() { Id = 1 }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1 }
         });
         entryValidationServiceMock.ValidateDomains(Arg.Any<ResourceModel.IEntryModification>()).Returns(new List<DomainModel.Domain>
         {
-            new() { Id = 1 }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1 }
         });
         identityServiceMock.GetCurrentEmail().Returns(TestEmail);
         authorizationService.IsAdmin().Returns(false);
@@ -353,6 +374,13 @@ internal class EntryServiceTests
         formFileMock.Length.ReturnsForAnyArgs(100000);
         picture = new()
         {
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionRm = null,
+            EntityTag = null,
+            SourceFr = null,
+            SourceIt = null,
+            SourceRm = null,
             DescriptionDe = "DescriptionDe",
             SourceDe = "SourceDe",
             DescriptionIt = "DescriptionIt",
@@ -571,7 +599,7 @@ internal class EntryServiceTests
             pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock,
             searchQueueClientMock, mapper, loggerMock, entryNotePatternServiceMock);
         entry.Comment = "Highly sensitive comment :-)";
-        entry.AdminInfos = [new DomainModel.AdminInfo() { Code = "adminInfo1" }];
+        entry.AdminInfos = [new DomainModel.AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo1" }];
         entryValidationServiceMock.When(s => s.AuthorizeCollection(entry.CollectionId))
             .Do(_ => throw new ForbiddenException());
         authorizationService.IsSuperReader().Returns(true);
@@ -622,7 +650,7 @@ internal class EntryServiceTests
             pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock,
             searchQueueClientMock, mapper, loggerMock, entryNotePatternServiceMock);
         entry.Comment = "Highly sensitive comment :-)";
-        entry.AdminInfos = [new DomainModel.AdminInfo() { Code = "adminInfo1" }];
+        entry.AdminInfos = [new DomainModel.AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo1" }];
         authorizationService.IsSuperReader().Returns(true);
 
         var actual = await sut.GetDetail(1);
@@ -647,9 +675,9 @@ internal class EntryServiceTests
         authorizationService.CanRestore(Arg.Any<DomainModel.Entry>()).Returns(false);
         entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 1 },
-            new() { Id = 2 },
-            new() { Id = 3 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3 },
         });
 
         Assert.ThrowsAsync<ForbiddenException>(async () => await service.RestoreMultiple(ids));
@@ -661,8 +689,8 @@ internal class EntryServiceTests
         var ids = new[] { 1, 2 };
         entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 1 },
-            new() { Id = 2, Locked = DateTime.UtcNow, LockedBy = "test"},
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, Locked = DateTime.UtcNow, LockedBy = "test"},
         });
         authorizationService.CanRestore(Arg.Any<DomainModel.Entry>()).Returns(true);
 
@@ -677,8 +705,8 @@ internal class EntryServiceTests
         var ids = new[] { 1, 4 };
         entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 1, Deleted = true },
-            new() { Id = 4, Deleted = true },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4, Deleted = true },
         });
         authorizationService.CanRestore(Arg.Any<DomainModel.Entry>()).Returns(true);
 
@@ -700,7 +728,7 @@ internal class EntryServiceTests
         var ids = new[] { 1 };
         entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
         });
         var exception = new ArgumentException("CATCH ME");
         searchQueueClientMock.When(x => x.QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>()))
@@ -724,8 +752,8 @@ internal class EntryServiceTests
 
         entryValidationServiceMock.ValidateRelatedCollections(entryUpdate).Returns(new List<DomainModel.Collection>
         {
-            new() { Id = 1 }, // existing
-            new() { Id = 3 } // new
+            new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 }, // existing
+            new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 3 } // new
         });
 
         await service.Update(entryUpdate);
@@ -743,8 +771,8 @@ internal class EntryServiceTests
 
         entryValidationServiceMock.ValidateLenochClassification(entryUpdate).Returns(new List<DomainModel.LenochClassification>
         {
-            new() { Id = 1 }, // existing
-            new() { Id = 3 } // new
+            new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 }, // existing
+            new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 3 } // new
         });
 
         await service.Update(entryUpdate);
@@ -757,7 +785,7 @@ internal class EntryServiceTests
     [Test]
     public async Task Update_WithConcurrencyConflict_ThrowsConcurrencyException()
     {
-        mapperMock.Map<DomainModel.Entry>(entryUpdate).Returns(new DomainModel.Entry { ConcurrencyToken = entry.ConcurrencyToken + 1 });
+        mapperMock.Map<DomainModel.Entry>(entryUpdate).Returns(new DomainModel.Entry { CreatedBy = null, ModifiedBy = null, ConcurrencyToken = entry.ConcurrencyToken + 1 });
         Assert.ThrowsAsync<ConcurrencyException>(async () => await service.Update(entryUpdate));
 
         await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
@@ -796,14 +824,14 @@ internal class EntryServiceTests
     {
         entry.Translations = new List<DomainModel.EntryLanguage>
         {
-            new() {Id = 6, Sequence = 3, Language = new DomainModel.Language { SortIndex = 3} },
-            new() {Id = 5, Sequence = 2, Language = new DomainModel.Language { SortIndex = 3} },
-            new() {Id = 2, Sequence = 4, Language = new DomainModel.Language { SortIndex = 1} },
-            new() {Id = 1, Sequence = 1, Language = new DomainModel.Language { SortIndex = 1} },
-            new() {Id = 4, Sequence = 4, Language = new DomainModel.Language { SortIndex = 2} },
-            new() {Id = 3, Sequence = 1, Language = new DomainModel.Language { SortIndex = 2} },
-            new() {Id = 8, Sequence = 3, Language = new DomainModel.Language { SortIndex = 4} },
-            new() {Id = 7, Sequence = 2, Language = new DomainModel.Language { SortIndex = 4} },
+            new() {Id = 6, Sequence = 3, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 3} },
+            new() {Id = 5, Sequence = 2, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 3} },
+            new() {Id = 2, Sequence = 4, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
+            new() {Id = 1, Sequence = 1, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
+            new() {Id = 4, Sequence = 4, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 2} },
+            new() {Id = 3, Sequence = 1, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 2} },
+            new() {Id = 8, Sequence = 3, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 4} },
+            new() {Id = 7, Sequence = 2, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 4} },
         };
 
         await service.GetDetail(1);
@@ -857,9 +885,9 @@ internal class EntryServiceTests
         authorizationService.CanDelete(Arg.Any<DomainModel.Entry>()).Returns(true, false);
         entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 2 },
-            new() { Id = 3 },
-            new() { Id = 4 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4 },
         });
 
         Assert.ThrowsAsync<ForbiddenException>(async () => await service.DeleteMultiple(new[] { 2, 3, 4 }));
@@ -873,9 +901,9 @@ internal class EntryServiceTests
         authorizationService.CanDelete(Arg.Any<DomainModel.Entry>()).Returns(true, true, true);
         entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 2, Deleted = true },
-            new() { Id = 3, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test@termdat.ch" },
-            new() { Id = 4, Deleted = true }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = true },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test@termdat.ch" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4, Deleted = true }
         });
 
         var notDeletedRecords = service.DeleteMultiple([2, 3, 4]);
@@ -884,9 +912,9 @@ internal class EntryServiceTests
 
         entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
             {
-                new() { Id = 2, Deleted = true },
-                new() { Id = 3, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test1@termdat.ch" },
-                new() { Id = 4, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test2@termdat.ch" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = true },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 3, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test1@termdat.ch" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 4, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test2@termdat.ch" },
             });
 
         var notDeletedRecordsWithoutLockCheck = service.DeleteMultiple([2, 3, 4], false);
@@ -924,7 +952,7 @@ internal class EntryServiceTests
 
         entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 1, Deleted = true }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }
         });
 
         await service.DeleteMultiple(ids, false);
@@ -941,9 +969,9 @@ internal class EntryServiceTests
 
         entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
-            new() { Id = 1, Deleted = true },
-            new() { Id = 2, Deleted = false },
-            new() { Id = 3, Deleted = true },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, Deleted = true },
         });
 
         var result = (await service.DeleteMultiple(ids, false)).ToList();
@@ -1279,9 +1307,9 @@ internal class EntryServiceTests
         entryRepositoryMock.GetByIdsForReplace(Arg.Any<IEnumerable<int>>(), Arg.Any<string>(), Arg.Any<string>())
             .Returns(new List<DomainModel.Entry>
             {
-                new() { Id = 2, Locked = DateTime.UtcNow },
-                new() { Id = 3, Locked = DateTime.UtcNow },
-                new() { Id = 4, Locked = DateTime.UtcNow },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 2, Locked = DateTime.UtcNow },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 3, Locked = DateTime.UtcNow },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 4, Locked = DateTime.UtcNow },
             });
 
         identityServiceMock.GetCurrentEmail().Returns(TestEmailReplace);
@@ -1355,6 +1383,8 @@ internal class EntryServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 3,
                 OfficeId = 1,
                 CollectionId = 1,
@@ -1364,6 +1394,7 @@ internal class EntryServiceTests
 
         var entrySearchAndReplace = new ResourceModel.EntrySearchAndReplaceUpdate
         {
+            LanguageIds = null,
             Ids = new List<int> { 3 },
             SearchValue = searchText,
             ReplaceValue = replaceText,
@@ -1389,6 +1420,8 @@ internal class EntryServiceTests
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 3,
                 OfficeId = 1,
                 CollectionId = 1,
@@ -1521,9 +1554,9 @@ internal class EntryServiceTests
     {
         var lockedEntries = new List<DomainModel.Entry>
         {
-            new() { Id = 10, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
-            new() { Id = 11, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
-            new() { Id = 12, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 10, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 11, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 12, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
         };
         entryRepositoryMock.GetExpiredLockedEntries(Arg.Any<int>()).Returns(lockedEntries);
 
@@ -1573,6 +1606,7 @@ internal class EntryServiceTests
     {
         return new DomainModel.Entry
         {
+            CreatedBy = null,
             Id = 1,
             OfficeId = 1,
             CollectionId = 1,
@@ -1580,13 +1614,16 @@ internal class EntryServiceTests
             ModifiedBy = "evil@kanevil.com",
             Translations = new List<DomainModel.EntryLanguage>
             {
-                new() { Id = 1, Sequence = 1, LanguageId = 1, Language = new DomainModel.Language { SortIndex = 1} },
-                new() { Id = 1, Sequence = 1, LanguageId = 2, Language = new DomainModel.Language { SortIndex = 1} },
-                new() { Id = 1, Sequence = 1, LanguageId = 3, Language = new DomainModel.Language { SortIndex = 1} },
-                new() { Id = 1, Sequence = 1, LanguageId = 4, Language = new DomainModel.Language { SortIndex = 1} },
+                new() { Id = 1, Sequence = 1, LanguageId = 1, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
+                new() { Id = 1, Sequence = 1, LanguageId = 2, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
+                new() { Id = 1, Sequence = 1, LanguageId = 3, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
+                new() { Id = 1, Sequence = 1, LanguageId = 4, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
             },
             Collection = new DomainModel.Collection
             {
+                Code = null,
+                CreatedBy = null,
+                ModifiedBy = null,
                 Translations = new List<DomainModel.CollectionTranslation>
                 {
                     new() { LanguageId = 1 },
@@ -1595,26 +1632,26 @@ internal class EntryServiceTests
                     new() { LanguageId = 4 }
                 }
             },
-            Office = new DomainModel.Office(),
+            Office = new DomainModel.Office { CreatedBy = null, ModifiedBy = null, Code = null },
             ConceptSystemPosition = new DomainModel.ConceptSystemPosition(),
             RelatedCollections = new List<DomainModel.Collection>
             {
-                new() { Id = 1 },
-                new() { Id = 2 }
+                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 },
+                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 2 }
             },
             LenochClassifications = new List<DomainModel.LenochClassification>
             {
-                new() { Id = 1 },
-                new() { Id = 2 }
+                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 },
+                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }
             },
             AdminInfos = new List<DomainModel.AdminInfo>
             {
-                new() { Id = 1, Code = "Code1"},
-                new() { Id = 2, Code = "Code2"},
+                new() { CreatedBy = null, ModifiedBy = null, Id = 1, Code = "Code1"},
+                new() { CreatedBy = null, ModifiedBy = null, Id = 2, Code = "Code2"},
             },
             Glossaries = new List<DomainModel.Glossary>
             {
-                new() { Id = 1 }
+                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 }
             },
             ConcurrencyToken = 10
         };

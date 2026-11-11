@@ -174,7 +174,7 @@ public class EntryLockedResolver : IValueResolver<DomainModels.Entry, ResourceMo
     }
 }
 
-public class EntryLockedByResolver : IValueResolver<DomainModels.Entry, ResourceModels.IEntryDetail, string>
+public class EntryLockedByResolver : IValueResolver<DomainModels.Entry, ResourceModels.IEntryDetail, string?>
 {
     private readonly IAuthorizationService authorizationService;
 
@@ -185,15 +185,15 @@ public class EntryLockedByResolver : IValueResolver<DomainModels.Entry, Resource
         this.authorizationService = authorizationService;
     }
 
-    public string Resolve(DomainModels.Entry source, ResourceModels.IEntryDetail destination, string destMember, ResolutionContext context)
+    public string? Resolve(DomainModels.Entry source, ResourceModels.IEntryDetail destination, string? destMember, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        return (authorizationService.CanEdit(source) ? source.LockedBy : null)!;
+        return authorizationService.CanEdit(source) ? source.LockedBy : null;
     }
 }
 
-public class EntryDetailConceptUriResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string>
+public class EntryDetailConceptUriResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string?>
 {
     private readonly PrivateOptions privateOptions;
 
@@ -204,14 +204,14 @@ public class EntryDetailConceptUriResolver : IValueResolver<DomainModels.Entry, 
         this.privateOptions = privateOptions.Value;
     }
 
-    public string Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string destMember, ResolutionContext context)
+    public string? Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string? destMember, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(destination);
 
         if (source.Collection == null || !source.Collection.Active || source.Collection.Deleted || !source.Collection.ExportLindas)
         {
-            return null!;
+            return null;
         }
 
         return string.Format(CultureInfo.InvariantCulture, privateOptions.ConceptUriFormat, source.Id);
@@ -261,7 +261,7 @@ public class EntryDetailIdentificationResolver : IValueResolver<DomainModels.Ent
     }
 }
 
-public class EntryDetailCommentResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string>
+public class EntryDetailCommentResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string?>
 {
     private readonly IAuthorizationService authorizationService;
 
@@ -270,13 +270,13 @@ public class EntryDetailCommentResolver : IValueResolver<DomainModels.Entry, Res
         this.authorizationService = authorizationService;
     }
 
-    public string Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string destMember, ResolutionContext context)
+    public string? Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string? destMember, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(source);
 
         return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() || authorizationService.IsSuperReader()
-            ? source.Comment!
-            : null!;
+            ? source.Comment
+            : null;
     }
 }
 
@@ -305,7 +305,7 @@ public class EntryDetailAdminInfosResolver : IValueResolver<DomainModels.Entry, 
     }
 }
 
-public class EntryDetailCreatedByResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string>
+public class EntryDetailCreatedByResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string?>
 {
     private readonly IAuthorizationService authorizationService;
 
@@ -314,15 +314,15 @@ public class EntryDetailCreatedByResolver : IValueResolver<DomainModels.Entry, R
         this.authorizationService = authorizationService;
     }
 
-    public string Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string destMember, ResolutionContext context)
+    public string? Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string? destMember, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.CreatedBy : null!;
+        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.CreatedBy : null;
     }
 }
 
-public class EntryDetailModifiedByResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string>
+public class EntryDetailModifiedByResolver : IValueResolver<DomainModels.Entry, ResourceModels.EntryDetail, string?>
 {
     private readonly IAuthorizationService authorizationService;
 
@@ -331,11 +331,11 @@ public class EntryDetailModifiedByResolver : IValueResolver<DomainModels.Entry, 
         this.authorizationService = authorizationService;
     }
 
-    public string Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string destMember, ResolutionContext context)
+    public string? Resolve(DomainModels.Entry source, ResourceModels.EntryDetail destination, string? destMember, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.ModifiedBy : null!;
+        return authorizationService.IsAdmin() || authorizationService.IsSuperUser() || authorizationService.IsWriter() ? source.ModifiedBy : null;
     }
 }
 

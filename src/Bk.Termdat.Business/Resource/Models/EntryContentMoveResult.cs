@@ -4,7 +4,7 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class EntryContentMoveResult
 {
-    public IEnumerable<int> NonAffectedEntryIds { get; set; } = null!;
+    public required IEnumerable<int> NonAffectedEntryIds { get; set; }
     public bool DataWasChanged { get; set; }
-    public IList<EntryMultipleUpdateInfo> LockInfos { get; set; } = null!;
+    public required IList<EntryMultipleUpdateInfo> LockInfos { get; set; }
 }

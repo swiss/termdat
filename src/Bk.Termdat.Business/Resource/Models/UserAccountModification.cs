@@ -6,6 +6,6 @@ public class UserAccountModification : IUserAccountModification
 {
     public int Id { get; set; }
     public string? Information { get; set; }
-    public IEnumerable<int> AuthorizedCollectionIds { get; set; } = null!;
-    public IEnumerable<int> AuthorizedGlossaryIds { get; set; } = null!;
+    public required IEnumerable<int> AuthorizedCollectionIds { get; set; }
+    public required IEnumerable<int> AuthorizedGlossaryIds { get; set; }
 }

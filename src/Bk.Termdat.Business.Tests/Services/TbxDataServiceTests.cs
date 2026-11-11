@@ -118,21 +118,25 @@ internal class TbxDataServiceTests
         languageRepositoryMock.GetAll()
             .Returns(new List<Language>
             {
-                new() { Id = 2, IsoCode = "DE" },
-                new() { Id = 3, IsoCode = "EN" },
-                new() { Id = 6, IsoCode = "FR" },
-                new() { Id = 7, IsoCode = "IT" },
-                new() { Id = 8, IsoCode = "RM" }
+                new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "DE" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "FR" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 7, IsoCode = "IT" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 8, IsoCode = "RM" }
             });
         // Note: This entry should be skipped
         entryRepositoryMock.GetByExternalSystemId("00cb09aa-ffc2-4008-833a-bba336aec164").Returns(new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             ExternalSystemId = "00cb09aa-ffc2-4008-833a-bba336aec164",
             Modified = DateTime.Parse("2024-02-15T10:09:10Z", CultureInfo.InvariantCulture).ToUniversalTime()
         });
         // Note: This entry should be updated because it is one second older than the entry in the file
         entryRepositoryMock.GetByExternalSystemId("aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9").Returns(new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             ExternalSystemId = "aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9",
             Modified = DateTime.Parse("2024-02-19T09:14:20Z", CultureInfo.InvariantCulture).ToUniversalTime().AddSeconds(-1),
             ConcurrencyToken = 666,
@@ -147,7 +151,7 @@ internal class TbxDataServiceTests
         await sut.ImportDocument(xDocument, importJobLabel, currentUserEmail, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
-            new List<AdminInfoSummary> { new AdminInfoDetail { Code = "A" } }, "B");
+            new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "A" } }, "B");
 
         await entryServiceMock.Received(3).Create(Arg.Any<EntryCreate>(), "configured-processing-user");
         await entryServiceMock.Received(1).Update(Arg.Any<EntryUpdate>(), "configured-processing-user");
@@ -171,16 +175,18 @@ internal class TbxDataServiceTests
         languageRepositoryMock.GetAll()
             .Returns(new List<Language>
             {
-                new() { Id = 2, IsoCode = "DE" },
-                new() { Id = 3, IsoCode = "EN" },
-                new() { Id = 6, IsoCode = "FR" },
-                new() { Id = 7, IsoCode = "IT" },
-                new() { Id = 8, IsoCode = "RM" }
+                new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "DE" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "FR" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 7, IsoCode = "IT" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 8, IsoCode = "RM" }
             });
 
         // Note: This entry should be skipped
         entryRepositoryMock.GetByExternalSystemId("00cb09aa-ffc2-4008-833a-bba336aec164").Returns(new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             ExternalSystemId = "00cb09aa-ffc2-4008-833a-bba336aec164",
             Modified = DateTime.Parse("2024-02-15T10:09:10Z", CultureInfo.InvariantCulture).ToUniversalTime()
         });
@@ -188,6 +194,8 @@ internal class TbxDataServiceTests
         // Note: This entry should be updated because it is one second older than the entry in the file
         entryRepositoryMock.GetByExternalSystemId("aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9").Returns(new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             ExternalSystemId = "aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9",
             Modified = DateTime.Parse("2024-02-19T09:14:20Z", CultureInfo.InvariantCulture).ToUniversalTime().AddSeconds(-1),
             ConcurrencyToken = 666,
@@ -203,7 +211,7 @@ internal class TbxDataServiceTests
         var actual = await sut.ComposeEntryModificationItemsAccessor(xDocument, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
-            new List<AdminInfoSummary> { new AdminInfoDetail { Code = "A" } }, "B");
+            new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "A" } }, "B");
 
         // Note: The import-file actually contains 5 elements
         Assert.That(actual.Count, Is.EqualTo(4));

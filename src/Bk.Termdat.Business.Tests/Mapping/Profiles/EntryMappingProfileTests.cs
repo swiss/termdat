@@ -130,11 +130,13 @@ internal class EntryMappingProfileTests
             Deleted = true,
             Locked = DateTime.UtcNow.AddMinutes(-5),
             LockedBy = "test@test.ch",
-            AdminInfos = [new AdminInfo() { Code = "adminInfo1" }, new AdminInfo() { Code = "adminInfo2" }],
+            AdminInfos = [new AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo1" }, new AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo2" }],
             Glossaries = new List<Glossary>()
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 1,
                     Code = "Glo1",
                     Translations = new List<GlossaryTranslation> {
@@ -143,6 +145,8 @@ internal class EntryMappingProfileTests
                             Name = "Default Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -151,6 +155,8 @@ internal class EntryMappingProfileTests
                             Name = "Current Translation",
                             Language = new()
                                 {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -159,6 +165,8 @@ internal class EntryMappingProfileTests
             },
             Office = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 10,
                 Code = "Office",
                 Translations = new List<OfficeTranslation> {
@@ -167,6 +175,8 @@ internal class EntryMappingProfileTests
                         Name = "Default Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "default"
                         }
                     },
@@ -175,6 +185,8 @@ internal class EntryMappingProfileTests
                         Name = "Current Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "current"
                         }
                     }
@@ -182,6 +194,8 @@ internal class EntryMappingProfileTests
             },
             Collection = new Collection()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 100,
                 Code = "Collection",
                 Translations = new List<CollectionTranslation> {
@@ -190,6 +204,8 @@ internal class EntryMappingProfileTests
                         Name = "Default Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "default"
                         }
                     },
@@ -198,6 +214,8 @@ internal class EntryMappingProfileTests
                         Name = "Current Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "current"
                         }
                     }
@@ -207,6 +225,8 @@ internal class EntryMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 101,
                     Code = "RelatedCollection",
                     Translations = new List<CollectionTranslation>
@@ -216,6 +236,8 @@ internal class EntryMappingProfileTests
                             Name = "Default Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -224,6 +246,8 @@ internal class EntryMappingProfileTests
                             Name = "Current Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -231,6 +255,8 @@ internal class EntryMappingProfileTests
                 },
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 102,
                     Code = "RelatedCollection2",
                     Deleted = true,
@@ -241,6 +267,8 @@ internal class EntryMappingProfileTests
                             Name = "Default Translation2",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -249,6 +277,8 @@ internal class EntryMappingProfileTests
                             Name = "Current Translation2",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -259,6 +289,8 @@ internal class EntryMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 200,
                     Code = "Domain",
                     Translations = new List<LenochClassificationTranslation>()
@@ -268,6 +300,8 @@ internal class EntryMappingProfileTests
                             Name = "Default Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -276,6 +310,8 @@ internal class EntryMappingProfileTests
                             Name = "Current Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -294,11 +330,11 @@ internal class EntryMappingProfileTests
                 FileExtension = "FileExtension",
                 Translations = new List<PictureTranslation>
                 {
-                    new() { Id = 10001, Description = "Description DE", Source = "Source DE", Language = new() { IsoCode = IsoCode.De.ToString() }},
-                    new() { Id = 10002, Description = "Description FR", Source = "Source FR", Language = new() { IsoCode = IsoCode.Fr.ToString() }},
-                    new() { Id = 10003, Description = "Description IT", Source = "Source IT", Language = new() { IsoCode = IsoCode.It.ToString() }},
-                    new() { Id = 10004, Description = "Description RM", Source = "Source RM", Language = new() { IsoCode = IsoCode.Rm.ToString() }},
-                    new() { Id = 10005, Description = "Description EN", Source = "Source EN", Language = new() { IsoCode = IsoCode.En.ToString() }},
+                    new() { Id = 10001, Description = "Description DE", Source = "Source DE", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.De.ToString() }},
+                    new() { Id = 10002, Description = "Description FR", Source = "Source FR", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.Fr.ToString() }},
+                    new() { Id = 10003, Description = "Description IT", Source = "Source IT", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.It.ToString() }},
+                    new() { Id = 10004, Description = "Description RM", Source = "Source RM", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.Rm.ToString() }},
+                    new() { Id = 10005, Description = "Description EN", Source = "Source EN", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.En.ToString() }},
                 }
             },
             Translations = new List<EntryLanguage>
@@ -331,11 +367,15 @@ internal class EntryMappingProfileTests
             EntryId = 456,
             Entry = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 4
             },
             LanguageId = 1,
             Language = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 IsoCode = "current"
             },
@@ -364,6 +404,8 @@ internal class EntryMappingProfileTests
 
         entryTemplate = new EntryTemplate
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Name = "MyTemplate",
             Template = "\"Identification\":abc,\"Comment\":\"CommentTest\",\"Subjects\":[{\"Name\":\"SubjectNameTest\"}]",
@@ -658,14 +700,20 @@ internal class EntryMappingProfileTests
         var translations = entry.Translations.ToList();
         translations[0].Language = new Language()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             IsoCode = "current"
         };
         translations[1].Language = new Language()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             IsoCode = "default"
         };
         translations[2].Language = new Language()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             IsoCode = "other"
         };
 
@@ -1002,6 +1050,8 @@ internal class EntryMappingProfileTests
     {
         return new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = entryId,
             Translations = new List<EntryLanguage>
             {
@@ -1021,6 +1071,9 @@ internal class EntryMappingProfileTests
             LanguageId = languageId,
             Language = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
+                IsoCode = null,
                 Id = languageId,
                 SortIndex = languageId
             },

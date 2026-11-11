@@ -276,7 +276,7 @@ public class AdministrationMappingProfile : Profile
             .ForMember(dest => dest.Code, opt => opt.MapFrom(src => src.Collection.Code))
             .ForMember(dest => dest.Name, opt => opt.MapFrom<TranslationResolver<CollectionWithEntryCount, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Collection.Translations))
             .ForMember(dest => dest.IsObsolete, opt => opt.MapFrom(src => src.Collection.IsObsolete))
-            .ForMember(dest => dest.Classification!, opt =>
+            .ForMember(dest => dest.Classification, opt =>
             {
                 opt.PreCondition(src => src.Collection.Classification != null);
                 opt.MapFrom<TranslationResolver<CollectionWithEntryCount, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Collection.Classification!.Translations);
@@ -295,7 +295,7 @@ public class AdministrationMappingProfile : Profile
             .ForMember(dest => dest.Code, opt => opt.MapFrom(src => src.Code))
             .ForMember(dest => dest.Name, opt => opt.MapFrom<TranslationResolver<DomainModels.Collection, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Translations))
             .ForMember(dest => dest.IsObsolete, opt => opt.MapFrom(src => src.IsObsolete))
-            .ForMember(dest => dest.Classification!, opt =>
+            .ForMember(dest => dest.Classification, opt =>
             {
                 opt.PreCondition(src => src.Classification != null);
                 opt.MapFrom<TranslationResolver<DomainModels.Collection, ResourceModels.CollectionDetail>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Translations);

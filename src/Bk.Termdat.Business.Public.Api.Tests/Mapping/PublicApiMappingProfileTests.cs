@@ -99,6 +99,8 @@ internal class PublicApiMappingProfileTests
     {
         var classification = new Classification
         {
+            CreatedBy = null!,
+            ModifiedBy = null!,
             Id = fixture.Create<int>(),
             Code = fixture.Create<string>(),
             Translations = Enumerable.Range(1, 3).Select(_ => new ClassificationTranslation
@@ -149,6 +151,8 @@ internal class PublicApiMappingProfileTests
     {
         var classification = new Collection()
         {
+            CreatedBy = null!,
+            ModifiedBy = null!,
             Id = fixture.Create<int>(),
             Code = fixture.Create<string>(),
             Translations = Enumerable.Range(1, 3).Select(_ => new CollectionTranslation
@@ -197,7 +201,7 @@ internal class PublicApiMappingProfileTests
 
         AssertEntryDetail(result, entry, url, statusText, reliabilityText, languageId);
 
-        foreach (var subjectSummary in result.Subject)
+        foreach (var subjectSummary in result.Subject!)
         {
             var subject = entry.Subjects.SingleOrDefault(s => s.Id == subjectSummary.Id);
             Assert.That(subject, Is.Not.Null);
@@ -209,7 +213,7 @@ internal class PublicApiMappingProfileTests
         Assert.That(domainSummary.Id, Is.EqualTo(domain.Id));
         Assert.That(domainSummary.Text, Is.EqualTo(domain.Translations.Single(t => t.LanguageId == languageId).Name));
 
-        foreach (var languageDetail in result.LanguageDetails)
+        foreach (var languageDetail in result.LanguageDetails!)
         {
             var entryLanguage = entry.Translations.Single(t => t.Id == languageDetail.Id);
             Assert.That(languageDetail.LanguageIsoCode, Is.EqualTo(entryLanguage.Language.IsoCode));
@@ -251,7 +255,7 @@ internal class PublicApiMappingProfileTests
         Assert.That(result.Collection.Code, Is.EqualTo(entry.Collection.Code));
         Assert.That(result.Collection.Text,
             Is.EqualTo(entry.Collection.Translations.Single(t => t.LanguageId == languageId).Name));
-        Assert.That(result.Classification.Id, Is.EqualTo(entry.Collection.Classification!.Id));
+        Assert.That(result.Classification!.Id, Is.EqualTo(entry.Collection.Classification!.Id));
         Assert.That(result.Classification.Code, Is.EqualTo(entry.Collection.Classification.Code));
         Assert.That(result.Classification.Text,
             Is.EqualTo(entry.Collection.Classification.Translations.Single(t => t.LanguageId == languageId).Name));
@@ -325,6 +329,8 @@ internal class PublicApiMappingProfileTests
                 Type = referenceType,
                 ReferencedEntry = new Entry
                 {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
                     Translations = new List<EntryLanguage>
                     {
                         new()
@@ -357,7 +363,7 @@ internal class PublicApiMappingProfileTests
 
 
         AssertEntryDetail(result, entry, url, statusText, reliabilityText, languageId);
-        var referenceSummaries = result.LanguageDetails.Where(ld => ld.References != null).SelectMany(ld => ld.References).ToList();
+        var referenceSummaries = result.LanguageDetails!.Where(ld => ld.References != null).SelectMany(ld => ld.References!).ToList();
         Assert.That(referenceSummaries, Has.Count.EqualTo(entry.Translations.Count));
         foreach (var entryReferenceSummary in referenceSummaries)
         {

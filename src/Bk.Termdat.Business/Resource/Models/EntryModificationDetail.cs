@@ -8,24 +8,24 @@ public class EntryModificationDetail : IEntryDetail<EntryModificationLanguageDet
     public int Id { get; set; }
     public Status Status { get; set; }
     public Reliability Reliability { get; set; }
-    public string Comment { get; set; } = null!;
+    public string? Comment { get; set; }
     public int? Identification { get; set; }
 
-    public OfficeSummary Office { get; set; } = null!;
-    public CollectionSummary Collection { get; set; } = null!;
-    public ConceptSystemPositionSummary ConceptSystemPosition { get; set; } = null!;
-    public PictureDetail Picture { get; set; } = null!;
+    public required OfficeSummary Office { get; set; }
+    public required CollectionSummary Collection { get; set; }
+    public ConceptSystemPositionSummary? ConceptSystemPosition { get; set; }
+    public required PictureDetail Picture { get; set; }
 
-    public IList<EntryModificationLanguageDetail> LanguageDetails { get; set; } = null!;
-    public IList<LenochClassificationSummary> LenochClassifications { get; set; } = null!;
-    public IList<SubjectSummary> Subjects { get; set; } = null!;
-    public IList<DomainSummary> Domains { get; set; } = null!;
-    public IList<CollectionSummary> RelatedCollections { get; set; } = null!;
-    public IList<GlossarySummary> Glossaries { get; set; } = null!;
-    public IList<EntryReferenceDetail> References { get; set; } = null!;
-    public IList<ExternalLinkDetail> ExternalLinks { get; set; } = null!;
-    public IList<AdminInfoSummary> AdminInfos { get; set; } = null!;
-    public IList<EntryExternalLinkSummary> ExternalLinkSummary { get; set; } = null!;
+    public required IList<EntryModificationLanguageDetail> LanguageDetails { get; set; }
+    public required IList<LenochClassificationSummary> LenochClassifications { get; set; }
+    public required IList<SubjectSummary> Subjects { get; set; }
+    public required IList<DomainSummary> Domains { get; set; }
+    public required IList<CollectionSummary> RelatedCollections { get; set; }
+    public required IList<GlossarySummary> Glossaries { get; set; }
+    public required IList<EntryReferenceDetail> References { get; set; }
+    public required IList<ExternalLinkDetail> ExternalLinks { get; set; }
+    public required IList<AdminInfoSummary> AdminInfos { get; set; }
+    public required IList<EntryExternalLinkSummary> ExternalLinkSummary { get; set; }
 
     public bool Deleted { get; set; }
     public uint ConcurrencyToken { get; set; }
@@ -35,5 +35,5 @@ public class EntryModificationDetail : IEntryDetail<EntryModificationLanguageDet
     public bool CanRestore { get; set; }
 
     public DateTime? Locked { get; set; }
-    public string LockedBy { get; set; } = null!;
+    public string? LockedBy { get; set; }
 }

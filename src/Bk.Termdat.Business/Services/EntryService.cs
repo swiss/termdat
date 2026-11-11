@@ -337,7 +337,7 @@ public class EntryService : IEntryService
             throw new ForbiddenException(BackendTexts.Unauthorized);
         }
 
-        var lockInfos = entries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! }).ToList();
+        var lockInfos = entries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy }).ToList();
         var userAccountEmail = identityService.GetCurrentEmail();
 
         foreach (var entry in entries)
@@ -418,7 +418,7 @@ public class EntryService : IEntryService
 
         var occurrences = 0;
         var affectedEntries = 0;
-        var lockInfos = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! }).ToList();
+        var lockInfos = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy }).ToList();
 
         foreach (var databaseEntry in databaseEntries.Where(x => x.Locked is null))
         {
@@ -587,7 +587,7 @@ public class EntryService : IEntryService
 
     private async Task<IEnumerable<EntryMultipleUpdateInfo>> SoftDelete(List<Entry> entries)
     {
-        var lockInfos = entries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! }).ToList();
+        var lockInfos = entries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy }).ToList();
 
         foreach (var entry in entries.Where(x => x.Locked is null))
         {
@@ -611,7 +611,7 @@ public class EntryService : IEntryService
 
     private async Task<IEnumerable<EntryMultipleUpdateInfo>> Delete(List<Entry> entries)
     {
-        var lockInfos = entries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! }).ToList();
+        var lockInfos = entries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy }).ToList();
 
         foreach (var entry in entries.Where(x => x.Locked is null))
         {

@@ -57,6 +57,7 @@ public class SearchExamples : IMultipleExamplesProvider<IEnumerable<EntryDetail>
                         {
                             Id = 30,
                             Text = "RECHT",
+                            Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>
@@ -196,7 +197,7 @@ public class SearchExamples : IMultipleExamplesProvider<IEnumerable<EntryDetail>
                         },
                         new()
                         {
-                            Id = 13493, Text = "Fachgebiet 2"
+                            Id = 13493, Text = "Fachgebiet 2", Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>
@@ -287,7 +288,7 @@ public class SearchExamples : IMultipleExamplesProvider<IEnumerable<EntryDetail>
                         },
                         new()
                         {
-                            Id = 13493, Text = "Fachgebiet 2"
+                            Id = 13493, Text = "Fachgebiet 2", Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>
@@ -489,7 +490,7 @@ public class SearchExamples : IMultipleExamplesProvider<IEnumerable<EntryDetail>
                         },
                         new()
                         {
-                            Id = 13493, Text = "Fachgebiet 2"
+                            Id = 13493, Text = "Fachgebiet 2", Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>
@@ -565,7 +566,7 @@ public class SearchExamples : IMultipleExamplesProvider<IEnumerable<EntryDetail>
                         },
                         new()
                         {
-                            Id = 13493, Text = "Fachgebiet 2"
+                            Id = 13493, Text = "Fachgebiet 2", Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>
@@ -646,7 +647,7 @@ public class SearchExamples : IMultipleExamplesProvider<IEnumerable<EntryDetail>
                         },
                         new()
                         {
-                            Id = 13493, Text = "Fachgebiet 2"
+                            Id = 13493, Text = "Fachgebiet 2", Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>

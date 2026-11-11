@@ -105,12 +105,12 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             },
@@ -143,12 +143,12 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
@@ -169,18 +169,18 @@ internal class AdministrationMappingProfileTests
         {
             Created = DateTime.Now,
             CreatedBy = "me@me.to",
-            Entries = [new DomainModels.Entry()],
+            Entries = [new DomainModels.Entry { CreatedBy = null, ModifiedBy = null }],
             Id = 1,
             Modified = DateTime.Now,
             ModifiedBy = "you@me.to",
             SubjectId = 2,
             Translations = new List<DomainModels.DomainTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } }
+                new() { Name = "de", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.De) } },
+                new() { Name = "fr", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Fr) } },
+                new() { Name = "it", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.It) } },
+                new() { Name = "rm", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Rm) } },
+                new() { Name = "en", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.En) } }
             }
         };
 
@@ -228,19 +228,19 @@ internal class AdministrationMappingProfileTests
                 ModifiedBy = "you@me.com",
                 Domains = new List<DomainModels.Domain>
                 {
-                    new() { Id = 1, Translations = new List<DomainModels.DomainTranslation>() }
+                    new() { CreatedBy = null, ModifiedBy = null, Id = 1, Translations = new List<DomainModels.DomainTranslation>() }
                 },
                 Translations = new List<DomainModels.SubjectTranslation>
                 {
                     new()
                     {
                         Name = "Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             }
@@ -267,7 +267,7 @@ internal class AdministrationMappingProfileTests
         {
             Created = DateTime.Now,
             CreatedBy = "me@me.to",
-            Entries = [new DomainModels.Entry()],
+            Entries = [new DomainModels.Entry { CreatedBy = null, ModifiedBy = null }],
             Id = 1,
             Modified = DateTime.Now,
             ModifiedBy = "you@me.to",
@@ -275,6 +275,8 @@ internal class AdministrationMappingProfileTests
             [
                 new DomainModels.Domain
                 {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 1, SubjectId = 1, Translations = new List<DomainModels.DomainTranslation>()
                     }
             ],
@@ -283,12 +285,12 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
@@ -307,8 +309,13 @@ internal class AdministrationMappingProfileTests
     {
         var subjectModification = new ResourceModels.SubjectModification
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             Id = 1,
-            Domains = new List<ResourceModels.DomainModification> { new() { Id = 2, SubjectId = 1 } }
+            Domains = new List<ResourceModels.DomainModification> { new() { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, Id = 2, SubjectId = 1 } }
         };
 
         var result = mapper.Map<DomainModels.Subject>(subjectModification);
@@ -327,7 +334,7 @@ internal class AdministrationMappingProfileTests
         {
             Created = DateTime.Now,
             CreatedBy = "me@me.to",
-            Entries = [new DomainModels.Entry()],
+            Entries = [new DomainModels.Entry { CreatedBy = null, ModifiedBy = null }],
             Id = 1,
             Modified = DateTime.Now,
             ModifiedBy = "you@me.to",
@@ -335,16 +342,18 @@ internal class AdministrationMappingProfileTests
             [
                 new DomainModels.Domain
                 {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 1, SubjectId = 1, Translations = new List<DomainModels.DomainTranslation>()
                     }
             ],
             Translations = new List<DomainModels.SubjectTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } }
+                new() { Name = "de", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.De) } },
+                new() { Name = "fr", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Fr) } },
+                new() { Name = "it", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.It) } },
+                new() { Name = "rm", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Rm) } },
+                new() { Name = "en", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.En) } }
             }
         };
 
@@ -366,6 +375,8 @@ internal class AdministrationMappingProfileTests
     {
         var office = new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             Translations = new List<DomainModels.OfficeTranslation>
@@ -373,15 +384,15 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             },
-            Entries = new List<DomainModels.Entry> { new(), new(), new() }
+            Entries = new List<DomainModels.Entry> { new() { CreatedBy = null, ModifiedBy = null }, new() { CreatedBy = null, ModifiedBy = null }, new() { CreatedBy = null, ModifiedBy = null } }
         };
 
         var result = mapper.Map<ResourceModels.OfficeDetail>(office);
@@ -397,7 +408,7 @@ internal class AdministrationMappingProfileTests
     [Test]
     public void ShouldMapOfficeCreateToOffice()
     {
-        var officeCreate = new ResourceModels.OfficeCreate { Code = "Code" };
+        var officeCreate = new ResourceModels.OfficeCreate { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, Code = "Code" };
 
         var result = mapper.Map<DomainModels.Office>(officeCreate);
         Assert.That(result.Code, Is.EqualTo(officeCreate.Code));
@@ -417,11 +428,11 @@ internal class AdministrationMappingProfileTests
             ModifiedBy = "you@me.com",
             Translations = new List<DomainModels.OfficeTranslation>
             {
-                new() { Language = new DomainModels.Language { IsoCode = "de" }, Name = "de" },
-                new() { Language = new DomainModels.Language { IsoCode = "fr" }, Name = "fr" },
-                new() { Language = new DomainModels.Language { IsoCode = "it" }, Name = "it" },
-                new() { Language = new DomainModels.Language { IsoCode = "en" }, Name = "en" },
-                new() { Language = new DomainModels.Language { IsoCode = "rm" }, Name = "rm" }
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "de" }, Name = "de" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "fr" }, Name = "fr" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "it" }, Name = "it" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "en" }, Name = "en" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "rm" }, Name = "rm" }
             }
         };
 
@@ -460,6 +471,8 @@ internal class AdministrationMappingProfileTests
         cultureServiceMock.GetCurrentIsoCode().Returns("current");
         var glossary = new DomainModels.Glossary
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "g1",
             Translations = new List<DomainModels.GlossaryTranslation>
@@ -467,12 +480,12 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
@@ -503,12 +516,12 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
@@ -538,11 +551,11 @@ internal class AdministrationMappingProfileTests
             CreatedBy = "konami mann",
             Translations = new List<DomainModels.GlossaryTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } }
+                new() { Name = "de", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.De) } },
+                new() { Name = "en", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.En) } },
+                new() { Name = "fr", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Fr) } },
+                new() { Name = "it", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.It) } },
+                new() { Name = "rm", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Rm) } }
             }
         };
 
@@ -567,7 +580,7 @@ internal class AdministrationMappingProfileTests
     public void ShouldMapFromGlossaryCreateToGlossary()
     {
         cultureServiceMock.GetCurrentIsoCode().Returns("current");
-        var glossaryCreate = new ResourceModels.GlossaryCreate { Code = "g1", Description = "Glossary description" };
+        var glossaryCreate = new ResourceModels.GlossaryCreate { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, Code = "g1", Description = "Glossary description" };
 
         var glossary = mapper.Map<DomainModels.Glossary>(glossaryCreate);
 
@@ -582,6 +595,13 @@ internal class AdministrationMappingProfileTests
         cultureServiceMock.GetCurrentIsoCode().Returns("current");
         var glossaryUpdate = new ResourceModels.GlossaryUpdate
         {
+            CreatedBy = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "g1",
             Description = "Glossary description"
@@ -599,6 +619,11 @@ internal class AdministrationMappingProfileTests
     {
         var collectionCreate = new ResourceModels.CollectionCreate
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             Active = true,
             ActiveApi = false,
             ExportLindas = true,
@@ -642,12 +667,14 @@ internal class AdministrationMappingProfileTests
                 {
                     new()
                     {
-                        Name = "Default Translation", Language = new DomainModels.Language { IsoCode = "default" }
+                        Name = "Default Translation", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
-                    new() { Name = "Current Translation", Language = new DomainModels.Language { IsoCode = "current" } }
+                    new() { Name = "Current Translation", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" } }
                 },
             Classification = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = "Classification",
                 Id = 2,
                 Translations = new List<DomainModels.ClassificationTranslation>
@@ -655,16 +682,16 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Classification Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Classification Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             },
-            ConceptSystem = new() { Id = 3 }
+            ConceptSystem = new() { Title = null, CreatedBy = null, ModifiedBy = null, Id = 3 }
         };
 
         var collectionWithCount = new CollectionWithEntryCount { Collection = collection, EntryCount = 3 };
@@ -691,6 +718,8 @@ internal class AdministrationMappingProfileTests
     {
         var collectionUpdate = new ResourceModels.CollectionUpdate
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Active = true,
             ActiveApi = true,
             ExportLindas = true,
@@ -733,13 +762,13 @@ internal class AdministrationMappingProfileTests
             Documentation = "documentation",
             Translations = new List<DomainModels.CollectionTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } }
+                new() { Name = "de", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.De) } },
+                new() { Name = "en", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.En) } },
+                new() { Name = "fr", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Fr) } },
+                new() { Name = "it", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.It) } },
+                new() { Name = "rm", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = nameof(IsoCode.Rm) } }
             },
-            ConceptSystem = new DomainModels.ConceptSystem { Id = 3 },
+            ConceptSystem = new DomainModels.ConceptSystem { Title = null, CreatedBy = null, ModifiedBy = null, Id = 3 },
             Created = DateTime.UtcNow,
             CreatedBy = "test",
             Modified = DateTime.UtcNow,
@@ -772,6 +801,8 @@ internal class AdministrationMappingProfileTests
         cultureServiceMock.GetCurrentIsoCode().Returns("current");
         var collection = new DomainModels.Collection
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             IsObsolete = false,
@@ -782,12 +813,14 @@ internal class AdministrationMappingProfileTests
                 {
                     new()
                     {
-                        Name = "Default Translation", Language = new DomainModels.Language { IsoCode = "default" }
+                        Name = "Default Translation", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
-                    new() { Name = "Current Translation", Language = new DomainModels.Language { IsoCode = "current" } }
+                    new() { Name = "Current Translation", Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" } }
                 },
             Classification = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = "Classification",
                 Id = 1,
                 Translations = new List<DomainModels.ClassificationTranslation>
@@ -795,12 +828,12 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Classification Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Classification Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             }
@@ -837,12 +870,12 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             },
@@ -867,7 +900,7 @@ internal class AdministrationMappingProfileTests
     {
         void Act() => mapper.Map<ResourceModels.OfficeDetail>(new OfficeWithEntryCount
         {
-            Office = new DomainModels.Office()
+            Office = new DomainModels.Office { CreatedBy = null, ModifiedBy = null, Code = null }
         });
 
         var exception = Assert.Throws<AutoMapperMappingException>(Act);
@@ -882,7 +915,7 @@ internal class AdministrationMappingProfileTests
         {
             Id = 1,
             Title = "test",
-            Collection = new() { Code = "col1" },
+            Collection = new() { CreatedBy = null, ModifiedBy = null, Code = "col1" },
             Created = DateTime.UtcNow.AddDays(-1),
             CreatedBy = "creator",
             Modified = DateTime.UtcNow,
@@ -909,7 +942,7 @@ internal class AdministrationMappingProfileTests
         {
             Id = 1,
             Title = "test",
-            Collection = new() { Code = "col1" },
+            Collection = new() { CreatedBy = null, ModifiedBy = null, Code = "col1" },
             Created = DateTime.UtcNow.AddDays(-1),
             CreatedBy = "creator",
             Modified = DateTime.UtcNow,
@@ -940,9 +973,11 @@ internal class AdministrationMappingProfileTests
         var conceptSystemPosition = new DomainModels.ConceptSystemPosition { Id = 100, Value = "pos 1" };
         var conceptSystem = new DomainModels.ConceptSystem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Title = "test",
-            Collection = new() { Id = 10 },
+            Collection = new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 10 },
             ConceptSystemPositions = new List<DomainModels.ConceptSystemPosition> { conceptSystemPosition }
         };
 
@@ -1419,12 +1454,14 @@ internal class AdministrationMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 10,
                     Code = "ABC",
                     Translations =
                         new List<DomainModels.GlossaryTranslation>
                         {
-                            new() { Name = "Glossary", Language = new() }
+                            new() { Name = "Glossary", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = null } }
                         }
                 }
             },
@@ -1432,11 +1469,13 @@ internal class AdministrationMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 20,
                     Code = "XYZ",
                     Translations = new List<DomainModels.CollectionTranslation>
                     {
-                        new() { Name = "Collection", Language = new() }
+                        new() { Name = "Collection", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = null } }
                     }
                 }
             }

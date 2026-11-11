@@ -71,7 +71,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
             }
         }
 
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         var dataWasChanged = false;
 
@@ -140,7 +140,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
             }
         }
 
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         foreach (var databaseEntry in databaseEntries.Where(x => x.Locked is null))
         {
@@ -170,7 +170,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         AssertPermission(databaseEntries);
         AssertNoDeletedEntries(databaseEntries);
 
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         var dataWasChanged = false;
 
@@ -213,7 +213,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         AssertPermission(databaseEntries);
         AssertNoDeletedEntries(databaseEntries);
 
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         var dataWasChanged = (update.Action == MultiEditAction.Remove && databaseEntries.Any(p => p.Locked is null && p.ConceptSystemPositionId.HasValue))
             || (update.Action == MultiEditAction.Set && databaseEntries.Any(p => p.Locked is null && p.ConceptSystemPositionId != update.ConceptSystemPositionId));
@@ -273,7 +273,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         AssertPermission(databaseEntries);
         AssertNoDeletedEntries(databaseEntries);
 
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         var dataWasChanged = false;
         var changedEntryIds = new List<int>();
@@ -351,7 +351,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         AssertPermission(databaseEntries);
         AssertNoDeletedEntries(databaseEntries);
 
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         var dataWasChanged = false;
         var nonChangedEntryIds = new List<int>();
@@ -442,7 +442,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         AssertPermission(databaseEntries);
         AssertNoDeletedEntries(databaseEntries);
 
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         foreach (var databaseEntry in databaseEntries.Where(x => x.Locked is null))
         {
@@ -483,7 +483,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
 
             }
         }
-        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy! });
+        var lockInfo = databaseEntries.Where(x => x.Locked != null).Select(e => new EntryMultipleUpdateInfo { LockedEntryId = e.Id, LockedBy = e.LockedBy });
 
         foreach (var databaseEntry in databaseEntries.Where(x => x.Locked is null))
         {

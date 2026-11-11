@@ -20,7 +20,7 @@ internal class GlossaryCreateValidatorTests
     [Test]
     public void ValidationShouldHaveErrorsForEmptyModel()
     {
-        var model = new GlossaryCreate();
+        var model = new GlossaryCreate { Code = null, DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Code);
@@ -37,6 +37,11 @@ internal class GlossaryCreateValidatorTests
         var faker = new Faker();
         var model = new GlossaryCreate
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             Code = faker.Random.String(11)
         };
 

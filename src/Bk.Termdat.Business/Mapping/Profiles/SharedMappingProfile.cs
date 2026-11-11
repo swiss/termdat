@@ -220,7 +220,7 @@ public class SharedMappingProfile : Profile
             .ForMember(dest => dest.Active, opt => opt.MapFrom(src => src.Active))
             .ForMember(dest => dest.ActiveApi, opt => opt.MapFrom(src => src.ActiveApi))
             .ForMember(dest => dest.ExportLindas, opt => opt.MapFrom(src => src.ExportLindas))
-            .ForMember(dest => dest.Classification!, opt =>
+            .ForMember(dest => dest.Classification, opt =>
             {
                 opt.PreCondition(src => src.Classification != null);
                 opt.MapFrom<TranslationResolver<DomainModels.Collection, ResourceModels.CollectionSummary>, IEnumerable<DomainModels.IEntityNameTranslation>>(src => src.Classification!.Translations);

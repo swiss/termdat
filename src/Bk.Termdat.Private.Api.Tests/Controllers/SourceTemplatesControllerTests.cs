@@ -21,7 +21,7 @@ internal class SourceTemplatesControllerTests
     [SetUp]
     public void SetUp()
     {
-        sourceTemplateDefaults = new SourceTemplateDefaults();
+        sourceTemplateDefaults = new SourceTemplateDefaults { De = null!, En = null!, Fr = null!, It = null!, Rm = null! };
 
         sourceTemplates = new List<SourceTemplateSummary>()
         {

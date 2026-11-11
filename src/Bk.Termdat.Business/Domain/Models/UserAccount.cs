@@ -5,7 +5,7 @@ namespace Bk.Termdat.Business.Domain.Models;
 
 public class UserAccount : EntityChangeTracking
 {
-    public string Email { get; set; } = null!;
+    public required string Email { get; set; }
 
     public string? LastName { get; set; }
 

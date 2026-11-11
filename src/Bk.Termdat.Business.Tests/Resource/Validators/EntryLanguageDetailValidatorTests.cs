@@ -68,6 +68,7 @@ internal class EntryLanguageDetailValidatorTests
     {
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             LanguageId = default
         };
 
@@ -82,6 +83,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             LanguageId = 1,
             Terminus = faker.Hacker.Noun()
         };
@@ -97,6 +99,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             LanguageId = 1,
             Name = faker.Hacker.Noun()
         };
@@ -112,6 +115,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             LanguageId = 1,
             Abbreviation = faker.Hacker.Noun()
         };
@@ -127,6 +131,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             LanguageId = 1,
             Phraseology = faker.Hacker.Noun()
         };
@@ -142,6 +147,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             LanguageId = 1,
             Terminus = faker.Hacker.Noun(),
             Name = faker.Hacker.Noun(),
@@ -160,6 +166,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             Definition = faker.Hacker.Noun(),
             Note = faker.Hacker.Noun(),
             Context = faker.Hacker.Noun(),
@@ -178,6 +185,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             Sequence = 1,
             TerminusSource = faker.Hacker.Noun(),
             NameSource = faker.Hacker.Noun(),
@@ -207,6 +215,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             TerminusSource = faker.Hacker.Noun(),
         };
 
@@ -221,6 +230,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             NameSource = faker.Hacker.Noun(),
         };
 
@@ -235,6 +245,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             AbbreviationSource = faker.Hacker.Noun(),
         };
 
@@ -249,6 +260,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             PhraseologySource = faker.Hacker.Noun(),
         };
 
@@ -263,6 +275,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             DefinitionSource = faker.Hacker.Noun(),
             Sequence = 1,
         };
@@ -278,6 +291,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             Definition = faker.Hacker.Noun(),
             Sequence = 2,
             LanguageId = 6,
@@ -294,6 +308,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             NoteSource = faker.Hacker.Noun(),
         };
 
@@ -308,6 +323,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             ContextSource = faker.Hacker.Noun(),
         };
 
@@ -322,6 +338,7 @@ internal class EntryLanguageDetailValidatorTests
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
+            NoteTooltips = null,
             MetadataSource = faker.Hacker.Noun(),
         };
 

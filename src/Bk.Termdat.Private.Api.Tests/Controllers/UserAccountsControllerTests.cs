@@ -73,7 +73,7 @@ internal class UserAccountsControllerTests
     [Test]
     public async Task Update_WhenCalled_CallsService()
     {
-        var dto = new UserAccountModification();
+        var dto = new UserAccountModification { AuthorizedCollectionIds = null!, AuthorizedGlossaryIds = null! };
         var result = await userAccountController.Update(dto);
 
         await userAccountServiceMock.Received(1).Update(dto);

@@ -71,6 +71,8 @@ internal class EntryValidationServiceTests
 
         entry = new DomainModel.Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             OfficeId = 1,
             CollectionId = 1,
@@ -78,9 +80,12 @@ internal class EntryValidationServiceTests
             Translations = new List<DomainModel.EntryLanguage>(),
             Collection = new()
             {
+                Code = null,
+                CreatedBy = null,
+                ModifiedBy = null,
                 Translations = new List<DomainModel.CollectionTranslation>()
             },
-            Office = new(),
+            Office = new() { CreatedBy = null, ModifiedBy = null, Code = null },
             ConceptSystemPosition = new(),
             References = new List<DomainModel.EntryReference>()
             {
@@ -114,15 +119,15 @@ internal class EntryValidationServiceTests
         };
         var foundEntries = new List<DomainModel.Entry>
         {
-            new() { Id = 2 },
-            new() { Id = 3 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3 },
         };
         entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(foundEntries);
 
-        collection = new() { Id = 1 };
+        collection = new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 };
         collectionRepositoryMock.GetById(1).Returns(collection);
 
-        office = new() { Id = 1 };
+        office = new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 };
         officeRepositoryMock.GetById(1).Returns(office);
 
         conceptSystemPosition = new() { Id = 1, Value = "1.1 Wichtiges" };
@@ -130,29 +135,29 @@ internal class EntryValidationServiceTests
 
         languages = new List<DomainModel.Language>()
         {
-            new() { Id = 1, IsoCode = "DE" },
-            new() { Id = 2, IsoCode = "ES" },
-            new() { Id = 3, IsoCode = "FR" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "ES" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "FR" },
         };
         languageRepositoryMock.GetAll().Returns(languages);
 
         subjects = new List<DomainModel.Subject>
         {
-            new() { Id = 1 },
-            new() { Id = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
         };
         subjectRepositoryMock.GetByIds(Arg.Any<IList<int>>()).Returns(subjects);
         domains = new List<DomainModel.Domain>
         {
-            new() { Id = 1, SubjectId = 1 },
-            new() { Id = 2, SubjectId = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, SubjectId = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, SubjectId = 2 },
         };
         domainRepositoryMock.GetByIds(Arg.Any<IList<int>>()).Returns(domains);
 
         adminInfos = new List<DomainModel.AdminInfo>
         {
-            new() { Id = 1, Code = "Info1" },
-            new() { Id = 2, Code = "Info2" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, Code = "Info1" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, Code = "Info2" },
         };
 
         adminInfoRepositoryMock.GetByCodes(Arg.Any<IList<string>>()).Returns(adminInfos);
@@ -292,7 +297,7 @@ internal class EntryValidationServiceTests
     {
         var collectionIds = Enumerable.Range(1, 3).ToList();
         entryModification.RelatedCollectionIds = collectionIds;
-        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection { Id = id + 5 }).ToList();
+        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = id + 5 }).ToList();
         entry.RelatedCollections = relatedCollections;
 
         collectionRepositoryMock.GetByIds(collectionIds).Returns(relatedCollections);
@@ -305,7 +310,7 @@ internal class EntryValidationServiceTests
     {
         var collectionIds = Enumerable.Range(1, 3).ToList();
         entryModification.RelatedCollectionIds = collectionIds;
-        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection { Id = id }).ToList();
+        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = id }).ToList();
         entry.RelatedCollections = relatedCollections;
 
         collectionRepositoryMock.GetByIds(collectionIds).Returns(relatedCollections);
@@ -333,7 +338,7 @@ internal class EntryValidationServiceTests
     {
         var lenochClassificationIds = Enumerable.Range(3, 5).ToList();
         entryModification.LenochClassificationIds = lenochClassificationIds;
-        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification { Id = id + 10 }).ToList();
+        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification { CreatedBy = null, ModifiedBy = null, Code = null, Id = id + 10 }).ToList();
         entry.LenochClassifications = lenochClassifications;
         lenochClassificationRepositoryMock.GetByIds(lenochClassificationIds).Returns(lenochClassifications);
 
@@ -345,7 +350,7 @@ internal class EntryValidationServiceTests
     {
         var lenochClassificationIds = Enumerable.Range(3, 5).ToList();
         entryModification.LenochClassificationIds = lenochClassificationIds;
-        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification { Id = id }).ToList();
+        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification { CreatedBy = null, ModifiedBy = null, Code = null, Id = id }).ToList();
         entry.LenochClassifications = lenochClassifications;
 
         lenochClassificationRepositoryMock.GetByIds(lenochClassificationIds).Returns(lenochClassifications);
@@ -373,7 +378,7 @@ internal class EntryValidationServiceTests
     {
         var glossaryIds = Enumerable.Range(3, 5).ToList();
         entryModification.GlossaryIds = glossaryIds;
-        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary { Id = id + 10 }).ToList();
+        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = id + 10 }).ToList();
         entry.Glossaries = glossaries;
         glossaryRepositoryMock.GetByIds(glossaryIds).Returns(glossaries);
 
@@ -385,7 +390,7 @@ internal class EntryValidationServiceTests
     {
         var glossaryIds = Enumerable.Range(3, 5).ToList();
         entryModification.GlossaryIds = glossaryIds;
-        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary { Id = id }).ToList();
+        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = id }).ToList();
         entry.Glossaries = glossaries;
 
         glossaryRepositoryMock.GetByIds(glossaryIds).Returns(glossaries);
@@ -426,7 +431,7 @@ internal class EntryValidationServiceTests
     {
         var formFile = Substitute.For<IFormFile>();
         formFile.Length.ReturnsForAnyArgs((int)(2.1 * 1024 * 1024));
-        var pictureDto = new PictureDetail();
+        var pictureDto = new PictureDetail { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, EntityTag = null, SourceDe = null, SourceEn = null, SourceFr = null, SourceIt = null, SourceRm = null };
 
         var exception = Assert.Throws<BusinessValidationException>(() => service.ValidatePictureFile(pictureDto, formFile));
         Assert.That(exception, Is.Not.Null);
@@ -437,7 +442,7 @@ internal class EntryValidationServiceTests
     [Test]
     public void ValidatePictureFileDoesNotThrowExceptionWhenPictureFileIsNull()
     {
-        var pictureDto = new PictureDetail();
+        var pictureDto = new PictureDetail { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, EntityTag = null, SourceDe = null, SourceEn = null, SourceFr = null, SourceIt = null, SourceRm = null };
         service.ValidatePictureFile(pictureDto, null);
 
         Assert.Pass();
@@ -526,11 +531,13 @@ internal class EntryValidationServiceTests
     {
         var update = new DomainModel.Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 99,
             ExternalLinks = [new DomainModel.EntryExternalLink { Id = 1, Type = DomainModel.ExternalLinkType.Fedlex, Url = "https://example.com" }]
         };
 
-        var result = service.ValidateExternalLinks(new EntryUpdate { ExternalLinks = [new EntryModificationExternalLink()] }, update);
+        var result = service.ValidateExternalLinks(new EntryUpdate { ExternalLinks = [new EntryModificationExternalLink { Url = null }] }, update);
 
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result.Single().EntryId, Is.EqualTo(99));
@@ -541,11 +548,13 @@ internal class EntryValidationServiceTests
     {
         var update = new DomainModel.Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 99,
             ExternalLinks = [new DomainModel.EntryExternalLink { Id = 1, Type = DomainModel.ExternalLinkType.Fedlex, Url = "thisisaninvalidlink" }]
         };
 
-        var ex = Assert.Throws<BusinessValidationException>(() => service.ValidateExternalLinks(new EntryUpdate { ExternalLinks = [new EntryModificationExternalLink()] }, update));
+        var ex = Assert.Throws<BusinessValidationException>(() => service.ValidateExternalLinks(new EntryUpdate { ExternalLinks = [new EntryModificationExternalLink { Url = null }] }, update));
 
         Assert.That(ex, Is.Not.Null);
         Assert.That(ex.Message, Is.EqualTo("URL des externen Verweises 'thisisaninvalidlink' ist invalid"));
@@ -693,9 +702,9 @@ internal class EntryValidationServiceTests
         new object[] { new[] { 1, 2, 3 }, false, true, false, Array.Empty<int>(), null },
         new object[] { new[] { 1 }, false, false, true, new[] { 1 }, null },
         new object[] { new[] { 1 }, false, false, true, new[] { 3, 4, 1 }, null },
-        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 1, 3 }, new[] { new DomainModel.Glossary { Id = 2 } } },
-        new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), new[] { new DomainModel.Glossary { Id = 1 } } },
-        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1, 3 }, new[] { new DomainModel.Glossary { Id = 2 }, new DomainModel.Glossary { Id = 4 } } },
+        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 1, 3 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 } } },
+        new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 } } },
+        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1, 3 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }, new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 4 } } },
     };
 
     private static readonly object[] _unauthorizedGlossariesTestCases =
@@ -704,9 +713,9 @@ internal class EntryValidationServiceTests
         new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), null },
         new object[] { new[] { 2 }, false, false, true, new[] { 1 }, null },
         new object[] { new[] { 1, 2 }, false, false, true, new[] { 1, 3, 4 }, null },
-        new object[] { new[] { 1, 2 }, false, false, true, Array.Empty<int>(), new[] { new DomainModel.Glossary { Id = 1 } } },
-        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 2 }, new[] { new DomainModel.Glossary { Id = 1 } } },
-        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1 }, new[] { new DomainModel.Glossary { Id = 2 }, new DomainModel.Glossary { Id = 4 } } },
+        new object[] { new[] { 1, 2 }, false, false, true, Array.Empty<int>(), new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 } } },
+        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 2 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 } } },
+        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }, new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 4 } } },
     };
 
     private static readonly object[] _authorizedCollectionTestCases =

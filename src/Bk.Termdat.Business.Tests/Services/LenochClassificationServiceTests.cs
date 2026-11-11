@@ -31,10 +31,10 @@ internal class LenochClassificationServiceTests
         lenochClassificationSubjectDomainMappingRepositoryMock = Substitute.For<ILenochClassificationSubjectDomainMappingRepository>();
         lenochClassifications = new List<DomainModels.LenochClassification>
         {
-            new() { Id = 1 },
-            new() { Id = 2 },
-            new() { Id = 3 },
-            new() { Id = 4 },
+            new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 },
+            new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 },
+            new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 3 },
+            new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 4 },
 
         };
         mappings = new List<DomainModels.LenochClassificationSubjectDomainMapping>
@@ -52,7 +52,7 @@ internal class LenochClassificationServiceTests
     public async Task ShouldReturnAllLenochClassifications()
     {
         lenochClassificationRepositoryMock.GetAll().Returns(lenochClassifications);
-        var mappedLenochClassifications = new List<ResourceModels.LenochClassificationSummary> { new() };
+        var mappedLenochClassifications = new List<ResourceModels.LenochClassificationSummary> { new() { Code = null } };
         mapperMock.Map<IEnumerable<ResourceModels.LenochClassificationSummary>>(lenochClassifications).Returns(mappedLenochClassifications);
 
         var result = await lenochClassificationService.GetAll();

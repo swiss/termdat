@@ -12,9 +12,9 @@ public class CollectionSummary
     /// <summary>
     /// Language independent code of the collection.
     /// </summary>
-    public string Code { get; set; } = null!;
+    public required string Code { get; set; }
     /// <summary>
     /// Language specific text of the collection.
     /// </summary>
-    public string Text { get; set; } = null!;
+    public required string Text { get; set; }
 }

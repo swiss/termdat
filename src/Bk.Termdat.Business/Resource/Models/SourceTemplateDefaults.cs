@@ -2,9 +2,9 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class SourceTemplateDefaults
 {
-    public SourceTemplateDefault De { get; set; } = null!;
-    public SourceTemplateDefault Fr { get; set; } = null!;
-    public SourceTemplateDefault It { get; set; } = null!;
-    public SourceTemplateDefault Rm { get; set; } = null!;
-    public SourceTemplateDefault En { get; set; } = null!;
+    public required SourceTemplateDefault De { get; set; }
+    public required SourceTemplateDefault Fr { get; set; }
+    public required SourceTemplateDefault It { get; set; }
+    public required SourceTemplateDefault Rm { get; set; }
+    public required SourceTemplateDefault En { get; set; }
 }

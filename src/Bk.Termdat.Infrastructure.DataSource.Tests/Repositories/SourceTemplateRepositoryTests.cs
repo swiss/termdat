@@ -66,7 +66,7 @@ internal class SourceTemplateRepositoryTests
             CreatedBy = "test@test.ch",
             Modified = DateTime.UtcNow.AddDays(-5),
             ModifiedBy = "test@test.ch",
-            User = new UserAccount()
+            User = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null }
         };
 
         await repository.Create(newSourceTemplate);
@@ -97,7 +97,7 @@ internal class SourceTemplateRepositoryTests
             CreatedBy = "test@test.ch",
             Modified = DateTime.UtcNow.AddDays(-5),
             ModifiedBy = "test@test.ch",
-            User = new UserAccount()
+            User = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null }
         };
 
         var updateSourceTemplate = new SourceTemplate()
@@ -112,7 +112,7 @@ internal class SourceTemplateRepositoryTests
             CreatedBy = "test@test.ch",
             Modified = DateTime.UtcNow.AddDays(-5),
             ModifiedBy = "test@test.ch",
-            User = new UserAccount()
+            User = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null }
         };
 
         repository.Update(oldSourceTemplate, updateSourceTemplate);

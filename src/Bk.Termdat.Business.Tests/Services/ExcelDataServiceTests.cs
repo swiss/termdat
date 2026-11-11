@@ -102,7 +102,7 @@ internal class ExcelDataServiceTests
             workbook, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
-            new List<AdminInfoSummary> { new AdminInfoDetail { Code = "TestImport" } }, "Test comment");
+            new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "TestImport" } }, "Test comment");
 
         Assert.That(actual, Has.Count.EqualTo(2));
         var firstEntry = actual[0];
@@ -272,7 +272,7 @@ internal class ExcelDataServiceTests
         await sut.ImportDocument(workbook, importJobLabel, currentUserEmail, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
-            new List<AdminInfoSummary> { new AdminInfoDetail { Code = "A" } }, "Test Comment");
+            new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "A" } }, "Test Comment");
 
         await entryServiceMock.Received(2).Create(Arg.Any<EntryCreate>(), "test-import-user@test.com");
         await emailServiceMock.Received(1).Send(Arg.Is(emailToSend));
@@ -495,6 +495,8 @@ internal class ExcelDataServiceTests
         [
             new Entry
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Status = Domain.Models.Status.InProgress,
                 Reliability = Domain.Models.Reliability.Tentative,
@@ -503,11 +505,15 @@ internal class ExcelDataServiceTests
                 Modified = new DateTime(2024, 1, 2, 11, 0, 0),
                 Office = new Office
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Code = "O1",
                     Translations = new List<OfficeTranslation> { new() { Name = "Office A" } }
                 },
                 Collection = new Collection
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Code = "C1",
                     Translations = new List<CollectionTranslation> { new() { Name = "Coll A" } }
                 },
@@ -516,10 +522,14 @@ internal class ExcelDataServiceTests
                 {
                     new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 1, Translations = new List<SubjectTranslation> { new() { Name = "Subj A" } }
                     },
                     new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 2, Translations = new List<SubjectTranslation> { new() { Name = "Subj B" } }
                     }
                 },
@@ -527,18 +537,24 @@ internal class ExcelDataServiceTests
                 {
                     new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 1,
                         SubjectId = 1,
                         Translations = new List<DomainTranslation> { new() { Name = "Dom A" } }
                     },
                     new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 2,
                         SubjectId = 1,
                         Translations = new List<DomainTranslation> { new() { Name = "Dom B" } }
                     },
                     new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 3,
                         SubjectId = 2,
                         Translations = new List<DomainTranslation> { new() { Name = "Dom C" } }
@@ -548,6 +564,8 @@ internal class ExcelDataServiceTests
                 {
                     new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "RC1",
                         Translations = new List<CollectionTranslation> { new() { Name = "Rel A" } }
                     }
@@ -556,24 +574,26 @@ internal class ExcelDataServiceTests
                 {
                     new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Code = "G1",
                         Translations = new List<GlossaryTranslation> { new() { Name = "Gloss A" } }
                     }
                 },
-                AdminInfos = new List<AdminInfo> { new() { Code = "AI1" } },
+                AdminInfos = new List<AdminInfo> { new() { CreatedBy = null, ModifiedBy = null, Code = "AI1" } },
                 References = new List<EntryReference>
                 {
                     new()
                     {
                         Type = ReferenceType.General,
                         ReferencedEntryId = 2,
-                        ReferencedEntry = new Entry { Deleted = false }
+                        ReferencedEntry = new Entry { CreatedBy = null, ModifiedBy = null, Deleted = false }
                     },
                     new()
                     {
                         Type = ReferenceType.Specific,
                         ReferencedEntryId = 3,
-                        ReferencedEntry = new Entry { Deleted = false }
+                        ReferencedEntry = new Entry { CreatedBy = null, ModifiedBy = null, Deleted = false }
                     }
                 },
                 ExternalLinks = new List<EntryExternalLink>
@@ -587,7 +607,7 @@ internal class ExcelDataServiceTests
                     new()
                     {
                         Sequence = 1,
-                        Language = new Language { IsoCode = "de" },
+                        Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = "de" },
                         Name = "Name A",
                         NameSource = "Src A",
                         Terminus = "Term A",
@@ -609,7 +629,7 @@ internal class ExcelDataServiceTests
                     new()
                     {
                         Sequence = 1,
-                        Language = new Language { IsoCode = "fr" },
+                        Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = "fr" },
                         Name = "Name B",
                         NameSource = "Src B",
                         Terminus = "Term B"
@@ -617,7 +637,7 @@ internal class ExcelDataServiceTests
                     new()
                     {
                         Sequence = 2,
-                        Language = new Language { IsoCode = "fr" },
+                        Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = "fr" },
                         Name = "Name C",
                         NameSource = "Src C",
                         Terminus = "Term C"
@@ -634,7 +654,7 @@ internal class ExcelDataServiceTests
         var languageRepositoryMock = Substitute.For<ILanguageRepository>();
         languageRepositoryMock.GetAll().Returns(new List<Language>
         {
-            new() { Id = 1, IsoCode = "de" }, new() { Id = 2, IsoCode = "fr" }, new() { Id = 3, IsoCode = "en" }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" }, new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" }, new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "en" }
         });
 
         return new ExcelDataService(
@@ -656,7 +676,7 @@ internal class ExcelDataServiceTests
         var languageRepositoryMock = Substitute.For<ILanguageRepository>();
         languageRepositoryMock.GetAll().Returns(new List<Language>
         {
-            new() { Id = 1, IsoCode = "de" }, new() { Id = 2, IsoCode = "fr" }, new() { Id = 3, IsoCode = "en" }
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" }, new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" }, new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "en" }
         });
 
         return new TestableExcelDataService(

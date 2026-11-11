@@ -196,11 +196,15 @@ internal class AdminInfoServiceTests
         var adminInfoDetails = new List<AdminInfoDetail> {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = adminInfos.First().Code,
                 EntryCount = 12
             },
              new()
              {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = adminInfos.Last().Code,
                 EntryCount = 0
             }

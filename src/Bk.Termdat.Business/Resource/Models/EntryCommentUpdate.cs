@@ -4,7 +4,7 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class EntryCommentUpdate
 {
-    public IEnumerable<int> Ids { get; set; } = null!;
-    public string Comment { get; set; } = null!;
+    public required IEnumerable<int> Ids { get; set; }
+    public required string Comment { get; set; }
     public MultiEditAction Action { get; set; }
 }

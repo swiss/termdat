@@ -223,13 +223,15 @@ internal class EntryServiceTests
     {
         return Enumerable.Range(1, 3).Select(id => new Entry
         {
+            CreatedBy = null!,
+            ModifiedBy = null!,
             Id = id,
             Status = Status.Validated,
-            Collection = new Collection(),
+            Collection = new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null! },
             Translations = Enumerable.Range(1, 3).Select(lid => new EntryLanguage
             {
                 Id = lid,
-                Language = new Language()
+                Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = null! }
             }).ToList()
 
         }).ToList();

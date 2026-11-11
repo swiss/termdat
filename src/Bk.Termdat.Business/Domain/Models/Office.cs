@@ -6,7 +6,7 @@ namespace Bk.Termdat.Business.Domain.Models;
 public class Office : EntityChangeTracking, IMultiLingualEntity<OfficeTranslation>
 {
 #pragma warning restore CA1724
-    public string Code { get; set; } = null!;
+    public required string Code { get; set; }
 
     public ICollection<OfficeTranslation> Translations { get; set; } = null!;
 

@@ -40,7 +40,7 @@ internal class ClassificationServiceTests
     [Test]
     public async Task GetAllReturnsClassificationSummaries()
     {
-        var classifications = Enumerable.Range(1, 3).Select(id => new Classification { Id = id });
+        var classifications = Enumerable.Range(1, 3).Select(id => new Classification { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id });
         classificationRepositoryMock.GetAll().Returns(classifications);
 
         var isoCode = fixture.Create<string>();

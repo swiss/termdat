@@ -51,7 +51,7 @@ internal class WatchlistServiceTests
                 if (source is IEnumerable<object> enumerable)
                 {
                     var mapped = enumerable
-                        .Select(_ => new WatchlistEntry())
+                        .Select(_ => new WatchlistEntry { Value = null, Collection = null, Glossaries = null, AdminInfos = null })
                         .ToList();
                     return mapped;
                 }
@@ -141,7 +141,7 @@ internal class WatchlistServiceTests
     public async Task CreateExportPdfShouldReturn()
     {
         entryRepositoryMock.GetByIdsForExport(Arg.Any<IEnumerable<int>>()).Returns(entries);
-        mapperMock.Map<List<WatchlistExportEntry>>(Arg.Any<object>()).Returns(new List<WatchlistExportEntry> { new() });
+        mapperMock.Map<List<WatchlistExportEntry>>(Arg.Any<object>()).Returns(new List<WatchlistExportEntry> { new() { AdminInfos = null, AdminInfosKey = null, Collection = null, CommentKey = null, ConceptPositionKey = null, Created = null, CreatedBy = null, CreatedKey = null, Glossaries = null, GlossariesKey = null, Modified = null, ModifiedBy = null, ModifiedKey = null, Office = null, Picture = null, RelatedCollections = null, RelatedCollectionsKey = null, Reliability = null, Status = null, TermdatClassifications = null, Value = null } });
 
         Assert.DoesNotThrowAsync(async () => await watchlistService.CreateExportPdf(new[] { 1, 2, 3 }));
         await entryRepositoryMock.Received(1).GetByIdsForExport(Arg.Is<IEnumerable<int>>(entryIds => entryIds.All(e => e == 1 || e == 2 || e == 3)));

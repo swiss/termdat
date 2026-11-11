@@ -33,6 +33,8 @@ internal class AuthorizationServiceTests
         authorizationOptions = fixture.Create<AuthorizationOptions>();
         entry = new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1
         };
 
@@ -254,7 +256,7 @@ internal class AuthorizationServiceTests
     public void CanEdit_ForWriter_ReturnsResult(int collectionId, int glossaryId, bool expected)
     {
         PrepareWriterContext();
-        entry.Glossaries = new List<Glossary> { new() { Id = glossaryId } };
+        entry.Glossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossaryId } };
         entry.CollectionId = collectionId;
 
         Assert.That(authorizationService.CanEdit(entry), Is.EqualTo(expected));
@@ -315,7 +317,7 @@ internal class AuthorizationServiceTests
     public void CanRestore_ForWriter_ReturnsResult(int collectionId, int glossaryId, bool expected)
     {
         PrepareWriterContext();
-        entry.Glossaries = new List<Glossary> { new() { Id = glossaryId } };
+        entry.Glossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossaryId } };
         entry.CollectionId = collectionId;
 
         Assert.That(authorizationService.CanRestore(entry), Is.EqualTo(expected));
@@ -343,7 +345,7 @@ internal class AuthorizationServiceTests
     public void CanDelete_ForWriter_ReturnsResult(int collectionId, int glossaryId, bool expected)
     {
         PrepareWriterContext();
-        entry.Glossaries = new List<Glossary> { new() { Id = glossaryId } };
+        entry.Glossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossaryId } };
         entry.CollectionId = collectionId;
 
         Assert.That(authorizationService.CanDelete(entry), Is.EqualTo(expected));

@@ -236,6 +236,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int> { 1 }
         };
         var result = await entryController.UpdateMultipleGlossaries(dto);
@@ -250,6 +251,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int>()
         };
         var result = await entryController.UpdateMultipleGlossaries(dto);
@@ -265,6 +267,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int> { 1 }
         };
         var result = await entryController.UpdateMultipleRelatedCollections(dto);
@@ -279,6 +282,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int>()
         };
         var result = await entryController.UpdateMultipleRelatedCollections(dto);
@@ -294,6 +298,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldInputUpdate
         {
+            Codes = null!,
             Ids = new List<int> { 1 }
         };
         var result = await entryController.UpdateMultipleAdminInfos(dto);
@@ -308,6 +313,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldInputUpdate
         {
+            Codes = null!,
             Ids = new List<int>()
         };
         var result = await entryController.UpdateMultipleAdminInfos(dto);
@@ -426,7 +432,7 @@ internal class EntriesControllerTests
     [Test]
     public async Task UpdateMandatoryHeaderFields_ForNullIdList_ShouldReturnBadRequest()
     {
-        var result = await entryController.UpdateMandatoryHeaderFields(new EntryHeaderUpdate() { Ids = null! });
+        var result = await entryController.UpdateMandatoryHeaderFields(new EntryHeaderUpdate { Ids = null! });
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
