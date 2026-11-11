@@ -111,6 +111,7 @@ describe('ConceptSystemFormComponent', () => {
             id: 11,
             title: 'Test Concept System Title',
             collectionId: 7,
+            positions: [],
         };
 
         expect(component.positions).toHaveLength(1);

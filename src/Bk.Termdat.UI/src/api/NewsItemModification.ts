@@ -3,6 +3,7 @@ export interface NewsItemModification {
     isEnabled: boolean;
     validFrom: Date;
     validTo: Date;
+    sortIndex?: number;
     titleDe: string;
     titleFr: string;
     titleIt: string;

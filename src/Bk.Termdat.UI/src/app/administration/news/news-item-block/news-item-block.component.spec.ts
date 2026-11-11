@@ -18,6 +18,7 @@ describe('NewsItemBlockComponent', () => {
         validTo: new Date(2025, 2, 2),
         canMoveDown: true,
         canMoveUp: true,
+        sortIndex: 1,
         isEnabled: true,
     };
 

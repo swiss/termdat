@@ -5,10 +5,10 @@ export interface FileImport {
     entryCollection: number;
     reliability: number;
     status: number;
-    subjectIds?: number[];
-    domainIds?: number[];
+    subjectIds: number[];
+    domainIds: number[];
     comment: string;
-    glossaryIds?: number[];
+    glossaryIds: number[];
     adminInfos: AdminInfoSummary[];
     file: File;
 }

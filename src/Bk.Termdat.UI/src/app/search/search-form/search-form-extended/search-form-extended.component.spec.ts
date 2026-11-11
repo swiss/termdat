@@ -154,7 +154,10 @@ describe('SearchFormExtendedComponent', () => {
 
         formBuilder = TestBed.inject(FormBuilder);
 
-        adminInfos = [{id: 1, code: 'admin'} as AdminInfoSummary, {id: 2, code: 'info'} as AdminInfoSummary];
+        adminInfos = [
+            {id: 1, code: 'admin'},
+            {id: 2, code: 'info'},
+        ];
         adminInfoChips = [
             {tag: 'admin', displayText: 'admin', value: 1, deleted: false, inactive: false},
             {tag: 'info', displayText: 'info', value: 2, deleted: false, inactive: false},
@@ -190,8 +193,8 @@ describe('SearchFormExtendedComponent', () => {
         ];
 
         userAccounts = [
-            {userName: 'test@test.ch', firstName: 'First', lastName: 'Last'} as UserAccountSummary,
-            {userName: 'user@user.ch', firstName: 'Hans', lastName: 'User'} as UserAccountSummary,
+            {userName: 'test@test.ch', firstName: 'First', lastName: 'Last'},
+            {userName: 'user@user.ch', firstName: 'Hans', lastName: 'User'},
         ];
         states = [{id: 1, name: 'State1', code: 'ST1'} as Option, {id: 2, name: 'State2', code: 'ST2'} as Option];
         commentStatusOptions = [

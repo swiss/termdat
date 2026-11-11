@@ -1,4 +1,5 @@
 ﻿import {ConceptSystemPositionSummary} from 'api/ConceptSystemPositionSummary';
+import {EntryExternalLinkSummary} from 'api/EntryExternalLinkSummary';
 import {EntryModificationLanguageDetail} from 'api/EntryModificationLanguageDetail';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
@@ -32,6 +33,7 @@ export interface EntryModificationDetail {
     adminInfos?: AdminInfoSummary[];
     references?: EntryReferenceDetail[];
     externalLinks?: ExternalLinkDetail[];
+    externalLinkSummary?: EntryExternalLinkSummary[];
     deleted?: boolean;
     concurrencyToken?: number;
     canEdit?: boolean;

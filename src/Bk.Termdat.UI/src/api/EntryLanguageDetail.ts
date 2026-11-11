@@ -28,4 +28,5 @@ export interface EntryLanguageDetail {
     isObsolete?: boolean;
     isRare?: boolean;
     shouldAvoid?: boolean;
+    externalSystemId?: string;
 }

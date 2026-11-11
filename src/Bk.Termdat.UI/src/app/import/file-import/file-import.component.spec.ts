@@ -135,7 +135,10 @@ describe('FileImportComponent', () => {
         ];
         states = [{id: 1, name: 'State1', code: 'ST1'} as Option, {id: 2, name: 'State2', code: 'ST2'} as Option];
         reliabilities = [{id: 1, name: 'Reliability1', code: 'R1'} as Option, {id: 2, name: 'Reliability2', code: 'R2'} as Option];
-        adminInfos = [{id: 1, code: 'info1'} as AdminInfoSummary, {id: 2, code: 'info2'} as AdminInfoSummary];
+        adminInfos = [
+            {id: 1, code: 'info1'},
+            {id: 2, code: 'info2'},
+        ];
         glossaries = [
             {id: 1, name: 'Glossary1', code: 'GLOS1'},
             {id: 2, name: 'Glossary2', code: 'GLOS2'},

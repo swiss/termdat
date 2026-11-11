@@ -51,7 +51,10 @@ describe('MultiEditAdminInfosComponent', () => {
             ],
             imports: [ReactiveFormsModule, MockModule(MatInputModule), MultiEditAdminInfosComponent, MockComponent(MultiEditChipInputComponent)],
         }).compileComponents();
-        adminInfos = [{id: 1, code: 'info1'} as AdminInfoSummary, {id: 2, code: 'info2'} as AdminInfoSummary];
+        adminInfos = [
+            {id: 1, code: 'info1'},
+            {id: 2, code: 'info2'},
+        ];
         entryServiceMock.updateMultipleAdminInfos.mockReturnValue(of({entryCount: 12, affectedOccurrences: 1, dataWasChanged: true, lockInfos: []}));
         extendedSearchFiltersServiceMock.getAdminInfos.mockReturnValue(of(adminInfos));
     });

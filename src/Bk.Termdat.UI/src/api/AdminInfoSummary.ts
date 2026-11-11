@@ -1,5 +1,5 @@
 ﻿export interface AdminInfoSummary {
-    id: number;
+    id?: number;
     code: string;
-    description: string;
+    description?: string;
 }

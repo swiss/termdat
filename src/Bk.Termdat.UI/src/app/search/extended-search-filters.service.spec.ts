@@ -144,10 +144,7 @@ describe('ExtendedSearchFiltersService', () => {
         userAccountSummaries = [
             {
                 firstName: 'Dan',
-                address: 'dm@net.com',
                 lastName: 'man',
-                organisationUnit: 'ou',
-                phone: '0812886545',
                 userName: 'dm',
             },
         ];

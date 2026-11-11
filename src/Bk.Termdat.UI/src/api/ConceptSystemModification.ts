@@ -5,5 +5,5 @@ export interface ConceptSystemModification {
     id?: number;
     title: string;
     collectionId: CollectionSummary['id'];
-    positions?: ConceptSystemPositionModification[];
+    positions: ConceptSystemPositionModification[];
 }

@@ -7,4 +7,7 @@ export interface EntryHeaderModification {
     reliability: Reliability;
     officeId: number;
     collectionId: number;
+    subjectIds?: number[];
+    domainIds?: number[];
+    replaceSubjects?: boolean;
 }

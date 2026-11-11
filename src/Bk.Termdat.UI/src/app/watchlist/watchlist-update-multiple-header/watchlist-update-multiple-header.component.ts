@@ -168,6 +168,6 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
             domainIds: formValues.subjectDomains.flatMap((sub: any) => {
                 return sub.domains;
             }),
-        } as EntryHeaderModification;
+        };
     }
 }
