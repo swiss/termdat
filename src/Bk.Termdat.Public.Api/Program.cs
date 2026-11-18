@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using Bk.Termdat.Business.Public.Api.Mapping;
-using Bk.Termdat.Common.Api.Middleware;
+using Bk.Termdat.Common.Api;
 using Bk.Termdat.Common.Api.ModelBinder;
 using Bk.Termdat.CrossCutting.Configuration;
 using Bk.Termdat.Infrastructure.DataSource;
@@ -115,8 +115,7 @@ try
         config.SwaggerEndpoint($"/swagger/v2/swagger.json", "TERMDAT 3.0 - Public API");
     });
 
-    app.UseMiddleware<ExceptionMiddleware>(app.Environment.IsDevelopment());
-    app.UseSerilogRequestLogging();
+    app.UseRequestLoggingWithExceptionHandling(app.Environment.IsDevelopment());
 
     app.UseRouting();
 

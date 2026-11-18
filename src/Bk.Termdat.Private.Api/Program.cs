@@ -5,7 +5,6 @@ using System.Text.Json.Serialization;
 using Bk.Termdat.Business.Mapping.Profiles;
 using Bk.Termdat.Business.Resource.Validators;
 using Bk.Termdat.Common.Api;
-using Bk.Termdat.Common.Api.Middleware;
 using Bk.Termdat.Common.Api.ModelBinder;
 using Bk.Termdat.CrossCutting.Configuration;
 using Bk.Termdat.Infrastructure.DataSource;
@@ -153,8 +152,7 @@ try
         .AddInitialRequestCultureProvider(new AcceptLanguageHeaderRequestCultureProvider());
     app.UseRequestLocalization(localizationOptions);
 
-    app.UseMiddleware<ExceptionMiddleware>(app.Environment.IsDevelopment());
-    app.UseSerilogRequestLogging();
+    app.UseRequestLoggingWithExceptionHandling(app.Environment.IsDevelopment());
 
     app.UseAuthentication();
     app.UseRouting();
