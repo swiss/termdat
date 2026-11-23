@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bk.Termdat.Business.Resource.Validators;
 using Bk.Termdat.Common.Api;
-using Bk.Termdat.Common.Api.Middleware;
 using Bk.Termdat.Common.Api.ModelBinder;
 using Bk.Termdat.CrossCutting.Configuration;
 using Bk.Termdat.Infrastructure.DataSource;
@@ -102,8 +101,7 @@ try
         app.UseSwaggerWithUiAndOAuth(authenticationOptions.ClientId, "TERMDAT 3.0 - Search API");
     }
 
-    app.UseMiddleware<ExceptionMiddleware>(app.Environment.IsDevelopment());
-    app.UseSerilogRequestLogging();
+    app.UseRequestLoggingWithExceptionHandling(app.Environment.IsDevelopment());
 
     app.UseAuthentication();
     app.UseRouting();

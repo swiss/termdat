@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using Bk.Termdat.Common.Api.Middleware;
 using Bk.Termdat.Infrastructure.Service.RabbitMq;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +30,15 @@ public static class ApplicationBuilderExtensions
             config.OAuthScopes("openid");
             config.OAuthUsePkce();
         });
+    }
+
+    public static IApplicationBuilder UseRequestLoggingWithExceptionHandling(this IApplicationBuilder app, bool showErrorDetails)
+    {
+        // Request logging must wrap the ExceptionMiddleware, so handled exceptions are logged with their final status code (e.g. 400) instead of 500.
+        app.UseSerilogRequestLogging();
+        app.UseMiddleware<ExceptionMiddleware>(showErrorDetails);
+
+        return app;
     }
 
     public static IHostApplicationBuilder AddRhosRabbitMqConfiguration(this IHostApplicationBuilder builder, string stageEnvVarName = "STAGE", string vaultPath = "../vault/secrets/rabbitmq-credentials.json")
