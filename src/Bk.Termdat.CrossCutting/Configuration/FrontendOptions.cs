@@ -35,9 +35,6 @@ public class FrontendOptions
 
     [Required]
     public required FrontendAnalyticsOptions Analytics { get; init; }
-
-    [Required]
-    public required string FroalaKey { get; init; }
 }
 
 public class RoleOptions

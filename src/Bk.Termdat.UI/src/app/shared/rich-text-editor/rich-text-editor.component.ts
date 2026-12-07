@@ -1,7 +1,9 @@
 import 'froala-editor/js/plugins/link.min.js';
-import {Component, computed, input, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input, Signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ControlContainer, FormGroupDirective, ReactiveFormsModule} from '@angular/forms';
 import {FroalaEditorModule} from 'angular-froala-wysiwyg';
+import {catchError, of} from 'rxjs';
 import {ConfigsService} from '../../config.service';
 
 @Component({
@@ -24,7 +26,7 @@ export class RichTextEditorComponent {
 
     options = computed(() => ({
         attribution: false,
-        key: this.configService.frontendConfig.froalaKey,
+        key: this.froalaKey(),
 
         heightMin: this.heightMin(),
 
@@ -61,5 +63,12 @@ export class RichTextEditorComponent {
         },
     }));
 
-    constructor(protected readonly configService: ConfigsService) {}
+    // undefined until loaded; an empty key shows the editor with the Froala watermark
+    protected readonly froalaKey: Signal<string | undefined>;
+
+    private readonly configService = inject(ConfigsService);
+
+    constructor() {
+        this.froalaKey = toSignal(this.configService.getFroalaKey().pipe(catchError(() => of(''))));
+    }
 }
