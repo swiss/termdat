@@ -10,46 +10,98 @@ internal class LindasMapperTests
 {
     private static readonly Entry entry = new()
     {
+        CreatedBy = null!,
+        ModifiedBy = null!,
         Id = 42,
         Modified = DateTime.Now,
         AdminInfos =
             new List<AdminInfo>
             {
-                new() { Code = "AdminInfoA" }, new() { Code = "AdminInfoB" }, new() { Code = "AdminInfoC" }
+                new()
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    Code = "AdminInfoA"
+                },
+                new()
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    Code = "AdminInfoB"
+                },
+                new()
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    Code = "AdminInfoC"
+                }
             },
         Status = Status.Validated,
         Office = new Office
         {
+            CreatedBy = null!,
+            ModifiedBy = null!,
             Code = "A",
             Translations =
                 new List<OfficeTranslation>
                 {
-                    new() { Name = "A-Name-DE", Language = new Language { IsoCode = "DE" } },
-                    new() { Name = "A-Name-FR", Language = new Language { IsoCode = "FR" } },
-                    new() { Name = "A-Name-NotSupported", Language = new Language { IsoCode = "XY" } }
+                    new() { Name = "A-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
+                    new() { Name = "A-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
+                    new()
+                    {
+                        Name = "A-Name-NotSupported",
+                        Language = new Language
+                        {
+                            CreatedBy = null!,
+                            ModifiedBy = null!,
+                            IsoCode = "XY"
+                        }
+                    }
                 }
         },
         Glossaries = new List<Glossary>
         {
             new()
             {
+                CreatedBy = null!,
+                ModifiedBy = null!,
                 Code = "B",
                 Translations =
                     new List<GlossaryTranslation>
                     {
-                        new() { Name = "B-Name-DE", Language = new Language { IsoCode = "DE" } },
-                        new() { Name = "B-Name-FR", Language = new Language { IsoCode = "FR" } },
-                        new() { Name = "B-Name-NotSupported", Language = new Language { IsoCode = "XY" } }
+                        new() { Name = "B-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
+                        new() { Name = "B-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
+                        new()
+                        {
+                            Name = "B-Name-NotSupported",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "XY"
+                            }
+                        }
                     }
             },
             new()
             {
+                CreatedBy = null!,
+                ModifiedBy = null!,
                 Code = "C",
                 Translations = new List<GlossaryTranslation>
                 {
-                    new() { Name = "C-Name-DE", Language = new Language { IsoCode = "DE" } },
-                    new() { Name = "C-Name-FR", Language = new Language { IsoCode = "FR" } },
-                    new() { Name = "C-Name-NotSupported", Language = new Language { IsoCode = "XY" } }
+                    new() { Name = "C-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
+                    new() { Name = "C-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
+                    new()
+                    {
+                        Name = "C-Name-NotSupported",
+                        Language = new Language
+                        {
+                            CreatedBy = null!,
+                            ModifiedBy = null!,
+                            IsoCode = "XY"
+                        }
+                    }
                 }
             }
         },
@@ -58,23 +110,72 @@ internal class LindasMapperTests
         {
             new()
             {
+                CreatedBy = null!,
+                ModifiedBy = null!,
                 Id = 42,
                 Translations =
                     new List<SubjectTranslation>
                     {
-                        new() { Name = "42-Subject-Name-DE", Language = new Language { IsoCode = "DE" } },
-                        new() { Name = "42-Subject-Name-FR", Language = new Language { IsoCode = "FR" } },
-                        new() { Name = "42-Subject-Name-NotSupported", Language = new Language { IsoCode = "XY" } }
+                        new()
+                        {
+                            Name = "42-Subject-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "42-Subject-Name-FR",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "FR"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "42-Subject-Name-NotSupported",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "XY"
+                            }
+                        }
                     }
             },
             new()
             {
+                CreatedBy = null!,
+                ModifiedBy = null!,
                 Id = 666,
                 Translations =
                     new List<SubjectTranslation>
                     {
-                        new() { Name = "666-Subject-Name-DE", Language = new Language { IsoCode = "DE" } },
-                        new() { Name = "666-Subject-Name-FR", Language = new Language { IsoCode = "FR" } }
+                        new()
+                        {
+                            Name = "666-Subject-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "666-Subject-Name-FR",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "FR"
+                            }
+                        }
                     }
             }
         },
@@ -82,34 +183,85 @@ internal class LindasMapperTests
         {
             new()
             {
+                CreatedBy = null!,
+                ModifiedBy = null!,
                 Id = 11,
                 SubjectId = 42,
                 Translations =
                     new List<DomainTranslation>
                     {
-                        new() { Name = "11-Domain-Name-DE", Language = new Language { IsoCode = "DE" } },
-                        new() { Name = "11-Domain-Name-FR", Language = new Language { IsoCode = "FR" } },
-                        new() { Name = "11-Domain-Name-NotSupported", Language = new Language { IsoCode = "XY" } }
+                        new()
+                        {
+                            Name = "11-Domain-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "11-Domain-Name-FR",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "FR"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "11-Domain-Name-NotSupported",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "XY"
+                            }
+                        }
                     }
             },
             new()
             {
+                CreatedBy = null!,
+                ModifiedBy = null!,
                 Id = 22,
                 SubjectId = 42,
                 Translations =
                     new List<DomainTranslation>
                     {
-                        new() { Name = "22-Domain-Name-DE", Language = new Language { IsoCode = "DE" } }
+                        new()
+                        {
+                            Name = "22-Domain-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        }
                     }
             },
             new()
             {
+                CreatedBy = null!,
+                ModifiedBy = null!,
                 Id = 6,
                 SubjectId = 666,
                 Translations =
                     new List<DomainTranslation>
                     {
-                        new() { Name = "6-Domain-Name-EN", Language = new Language { IsoCode = "EN" } }
+                        new()
+                        {
+                            Name = "6-Domain-Name-EN",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "EN"
+                            }
+                        }
                     }
             }
         },
@@ -124,7 +276,7 @@ internal class LindasMapperTests
             new()
             {
                 Sequence = 1,
-                Language = new Language { IsoCode = "DE" },
+                Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" },
                 Terminus = "test_entry_term_1",
                 TerminusSource = "test_entry_term_citation_1",
                 Name = "test_entry_name_1",
@@ -143,7 +295,7 @@ internal class LindasMapperTests
             new()
             {
                 Sequence = 2,
-                Language = new Language { IsoCode = "FR" },
+                Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" },
                 Terminus = "test_entry_term_2",
                 TerminusSource = "test_entry_term_citation_2",
                 Name = "test_entry_name_2",
@@ -155,12 +307,24 @@ internal class LindasMapperTests
                 Definition = "test_entry_definition_2",
                 IsObsolete = true
             },
-            new() { Sequence = 3, Language = new Language { IsoCode = "FR" }, Context = "should_not_be_mapped" }
+            new()
+            {
+                Sequence = 3,
+                Language = new Language
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    IsoCode = "FR"
+                },
+                Context = "should_not_be_mapped"
+            }
         }
     };
 
     private static readonly Entry deletedEntry = new()
     {
+        CreatedBy = null!,
+        ModifiedBy = null!,
         Id = 42,
         Modified = DateTime.Now,
         Deleted = true,
@@ -168,12 +332,14 @@ internal class LindasMapperTests
 
     private readonly Collection collection = new()
     {
+        CreatedBy = null!,
+        ModifiedBy = null!,
         Code = "test_collection_code",
         Translations = new List<CollectionTranslation>
         {
-            new() { Language = new Language { IsoCode = "DE" }, Name = "test_collection_name_1" },
-            new() { Language = new Language { IsoCode = "RN" }, Name = "test_collection_name_2" },
-            new() { Language = new Language { IsoCode = "EN" }, Name = "test_collection_name_3" }
+            new() { Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" }, Name = "test_collection_name_1" },
+            new() { Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "RN" }, Name = "test_collection_name_2" },
+            new() { Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "EN" }, Name = "test_collection_name_3" }
         },
         Entries = new List<Entry> { entry, deletedEntry }
     };

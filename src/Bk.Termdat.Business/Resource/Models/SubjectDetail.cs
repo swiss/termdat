@@ -6,11 +6,11 @@ namespace Bk.Termdat.Business.Resource.Models;
 public class SubjectDetail
 {
     public int Id { get; set; }
-    public string Name { get; set; }
-    public ICollection<DomainDetail> Domains { get; set; }
+    public string? Name { get; set; }
+    public required ICollection<DomainDetail> Domains { get; set; }
     public DateTime Created { get; set; }
-    public string CreatedBy { get; set; }
+    public required string CreatedBy { get; set; }
     public DateTime Modified { get; set; }
-    public string ModifiedBy { get; set; }
+    public required string ModifiedBy { get; set; }
     public int EntryCount { get; set; }
 }

@@ -19,14 +19,13 @@ internal class SearchControllerTests
 {
     private SearchController searchController;
 
-    private readonly ILogger<SearchController> loggerMock = Substitute.For<ILogger<SearchController>>();
-    private readonly ISearchRepository searchRepositoryMock = Substitute.For<ISearchRepository>();
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
+    private readonly ILogger<SearchController> logger = Substitute.For<ILogger<SearchController>>();
+    private readonly ISearchRepository searchRepository = Substitute.For<ISearchRepository>();
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
     private readonly Fixture fixture = new();
 
     private SearchFilterParameter searchFilterParameter;
     private SearchFields searchFields;
-    private bool includeDeleted;
     private SearchResult searchResult;
     private string searchPhrase;
     private IEnumerable<int> languageIds;
@@ -37,124 +36,100 @@ internal class SearchControllerTests
     {
         searchFilterParameter = fixture.Create<SearchFilterParameter>();
         searchFields = fixture.Create<SearchFields>();
-        includeDeleted = fixture.Create<bool>();
         searchResult = fixture.Create<SearchResult>();
         searchPhrase = fixture.Create<string>();
         languageIds = fixture.CreateMany<int>();
         recommendResult = fixture.CreateMany<string>();
 
-        authorizationServiceMock.IsAdmin().Returns(includeDeleted);
-        searchRepositoryMock.Search(searchFilterParameter, searchFields, includeDeleted)
-            .Returns(searchResult);
-        searchRepositoryMock.Recommend(searchPhrase, languageIds, includeDeleted)
-            .Returns(recommendResult);
-
-        searchController = new SearchController(searchRepositoryMock, authorizationServiceMock, loggerMock);
+        searchController = new SearchController(searchRepository, authorizationService, logger);
     }
 
     [TearDown]
     public void TearDown()
     {
-        searchRepositoryMock.ClearSubstitute();
-        authorizationServiceMock.ClearSubstitute();
+        searchRepository.ClearSubstitute();
+        authorizationService.ClearSubstitute();
     }
 
-    [Test]
-    public void SearchCallsSearchRepository()
+    private static readonly TestCaseData[] isAdminCases =
+    [
+        new TestCaseData(true),
+        new TestCaseData(false),
+    ];
+
+    [TestCaseSource(nameof(isAdminCases))]
+    public void Search_WithIsAdmin_CallsSearchRepository(bool isAdmin)
     {
-        var result = searchController.Search(searchFilterParameter, searchFields);
-
-        searchRepositoryMock.Received().Search(searchFilterParameter, searchFields, includeDeleted);
-        Assert.That(result, Is.Not.Null);
-
-        var response = result as OkObjectResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
-    }
-
-    [TestCase(true, true)]
-    [TestCase(false, false)]
-    public void SearchWithIsAdminCallsSearchRepository(bool expected, bool isAdmin)
-    {
-        authorizationServiceMock.IsAdmin().Returns(isAdmin);
-        searchRepositoryMock.Search(searchFilterParameter, searchFields, isAdmin, isAdmin)
+        authorizationService.IsAdmin().Returns(isAdmin);
+        searchRepository.Search(searchFilterParameter, searchFields, isAdmin, isAdmin)
             .Returns(searchResult);
 
         var result = searchController.Search(searchFilterParameter, searchFields);
 
-        searchRepositoryMock.Received().Search(searchFilterParameter, searchFields, expected, expected);
         Assert.That(result, Is.Not.Null);
-
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
+
+        searchRepository.Received().Search(searchFilterParameter, searchFields, isAdmin, isAdmin);
     }
 
-    [Test]
-    public void RecommendCallsSearchRepository()
+    [TestCaseSource(nameof(isAdminCases))]
+    public void Recommend_WithAuthorization_CallsSearchRepository(bool isAdmin)
     {
-        var result = searchController.Recommend(searchPhrase, languageIds);
-
-        searchRepositoryMock.Received().Recommend(searchPhrase, languageIds, includeDeleted, includeDeleted);
-        Assert.That(result, Is.Not.Null);
-
-        var response = result as OkObjectResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
-    }
-
-    [TestCase(true, true)]
-    [TestCase(false, false)]
-    public void RecommendWithAuthorizationCallsSearchRepository(bool expected, bool isAdmin)
-    {
-        authorizationServiceMock.IsAdmin().Returns(isAdmin);
-        searchRepositoryMock.Recommend(searchPhrase, languageIds, isAdmin, isAdmin)
+        authorizationService.IsAdmin().Returns(isAdmin);
+        searchRepository.Recommend(searchPhrase, languageIds, isAdmin, isAdmin)
             .Returns(recommendResult);
 
         var result = searchController.Recommend(searchPhrase, languageIds);
 
-        searchRepositoryMock.Received().Recommend(searchPhrase, languageIds, expected, expected);
         Assert.That(result, Is.Not.Null);
-
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
+
+        searchRepository.Received().Recommend(searchPhrase, languageIds, isAdmin, isAdmin);
     }
 
     [Test]
-    public void RecommendCatchesAllExceptionsAndReturnsEmpty()
+    public void Recommend_WhenRepositoryThrows_CatchesExceptionAndReturnsEmpty()
     {
-
-        searchRepositoryMock
-            .Recommend(searchPhrase, languageIds, includeDeleted)
+        searchRepository
+            .Recommend(searchPhrase, languageIds, Arg.Any<bool>(), Arg.Any<bool>())
             .Throws(new ArgumentException("boom"));
 
         var result = searchController.Recommend(searchPhrase, languageIds);
 
         Assert.That(result, Is.Not.Null);
-
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Empty);
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public void RecommendShouldReturnBadRequestWhenRecommendQueryIsNull()
+    public void Recommend_WithNullQuery_ReturnsBadRequest()
     {
-        var result = searchController.Recommend(null);
+        var result = searchController.Recommend(null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }
 
     [Test]
-    public void SearchShouldReturnBadRequestWhenSearchQueryIsNull()
+    public void Search_WithNullQuery_ReturnsBadRequest()
     {
-        var result = searchController.Search(null, null);
+        var result = searchController.Search(null!, null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }

@@ -10,5 +10,5 @@ public class EntryExternalLink
 
     public int EntryId { get; set; }
 
-    public Entry Entry { get; set; }
+    public Entry Entry { get; set; } = null!;
 }

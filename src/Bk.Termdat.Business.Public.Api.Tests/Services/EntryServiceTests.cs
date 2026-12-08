@@ -21,10 +21,10 @@ namespace Bk.Termdat.Business.Public.Api.Tests.Services;
 internal class EntryServiceTests
 {
     private EntryService entryService;
-    private IEntryRepository entryRepositoryMock;
-    private ILanguageValidationService languageValidationServiceMock;
-    private IOptions<PublicApiOptions> publicApiOptionsMock;
-    private IMapper mapperMock;
+    private IEntryRepository entryRepository;
+    private ILanguageValidationService languageValidationService;
+    private IOptions<PublicApiOptions> publicApiOptionsAccessor;
+    private IMapper mapper;
     private ILogger<EntryService> logger;
 
     private Fixture fixture;
@@ -38,22 +38,22 @@ internal class EntryServiceTests
             .ForEach(b => fixture.Behaviors.Remove(b));
         fixture.Behaviors.Add(new OmitOnRecursionBehavior());
 
-        entryRepositoryMock = Substitute.For<IEntryRepository>();
-        languageValidationServiceMock = Substitute.For<ILanguageValidationService>();
-        mapperMock = Substitute.For<IMapper>();
+        entryRepository = Substitute.For<IEntryRepository>();
+        languageValidationService = Substitute.For<ILanguageValidationService>();
+        mapper = Substitute.For<IMapper>();
         logger = Substitute.For<ILogger<EntryService>>();
 
-        publicApiOptionsMock = Substitute.For<IOptions<PublicApiOptions>>();
+        publicApiOptionsAccessor = Substitute.For<IOptions<PublicApiOptions>>();
         publicApiOptions = fixture.Create<PublicApiOptions>();
         publicApiOptions.MaximumEntryIds = 100;
-        publicApiOptionsMock.Value.Returns(publicApiOptions);
+        publicApiOptionsAccessor.Value.Returns(publicApiOptions);
 
-        entryService = new EntryService(entryRepositoryMock, languageValidationServiceMock, publicApiOptionsMock, mapperMock, logger);
+        entryService = new EntryService(entryRepository, languageValidationService, publicApiOptionsAccessor, mapper, logger);
     }
 
 
     [Test]
-    public async Task GetByIdsShouldReturnEntries()
+    public async Task GetByIds_WithValidEntries_ShouldReturnEntries()
     {
         var entries = GenerateEntries();
         entries.ForEach(e =>
@@ -62,29 +62,32 @@ internal class EntryServiceTests
             e.OfficeId = publicApiOptions.DefaultOfficeIds.First();
         });
         var mappedEntryDetails = fixture.CreateMany<EntryDetail>();
-        mapperMock.Map<IEnumerable<EntryDetail>>(null, null)
+        mapper.Map<IEnumerable<EntryDetail>>(null, null)
             .ReturnsForAnyArgs(mappedEntryDetails);
         var entryIds = fixture.CreateMany<int>().ToArray();
 
-        entryRepositoryMock.GetByIdsForApiDetail(entryIds).Returns(entries);
+        entryRepository.GetByIdsForApiDetail(entryIds).Returns(entries);
 
         var languageIdIn = fixture.Create<int>();
         var languageIdOut = fixture.Create<int>();
         var inLanguageIsoCode = fixture.Create<string>();
         var outLanguageIsoCode = fixture.Create<string>();
-        languageValidationServiceMock.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
-        languageValidationServiceMock.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
+        languageValidationService.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
+        languageValidationService.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
 
         var result = (await entryService.GetByIds(entryIds, inLanguageIsoCode, outLanguageIsoCode)).ToList();
 
-        await entryRepositoryMock.Received(1).GetByIdsForApiDetail(entryIds);
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Not.Empty);
-        Assert.That(result, Is.EqualTo(mappedEntryDetails));
+        await entryRepository.Received(1).GetByIdsForApiDetail(entryIds);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.Not.Empty);
+            Assert.That(result, Is.EqualTo(mappedEntryDetails));
+        }
     }
 
     [Test]
-    public async Task GetByIdsShouldFilterTranslations()
+    public async Task GetByIds_WithMultipleLanguages_ShouldFilterTranslations()
     {
         var entries = GenerateEntries();
         entries.ForEach(e =>
@@ -94,14 +97,14 @@ internal class EntryServiceTests
         });
         var entryIds = fixture.CreateMany<int>().ToArray();
 
-        entryRepositoryMock.GetByIdsForApiDetail(entryIds).Returns(entries);
+        entryRepository.GetByIdsForApiDetail(entryIds).Returns(entries);
 
         var languageIdIn = fixture.Create<int>();
         var languageIdOut = fixture.Create<int>();
         var inLanguageIsoCode = fixture.Create<string>();
         var outLanguageIsoCode = fixture.Create<string>();
-        languageValidationServiceMock.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
-        languageValidationServiceMock.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
+        languageValidationService.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
+        languageValidationService.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
 
         var inOutOrMax = 0;
         var inLanguages = 0;
@@ -126,92 +129,54 @@ internal class EntryServiceTests
             inOutOrMax++;
         }
 
+        Assert.That(entries.SelectMany(e => e.Translations).Select(t => t.LanguageId), Has.Some.EqualTo(int.MaxValue));
+
         await entryService.GetByIds(entryIds, inLanguageIsoCode, outLanguageIsoCode);
 
-        Assert.That(entries.SelectMany(e => e.Translations).Count(t => t.LanguageId == languageIdIn), Is.EqualTo(inLanguages));
-        Assert.That(entries.SelectMany(e => e.Translations).Count(t => t.LanguageId == languageIdOut), Is.EqualTo(outLanguages));
-    }
-
-    [Test]
-    public async Task GetByIdsShouldFilterOutNonActiveApi()
-    {
-        var entries = GenerateEntries();
-        entries.ForEach(e =>
+        using (Assert.EnterMultipleScope())
         {
-            e.Collection.ActiveApi = false;
-        });
-        List<Entry> mappedEntries = null;
-        mapperMock.WhenForAnyArgs(x => x.Map<IEnumerable<EntryDetail>>(null, null))
-            .Do(x => mappedEntries = ((x[0] as IEnumerable<Entry>) ?? Array.Empty<Entry>()).ToList());
-        var entryIds = fixture.CreateMany<int>().ToArray();
-
-        entryRepositoryMock.GetByIdsForApiDetail(entryIds).Returns(entries);
-
-        var languageIdIn = fixture.Create<int>();
-        var languageIdOut = fixture.Create<int>();
-        var inLanguageIsoCode = fixture.Create<string>();
-        var outLanguageIsoCode = fixture.Create<string>();
-        languageValidationServiceMock.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
-        languageValidationServiceMock.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
-
-        await entryService.GetByIds(entryIds, inLanguageIsoCode, outLanguageIsoCode);
-
-        Assert.That(mappedEntries, Is.Not.Null);
-        Assert.That(mappedEntries, Is.Empty);
+            Assert.That(entries.SelectMany(e => e.Translations).Count(t => t.LanguageId == languageIdIn), Is.EqualTo(inLanguages));
+            Assert.That(entries.SelectMany(e => e.Translations).Count(t => t.LanguageId == languageIdOut), Is.EqualTo(outLanguages));
+            Assert.That(entries.SelectMany(e => e.Translations).Select(t => t.LanguageId), Has.None.EqualTo(int.MaxValue));
+        }
     }
 
-    [Test]
-    public async Task GetByIdsShouldFilterOutNonDefaultOfficeIds()
+    private static readonly TestCaseData[] notPublishedEntryCases =
+    [
+        NotPublishedEntryCase("NonActiveApiCollection", (entry, _) => entry.Collection.ActiveApi = false),
+        NotPublishedEntryCase("NonDefaultOfficeId", (entry, options) => entry.OfficeId = options.DefaultOfficeIds.Max() + 1),
+        NotPublishedEntryCase("NotValidated", (entry, _) => entry.Status = Status.InProgress),
+        NotPublishedEntryCase("Deleted", (entry, _) => entry.Deleted = true),
+    ];
+
+    private static TestCaseData NotPublishedEntryCase(string name, Action<Entry, PublicApiOptions> makeNotPublished)
     {
-        var entries = GenerateEntries();
-        entries.ForEach(e =>
-        {
-            e.OfficeId = publicApiOptions.DefaultOfficeIds.Max() + fixture.Create<int>();
-        });
-        List<Entry> mappedEntries = null;
-        mapperMock.WhenForAnyArgs(x => x.Map<IEnumerable<EntryDetail>>(null, null))
-            .Do(x => mappedEntries = ((x[0] as IEnumerable<Entry>) ?? Array.Empty<Entry>()).ToList());
-        var entryIds = fixture.CreateMany<int>().ToArray();
-
-        entryRepositoryMock.GetByIdsForApiDetail(entryIds).Returns(entries);
-
-        var languageIdIn = fixture.Create<int>();
-        var languageIdOut = fixture.Create<int>();
-        var inLanguageIsoCode = fixture.Create<string>();
-        var outLanguageIsoCode = fixture.Create<string>();
-        languageValidationServiceMock.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
-        languageValidationServiceMock.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
-
-        await entryService.GetByIds(entryIds, inLanguageIsoCode, outLanguageIsoCode);
-
-        Assert.That(mappedEntries, Is.Not.Null);
-        Assert.That(mappedEntries, Is.Empty);
+        return new TestCaseData(makeNotPublished).SetArgDisplayNames(name);
     }
 
-    [TestCase(true, Status.Validated)]
-    [TestCase(false, Status.InProgress)]
-    public async Task GetByIds_DeletedOrNotValidatedEntries_ReturnsNoEntries(bool deleted, Status status)
+    [TestCaseSource(nameof(notPublishedEntryCases))]
+    public async Task GetByIds_WithNotPublishedEntries_ShouldFilterOutEntries(Action<Entry, PublicApiOptions> makeNotPublished)
     {
         var entries = GenerateEntries();
         entries.ForEach(e =>
         {
             e.Collection.ActiveApi = true;
-            e.Deleted = deleted;
-            e.Status = status;
+            e.OfficeId = publicApiOptions.DefaultOfficeIds.First();
+            makeNotPublished(e, publicApiOptions);
         });
-        List<Entry> mappedEntries = null;
-        mapperMock.WhenForAnyArgs(x => x.Map<IEnumerable<EntryDetail>>(null, null))
+        List<Entry>? mappedEntries = null;
+        mapper.WhenForAnyArgs(x => x.Map<IEnumerable<EntryDetail>>(null, null))
             .Do(x => mappedEntries = ((x[0] as IEnumerable<Entry>) ?? Array.Empty<Entry>()).ToList());
         var entryIds = fixture.CreateMany<int>().ToArray();
 
-        entryRepositoryMock.GetByIdsForApiDetail(entryIds).Returns(entries);
+        entryRepository.GetByIdsForApiDetail(entryIds).Returns(entries);
 
         var languageIdIn = fixture.Create<int>();
         var languageIdOut = fixture.Create<int>();
         var inLanguageIsoCode = fixture.Create<string>();
         var outLanguageIsoCode = fixture.Create<string>();
-        languageValidationServiceMock.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
-        languageValidationServiceMock.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
+        languageValidationService.ValidateLanguageIsoCode(inLanguageIsoCode).Returns(languageIdIn);
+        languageValidationService.ValidateLanguageIsoCode(outLanguageIsoCode).Returns(languageIdOut);
 
         await entryService.GetByIds(entryIds, inLanguageIsoCode, outLanguageIsoCode);
 
@@ -223,13 +188,15 @@ internal class EntryServiceTests
     {
         return Enumerable.Range(1, 3).Select(id => new Entry
         {
+            CreatedBy = null!,
+            ModifiedBy = null!,
             Id = id,
             Status = Status.Validated,
-            Collection = new Collection(),
+            Collection = new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null! },
             Translations = Enumerable.Range(1, 3).Select(lid => new EntryLanguage
             {
                 Id = lid,
-                Language = new Language()
+                Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = null! }
             }).ToList()
 
         }).ToList();

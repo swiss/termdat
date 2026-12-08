@@ -174,7 +174,7 @@ public class ExportWatchlistEntryLanguageItemAction : IMappingAction<Entry, Watc
         return string.Empty;
     }
 
-    private string GetReferenceHtmlText(EntryLanguage entryLanguage)
+    private string? GetReferenceHtmlText(EntryLanguage? entryLanguage)
     {
         if (entryLanguage is null)
         {
@@ -209,7 +209,7 @@ public class ExportWatchlistEntryLanguageItemAction : IMappingAction<Entry, Watc
     /// <summary>
     /// Find and replace all Markdown-Links [...](...) occurrences with respective html tags <a href="...">...</a>
     /// </summary>
-    private static string ToHtmlText(string text)
+    private static string? ToHtmlText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {

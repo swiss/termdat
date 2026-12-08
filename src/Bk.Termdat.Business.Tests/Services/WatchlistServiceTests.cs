@@ -22,9 +22,9 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class WatchlistServiceTests
 {
     private WatchlistService watchlistService;
-    private IEntryRepository entryRepositoryMock;
-    private IAuthorizationService authorizationServiceMock;
-    private IMapper mapperMock;
+    private IEntryRepository entryRepository;
+    private IAuthorizationService authorizationService;
+    private IMapper mapper;
     private IEnumerable<Entry> entries;
     private readonly IDocumentService documentService = Substitute.For<IDocumentService>();
 
@@ -40,18 +40,17 @@ internal class WatchlistServiceTests
                 return entry;
             });
 
-        mapperMock = Substitute.For<IMapper>();
-        entryRepositoryMock = Substitute.For<IEntryRepository>();
-        authorizationServiceMock = Substitute.For<IAuthorizationService>();
-        authorizationServiceMock.CanEdit(Arg.Any<Entry>()).Returns(true);
-        mapperMock.Map<IEnumerable<WatchlistEntry>>(Arg.Any<object>())
+        mapper = Substitute.For<IMapper>();
+        entryRepository = Substitute.For<IEntryRepository>();
+        authorizationService = Substitute.For<IAuthorizationService>();
+        mapper.Map<IEnumerable<WatchlistEntry>>(Arg.Any<object>())
             .Returns(callInfo =>
             {
                 var source = callInfo.ArgAt<object>(0);
                 if (source is IEnumerable<object> enumerable)
                 {
                     var mapped = enumerable
-                        .Select(_ => new WatchlistEntry())
+                        .Select(_ => new WatchlistEntry { Value = null, Collection = null, Glossaries = null, AdminInfos = null })
                         .ToList();
                     return mapped;
                 }
@@ -59,93 +58,111 @@ internal class WatchlistServiceTests
                 return new List<WatchlistEntry>();
             });
 
-        watchlistService = new WatchlistService(entryRepositoryMock, authorizationServiceMock, mapperMock, documentService);
+        watchlistService = new WatchlistService(entryRepository, authorizationService, mapper, documentService);
     }
 
     [TearDown]
     public void TearDown()
     {
         documentService.ClearSubstitute();
-        mapperMock.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        authorizationServiceMock.ClearSubstitute();
+        mapper.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        authorizationService.ClearSubstitute();
     }
 
     [Test]
-    public async Task GetEntriesShouldReturnEmptyArrayIfNonIsFound()
+    public async Task GetEntries_WhenNoneFound_ShouldReturnEmptyList()
     {
-        entryRepositoryMock.GetByIdsForWatchlist(Arg.Any<IEnumerable<int>>()).Returns(new List<Entry>());
+        entryRepository.GetByIdsForWatchlist(Arg.Any<IEnumerable<int>>()).Returns(new List<Entry>());
         var result = (await watchlistService.GetEntries(Array.Empty<int>())).ToList();
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.Empty);
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForWatchlist(Arg.Is<IEnumerable<int>>(Array.Empty<int>()));
-        mapperMock.Received(0).Map<IEnumerable<WatchlistEntry>>(Arg.Any<object>());
+        await entryRepository.Received(1).GetByIdsForWatchlist(Arg.Is<IEnumerable<int>>(Array.Empty<int>()));
+        mapper.Received(0).Map<IEnumerable<WatchlistEntry>>(Arg.Any<object>());
     }
 
-    [Test]
-    public async Task GetEntries_WithAccess_ShouldReturnMappedWatchlistEntries()
+    private static readonly TestCaseData[] watchlistAccessCases =
+    [
+        new TestCaseData(new[] { 1, 2, 3 }, 3).SetArgDisplayNames("FullAccess"),
+        new TestCaseData(new[] { 1, 2 }, 2).SetArgDisplayNames("PartialAccess"),
+    ];
+
+    [TestCaseSource(nameof(watchlistAccessCases))]
+    public async Task GetEntries_WithAccess_ShouldReturnMappedAuthorizedWatchlistEntries(int[] authorizedIds, int expectedCount)
     {
-        authorizationServiceMock
+        IEnumerable<int> requestedIds = null;
+        authorizationService
             .CanAddToWatchList(Arg.Any<Entry>())
-            .Returns(callInfo =>
-            {
-                var entry = callInfo.ArgAt<Entry>(0);
-                return entry.Id is 1 or 2 or 3;
-            });
-        entryRepositoryMock.GetByIdsForWatchlist(Arg.Any<IEnumerable<int>>()).Returns(entries);
+            .Returns(callInfo => authorizedIds.Contains(callInfo.ArgAt<Entry>(0).Id));
+        entryRepository.GetByIdsForWatchlist(Arg.Do<IEnumerable<int>>(x => requestedIds = x)).Returns(entries);
         var result = (await watchlistService.GetEntries(new[] { 1, 2, 3 })).ToList();
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Not.Empty);
-        Assert.That(result, Has.Count.EqualTo(3));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.Not.Empty);
+            Assert.That(result, Has.Count.EqualTo(expectedCount));
+            Assert.That(requestedIds, Is.EquivalentTo(new[] { 1, 2, 3 }));
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForWatchlist(Arg.Is<IEnumerable<int>>(entryIds => entryIds.All(e => e == 1 || e == 2 || e == 3)));
-        mapperMock.Received(1).Map<IEnumerable<WatchlistEntry>>(Arg.Any<object>());
+        await entryRepository.Received(1).GetByIdsForWatchlist(Arg.Any<IEnumerable<int>>());
+        mapper.Received(1).Map<IEnumerable<WatchlistEntry>>(Arg.Any<object>());
     }
 
     [Test]
-    public async Task GetEntries_WithPartialAccess_ShouldReturnMappedAuthorizedWatchlistEntries()
+    public async Task CreateExportPdf_WhenNoEntriesFound_ShouldThrowEntityNotFoundException()
     {
-        authorizationServiceMock
-            .CanAddToWatchList(Arg.Any<Entry>())
-            .Returns(callInfo =>
-            {
-                var entry = callInfo.ArgAt<Entry>(0);
-                return entry.Id is 1 or 2;
-            });
-        entryRepositoryMock.GetByIdsForWatchlist(Arg.Any<IEnumerable<int>>()).Returns(entries);
-        var result = (await watchlistService.GetEntries(new[] { 1, 2, 3 })).ToList();
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Not.Empty);
-        Assert.That(result, Has.Count.EqualTo(2));
-
-        await entryRepositoryMock.Received(1).GetByIdsForWatchlist(Arg.Is<IEnumerable<int>>(entryIds => entryIds.All(e => e == 1 || e == 2 || e == 3)));
-        mapperMock.Received(1).Map<IEnumerable<WatchlistEntry>>(Arg.Any<object>());
-    }
-
-    [Test]
-    public async Task CreateExportPdfShouldThrowIfNoEntriesFound()
-    {
-        entryRepositoryMock.GetByIdsForExport(Arg.Any<IEnumerable<int>>()).Returns(new List<Entry>());
+        IEnumerable<int> requestedIds = null;
+        entryRepository.GetByIdsForExport(Arg.Do<IEnumerable<int>>(x => requestedIds = x)).Returns(new List<Entry>());
 
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await watchlistService.CreateExportPdf(new[] { 1, 2, 3 }));
-        await entryRepositoryMock.Received(1).GetByIdsForExport(Arg.Is<IEnumerable<int>>(entryIds => entryIds.All(e => e == 1 || e == 2 || e == 3)));
+        Assert.That(requestedIds, Is.EquivalentTo(new[] { 1, 2, 3 }));
+        await entryRepository.Received(1).GetByIdsForExport(Arg.Any<IEnumerable<int>>());
         await documentService.DidNotReceiveWithAnyArgs().CreatePdfFromTemplate(Arg.Any<string>(), Arg.Any<object>(), Arg.Any<string>());
     }
 
     [Test]
-    public async Task CreateExportPdfShouldReturn()
+    public async Task CreateExportPdf_WithExistingEntries_ShouldCreatePdf()
     {
-        entryRepositoryMock.GetByIdsForExport(Arg.Any<IEnumerable<int>>()).Returns(entries);
-        mapperMock.Map<List<WatchlistExportEntry>>(Arg.Any<object>()).Returns(new List<WatchlistExportEntry> { new() });
+        IEnumerable<int> requestedIds = null;
+        entryRepository.GetByIdsForExport(Arg.Do<IEnumerable<int>>(x => requestedIds = x)).Returns(entries);
+        mapper.Map<List<WatchlistExportEntry>>(Arg.Any<object>()).Returns(new List<WatchlistExportEntry>
+        {
+            new()
+            {
+                AdminInfos = null,
+                AdminInfosKey = null,
+                Collection = null,
+                CommentKey = null,
+                ConceptPositionKey = null,
+                Created = null,
+                CreatedBy = null,
+                CreatedKey = null,
+                Glossaries = null,
+                GlossariesKey = null,
+                Modified = null,
+                ModifiedBy = null,
+                ModifiedKey = null,
+                Office = null,
+                Picture = null,
+                RelatedCollections = null,
+                RelatedCollectionsKey = null,
+                Reliability = null,
+                Status = null,
+                TermdatClassifications = null,
+                Value = null
+            }
+        });
 
         Assert.DoesNotThrowAsync(async () => await watchlistService.CreateExportPdf(new[] { 1, 2, 3 }));
-        await entryRepositoryMock.Received(1).GetByIdsForExport(Arg.Is<IEnumerable<int>>(entryIds => entryIds.All(e => e == 1 || e == 2 || e == 3)));
-        mapperMock.Received(1).Map<List<WatchlistExportEntry>>(Arg.Any<object>());
+        Assert.That(requestedIds, Is.EquivalentTo(new[] { 1, 2, 3 }));
+        await entryRepository.Received(1).GetByIdsForExport(Arg.Any<IEnumerable<int>>());
+        mapper.Received(1).Map<List<WatchlistExportEntry>>(Arg.Any<object>());
         await documentService.ReceivedWithAnyArgs(1).CreatePdfFromTemplate(Arg.Any<string>(), Arg.Any<object>(), Arg.Any<string>());
     }
 }

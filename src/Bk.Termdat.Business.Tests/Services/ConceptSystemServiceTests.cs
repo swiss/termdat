@@ -21,12 +21,12 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class ConceptSystemServiceTests
 {
     private ConceptSystemService service;
-    private IConceptSystemRepository conceptSystemRepositoryMock;
-    private ICollectionRepository collectionRepositoryMock;
-    private IEntryRepository entryRepositoryMock;
-    private IUnitOfWork unitOfWorkMock;
-    private IIdentityService identityServiceMock;
-    private IMapper mapperMock;
+    private IConceptSystemRepository conceptSystemRepository;
+    private ICollectionRepository collectionRepository;
+    private IEntryRepository entryRepository;
+    private IUnitOfWork unitOfWork;
+    private IIdentityService identityService;
+    private IMapper mapper;
     private IEnumerable<ConceptSystem> conceptSystems;
     private IEnumerable<ConceptSystemWithEntryCount> conceptSystemsWithEntryCount;
     private IEnumerable<ConceptSystemSummary> conceptSystemSummaries;
@@ -41,12 +41,12 @@ internal class ConceptSystemServiceTests
     [SetUp]
     public void Setup()
     {
-        collectionRepositoryMock = Substitute.For<ICollectionRepository>();
-        conceptSystemRepositoryMock = Substitute.For<IConceptSystemRepository>();
-        entryRepositoryMock = Substitute.For<IEntryRepository>();
-        identityServiceMock = Substitute.For<IIdentityService>();
-        unitOfWorkMock = Substitute.For<IUnitOfWork>();
-        mapperMock = Substitute.For<IMapper>();
+        collectionRepository = Substitute.For<ICollectionRepository>();
+        conceptSystemRepository = Substitute.For<IConceptSystemRepository>();
+        entryRepository = Substitute.For<IEntryRepository>();
+        identityService = Substitute.For<IIdentityService>();
+        unitOfWork = Substitute.For<IUnitOfWork>();
+        mapper = Substitute.For<IMapper>();
 
         conceptSystems = Enumerable.Range(1, 8).Select(_ => new Faker<ConceptSystem>().Generate()).ToArray();
         conceptSystemsWithEntryCount = conceptSystems.Select(cs => new ConceptSystemWithEntryCount
@@ -95,11 +95,15 @@ internal class ConceptSystemServiceTests
 
         conceptSystem = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Title = "My CS",
             CollectionId = 10,
             Collection = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 10,
                 Code = "Col1"
             },
@@ -122,44 +126,46 @@ internal class ConceptSystemServiceTests
 
         conceptSystemDetail = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Title = "My updated CS",
             Collection = "Col1"
         };
 
-        conceptSystemRepositoryMock.GetAll().ReturnsForAnyArgs(conceptSystems);
-        conceptSystemRepositoryMock.GetAllDetails().ReturnsForAnyArgs(conceptSystemsWithEntryCount);
-        conceptSystemRepositoryMock.GetByIdForEdit(1).Returns(conceptSystem);
+        conceptSystemRepository.GetAll().ReturnsForAnyArgs(conceptSystems);
+        conceptSystemRepository.GetAllDetails().ReturnsForAnyArgs(conceptSystemsWithEntryCount);
+        conceptSystemRepository.GetByIdForEdit(1).Returns(conceptSystem);
 
-        collectionRepositoryMock.GetById(conceptSystem.CollectionId).Returns(conceptSystem.Collection);
+        collectionRepository.GetById(conceptSystem.CollectionId).Returns(conceptSystem.Collection);
 
-        mapperMock.Map<IEnumerable<ConceptSystemSummary>>(conceptSystems).Returns(conceptSystemSummaries);
-        mapperMock.Map<IEnumerable<ConceptSystemDetail>>(conceptSystemsWithEntryCount).Returns(conceptSystemDetails);
-        mapperMock.Map<ConceptSystemUpdate>(conceptSystem).Returns(conceptSystemUpdate);
-        mapperMock.Map<ConceptSystemDetail>(conceptSystem).Returns(conceptSystemDetail);
-        mapperMock.Map<ConceptSystem>(conceptSystemCreate).Returns(conceptSystem);
-        mapperMock.Map<ConceptSystem>(conceptSystemUpdate).Returns(conceptSystem);
+        mapper.Map<IEnumerable<ConceptSystemSummary>>(conceptSystems).Returns(conceptSystemSummaries);
+        mapper.Map<IEnumerable<ConceptSystemDetail>>(conceptSystemsWithEntryCount).Returns(conceptSystemDetails);
+        mapper.Map<ConceptSystemUpdate>(conceptSystem).Returns(conceptSystemUpdate);
+        mapper.Map<ConceptSystemDetail>(conceptSystem).Returns(conceptSystemDetail);
+        mapper.Map<ConceptSystem>(conceptSystemCreate).Returns(conceptSystem);
+        mapper.Map<ConceptSystem>(conceptSystemUpdate).Returns(conceptSystem);
 
-        identityServiceMock.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
+        identityService.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
 
-        service = new ConceptSystemService(conceptSystemRepositoryMock, collectionRepositoryMock, entryRepositoryMock, identityServiceMock, unitOfWorkMock, mapperMock);
+        service = new ConceptSystemService(conceptSystemRepository, collectionRepository, entryRepository, identityService, unitOfWork, mapper);
     }
 
     [Test]
-    public async Task GetAllShouldCallRepository()
+    public async Task GetAll_WhenCalled_ShouldCallRepository()
     {
         var result = await service.GetAll();
 
-        await conceptSystemRepositoryMock.Received().GetAll();
+        await conceptSystemRepository.Received().GetAll();
         Assert.That(result, Is.EqualTo(conceptSystemSummaries));
     }
 
     [Test]
-    public async Task GetAllDetailsShouldCallRepository()
+    public async Task GetAllDetails_WhenCalled_ShouldCallRepository()
     {
         var result = await service.GetAllDetails();
 
-        await conceptSystemRepositoryMock.Received().GetAllDetails();
+        await conceptSystemRepository.Received().GetAllDetails();
         Assert.That(result, Is.EqualTo(conceptSystemDetails));
     }
 
@@ -179,21 +185,24 @@ internal class ConceptSystemServiceTests
     }
 
     [Test]
-    public async Task CreateShouldReturnGlossaryDetail()
+    public async Task Create_WhenCalled_ShouldReturnConceptSystemDetail()
     {
         var result = await service.Create(conceptSystemCreate);
-        await conceptSystemRepositoryMock.Received().Create(conceptSystem);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        Assert.That(result, Is.EqualTo(conceptSystemDetail));
-        Assert.That(conceptSystem.ConceptSystemPositions.Select(p => p.SortIndex), Is.EquivalentTo(Enumerable.Range(0, conceptSystem.ConceptSystemPositions.Count)));
-        Assert.That(conceptSystem.ModifiedBy, Is.EqualTo(CurrentEmail));
-        Assert.That(conceptSystem.CreatedBy, Is.EqualTo(CurrentEmail));
+        await conceptSystemRepository.Received().Create(conceptSystem);
+        await unitOfWork.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(conceptSystemDetail));
+            Assert.That(conceptSystem.ConceptSystemPositions.Select(p => p.SortIndex), Is.EquivalentTo(Enumerable.Range(0, conceptSystem.ConceptSystemPositions.Count)));
+            Assert.That(conceptSystem.ModifiedBy, Is.EqualTo(CurrentEmail));
+            Assert.That(conceptSystem.CreatedBy, Is.EqualTo(CurrentEmail));
+        }
     }
 
     [Test]
-    public void CreateShouldThrowWhenCollectionNotFound()
+    public void Create_WhenCollectionNotFound_ShouldThrowEntityNotFoundException()
     {
-        collectionRepositoryMock.GetById(conceptSystem.CollectionId).ReturnsNull();
+        collectionRepository.GetById(conceptSystem.CollectionId).ReturnsNull();
 
         Assert.ThrowsAsync<EntityNotFoundException>(() => service.Create(conceptSystemCreate));
     }
@@ -207,60 +216,66 @@ internal class ConceptSystemServiceTests
     }
 
     [Test]
-    public async Task UpdateCallsRepository()
+    public async Task Update_WhenCalled_ShouldCallRepository()
     {
         var result = await service.Update(conceptSystemUpdate);
-        conceptSystemRepositoryMock.Received().Update(conceptSystem, conceptSystem);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        Assert.That(conceptSystem.ConceptSystemPositions.Select(p => p.SortIndex), Is.EquivalentTo(Enumerable.Range(0, conceptSystem.ConceptSystemPositions.Count)));
-        Assert.That(result, Is.EqualTo(conceptSystemDetail));
-        Assert.That(conceptSystem.ModifiedBy, Is.EqualTo(CurrentEmail));
+        conceptSystemRepository.Received().Update(conceptSystem, conceptSystem);
+        await unitOfWork.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(conceptSystem.ConceptSystemPositions.Select(p => p.SortIndex), Is.EquivalentTo(Enumerable.Range(0, conceptSystem.ConceptSystemPositions.Count)));
+            Assert.That(result, Is.EqualTo(conceptSystemDetail));
+            Assert.That(conceptSystem.ModifiedBy, Is.EqualTo(CurrentEmail));
+        }
     }
 
     [Test]
-    public void UpdateShouldThrowWhenConceptSystemNotFound()
+    public void Update_WhenConceptSystemNotFound_ShouldThrowEntityNotFoundException()
     {
-        conceptSystemRepositoryMock.GetByIdForEdit(conceptSystem.Id).ReturnsNull();
+        conceptSystemRepository.GetByIdForEdit(conceptSystem.Id).ReturnsNull();
 
         Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
-    public void UpdateShouldThrowWhenCollectionNotFound()
+    public void Update_WhenCollectionNotFound_ShouldThrowEntityNotFoundException()
     {
-        collectionRepositoryMock.GetById(conceptSystem.CollectionId).ReturnsNull();
+        collectionRepository.GetById(conceptSystem.CollectionId).ReturnsNull();
 
         Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
-    public void UpdateShouldThrowWhenCollectionAlreadyUsed()
+    public void Update_WhenCollectionAlreadyUsed_ShouldThrowBusinessValidationException()
     {
         conceptSystemUpdate.CollectionId = 11;
-        collectionRepositoryMock.GetById(11).Returns(new Collection
+        collectionRepository.GetById(11).Returns(new Collection
         {
-            ConceptSystem = new()
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            ConceptSystem = new() { Title = null, CreatedBy = null, ModifiedBy = null }
         });
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
-    public void UpdateShouldThrowWhenPositionsUsed()
+    public void Update_WhenPositionsUsed_ShouldThrowBusinessValidationException()
     {
         conceptSystemUpdate.CollectionId = 11;
-        collectionRepositoryMock.GetById(11).Returns(new Collection());
-        entryRepositoryMock.GetIdsByConceptPositionIds(null).ReturnsForAnyArgs(Enumerable.Range(1, 2));
+        collectionRepository.GetById(11).Returns(new Collection { Code = null, CreatedBy = null, ModifiedBy = null });
+        entryRepository.GetIdsByConceptPositionIds(null).ReturnsForAnyArgs(Enumerable.Range(1, 2));
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
-    public async Task DeleteCallsRepository()
+    public async Task Delete_WhenCalled_ShouldCallRepository()
     {
         await service.Delete(1);
-        conceptSystemRepositoryMock.Received().Delete(conceptSystem);
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        conceptSystemRepository.Received().Delete(conceptSystem);
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [Test]
@@ -270,9 +285,9 @@ internal class ConceptSystemServiceTests
     }
 
     [Test]
-    public void DeleteShouldThrowWhenPositionsUsed()
+    public void Delete_WhenPositionsUsed_ShouldThrowBusinessValidationException()
     {
-        entryRepositoryMock.GetIdsByConceptPositionIds(null).ReturnsForAnyArgs(Enumerable.Range(1, 2));
+        entryRepository.GetIdsByConceptPositionIds(null).ReturnsForAnyArgs(Enumerable.Range(1, 2));
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.Delete(1));
     }

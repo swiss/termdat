@@ -507,6 +507,9 @@
   <data name="EntryTemplateNotFound" xml:space="preserve">
     <value>There is no template with ID='{0}'.</value>
   </data>
+  <data name="CurrentUserAccountNotFound" xml:space="preserve">
+    <value>There is no user account for the signed-in user.</value>
+  </data>
   <data name="MaximumEntryIdsExceededError" xml:space="preserve">
     <value>Maximum number of entry IDs exceeded: {0}.</value>
   </data>

@@ -49,9 +49,16 @@ internal class SearchControllerTests
     }
 
     [Test]
-    public async Task Search_ShouldTrackEvent()
+    public async Task Search_WithSearchTerm_TracksEvent()
     {
-        var searchParameter = new SearchParameter { SearchTerm = "test_search_term" };
+        var searchParameter = new SearchParameter
+        {
+            ClassificationIds = null!,
+            CollectionIds = null!,
+            InLanguageCode = null!,
+            OutLanguageCode = null!,
+            SearchTerm = "test_search_term"
+        };
 
         await searchController.Search(searchParameter);
 

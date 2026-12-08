@@ -50,7 +50,7 @@ public class ExceptionMiddleware
         catch (BusinessValidationException ex)
         {
             logger.LogError(ex, "Business validation exception: {Message}", ex.Message);
-            await BadRequest(httpContext, ex.ModelKey, ex.Message);
+            await BadRequest(httpContext, ex.ModelKey!, ex.Message);
         }
         catch (EntityNotFoundException ex)
         {

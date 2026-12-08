@@ -65,7 +65,7 @@ public class SearchApiClient : ISearchApiClient
         return await GetFromJson<SearchResult>(queryString);
     }
 
-    public async Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int> languageIds = null)
+    public async Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int>? languageIds = null)
     {
         var query = CreateRecommendQuery(searchPhrase, languageIds);
 
@@ -73,7 +73,7 @@ public class SearchApiClient : ISearchApiClient
         return await GetFromJson<IEnumerable<string>>(queryString);
     }
 
-    private static Dictionary<string, StringValues> CreateRecommendQuery(string searchPhrase, IEnumerable<int> languageIds)
+    private static Dictionary<string, StringValues> CreateRecommendQuery(string searchPhrase, IEnumerable<int>? languageIds)
     {
         return new Dictionary<string, StringValues>
         {
@@ -174,7 +174,7 @@ public class SearchApiClient : ISearchApiClient
         };
     }
 
-    private static StringValues CreateStringValue(IEnumerable<int> ids)
+    private static StringValues CreateStringValue(IEnumerable<int>? ids)
     {
         var arrayOfIds = ids != null ? ids as int[] ?? ids.ToArray() : Array.Empty<int>();
         if (arrayOfIds.Length == 0)
@@ -186,7 +186,7 @@ public class SearchApiClient : ISearchApiClient
 
     }
 
-    private static StringValues CreateStringValue(Status[] status)
+    private static StringValues CreateStringValue(Status[]? status)
     {
         if (status == null || status.Length == 0)
         {
@@ -196,7 +196,7 @@ public class SearchApiClient : ISearchApiClient
         return status.Select(CreateStringValue).ToArray();
     }
 
-    private static StringValues CreateStringValue(Reliability[] reliability)
+    private static StringValues CreateStringValue(Reliability[]? reliability)
     {
         if (reliability == null || reliability.Length == 0)
         {
@@ -206,7 +206,7 @@ public class SearchApiClient : ISearchApiClient
         return reliability.Select(CreateStringValue).ToArray();
     }
 
-    private static StringValues CreateStringValue(CommentStatus[] commentStatus)
+    private static StringValues CreateStringValue(CommentStatus[]? commentStatus)
     {
         if (commentStatus == null || commentStatus.Length == 0)
         {
@@ -241,7 +241,7 @@ public class SearchApiClient : ISearchApiClient
         return status.ToString("G");
     }
 
-    private static string CreateStringValue(DateTime? dateTime)
+    private static string? CreateStringValue(DateTime? dateTime)
     {
         if (!dateTime.HasValue)
         {
@@ -267,7 +267,7 @@ public class SearchApiClient : ISearchApiClient
 
             response.EnsureSuccessStatusCode();
 
-            return await response.Content.ReadFromJsonAsync<T>();
+            return (await response.Content.ReadFromJsonAsync<T>())!;
         }
         catch (HttpRequestException ex)
         {

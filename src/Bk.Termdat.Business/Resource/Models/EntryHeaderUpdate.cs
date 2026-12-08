@@ -4,7 +4,7 @@ namespace Bk.Termdat.Business.Resource.Models;
 
 public class EntryHeaderUpdate
 {
-    public IList<int> Ids { get; set; }
+    public required IList<int> Ids { get; set; }
     public Status? Status { get; set; }
     public Reliability? Reliability { get; set; }
     public int? OfficeId { get; set; }

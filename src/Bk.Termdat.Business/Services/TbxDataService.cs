@@ -57,7 +57,7 @@ public class TbxDataService : ITbxDataService
         this.emailOptions = emailOptions.Value;
     }
 
-    public async Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, XDocument document)>
+    public async Task<(bool isValid, IList<KeyValuePair<string, string>> validationErrors, XDocument? document)>
         IsFileValid(IFormFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -92,7 +92,7 @@ public class TbxDataService : ITbxDataService
 
             var xmlSchemaImport =
                 new XmlSchemaImport { Schema = baseXmlSchema, Namespace = "http://www.w3.org/XML/1998/namespace" };
-            tbxCoreSchema.Includes.Add(xmlSchemaImport);
+            tbxCoreSchema!.Includes.Add(xmlSchemaImport);
 
             var xmlReaderSettings = new XmlReaderSettings
             {
@@ -128,14 +128,14 @@ public class TbxDataService : ITbxDataService
 
     public async Task ImportDocument(XDocument document, string importJobLabel, string currentUserEmail,
         int entryOfficeId, int entryCollectionId, Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds, IList<AdminInfoSummary> adminInfos,
-        string comment)
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds, IList<AdminInfoSummary> adminInfos,
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(adminInfos);
 
         try
         {
-            adminInfos.Add(new AdminInfoDetail { Code = importJobLabel });
+            adminInfos.Add(new AdminInfoSummary { Code = importJobLabel });
 
             var modificationItems = await ComposeEntryModificationItems(document, entryOfficeId, entryCollectionId,
                 status, reliability, subjectIds, domainIds, glossaryIds, adminInfos, comment);
@@ -223,8 +223,8 @@ public class TbxDataService : ITbxDataService
     protected async Task<IList<IEntryModification>> ComposeEntryModificationItems(XDocument document, int entryOfficeId,
         int entryCollectionId,
         Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds, IList<AdminInfoSummary> adminInfos,
-        string comment)
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds, IList<AdminInfoSummary> adminInfos,
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -325,10 +325,10 @@ public class TbxDataService : ITbxDataService
                     var languageDetail = new EntryModificationLanguageDetail
                     {
                         ExternalSystemId = ntigGuid.ToString(),
-                        LanguageId = (int)languageId,
+                        LanguageId = (int)languageId!,
                         Sequence = sequence
                     };
-                    entryModification.LanguageDetails.Add(languageDetail);
+                    entryModification.LanguageDetails!.Add(languageDetail);
 
                     languageDetail.Context = GetDescriptionValue(ntigItem, "context");
 
@@ -402,7 +402,7 @@ public class TbxDataService : ITbxDataService
         return result;
     }
 
-    private void ValidationEventHandler(object sender, ValidationEventArgs e)
+    private void ValidationEventHandler(object? sender, ValidationEventArgs e)
     {
         //Note: Warnings are currently disabled because the TBX-Core schema does not match TBX 2.0 data files, so multiple warnings would be generated.
         switch (e.Severity)
@@ -418,19 +418,19 @@ public class TbxDataService : ITbxDataService
         }
     }
 
-    private static string GetTermNoteValue(XElement ntigElement, string termNoteType)
+    private static string? GetTermNoteValue(XElement ntigElement, string termNoteType)
     {
         return ntigElement.Descendants("termNote")
             .SingleOrDefault(termNote => termNote.Attribute("type")?.Value == termNoteType)?.Value;
     }
 
-    private static string GetDescriptionValue(XElement ntigElement, string descriptionType)
+    private static string? GetDescriptionValue(XElement ntigElement, string descriptionType)
     {
         return ntigElement.Elements("descripGrp").Elements("descrip")
             .SingleOrDefault(description => description.Attribute("type")?.Value == descriptionType)?.Value;
     }
 
-    private static string GetDescriptionNoteValue(XElement ntigElement, string descriptionNoteType)
+    private static string? GetDescriptionNoteValue(XElement ntigElement, string descriptionNoteType)
     {
         return ntigElement.Elements("descripGrp").Elements("descripNote")
             .SingleOrDefault(descriptionNote => descriptionNote.Attribute("type")?.Value == descriptionNoteType)?.Value;
@@ -460,7 +460,7 @@ public class TbxDataService : ITbxDataService
         return true;
     }
 
-    protected static string AdjustLinkStructure(string source)
+    protected static string? AdjustLinkStructure(string? source)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -585,6 +585,6 @@ public class TbxDataService : ITbxDataService
     private sealed record LanguageItem
     {
         public int LanguageId { get; init; }
-        public string TwoLetterIsoCode { get; init; }
+        public required string TwoLetterIsoCode { get; init; }
     }
 }

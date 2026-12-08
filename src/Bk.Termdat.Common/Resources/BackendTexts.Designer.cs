@@ -160,6 +160,15 @@ namespace Bk.Termdat.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Für den angemeldeten Benutzer ist kein User Account vorhanden..
+        /// </summary>
+        public static string CurrentUserAccountNotFound {
+            get {
+                return ResourceManager.GetString("CurrentUserAccountNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Sie müssen zuerst die zugeordneten Einträge entfernen, bevor Sie dieses Sachgebiet löschen können..
         /// </summary>
         public static string DomainDeleteFailedHasEntries {

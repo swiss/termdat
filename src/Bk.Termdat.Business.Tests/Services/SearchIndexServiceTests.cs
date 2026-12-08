@@ -17,63 +17,45 @@ namespace Bk.Termdat.Business.Tests.Services;
 [TestFixture]
 internal class SearchIndexServiceTests
 {
-    private SearchIndexService searchIndexService;
-    private IOptions<SearchOptions> searchOptionsMock;
-    private readonly IEntryRepository entryRepositoryMock = Substitute.For<IEntryRepository>();
-    private readonly ISearchRepository searchRepositoryMock = Substitute.For<ISearchRepository>();
-    private readonly SearchOptions searchOptions = new()
-    {
-        IndexPageSize = 15000,
-    };
-    private readonly SearchOptions searchOptionsMissingPageSize = new()
-    {
-        IndexPageSize = 0,
-    };
-
     private const int defaultPageSize = 5000;
+
+    private static readonly TestCaseData[] pageSizeCases =
+    [
+        new TestCaseData(15000, 15000).SetArgDisplayNames("ConfiguredPageSize"),
+        new TestCaseData(0, defaultPageSize).SetArgDisplayNames("MissingPageSize"),
+    ];
+
+    private SearchIndexService searchIndexService;
+    private IOptions<SearchOptions> searchOptionsAccessor;
+    private readonly IEntryRepository entryRepository = Substitute.For<IEntryRepository>();
+    private readonly ISearchRepository searchRepository = Substitute.For<ISearchRepository>();
 
     [SetUp]
     public void SetUp()
     {
-        searchOptionsMock = Substitute.For<IOptions<SearchOptions>>();
-        searchOptionsMock.Value.Returns(searchOptions);
+        searchOptionsAccessor = Substitute.For<IOptions<SearchOptions>>();
 
-        searchIndexService = new SearchIndexService(entryRepositoryMock,
-            searchRepositoryMock, Substitute.For<ILogger<SearchIndexService>>(), searchOptionsMock);
+        searchIndexService = new SearchIndexService(entryRepository,
+            searchRepository, Substitute.For<ILogger<SearchIndexService>>(), searchOptionsAccessor);
     }
 
     [TearDown]
     public void TearDown()
     {
-        entryRepositoryMock.ClearSubstitute();
-        searchRepositoryMock.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        searchRepository.ClearSubstitute();
     }
 
-    [Test]
-    public async Task CreateIndex_WithPageSizeParameter_CallsRepositoryFunctions()
+    [TestCaseSource(nameof(pageSizeCases))]
+    public async Task CreateIndex_WithIndexPageSizeOption_CallsRepositoryFunctionsWithExpectedPageSize(
+        int configuredPageSize,
+        int expectedPageSize)
     {
-        var moreIndexEntries = new List<IndexEntry>
+        searchOptionsAccessor.Value.Returns(new SearchOptions
         {
-            new() { EntryId = 41 },
-            new() { EntryId = 42 },
-            new() { EntryId = 43 }
-        }.ToAsyncEnumerable();
-        // ReSharper disable PossibleMultipleEnumeration
-        entryRepositoryMock.GetPageForIndex(0, searchOptions.IndexPageSize).ReturnsForAnyArgs(moreIndexEntries);
-
-        await searchIndexService.CreateIndex(CancellationToken.None);
-
-#pragma warning disable 4014
-        entryRepositoryMock.Received().GetPageForIndex(0, searchOptions.IndexPageSize);
-#pragma warning restore 4014
-        await searchRepositoryMock.Received().ImportEntries(moreIndexEntries, CancellationToken.None);
-        // ReSharper restore PossibleMultipleEnumeration
-    }
-
-    [Test]
-    public async Task CreateIndex_WithoutPageSizeParameter_CallsRepositoryFunctions()
-    {
-        searchOptionsMock.Value.Returns(searchOptionsMissingPageSize);
+            PreferredEntrySequenceId = "1",
+            IndexPageSize = configuredPageSize,
+        });
 
         var moreIndexEntries = new List<IndexEntry>
         {
@@ -82,14 +64,14 @@ internal class SearchIndexServiceTests
             new() { EntryId = 43 }
         }.ToAsyncEnumerable();
         // ReSharper disable PossibleMultipleEnumeration
-        entryRepositoryMock.GetPageForIndex(0, defaultPageSize).ReturnsForAnyArgs(moreIndexEntries);
+        entryRepository.GetPageForIndex(0, expectedPageSize).ReturnsForAnyArgs(moreIndexEntries);
 
         await searchIndexService.CreateIndex(CancellationToken.None);
 
 #pragma warning disable 4014
-        entryRepositoryMock.Received().GetPageForIndex(0, defaultPageSize);
+        entryRepository.Received().GetPageForIndex(0, expectedPageSize);
 #pragma warning restore 4014
-        await searchRepositoryMock.Received().ImportEntries(moreIndexEntries, CancellationToken.None);
+        await searchRepository.Received().ImportEntries(moreIndexEntries, CancellationToken.None);
         // ReSharper restore PossibleMultipleEnumeration
     }
 }

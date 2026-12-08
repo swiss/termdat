@@ -6,7 +6,7 @@ namespace Bk.Termdat.Business.Repositories;
 
 public interface INewsRepository
 {
-    Task<NewsItem> GetById(int id);
+    Task<NewsItem?> GetById(int id);
     Task<IEnumerable<NewsItem>> GetAll();
     Task<IEnumerable<NewsItem>> GetAllActive();
     Task Update(NewsItem existing, NewsItem update);

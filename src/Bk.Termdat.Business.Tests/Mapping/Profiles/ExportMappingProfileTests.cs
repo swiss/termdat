@@ -23,8 +23,8 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 internal class ExportMappingProfileTests
 {
     private IMapper mapper;
-    private ITermdatUrlService termdatUrlServiceMock;
-    private readonly ICultureService cultureServiceMock = Substitute.For<ICultureService>();
+    private ITermdatUrlService termdatUrlService;
+    private readonly ICultureService cultureService = Substitute.For<ICultureService>();
     private DomainModels.Entry entry;
     private DomainModels.Entry referencedEntry1;
     private DomainModels.Entry referencedEntry2;
@@ -34,20 +34,20 @@ internal class ExportMappingProfileTests
     [SetUp]
     public void SetUp()
     {
-        termdatUrlServiceMock = Substitute.For<ITermdatUrlService>();
-        termdatUrlServiceMock.GetTermdatUrl(default).ReturnsForAnyArgs("https://localhost/test");
+        termdatUrlService = Substitute.For<ITermdatUrlService>();
+        termdatUrlService.GetTermdatUrl(default).ReturnsForAnyArgs("https://localhost/test");
 
-        cultureServiceMock.ClearSubstitute();
-        cultureServiceMock.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
+        cultureService.ClearSubstitute();
+        cultureService.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
         {
             var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
-        cultureServiceMock.GetCurrentIsoCode().ReturnsForAnyArgs("current");
+        cultureService.GetCurrentIsoCode().ReturnsForAnyArgs("current");
 
         var services = new ServiceCollection();
-        services.AddScoped(_ => cultureServiceMock);
-        services.AddScoped(_ => termdatUrlServiceMock);
+        services.AddScoped(_ => cultureService);
+        services.AddScoped(_ => termdatUrlService);
         services.AddTransient<WatchlistExportEntryValueResolver>();
         services.AddTransient<OfficeDisplayNameResolver>();
         services.AddTransient<CollectionDisplayNameResolver>();
@@ -88,6 +88,8 @@ internal class ExportMappingProfileTests
             Deleted = true,
             Office = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 10,
                 Code = "Office",
                 Translations = new List<DomainModels.OfficeTranslation>
@@ -97,6 +99,8 @@ internal class ExportMappingProfileTests
                         Name = "Default Office Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "default"
                         }
                     },
@@ -105,6 +109,8 @@ internal class ExportMappingProfileTests
                         Name = "Current Office Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "current"
                         }
                     }
@@ -112,6 +118,8 @@ internal class ExportMappingProfileTests
             },
             Collection = new DomainModels.Collection()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 100,
                 Code = "Collection",
                 Translations = new List<DomainModels.CollectionTranslation>
@@ -121,6 +129,8 @@ internal class ExportMappingProfileTests
                         Name = "Default Collection Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "default"
                         }
                     },
@@ -129,6 +139,8 @@ internal class ExportMappingProfileTests
                         Name = "Current Collection Translation",
                         Language = new()
                         {
+                            CreatedBy = null,
+                            ModifiedBy = null,
                             IsoCode = "current"
                         }
                     }
@@ -138,6 +150,8 @@ internal class ExportMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 101,
                     Code = "RelatedCollection",
                     Translations = new List<DomainModels.CollectionTranslation>
@@ -147,6 +161,8 @@ internal class ExportMappingProfileTests
                             Name = "Default 101 Collection Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -155,6 +171,8 @@ internal class ExportMappingProfileTests
                             Name = "Current 101 Collection Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -162,6 +180,8 @@ internal class ExportMappingProfileTests
                 },
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 102,
                     Code = "RelatedCollection2",
                     Deleted = true,
@@ -172,6 +192,8 @@ internal class ExportMappingProfileTests
                             Name = "Default 102 Collection Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -180,6 +202,8 @@ internal class ExportMappingProfileTests
                             Name = "Current 102 Collection Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -190,6 +214,8 @@ internal class ExportMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Code = "Test Glossary Code",
                     Translations = new List<DomainModels.GlossaryTranslation>()
                     {
@@ -198,6 +224,8 @@ internal class ExportMappingProfileTests
                             Name = "Default Glossary Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -206,6 +234,8 @@ internal class ExportMappingProfileTests
                             Name = "Current Glossary Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -216,6 +246,8 @@ internal class ExportMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 200,
                     Code = "Domain",
                     Translations = new List<DomainModels.LenochClassificationTranslation>()
@@ -225,6 +257,8 @@ internal class ExportMappingProfileTests
                             Name = "Default Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -233,6 +267,8 @@ internal class ExportMappingProfileTests
                             Name = "Current Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -254,27 +290,27 @@ internal class ExportMappingProfileTests
                     new()
                     {
                         Id = 10001, Description = "Description DE", Source = "Source DE",
-                        Language = new() {IsoCode = IsoCode.De.ToString()}
+                        Language = new() { CreatedBy = null, ModifiedBy = null,IsoCode = IsoCode.De.ToString()}
                     },
                     new()
                     {
                         Id = 10002, Description = "Description FR", Source = "Source FR",
-                        Language = new() {IsoCode = IsoCode.Fr.ToString()}
+                        Language = new() { CreatedBy = null, ModifiedBy = null,IsoCode = IsoCode.Fr.ToString()}
                     },
                     new()
                     {
                         Id = 10003, Description = "Description IT", Source = "Source IT",
-                        Language = new() {IsoCode = IsoCode.It.ToString()}
+                        Language = new() { CreatedBy = null, ModifiedBy = null,IsoCode = IsoCode.It.ToString()}
                     },
                     new()
                     {
                         Id = 10004, Description = "Description RM", Source = "Source RM",
-                        Language = new() {IsoCode = IsoCode.Rm.ToString()}
+                        Language = new() { CreatedBy = null, ModifiedBy = null,IsoCode = IsoCode.Rm.ToString()}
                     },
                     new()
                     {
                         Id = 10005, Description = "Description EN", Source = "Source EN",
-                        Language = new() {IsoCode = IsoCode.En.ToString()}
+                        Language = new() { CreatedBy = null, ModifiedBy = null,IsoCode = IsoCode.En.ToString()}
                     },
                 }
             },
@@ -295,6 +331,8 @@ internal class ExportMappingProfileTests
                     Phraseology = null,
                     Language = new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 1,
                         SortIndex = 1,
                         IsoCode = "current",
@@ -306,6 +344,8 @@ internal class ExportMappingProfileTests
                     Definition = "Unité de mesure égale à la masse du prototype international du kilogramme. ",
                     Name = "kilogramme", Phraseology = null, Terminus = "unité de masse", Language = new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 2,
                         SortIndex = 2,
                         IsoCode = "default",
@@ -317,6 +357,8 @@ internal class ExportMappingProfileTests
                     Definition = "Unità di misura pari alla massa del prototipo internazionale del chilogrammo.",
                     Name = "chilogrammo", Phraseology = null, Terminus = "unità di massa", Language = new()
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 3,
                         SortIndex = 3,
                         IsoCode = "other",
@@ -363,6 +405,8 @@ internal class ExportMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 1,
                     Translations = new List<DomainModels.SubjectTranslation>
                     {
@@ -371,6 +415,8 @@ internal class ExportMappingProfileTests
                             Name = "Default Subject 1 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -379,6 +425,8 @@ internal class ExportMappingProfileTests
                             Name = "Current Subject 1 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -386,6 +434,8 @@ internal class ExportMappingProfileTests
                 },
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 2,
                     Translations = new List<DomainModels.SubjectTranslation>
                     {
@@ -394,6 +444,8 @@ internal class ExportMappingProfileTests
                             Name = "Default Subject 2 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -402,6 +454,8 @@ internal class ExportMappingProfileTests
                             Name = "Current Subject 2 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -412,6 +466,8 @@ internal class ExportMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 42,
                     SubjectId = 2,
                     Translations = new List<DomainModels.DomainTranslation>
@@ -421,6 +477,8 @@ internal class ExportMappingProfileTests
                             Name = "Default Domain 42 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -429,6 +487,8 @@ internal class ExportMappingProfileTests
                             Name = "Current Domain 42 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -436,6 +496,8 @@ internal class ExportMappingProfileTests
                 },
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 43,
                     SubjectId = 2,
                     Translations = new List<DomainModels.DomainTranslation>
@@ -445,6 +507,8 @@ internal class ExportMappingProfileTests
                             Name = "Default Domain 43 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -453,6 +517,8 @@ internal class ExportMappingProfileTests
                             Name = "Current Domain 43 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -460,6 +526,8 @@ internal class ExportMappingProfileTests
                 },
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 44,
                     SubjectId = 2,
                     Translations = new List<DomainModels.DomainTranslation>
@@ -469,6 +537,8 @@ internal class ExportMappingProfileTests
                             Name = "Default Domain 44 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -477,6 +547,8 @@ internal class ExportMappingProfileTests
                             Name = "Current Domain 44 Translation",
                             Language = new()
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         }
@@ -617,6 +689,8 @@ internal class ExportMappingProfileTests
     {
         return new DomainModels.Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = entryId,
             Translations = new List<DomainModels.EntryLanguage>
             {
@@ -636,6 +710,8 @@ internal class ExportMappingProfileTests
             LanguageId = languageId,
             Language = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = languageId,
                 SortIndex = languageId,
                 IsoCode = "current",

@@ -27,15 +27,15 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class CollectionServiceTests
 {
     private CollectionService collectionService;
-    private ICollectionRepository collectionRepositoryMock;
-    private IMapper mapperMock;
-    private readonly IEntryRepository entryRepositoryMock = Substitute.For<IEntryRepository>();
-    private readonly IUnitOfWork unitOfWorkMock = Substitute.For<IUnitOfWork>();
-    private readonly ISearchQueueClient searchQueueClientMock = Substitute.For<ISearchQueueClient>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
-    private ICollectionValidationService collectionValidationServiceMock;
-    private ILanguageDescriptionMapper languageDescriptionMapperMock;
+    private ICollectionRepository collectionRepository;
+    private IMapper mapper;
+    private readonly IEntryRepository entryRepository = Substitute.For<IEntryRepository>();
+    private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly ISearchQueueClient searchQueueClient = Substitute.For<ISearchQueueClient>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
+    private ICollectionValidationService collectionValidationService;
+    private ILanguageDescriptionMapper languageDescriptionMapper;
     private IList<DomainModels.Collection> collections;
     private DomainModels.Collection collection;
     private CollectionDetail collectionDetail;
@@ -46,14 +46,16 @@ internal class CollectionServiceTests
     [SetUp]
     public void SetUp()
     {
-        mapperMock = Substitute.For<IMapper>();
-        collectionRepositoryMock = Substitute.For<ICollectionRepository>();
-        collectionValidationServiceMock = Substitute.For<ICollectionValidationService>();
-        languageDescriptionMapperMock = Substitute.For<ILanguageDescriptionMapper>();
+        mapper = Substitute.For<IMapper>();
+        collectionRepository = Substitute.For<ICollectionRepository>();
+        collectionValidationService = Substitute.For<ICollectionValidationService>();
+        languageDescriptionMapper = Substitute.For<ILanguageDescriptionMapper>();
         collections = new List<DomainModels.Collection>
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Active = true,
                 ActiveApi = false,
@@ -64,6 +66,8 @@ internal class CollectionServiceTests
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 Active = false,
                 ActiveApi = false,
@@ -91,6 +95,8 @@ internal class CollectionServiceTests
 
         collectionUpdate = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Active = true,
             ActiveApi = false,
@@ -107,6 +113,8 @@ internal class CollectionServiceTests
 
         collection = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Active = collectionCreate.Active,
             ActiveApi = collectionCreate.ActiveApi,
@@ -116,13 +124,13 @@ internal class CollectionServiceTests
             Documentation = collectionCreate.Documentation,
             Entries = new List<DomainModels.Entry>
             {
-                new() { Id = 10 },
-                new() { Id = 11 }
+                new() { CreatedBy = null, ModifiedBy = null, Id = 10 },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 11 }
             }
         };
 
-        collectionRepositoryMock.GetById(Arg.Is(1)).Returns(collection);
-        collectionRepositoryMock.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
+        collectionRepository.GetById(Arg.Is(1)).Returns(collection);
+        collectionRepository.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
         {
             Collection = collection,
             EntryCount = collection.Entries.Count
@@ -141,28 +149,28 @@ internal class CollectionServiceTests
             Name = null
         };
 
-        mapperMock.Map<DomainModels.Collection>(collectionCreate).Returns(collection);
-        collectionValidationServiceMock.ValidateClassification(collectionCreate).Returns(null as DomainModels.Classification);
-        languageDescriptionMapperMock.Map<DomainModels.CollectionTranslation>(collectionCreate).Returns(Array.Empty<DomainModels.CollectionTranslation>());
-        collectionRepositoryMock.GetById(1).Returns(collection);
-        mapperMock.Map<CollectionDetail>(collection).Returns(collectionDetail);
-        mapperMock.Map<CollectionUpdate>(collection).Returns(collectionUpdate);
+        mapper.Map<DomainModels.Collection>(collectionCreate).Returns(collection);
+        collectionValidationService.ValidateClassification(collectionCreate).Returns(null as DomainModels.Classification);
+        languageDescriptionMapper.Map<DomainModels.CollectionTranslation>(collectionCreate).Returns(Array.Empty<DomainModels.CollectionTranslation>());
+        collectionRepository.GetById(1).Returns(collection);
+        mapper.Map<CollectionDetail>(collection).Returns(collectionDetail);
+        mapper.Map<CollectionUpdate>(collection).Returns(collectionUpdate);
 
-        identityServiceMock.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
-        unitOfWorkMock
+        identityService.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
+        unitOfWork
             .When(uow => uow.ExecuteInTransactionAsync(Arg.Any<Func<Task>>()))
             .Do(async x => await x.Arg<Func<Task>>()());
 
         collectionService = new CollectionService(
-            mapperMock,
-            collectionValidationServiceMock,
-            collectionRepositoryMock,
-            languageDescriptionMapperMock,
-            entryRepositoryMock,
-            unitOfWorkMock,
-            searchQueueClientMock,
-            identityServiceMock,
-            authorizationServiceMock,
+            mapper,
+            collectionValidationService,
+            collectionRepository,
+            languageDescriptionMapper,
+            entryRepository,
+            unitOfWork,
+            searchQueueClient,
+            identityService,
+            authorizationService,
             Substitute.For<ILogger<CollectionService>>()
         );
     }
@@ -170,15 +178,15 @@ internal class CollectionServiceTests
     [TearDown]
     public void TearDown()
     {
-        mapperMock.ClearSubstitute();
-        collectionValidationServiceMock.ClearSubstitute();
-        collectionRepositoryMock.ClearSubstitute();
-        languageDescriptionMapperMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        authorizationServiceMock.ClearSubstitute();
-        searchQueueClientMock.ClearSubstitute();
+        mapper.ClearSubstitute();
+        collectionValidationService.ClearSubstitute();
+        collectionRepository.ClearSubstitute();
+        languageDescriptionMapper.ClearSubstitute();
+        identityService.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        authorizationService.ClearSubstitute();
+        searchQueueClient.ClearSubstitute();
     }
 
     [Test]
@@ -189,7 +197,7 @@ internal class CollectionServiceTests
             Collection = c,
             EntryCount = c.Id == 1 ? 12 : 0
         });
-        collectionRepositoryMock.GetAllDetails().Returns(collectionsWithEntryCount);
+        collectionRepository.GetAllDetails().Returns(collectionsWithEntryCount);
         var collectionDetails = new List<CollectionDetail> {
             new()
             {
@@ -206,7 +214,7 @@ internal class CollectionServiceTests
                 EntryCount = 0
             }
         };
-        mapperMock.Map<IEnumerable<CollectionDetail>>(collectionsWithEntryCount).Returns(collectionDetails);
+        mapper.Map<IEnumerable<CollectionDetail>>(collectionsWithEntryCount).Returns(collectionDetails);
 
         var result = (await collectionService.GetAllDetails()).ToList();
         Assert.That(result, Is.EqualTo(collectionDetails));
@@ -216,20 +224,23 @@ internal class CollectionServiceTests
     public async Task Create_WithValidCollection_ShouldReturnCollectionDetail()
     {
         var result = await collectionService.Create(collectionCreate);
-        await collectionValidationServiceMock.Received().ValidateClassification(collectionCreate);
-        await languageDescriptionMapperMock.Received().Map<DomainModels.CollectionTranslation>(collectionCreate);
-        await collectionRepositoryMock.Received().Create(collection);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        Assert.That(result, Is.EqualTo(collectionDetail));
-        Assert.That(collection.ModifiedBy, Is.EqualTo(CurrentEmail));
-        Assert.That(collection.CreatedBy, Is.EqualTo(CurrentEmail));
+        await collectionValidationService.Received().ValidateClassification(collectionCreate);
+        await languageDescriptionMapper.Received().Map<DomainModels.CollectionTranslation>(collectionCreate);
+        await collectionRepository.Received().Create(collection);
+        await unitOfWork.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(collectionDetail));
+            Assert.That(collection.ModifiedBy, Is.EqualTo(CurrentEmail));
+            Assert.That(collection.CreatedBy, Is.EqualTo(CurrentEmail));
+        }
     }
 
     [Test]
     public async Task Update_NonExistingCollection_ShouldThrowEntityNotFoundException()
     {
-        collectionRepositoryMock.GetById(collectionUpdate.Id).Returns(Task.FromResult<DomainModels.Collection>(null));
-        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+        collectionRepository.GetById(collectionUpdate.Id).Returns(Task.FromResult<DomainModels.Collection>(null));
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await collectionService.Update(collectionUpdate));
     }
 
@@ -237,29 +248,32 @@ internal class CollectionServiceTests
     public async Task Update_ValidCollection_ShouldReturnCollectionDetail()
     {
         var entryIds = new[] { 1, 2 };
-        entryRepositoryMock.GetIdsByCollectionId(collection.Id).Returns(entryIds);
-        mapperMock.Map<DomainModels.Collection>(collectionUpdate).Returns(collection);
-        mapperMock.Map<CollectionDetail>(collection).Returns(collectionDetail);
+        entryRepository.GetIdsByCollectionId(collection.Id).Returns(entryIds);
+        mapper.Map<DomainModels.Collection>(collectionUpdate).Returns(collection);
+        mapper.Map<CollectionDetail>(collection).Returns(collectionDetail);
 
         var result = await collectionService.Update(collectionUpdate);
 
-        await collectionValidationServiceMock.Received().ValidateClassification(collectionUpdate);
-        await languageDescriptionMapperMock.Received().Map<DomainModels.CollectionTranslation>(collectionUpdate);
-        collectionRepositoryMock.Received().Update(collection, collection);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        await searchQueueClientMock.Received(1).QueueIndexUpdateByIds(Arg.Is(entryIds));
+        await collectionValidationService.Received().ValidateClassification(collectionUpdate);
+        await languageDescriptionMapper.Received().Map<DomainModels.CollectionTranslation>(collectionUpdate);
+        collectionRepository.Received().Update(collection, collection);
+        await unitOfWork.Received().SaveChangesAsync();
+        await searchQueueClient.Received(1).QueueIndexUpdateByIds(Arg.Is(entryIds));
 
-        Assert.That(result, Is.EqualTo(collectionDetail));
-        Assert.That(collection.ModifiedBy, Is.EqualTo(CurrentEmail));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(collectionDetail));
+            Assert.That(collection.ModifiedBy, Is.EqualTo(CurrentEmail));
+        }
     }
 
     [Test]
     public async Task GetDetail_NonExistingCollection_ShouldThrowEntityNotFoundException()
     {
-        collectionRepositoryMock.GetById(0).Returns(Task.FromResult<DomainModels.Collection>(null));
+        collectionRepository.GetById(0).Returns(Task.FromResult<DomainModels.Collection>(null));
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await collectionService.GetDetail(0));
 
-        await collectionRepositoryMock.Received().GetById(0);
+        await collectionRepository.Received().GetById(0);
     }
 
     [Test]
@@ -269,43 +283,43 @@ internal class CollectionServiceTests
 
         Assert.That(result, Is.EqualTo(collectionUpdate));
 
-        await collectionRepositoryMock.Received().GetById(1);
+        await collectionRepository.Received().GetById(1);
     }
 
     [Test]
     public async Task GetAll_WhenCalled_ReturnsAllCollections()
     {
-        collectionRepositoryMock.GetAll().Returns(collections);
+        collectionRepository.GetAll().Returns(collections);
         var mappedCollections = new List<CollectionSummary>();
-        mapperMock.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
+        mapper.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
 
         var result = await collectionService.GetAll();
 
-        Assert.That(result, Is.EqualTo(mappedCollections));
+        Assert.That(result, Is.SameAs(mappedCollections));
     }
 
     [Test]
     public async Task GetAllActive_WhenCalled_ShouldCallRepository()
     {
-        collectionRepositoryMock.GetAllActive().Returns(collections);
+        collectionRepository.GetAllActive().Returns(collections);
         var mappedCollections = new List<CollectionSummary>();
-        mapperMock.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
+        mapper.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
 
         var result = await collectionService.GetAllActive();
 
-        Assert.That(result, Is.EqualTo(mappedCollections));
+        Assert.That(result, Is.SameAs(mappedCollections));
     }
 
     [Test]
     public async Task GetAllForCurrentUser_WhenCalled_ShouldCallRepository()
     {
-        collectionRepositoryMock.GetAccessibleActiveAndInactive(Arg.Any<IEnumerable<int>>()).Returns(collections);
+        collectionRepository.GetAccessibleActiveAndInactive(Arg.Any<IEnumerable<int>>()).Returns(collections);
         var mappedCollections = new List<CollectionSummary>();
-        mapperMock.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
+        mapper.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
 
         var result = await collectionService.GetAllForCurrentUser();
 
-        Assert.That(result, Is.EqualTo(mappedCollections));
+        Assert.That(result, Is.SameAs(mappedCollections));
     }
 
     [Test]
@@ -319,13 +333,16 @@ internal class CollectionServiceTests
     [Test]
     public async Task GetById_ExistingCollection_ReturnsCorrectCollectionDetail()
     {
-        var collectionDetailMock = new CollectionDetail { Id = 1 };
-        mapperMock.Map<CollectionDetail>(collection).Returns(collectionDetailMock);
+        var expectedDetail = new CollectionDetail { Code = null, Id = 1 };
+        mapper.Map<CollectionDetail>(collection).Returns(expectedDetail);
 
         var result = await collectionService.GetById(1);
 
-        Assert.That(result, Is.InstanceOf<CollectionDetail>());
-        Assert.That(result, Is.EqualTo(collectionDetailMock));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<CollectionDetail>());
+            Assert.That(result, Is.EqualTo(expectedDetail));
+        }
     }
 
     [Test]
@@ -351,21 +368,21 @@ internal class CollectionServiceTests
     public async Task Delete_ExistingCollection_CanSoftDeleteCollection()
     {
         var entryIdsForCollection = Enumerable.Range(3, 10).ToArray();
-        entryRepositoryMock.GetIdsByCollectionId(1).Returns(entryIdsForCollection);
+        entryRepository.GetIdsByCollectionId(1).Returns(entryIdsForCollection);
 
         await collectionService.Delete(1, soft: true);
 
-        identityServiceMock.Received(1).GetCurrentEmail();
-        await collectionRepositoryMock.Received(1).UpdateDeletedFlag(Arg.Is(collection), Arg.Is(true), Arg.Is(CurrentEmail));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await searchQueueClientMock.Received(1).QueueIndexUpdateByIds(Arg.Is(entryIdsForCollection));
+        identityService.Received(1).GetCurrentEmail();
+        await collectionRepository.Received(1).UpdateDeletedFlag(Arg.Is(collection), Arg.Is(true), Arg.Is(CurrentEmail));
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await searchQueueClient.Received(1).QueueIndexUpdateByIds(Arg.Is(entryIdsForCollection));
     }
 
     [Test]
     public async Task Delete_SoftDeletedCollectionWithoutEntries_DeletesCollection()
     {
         collection.Deleted = true;
-        collectionRepositoryMock.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
+        collectionRepository.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
         {
             Collection = collection,
             EntryCount = 0
@@ -373,17 +390,17 @@ internal class CollectionServiceTests
 
         await collectionService.Delete(1, soft: false);
 
-        await collectionRepositoryMock.DidNotReceiveWithAnyArgs().UpdateDeletedFlag(Arg.Any<DomainModels.Collection>(), Arg.Any<bool>(), Arg.Any<string>());
-        collectionRepositoryMock.Received(1).Delete(Arg.Is(collection));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>());
+        await collectionRepository.DidNotReceiveWithAnyArgs().UpdateDeletedFlag(Arg.Any<DomainModels.Collection>(), Arg.Any<bool>(), Arg.Any<string>());
+        collectionRepository.Received(1).Delete(Arg.Is(collection));
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>());
     }
 
     [Test]
     public async Task Delete_SoftDeletedCollectionWithEntries_ThrowsException()
     {
         collection.Deleted = true;
-        collectionRepositoryMock.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
+        collectionRepository.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
         {
             Collection = collection,
             EntryCount = 1
@@ -391,14 +408,17 @@ internal class CollectionServiceTests
 
         var exception = Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.Delete(1, soft: false));
         Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.ModelKey, Is.EqualTo(nameof(DomainModels.Collection)));
-        Assert.That(exception.Message, Is.EqualTo(BackendTexts.CollectionDeleteFailedHasEntries));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception.ModelKey, Is.EqualTo(nameof(DomainModels.Collection)));
+            Assert.That(exception.Message, Is.EqualTo(BackendTexts.CollectionDeleteFailedHasEntries));
+        }
     }
 
     [Test]
     public async Task Delete_NotSoftDeletedCollection_ThrowsException()
     {
-        collectionRepositoryMock.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
+        collectionRepository.GetByIdForDelete(Arg.Is(1)).Returns(new CollectionWithEntryCount
         {
             Collection = collection,
             EntryCount = 0
@@ -406,36 +426,39 @@ internal class CollectionServiceTests
 
         var exception = Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.Delete(1, soft: false));
         Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.ModelKey, Is.EqualTo(nameof(DomainModels.Collection)));
-        Assert.That(exception.Message, Is.EqualTo(BackendTexts.CollectionDeleteFailedNotSoftDeleted));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception.ModelKey, Is.EqualTo(nameof(DomainModels.Collection)));
+            Assert.That(exception.Message, Is.EqualTo(BackendTexts.CollectionDeleteFailedNotSoftDeleted));
+        }
     }
 
     [Test]
-    public void SoftDeleteThrowsNoExceptionWhenQueueIndexUpdateByCollectionFails()
+    public void Delete_WhenQueueIndexUpdateFails_DoesNotThrow()
     {
-        searchQueueClientMock.QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>()).ThrowsForAnyArgs(new ArgumentException("SHOULD NOT THROW"));
+        searchQueueClient.QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>()).ThrowsForAnyArgs(new ArgumentException("SHOULD NOT THROW"));
 
         Assert.DoesNotThrowAsync(() => collectionService.Delete(1));
     }
 
     [Test]
-    public async Task RestoreCanUndoSoftDeleteOfCollection()
+    public async Task Restore_SoftDeletedCollection_UndoesSoftDelete()
     {
         var entryIdsForCollection = Enumerable.Range(3, 10).ToArray();
-        entryRepositoryMock.GetIdsByCollectionId(1).Returns(entryIdsForCollection);
+        entryRepository.GetIdsByCollectionId(1).Returns(entryIdsForCollection);
 
         await collectionService.Restore(1);
 
-        identityServiceMock.Received(1).GetCurrentEmail();
-        await collectionRepositoryMock.Received(1).UpdateDeletedFlag(Arg.Is(collection), Arg.Is(false), Arg.Is(CurrentEmail));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await searchQueueClientMock.Received(1).QueueIndexUpdateByIds(Arg.Is(entryIdsForCollection));
+        identityService.Received(1).GetCurrentEmail();
+        await collectionRepository.Received(1).UpdateDeletedFlag(Arg.Is(collection), Arg.Is(false), Arg.Is(CurrentEmail));
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await searchQueueClient.Received(1).QueueIndexUpdateByIds(Arg.Is(entryIdsForCollection));
     }
 
     [Test]
-    public void RestoreThrowsNoExceptionWhenQueueIndexUpdateByCollectionFails()
+    public void Restore_WhenQueueIndexUpdateFails_DoesNotThrow()
     {
-        searchQueueClientMock.QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>()).ThrowsForAnyArgs(new ArgumentException("SHOULD NOT THROW"));
+        searchQueueClient.QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>()).ThrowsForAnyArgs(new ArgumentException("SHOULD NOT THROW"));
 
         Assert.DoesNotThrowAsync(() => collectionService.Restore(1));
     }
@@ -444,33 +467,33 @@ internal class CollectionServiceTests
     public async Task GetAllForModification_ForWriter_ReturnsOnlyAuthorized()
     {
         var authorizedIds = new[] { 1, 2 };
-        authorizationServiceMock.IsWriter().Returns(true);
-        authorizationServiceMock.GetAuthorizedCollectionIds().Returns(authorizedIds);
-        collectionRepositoryMock.GetAuthorizedByIds(Arg.Any<IEnumerable<int>>()).Returns(collections);
+        authorizationService.IsWriter().Returns(true);
+        authorizationService.GetAuthorizedCollectionIds().Returns(authorizedIds);
+        collectionRepository.GetAuthorizedByIds(Arg.Any<IEnumerable<int>>()).Returns(collections);
 
         var mappedCollections = new List<CollectionSummary>();
-        mapperMock.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
+        mapper.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
 
         var result = await collectionService.GetAllForModification();
-        Assert.That(result, Is.EqualTo(mappedCollections));
+        Assert.That(result, Is.SameAs(mappedCollections));
 
-        authorizationServiceMock.Received(1).GetAuthorizedCollectionIds();
-        await collectionRepositoryMock.Received(1).GetAuthorizedByIds(authorizedIds);
+        authorizationService.Received(1).GetAuthorizedCollectionIds();
+        await collectionRepository.Received(1).GetAuthorizedByIds(authorizedIds);
     }
 
     [Test]
-    public async Task GetAllForModification_ForOtherRoles_ReturnsOnlyAuthorized()
+    public async Task GetAllForModification_ForNonWriter_ReturnsAllActiveCollections()
     {
-        authorizationServiceMock.IsWriter().Returns(false);
-        collectionRepositoryMock.GetAll().Returns(collections);
+        authorizationService.IsWriter().Returns(false);
+        collectionRepository.GetAllActive().Returns(collections);
 
         var mappedCollections = new List<CollectionSummary>();
-        mapperMock.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
+        mapper.Map<IEnumerable<CollectionSummary>>(collections).Returns(mappedCollections);
 
         var result = await collectionService.GetAllForModification();
-        Assert.That(result, Is.EqualTo(mappedCollections));
+        Assert.That(result, Is.SameAs(mappedCollections));
 
-        authorizationServiceMock.Received(0).GetAuthorizedCollectionIds();
-        await collectionRepositoryMock.Received(0).GetAuthorizedByIds(Arg.Any<IEnumerable<int>>());
+        authorizationService.Received(0).GetAuthorizedCollectionIds();
+        await collectionRepository.Received(0).GetAuthorizedByIds(Arg.Any<IEnumerable<int>>());
     }
 }

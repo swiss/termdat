@@ -18,7 +18,7 @@ public class OfficeRepository : IOfficeRepository
         this.context = context;
     }
 
-    public async Task<Office> GetById(int id)
+    public async Task<Office?> GetById(int id)
     {
         return await context.Offices
             .Include(o => o.Translations)

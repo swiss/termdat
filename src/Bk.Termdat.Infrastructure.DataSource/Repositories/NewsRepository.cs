@@ -17,7 +17,7 @@ public class NewsRepository : INewsRepository
         this.context = context;
     }
 
-    public async Task<NewsItem> GetById(int id)
+    public async Task<NewsItem?> GetById(int id)
     {
         return await context.NewsItems
             .Include(ni => ni.Translations)

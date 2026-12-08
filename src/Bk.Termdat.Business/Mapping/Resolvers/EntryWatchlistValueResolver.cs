@@ -7,7 +7,7 @@ using ResourceModels = Bk.Termdat.Business.Resource.Models;
 
 namespace Bk.Termdat.Business.Mapping.Resolvers;
 
-public class EntryWatchlistValueResolver : IValueResolver<DomainModels.Entry, ResourceModels.WatchlistEntry, string>
+public class EntryWatchlistValueResolver : IValueResolver<DomainModels.Entry, ResourceModels.WatchlistEntry, string?>
 {
     private readonly ICultureService cultureService;
 
@@ -16,7 +16,7 @@ public class EntryWatchlistValueResolver : IValueResolver<DomainModels.Entry, Re
         this.cultureService = cultureService;
     }
 
-    public string Resolve(DomainModels.Entry source, ResourceModels.WatchlistEntry destination, string destMember, ResolutionContext context)
+    public string? Resolve(DomainModels.Entry source, ResourceModels.WatchlistEntry destination, string? destMember, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -45,6 +45,6 @@ public class EntryWatchlistValueResolver : IValueResolver<DomainModels.Entry, Re
             return entryLanguage.Abbreviation;
         }
 
-        return entryLanguage.Phraseology;
+        return entryLanguage.Phraseology!;
     }
 }

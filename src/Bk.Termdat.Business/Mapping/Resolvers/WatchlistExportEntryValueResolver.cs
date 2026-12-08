@@ -6,7 +6,7 @@ using Bk.Termdat.Business.Services.Interfaces;
 
 namespace Bk.Termdat.Business.Mapping.Resolvers;
 
-public class WatchlistExportEntryValueResolver : IValueResolver<Entry, object, string>
+public class WatchlistExportEntryValueResolver : IValueResolver<Entry, object, string?>
 {
     private readonly ICultureService cultureService;
 
@@ -15,7 +15,7 @@ public class WatchlistExportEntryValueResolver : IValueResolver<Entry, object, s
         this.cultureService = cultureService;
     }
 
-    public string Resolve(Entry source, object destination, string destMember, ResolutionContext context)
+    public string? Resolve(Entry source, object destination, string? destMember, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -41,6 +41,6 @@ public class WatchlistExportEntryValueResolver : IValueResolver<Entry, object, s
             return entryLanguage.Abbreviation;
         }
 
-        return entryLanguage.Phraseology;
+        return entryLanguage.Phraseology!;
     }
 }

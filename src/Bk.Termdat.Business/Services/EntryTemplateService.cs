@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using AutoMapper;
 using Bk.Termdat.Business.Domain;
@@ -11,6 +12,7 @@ using Bk.Termdat.Business.Repositories;
 using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Services.Interfaces;
 using Bk.Termdat.Common.Resources;
+using Bk.Termdat.CrossCutting;
 using Bk.Termdat.CrossCutting.Exceptions;
 
 namespace Bk.Termdat.Business.Services;
@@ -49,7 +51,8 @@ public class EntryTemplateService : IEntryTemplateService
         jsonSerializerOptions = new JsonSerializerOptions
         {
             ReferenceHandler = ReferenceHandler.Preserve,
-            WriteIndented = true
+            WriteIndented = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver().WithAddedModifier(RequiredMemberJsonModifier.IgnoreRequiredMembers)
         };
     }
 
@@ -71,9 +74,16 @@ public class EntryTemplateService : IEntryTemplateService
     {
         var entryTemplate = await repository.GetById(id);
 
-        var entry = JsonSerializer.Deserialize<Entry>(entryTemplate.Template, jsonSerializerOptions);
-        entry.Office = await officeRepository.GetById(entry.OfficeId);
-        entry.Collection = await collectionRepository.GetById(entry.CollectionId);
+        if (entryTemplate is null)
+        {
+            throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryTemplateNotFound, id));
+        }
+
+        var entry = JsonSerializer.Deserialize<Entry>(entryTemplate.Template, jsonSerializerOptions)!;
+        entry.Office = await officeRepository.GetById(entry.OfficeId)
+            ?? throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryOfficeNotFound, entry.OfficeId));
+        entry.Collection = await collectionRepository.GetById(entry.CollectionId)
+            ?? throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.CollectionNotFound, entry.CollectionId));
 
         var entryModificationDetail = mapper.Map<EntryModificationDetail>(entry);
 
@@ -101,7 +111,7 @@ public class EntryTemplateService : IEntryTemplateService
 
         var entry = mapper.Map<Entry>(entryTemplateCreate);
         entry.RelatedCollections = await entryValidationService.ValidateRelatedCollections(entryTemplateCreate);
-        entry.LenochClassifications = null;
+        entry.LenochClassifications = null!;
         entry.Subjects = await entryValidationService.ValidateSubjects(entryTemplateCreate);
         entry.Domains = await entryValidationService.ValidateDomains(entryTemplateCreate);
         entry.Glossaries = await entryValidationService.ValidateGlossaries(entryTemplateCreate);
@@ -138,7 +148,7 @@ public class EntryTemplateService : IEntryTemplateService
 
         var entry = mapper.Map<Entry>(entryTemplateUpdate);
         entry.RelatedCollections = await entryValidationService.ValidateRelatedCollections(entryTemplateUpdate);
-        entry.LenochClassifications = null;
+        entry.LenochClassifications = null!;
         entry.Subjects = await entryValidationService.ValidateSubjects(entryTemplateUpdate);
         entry.Domains = await entryValidationService.ValidateDomains(entryTemplateUpdate);
         entry.Glossaries = await entryValidationService.ValidateGlossaries(entryTemplateUpdate);

@@ -69,7 +69,7 @@ public class GlossaryRepository : IGlossaryRepository
             .ToListAsync();
     }
 
-    public async Task<Glossary> GetById(int id)
+    public async Task<Glossary?> GetById(int id)
     {
         return await context.Glossaries
             .Include(e => e.Translations)

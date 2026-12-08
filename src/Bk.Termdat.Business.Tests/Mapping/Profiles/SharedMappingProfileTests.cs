@@ -20,33 +20,33 @@ internal class SharedMappingProfileTests
 {
     private IMapper mapper;
 
-    private readonly ICultureService cultureServiceMock = Substitute.For<ICultureService>();
+    private readonly ICultureService cultureService = Substitute.For<ICultureService>();
 
     [SetUp]
     public void Setup()
     {
-        cultureServiceMock.ClearSubstitute();
+        cultureService.ClearSubstitute();
 
-        cultureServiceMock.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
+        cultureService.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
         {
             var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
 
-        cultureServiceMock.GetTranslation(Arg.Any<IEnumerable<DomainModels.NewsItemTranslation>>()).Returns(x =>
+        cultureService.GetTranslation(Arg.Any<IEnumerable<DomainModels.NewsItemTranslation>>()).Returns(x =>
         {
             var translations = x.Arg<IEnumerable<DomainModels.NewsItemTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current");
         });
 
-        cultureServiceMock.GetLanguageTranslation(Arg.Any<IEnumerable<DomainModels.LanguageTranslation>>()).Returns(x =>
+        cultureService.GetLanguageTranslation(Arg.Any<IEnumerable<DomainModels.LanguageTranslation>>()).Returns(x =>
         {
             var translations = x.Arg<IEnumerable<DomainModels.LanguageTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
 
         var services = new ServiceCollection();
-        services.AddScoped(_ => cultureServiceMock);
+        services.AddScoped(_ => cultureService);
         services.AddTransient(typeof(TranslationResolver<,>));
         services.AddTransient(typeof(LanguageTranslationResolver<,>));
         services.AddTransient(typeof(NewsItemTextResolver<,>));
@@ -70,11 +70,13 @@ internal class SharedMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapGlossarySummaryWithCurrentLanguage()
+    public void Map_GlossaryToGlossarySummary_ShouldUseCurrentLanguageTranslation()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
         var glossary = new DomainModels.Glossary
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "g1",
             Translations = new List<DomainModels.GlossaryTranslation>
@@ -84,6 +86,8 @@ internal class SharedMappingProfileTests
                     Name = "Default Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -92,6 +96,8 @@ internal class SharedMappingProfileTests
                     Name = "Current Translation",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -101,161 +107,99 @@ internal class SharedMappingProfileTests
         var glossarySummary = mapper.Map<ResourceModels.GlossarySummary>(glossary);
 
 
-        Assert.That(glossarySummary.Id, Is.EqualTo(glossary.Id));
-        Assert.That(glossarySummary.Code, Is.EqualTo(glossary.Code));
-        Assert.That(glossarySummary.Name, Is.EqualTo("Current Translation"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(glossarySummary.Id, Is.EqualTo(glossary.Id));
+            Assert.That(glossarySummary.Code, Is.EqualTo(glossary.Code));
+            Assert.That(glossarySummary.Name, Is.EqualTo("Current Translation"));
+        }
     }
 
-    [Test]
-    public void ThrowWhenCollectionTranslationsLanguageIsNull()
-    {
-        var translations = new List<DomainModels.CollectionTranslation>()
+    private static readonly TestCaseData[] translationLanguageIsNullCases =
+    [
+        MapCase("Collection", m => m.Map<ResourceModels.CollectionSummary>(new DomainModels.Collection
         {
-            new()
-            {
-                Name = "Translation",
-                Language = null
-            }
-        };
-
-        var collection = new DomainModels.Collection
-        {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             IsObsolete = false,
-            Translations = translations
-        };
-
-        void Act() => mapper.Map<ResourceModels.CollectionSummary>(collection);
-
-        var exception = Assert.Throws<AutoMapperMappingException>(Act);
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Cannot map translation without provided Language"));
-    }
-
-    [Test]
-    public void ShouldMapOfficeWithCurrentLang()
-    {
-        var office = new DomainModels.Office
+            Translations = new List<DomainModels.CollectionTranslation> { new() { Name = "Translation", Language = null } }
+        })),
+        MapCase("Office", m => m.Map<ResourceModels.OfficeSummary>(new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
-            Translations = new List<DomainModels.OfficeTranslation>()
-            {
-                new()
-                {
-                    Name = "Default Translation",
-                    Language = new DomainModels.Language
-                    {
-                        IsoCode = "default"
-                    }
-                },
-                new()
-                {
-                    Name = "Current Translation",
-                    Language = new DomainModels.Language
-                    {
-                        IsoCode = "current"
-                    }
-                }
-            }
-        };
-
-        var result = mapper.Map<ResourceModels.OfficeSummary>(office);
-
-        Assert.That(result.Name, Is.EqualTo("Current Translation"));
-    }
-
-    [Test]
-    public void ThrowWhenOfficeTranslationsLanguageIsNull()
-    {
-        var translations = new List<DomainModels.OfficeTranslation>()
+            Translations = new List<DomainModels.OfficeTranslation> { new() { Name = "Translation", Language = null } }
+        })),
+        MapCase("LenochClassification", m => m.Map<ResourceModels.LenochClassificationSummary>(new DomainModels.LenochClassification
         {
-            new()
-            {
-                Name = "Translation",
-                Language = null
-            }
-        };
-
-        var office = new DomainModels.Office
-        {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
-            Translations = translations
-        };
+            Translations = new List<DomainModels.LenochClassificationTranslation> { new() { Name = "Translation", Language = null } }
+        })),
+        MapCase("Language", m => m.Map<ResourceModels.LanguageDetail>(new DomainModels.Language
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 1,
+            IsoCode = "de",
+            Translations = new List<DomainModels.LanguageTranslation> { new() { Name = "Translation", Language = null } }
+        })),
+        MapCase("NewsItem", m => m.Map<ResourceModels.NewsItemSummary>(new DomainModels.NewsItem
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Translations = new List<DomainModels.NewsItemTranslation> { new() { Title = "Title", Text = "Text", Language = null } }
+        })),
+    ];
 
-        void Act() => mapper.Map<ResourceModels.OfficeSummary>(office);
-
-        var exception = Assert.Throws<AutoMapperMappingException>(Act);
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Cannot map translation without provided Language"));
+    [TestCaseSource(nameof(translationLanguageIsNullCases))]
+    public void Map_WhenTranslationLanguageIsNull_ShouldThrowMappingException(Func<IMapper, object> map)
+    {
+        Assert.That(
+            () => map(mapper),
+            Throws.TypeOf<AutoMapperMappingException>().With.Message.EqualTo("Cannot map translation without provided Language"));
     }
 
-    [Test]
-    public void ThrowWhenDomainTranslationsLanguageIsNull()
-    {
-        var translations = new List<DomainModels.LenochClassificationTranslation>()
+    private static readonly TestCaseData[] currentLanguageNameCases =
+    [
+        MapNameCase("Office", m => m.Map<ResourceModels.OfficeSummary>(new DomainModels.Office
         {
-            new()
-            {
-                Name = "Translation",
-                Language = null
-            }
-        };
-
-        var domain = new DomainModels.LenochClassification
-        {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
-            Translations = translations
-        };
-
-        void Act() => mapper.Map<ResourceModels.LenochClassificationSummary>(domain);
-
-        var exception = Assert.Throws<AutoMapperMappingException>(Act);
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Cannot map translation without provided Language"));
-    }
-
-    [Test]
-    public void ShouldMapDomainWithCurrentLang()
-    {
-        var domain = new DomainModels.LenochClassification
+            Translations = CreateDefaultAndCurrentTranslations<DomainModels.OfficeTranslation>()
+        }).Name),
+        MapNameCase("LenochClassification", m => m.Map<ResourceModels.LenochClassificationSummary>(new DomainModels.LenochClassification
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
-            Translations = new List<DomainModels.LenochClassificationTranslation>()
-            {
-                new()
-                {
-                    Name = "Default Translation",
-                    Language = new DomainModels.Language
-                    {
-                        IsoCode = "default"
-                    }
-                },
-                new()
-                {
-                    Name = "Current Translation",
-                    Language = new DomainModels.Language
-                    {
-                        IsoCode = "current"
-                    }
-                }
-            }
-        };
+            Translations = CreateDefaultAndCurrentTranslations<DomainModels.LenochClassificationTranslation>()
+        }).Name),
+    ];
 
-        var result = mapper.Map<ResourceModels.LenochClassificationSummary>(domain);
+    [TestCaseSource(nameof(currentLanguageNameCases))]
+    public void Map_ToSummary_ShouldUseCurrentLanguageTranslation(Func<IMapper, string> mapName)
+    {
+        var name = mapName(mapper);
 
-        Assert.That(result.Name, Is.EqualTo("Current Translation"));
+        Assert.That(name, Is.EqualTo("Current Translation"));
     }
 
     [Test]
-    public void ShouldMapConceptSystem()
+    public void Map_ConceptSystemToConceptSystemSummary_ShouldMapId()
     {
         var conceptSystem = new DomainModels.ConceptSystem
         {
+            Title = null,
             Id = 13,
             Created = DateTime.UtcNow.AddDays(-10),
             CreatedBy = "pp@bit.admin.ch",
@@ -270,43 +214,9 @@ internal class SharedMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapOfficeWithCurrentLanguage()
+    public void Map_SubjectToSubjectSummary_ShouldMapSubjectAndDomainsWithCurrentLanguage()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
-        var office = new DomainModels.Office
-        {
-            Id = 1,
-            Code = "Value",
-            Translations = new List<DomainModels.OfficeTranslation>()
-            {
-                new()
-                {
-                    Name = "Default Translation",
-                    Language = new DomainModels.Language
-                    {
-                        IsoCode = "default"
-                    }
-                },
-                new()
-                {
-                    Name = "Current Translation",
-                    Language = new DomainModels.Language
-                    {
-                        IsoCode = "current"
-                    }
-                }
-            }
-        };
-
-        var result = mapper.Map<ResourceModels.OfficeSummary>(office);
-
-        Assert.That(result.Name, Is.EqualTo("Current Translation"));
-    }
-
-    [Test]
-    public void ShouldMapSubjectSummaryAndDomainSummaryWithCurrentLanguage()
-    {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
 
         var subject = new DomainModels.Subject
         {
@@ -321,6 +231,8 @@ internal class SharedMappingProfileTests
                     Name = "SUBJECT 1",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 },
@@ -332,6 +244,8 @@ internal class SharedMappingProfileTests
                     Name = "SUBJECT 1 ALT",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -360,6 +274,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 1",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         },
@@ -371,6 +287,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 1 ALT",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -394,6 +312,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 2",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "current"
                             }
                         },
@@ -405,6 +325,8 @@ internal class SharedMappingProfileTests
                             Name = "DOMAIN 2 ALT",
                             Language = new DomainModels.Language
                             {
+                                CreatedBy = null,
+                                ModifiedBy = null,
                                 IsoCode = "default"
                             }
                         },
@@ -415,21 +337,24 @@ internal class SharedMappingProfileTests
         var result = mapper.Map<ResourceModels.SubjectSummary>(subject);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(1));
-        Assert.That(result.Name, Is.EqualTo("SUBJECT 1"));
         Assert.That(result.Domains, Is.Not.Empty);
-        Assert.That(result.Domains[0].Id, Is.EqualTo(1));
-        Assert.That(result.Domains[0].SubjectId, Is.EqualTo(1));
-        Assert.That(result.Domains[0].Name, Is.EqualTo("DOMAIN 1"));
-        Assert.That(result.Domains[1].Id, Is.EqualTo(2));
-        Assert.That(result.Domains[1].SubjectId, Is.EqualTo(1));
-        Assert.That(result.Domains[1].Name, Is.EqualTo("DOMAIN 2"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(1));
+            Assert.That(result.Name, Is.EqualTo("SUBJECT 1"));
+            Assert.That(result.Domains[0].Id, Is.EqualTo(1));
+            Assert.That(result.Domains[0].SubjectId, Is.EqualTo(1));
+            Assert.That(result.Domains[0].Name, Is.EqualTo("DOMAIN 1"));
+            Assert.That(result.Domains[1].Id, Is.EqualTo(2));
+            Assert.That(result.Domains[1].SubjectId, Is.EqualTo(1));
+            Assert.That(result.Domains[1].Name, Is.EqualTo("DOMAIN 2"));
+        }
     }
 
     [Test]
-    public void ShouldMapLanguageDetailWithCurrentLanguage()
+    public void Map_LanguageToLanguageDetail_ShouldUseCurrentLanguageTranslation()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
 
         var language = new DomainModels.Language
         {
@@ -448,6 +373,8 @@ internal class SharedMappingProfileTests
                     IsoCode = "default",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "default"
                     }
                 },
@@ -457,6 +384,8 @@ internal class SharedMappingProfileTests
                     IsoCode = "current",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -466,42 +395,16 @@ internal class SharedMappingProfileTests
         var result = mapper.Map<ResourceModels.LanguageDetail>(language);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(language.Id));
-        Assert.That(result.IsoCode, Is.EqualTo(language.IsoCode));
-        Assert.That(result.Created, Is.EqualTo(language.Created));
-        Assert.That(result.Modified, Is.EqualTo(language.Modified));
-        Assert.That(result.CreatedBy, Is.EqualTo(language.CreatedBy));
-        Assert.That(result.ModifiedBy, Is.EqualTo(language.ModifiedBy));
-        Assert.That(result.Name, Is.EqualTo(language.Translations.Last().Name));
-    }
-
-    [Test]
-    public void ThrowsOnLanguageDetailWhenLanguageIsNull()
-    {
-        var translations = new List<DomainModels.LanguageTranslation>()
+        using (Assert.EnterMultipleScope())
         {
-            new()
-            {
-                Name = "Translation",
-                Language = null
-            }
-        };
-
-        var language = new DomainModels.Language
-        {
-            Id = 1,
-            IsoCode = "de",
-            Translations = translations
-        };
-
-        void Act() => mapper.Map<ResourceModels.LanguageDetail>(language);
-
-        var expectedMessage = "Cannot map translation without provided Language";
-
-        var exception = Assert.Throws<AutoMapperMappingException>(Act, expectedMessage);
-
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo(expectedMessage));
+            Assert.That(result.Id, Is.EqualTo(language.Id));
+            Assert.That(result.IsoCode, Is.EqualTo(language.IsoCode));
+            Assert.That(result.Created, Is.EqualTo(language.Created));
+            Assert.That(result.Modified, Is.EqualTo(language.Modified));
+            Assert.That(result.CreatedBy, Is.EqualTo(language.CreatedBy));
+            Assert.That(result.ModifiedBy, Is.EqualTo(language.ModifiedBy));
+            Assert.That(result.Name, Is.EqualTo(language.Translations.Last().Name));
+        }
     }
 
     [Test]
@@ -544,6 +447,8 @@ internal class SharedMappingProfileTests
                     Text = "German text",
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "current"
                     }
                 }
@@ -552,28 +457,43 @@ internal class SharedMappingProfileTests
 
         var result = mapper.Map<ResourceModels.NewsItemSummary>(newsItem);
 
-        Assert.That(result.Id, Is.EqualTo(1));
-        Assert.That(result.Title, Is.EqualTo("German title"));
-        Assert.That(result.Text, Is.EqualTo("German text"));
-        Assert.That(result.CreatedBy, Is.EqualTo("creator"));
-    }
-
-    [Test]
-    public void Map_WhenTranslationLanguageIsNull_ShouldThrow()
-    {
-        var newsItem = new DomainModels.NewsItem
+        using (Assert.EnterMultipleScope())
         {
-            Translations = new List<DomainModels.NewsItemTranslation>
-            {
-                new()
-                {
-                    Title = "Title",
-                    Text = "Text",
-                    Language = null
-                }
-            }
-        };
-
-        Assert.Throws<AutoMapperMappingException>(() => mapper.Map<ResourceModels.NewsItemSummary>(newsItem));
+            Assert.That(result.Id, Is.EqualTo(1));
+            Assert.That(result.Title, Is.EqualTo("German title"));
+            Assert.That(result.Text, Is.EqualTo("German text"));
+            Assert.That(result.CreatedBy, Is.EqualTo("creator"));
+        }
     }
+
+    private static TestCaseData MapCase(string displayName, Func<IMapper, object> map) =>
+        new TestCaseData(map).SetArgDisplayNames(displayName);
+
+    private static TestCaseData MapNameCase(string displayName, Func<IMapper, string> mapName) =>
+        new TestCaseData(mapName).SetArgDisplayNames(displayName);
+
+    private static List<TTranslation> CreateDefaultAndCurrentTranslations<TTranslation>()
+        where TTranslation : DomainModels.IEntityNameTranslation, new() =>
+    [
+        new TTranslation
+        {
+            Name = "Default Translation",
+            Language = new DomainModels.Language
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                IsoCode = "default"
+            }
+        },
+        new TTranslation
+        {
+            Name = "Current Translation",
+            Language = new DomainModels.Language
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                IsoCode = "current"
+            }
+        }
+    ];
 }

@@ -9,5 +9,5 @@ public interface IClassificationRepository
 {
     Task<IEnumerable<Classification>> GetAll();
     Task<IEnumerable<ClassificationWithEntryCount>> GetAllDetails();
-    Task<Classification> GetById(int id);
+    Task<Classification?> GetById(int id);
 }

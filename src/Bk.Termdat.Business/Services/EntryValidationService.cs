@@ -68,7 +68,7 @@ public class EntryValidationService : IEntryValidationService
     {
         ArgumentNullException.ThrowIfNull(entryModification);
 
-        var languageDetailsByLanguage = entryModification.LanguageDetails.GroupBy(ld => ld.LanguageId);
+        var languageDetailsByLanguage = entryModification.LanguageDetails!.GroupBy(ld => ld.LanguageId);
         foreach (var languageDetails in languageDetailsByLanguage)
         {
             const int startSequence = 1;
@@ -155,7 +155,7 @@ public class EntryValidationService : IEntryValidationService
         return requestedOffice;
     }
 
-    public async Task<ConceptSystemPosition> ValidateConceptSystemPosition(IEntryModification entryModification)
+    public async Task<ConceptSystemPosition?> ValidateConceptSystemPosition(IEntryModification entryModification)
     {
         ArgumentNullException.ThrowIfNull(entryModification);
 
@@ -177,7 +177,7 @@ public class EntryValidationService : IEntryValidationService
 
     }
 
-    public void ValidatePictureFile(PictureDetail picture, IFormFile pictureFile)
+    public void ValidatePictureFile(PictureDetail? picture, IFormFile? pictureFile)
     {
         if (pictureFile != null)
         {
@@ -268,9 +268,9 @@ public class EntryValidationService : IEntryValidationService
 
         var requestedDomainSubjectIds = requestedDomains.Select(rd => rd.SubjectId).Distinct().ToList();
 
-        if (!requestedDomainSubjectIds.TrueForAll(id => entryModification.SubjectIds.Contains(id)))
+        if (!requestedDomainSubjectIds.TrueForAll(id => entryModification.SubjectIds!.Contains(id)))
         {
-            var invalidDomains = requestedDomainSubjectIds.Where(id => !entryModification.SubjectIds.Contains(id)).ToList();
+            var invalidDomains = requestedDomainSubjectIds.Where(id => !entryModification.SubjectIds!.Contains(id)).ToList();
             throw new BusinessValidationException(nameof(entryModification.DomainIds), string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryDomainsInvalid, string.Join(",", invalidDomains)));
         }
 
@@ -325,7 +325,7 @@ public class EntryValidationService : IEntryValidationService
         return requestedGlossaries;
     }
 
-    public void AuthorizeGlossaries(IEnumerable<int> glossaryIds, IEnumerable<Glossary> existingGlossaries = null)
+    public void AuthorizeGlossaries(IEnumerable<int>? glossaryIds, IEnumerable<Glossary>? existingGlossaries = null)
     {
         if (glossaryIds == null || authorizationService.IsAdmin() || authorizationService.IsSuperUser())
         {
@@ -412,7 +412,7 @@ public class EntryValidationService : IEntryValidationService
         return clientEntry.ExternalLinks;
     }
 
-    public async Task<Picture> ValidatePicture(Picture clientPicture)
+    public async Task<Picture?> ValidatePicture(Picture? clientPicture)
     {
         if (clientPicture == null)
         {
@@ -454,7 +454,7 @@ public class EntryValidationService : IEntryValidationService
         return allAdminInfos;
     }
 
-    private static string EncodeNonEmptyHyperlinks(string source)
+    private static string? EncodeNonEmptyHyperlinks(string? source)
     {
         return !string.IsNullOrEmpty(source) ? EscapeHyperlinksInString(source) : null;
     }
@@ -506,7 +506,7 @@ public class EntryValidationService : IEntryValidationService
         return sb.ToString();
     }
 
-    private static string GetHyperlinkWithBrackets(string source, int start)
+    private static string? GetHyperlinkWithBrackets(string source, int start)
     {
         var subStringWithLink = source[start..];
         var openBrackets = 0;

@@ -10,7 +10,6 @@ import {ObIconModule, ObNotificationService} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryDetail} from 'api/EntryDetail';
 import {OfficeSummary} from 'api/OfficeSummary';
-import {PictureDetail} from 'api/PictureDetail';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
@@ -126,7 +125,7 @@ describe('EntryDetailMetadataComponent', () => {
             picture: {
                 descriptionDe: 'de description',
                 descriptionFr: 'fr description',
-            } as PictureDetail,
+            },
             languageDetails: [],
             modified: new Date(),
             created: new Date(),
@@ -160,7 +159,7 @@ describe('EntryDetailMetadataComponent', () => {
             isMainOffice: false,
             picture: {
                 descriptionDe: 'de updated description',
-            } as PictureDetail,
+            },
             languageDetails: [],
             modified: new Date(),
             created: new Date(),

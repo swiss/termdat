@@ -23,7 +23,7 @@ internal class ApplicationBuilderExtensionsTests
     private Logger logger;
     private ServiceProvider serviceProvider;
     private RequestDelegate pipeline;
-    private Exception exceptionToThrow;
+    private Exception? exceptionToThrow;
 
     [SetUp]
     public void SetUp()
@@ -43,7 +43,7 @@ internal class ApplicationBuilderExtensionsTests
 
         var app = new ApplicationBuilder(serviceProvider);
         app.UseRequestLoggingWithExceptionHandling(showErrorDetails: false);
-        app.Run(_ => throw exceptionToThrow);
+        app.Run(_ => throw exceptionToThrow ?? new InvalidOperationException("The test did not set exceptionToThrow."));
         pipeline = app.Build();
     }
 

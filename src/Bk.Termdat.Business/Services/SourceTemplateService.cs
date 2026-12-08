@@ -11,6 +11,7 @@ using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Services.Interfaces;
 using Bk.Termdat.Common.Resources;
 using Bk.Termdat.CrossCutting;
+using Bk.Termdat.CrossCutting.Exceptions;
 
 namespace Bk.Termdat.Business.Services;
 
@@ -47,18 +48,18 @@ public class SourceTemplateService : ISourceTemplateService
     {
         return new SourceTemplateDefault
         {
-            FederalLawSr = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawSr), cultureInfo),
-            FederalLawAs = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawAs), cultureInfo),
-            FederalLawBbl = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawBbl), cultureInfo),
-            FederalCourt = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalCourt), cultureInfo),
-            FederalCouncilMessage = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateBundesratMessage), cultureInfo),
-            Internet = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateInternet), cultureInfo)
+            FederalLawSr = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawSr), cultureInfo)!,
+            FederalLawAs = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawAs), cultureInfo)!,
+            FederalLawBbl = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawBbl), cultureInfo)!,
+            FederalCourt = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalCourt), cultureInfo)!,
+            FederalCouncilMessage = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateBundesratMessage), cultureInfo)!,
+            Internet = BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateInternet), cultureInfo)!
         };
     }
 
     public async Task<IEnumerable<SourceTemplateSummary>> GetAllForCurrentUser()
     {
-        var user = await _userAccountRepository.GetByEmail(_identityService.GetCurrentEmail());
+        var user = await GetUserByEmail(_identityService.GetCurrentEmail());
 
         var sourceTemplates = await _sourceTemplateRepository.GetAll(user.Id);
 
@@ -69,7 +70,7 @@ public class SourceTemplateService : ISourceTemplateService
     {
         ArgumentNullException.ThrowIfNull(isoCode);
 
-        var user = await _userAccountRepository.GetByEmail(_identityService.GetCurrentEmail());
+        var user = await GetUserByEmail(_identityService.GetCurrentEmail());
 
         var sourceTemplates = await _sourceTemplateRepository.GetAll(user.Id);
 
@@ -83,14 +84,14 @@ public class SourceTemplateService : ISourceTemplateService
             _ => sourceTemplates.Where(y => !string.IsNullOrEmpty(y.TextDe)).Select(y => y.TextDe).ToList(),
         };
 
-        return listOfSourceTemplatesAsString;
+        return listOfSourceTemplatesAsString!;
     }
 
     public async Task Create(SourceTemplateModification sourceTemplateCreate)
     {
         var currentEmail = _identityService.GetCurrentEmail();
 
-        var user = await _userAccountRepository.GetByEmail(currentEmail);
+        var user = await GetUserByEmail(currentEmail);
 
         var newSourceTemplate = _mapper.Map<SourceTemplate>(sourceTemplateCreate);
 
@@ -109,9 +110,9 @@ public class SourceTemplateService : ISourceTemplateService
     {
         var currentEmail = _identityService.GetCurrentEmail();
 
-        var user = await _userAccountRepository.GetByEmail(currentEmail);
+        var user = await GetUserByEmail(currentEmail);
 
-        var oldSourceTemplate = await _sourceTemplateRepository.GetById(id);
+        var oldSourceTemplate = await GetSourceTemplate(id);
 
         var updatedSourceTemplate = _mapper.Map<SourceTemplate>(sourceTemplateUpdate);
 
@@ -129,10 +130,34 @@ public class SourceTemplateService : ISourceTemplateService
 
     public async Task Delete(int id)
     {
-        var oldTemplate = await _sourceTemplateRepository.GetById(id);
+        var oldTemplate = await GetSourceTemplate(id);
 
         _sourceTemplateRepository.Delete(oldTemplate);
 
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<UserAccount> GetUserByEmail(string email)
+    {
+        var user = await _userAccountRepository.GetByEmail(email);
+
+        if (user is null)
+        {
+            throw new EntityNotFoundException(BackendTexts.CurrentUserAccountNotFound);
+        }
+
+        return user;
+    }
+
+    private async Task<SourceTemplate> GetSourceTemplate(int id)
+    {
+        var sourceTemplate = await _sourceTemplateRepository.GetById(id);
+
+        if (sourceTemplate is null)
+        {
+            throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryTemplateNotFound, id));
+        }
+
+        return sourceTemplate;
     }
 }

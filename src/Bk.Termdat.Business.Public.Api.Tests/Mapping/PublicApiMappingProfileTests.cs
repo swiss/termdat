@@ -20,8 +20,8 @@ namespace Bk.Termdat.Business.Public.Api.Tests.Mapping;
 internal class PublicApiMappingProfileTests
 {
     private IMapper mapper;
-    private ITermdatUrlService termdatUrlServiceMock;
-    private IBackendTextHelperService backendTextHelperServiceMock;
+    private ITermdatUrlService termdatUrlService;
+    private IBackendTextHelperService backendTextHelperService;
     private Fixture fixture;
 
     [SetUp]
@@ -32,13 +32,13 @@ internal class PublicApiMappingProfileTests
             .ForEach(b => fixture.Behaviors.Remove(b));
         fixture.Behaviors.Add(new OmitOnRecursionBehavior());
 
-        termdatUrlServiceMock = Substitute.For<ITermdatUrlService>();
-        backendTextHelperServiceMock = Substitute.For<IBackendTextHelperService>();
+        termdatUrlService = Substitute.For<ITermdatUrlService>();
+        backendTextHelperService = Substitute.For<IBackendTextHelperService>();
 
         using var loggerFactory = LoggerFactory.Create(_ => { });
         var services = new ServiceCollection();
-        services.AddScoped(_ => termdatUrlServiceMock);
-        services.AddScoped(_ => backendTextHelperServiceMock);
+        services.AddScoped(_ => termdatUrlService);
+        services.AddScoped(_ => backendTextHelperService);
         services.AddTransient<EntryDetailUrlResolver>();
         services.AddTransient<EntryDetailStatusResolver>();
         services.AddTransient<EntryDetailReliabilityResolver>();
@@ -99,6 +99,8 @@ internal class PublicApiMappingProfileTests
     {
         var classification = new Classification
         {
+            CreatedBy = null!,
+            ModifiedBy = null!,
             Id = fixture.Create<int>(),
             Code = fixture.Create<string>(),
             Translations = Enumerable.Range(1, 3).Select(_ => new ClassificationTranslation
@@ -147,8 +149,10 @@ internal class PublicApiMappingProfileTests
 
     private Collection GenerateCollection()
     {
-        var classification = new Collection()
+        var collection = new Collection()
         {
+            CreatedBy = null!,
+            ModifiedBy = null!,
             Id = fixture.Create<int>(),
             Code = fixture.Create<string>(),
             Translations = Enumerable.Range(1, 3).Select(_ => new CollectionTranslation
@@ -157,93 +161,85 @@ internal class PublicApiMappingProfileTests
                 LanguageId = fixture.Create<int>()
             }).ToList()
         };
-        return classification;
+        return collection;
     }
 
 
     [Test]
-    public void ShouldMapEntryDetail()
+    public void Map_FromEntryToEntryDetail_MapsCorrectly()
     {
         var languageId = fixture.Create<int>();
+        var languageCode = fixture.Create<string>();
         var entry = fixture.Create<Entry>();
-
-        entry.Office.Translations.First().LanguageId = languageId;
-        entry.Collection.Translations.First().LanguageId = languageId;
-        entry.Collection.Classification.Translations.First().LanguageId = languageId;
-        entry.Subjects.ToList().ForEach(s => s.Translations.First().LanguageId = languageId);
-        var domain = entry.Domains.First();
-        domain.Translations.First().LanguageId = languageId;
-        domain.SubjectId = entry.Subjects.First().Id;
+        var arrangement = ArrangeEntryForLanguage(entry, languageId, languageCode);
         var firstEntryLanguage = entry.Translations.First();
         firstEntryLanguage.LanguageId = languageId;
         firstEntryLanguage.Sequence = 1;
 
-        var url = fixture.Create<string>();
-        termdatUrlServiceMock.GetTermdatUrl(entry.Id).Returns(url);
-
-        var languageCode = fixture.Create<string>();
-        var statusText = fixture.Create<string>();
-        backendTextHelperServiceMock.GetStatusText(entry.Status, languageCode).Returns(statusText);
-        var reliabilityText = fixture.Create<string>();
-        backendTextHelperServiceMock.GetReliabilityText(entry.Reliability, languageCode).Returns(reliabilityText);
         Assert.That(entry.Translations, Is.Not.Null);
         Assert.That(entry.Translations, Is.Not.Empty);
-        Assert.That(entry.Translations.All(t => t.Language != null), Is.True);
+        Assert.That(entry.Translations.All(t => t.Language is not null), Is.True);
         var result = mapper.Map<EntryDetail>(entry, options =>
         {
             options.Items.Add(PublicApiMappingProfile.LanguageId, languageId);
             options.Items.Add(PublicApiMappingProfile.LanguageIsoCode, languageCode);
         });
 
-        AssertEntryDetail(result, entry, url, statusText, reliabilityText, languageId);
-
-        foreach (var subjectSummary in result.Subject)
+        using (Assert.EnterMultipleScope())
         {
-            var subject = entry.Subjects.SingleOrDefault(s => s.Id == subjectSummary.Id);
-            Assert.That(subject, Is.Not.Null);
-            Assert.That(subjectSummary.Text, Is.EqualTo(subject.Translations.Single(t => t.LanguageId == languageId).Name));
-        }
+            AssertEntryDetail(result, entry, arrangement, languageId);
 
-        var firstSubjectSummary = result.Subject.First();
-        var domainSummary = firstSubjectSummary.Domains.Single();
-        Assert.That(domainSummary.Id, Is.EqualTo(domain.Id));
-        Assert.That(domainSummary.Text, Is.EqualTo(domain.Translations.Single(t => t.LanguageId == languageId).Name));
+            foreach (var subjectSummary in result.Subject!)
+            {
+                var subject = entry.Subjects.SingleOrDefault(s => s.Id == subjectSummary.Id);
+                Assert.That(subject, Is.Not.Null);
+                Assert.That(subjectSummary.Text, Is.EqualTo(subject?.Translations.Single(t => t.LanguageId == languageId).Name));
+            }
 
-        foreach (var languageDetail in result.LanguageDetails)
-        {
-            var entryLanguage = entry.Translations.Single(t => t.Id == languageDetail.Id);
-            Assert.That(languageDetail.LanguageIsoCode, Is.EqualTo(entryLanguage.Language.IsoCode));
-            Assert.That(languageDetail.Sequence, Is.EqualTo(entryLanguage.Sequence));
-            Assert.That(languageDetail.Terminus, Is.EqualTo(entryLanguage.Terminus));
-            Assert.That(languageDetail.TerminusSource, Is.EqualTo(entryLanguage.TerminusSource));
-            Assert.That(languageDetail.Name, Is.EqualTo(entryLanguage.Name));
-            Assert.That(languageDetail.NameSource, Is.EqualTo(entryLanguage.NameSource));
-            Assert.That(languageDetail.Abbreviation, Is.EqualTo(entryLanguage.Abbreviation));
-            Assert.That(languageDetail.AbbreviationSource, Is.EqualTo(entryLanguage.AbbreviationSource));
-            Assert.That(languageDetail.Phraseology, Is.EqualTo(entryLanguage.Phraseology));
-            Assert.That(languageDetail.PhraseologySource, Is.EqualTo(entryLanguage.PhraseologySource));
-            Assert.That(languageDetail.Definition, Is.EqualTo(entryLanguage.Definition));
-            Assert.That(languageDetail.DefinitionSource, Is.EqualTo(entryLanguage.DefinitionSource));
-            Assert.That(languageDetail.Note, Is.EqualTo(entryLanguage.Note));
-            Assert.That(languageDetail.NoteSource, Is.EqualTo(entryLanguage.NoteSource));
-            Assert.That(languageDetail.Context, Is.EqualTo(entryLanguage.Context));
-            Assert.That(languageDetail.ContextSource, Is.EqualTo(entryLanguage.ContextSource));
-            Assert.That(languageDetail.Country, Is.EqualTo(entryLanguage.Country));
-            Assert.That(languageDetail.Metadata, Is.EqualTo(entryLanguage.Metadata));
-            Assert.That(languageDetail.MetadataSource, Is.EqualTo(entryLanguage.MetadataSource));
+            var firstSubjectSummary = result.Subject.First();
+            var domainSummary = firstSubjectSummary.Domains.Single();
+            Assert.That(domainSummary.Id, Is.EqualTo(arrangement.Domain.Id));
+            Assert.That(domainSummary.Text, Is.EqualTo(arrangement.Domain.Translations.Single(t => t.LanguageId == languageId).Name));
+
+            foreach (var languageDetail in result.LanguageDetails!)
+            {
+                var entryLanguage = entry.Translations.Single(t => t.Id == languageDetail.Id);
+                Assert.That(languageDetail.LanguageIsoCode, Is.EqualTo(entryLanguage.Language.IsoCode));
+                Assert.That(languageDetail.Sequence, Is.EqualTo(entryLanguage.Sequence));
+                Assert.That(languageDetail.Terminus, Is.EqualTo(entryLanguage.Terminus));
+                Assert.That(languageDetail.TerminusSource, Is.EqualTo(entryLanguage.TerminusSource));
+                Assert.That(languageDetail.Name, Is.EqualTo(entryLanguage.Name));
+                Assert.That(languageDetail.NameSource, Is.EqualTo(entryLanguage.NameSource));
+                Assert.That(languageDetail.Abbreviation, Is.EqualTo(entryLanguage.Abbreviation));
+                Assert.That(languageDetail.AbbreviationSource, Is.EqualTo(entryLanguage.AbbreviationSource));
+                Assert.That(languageDetail.Phraseology, Is.EqualTo(entryLanguage.Phraseology));
+                Assert.That(languageDetail.PhraseologySource, Is.EqualTo(entryLanguage.PhraseologySource));
+                Assert.That(languageDetail.Definition, Is.EqualTo(entryLanguage.Definition));
+                Assert.That(languageDetail.DefinitionSource, Is.EqualTo(entryLanguage.DefinitionSource));
+                Assert.That(languageDetail.Note, Is.EqualTo(entryLanguage.Note));
+                Assert.That(languageDetail.NoteSource, Is.EqualTo(entryLanguage.NoteSource));
+                Assert.That(languageDetail.Context, Is.EqualTo(entryLanguage.Context));
+                Assert.That(languageDetail.ContextSource, Is.EqualTo(entryLanguage.ContextSource));
+                Assert.That(languageDetail.Country, Is.EqualTo(entryLanguage.Country));
+                Assert.That(languageDetail.Metadata, Is.EqualTo(entryLanguage.Metadata));
+                Assert.That(languageDetail.MetadataSource, Is.EqualTo(entryLanguage.MetadataSource));
+            }
         }
     }
 
-    private static void AssertEntryDetail(EntryDetail result, Entry entry, string url, string statusText,
-        string reliabilityText, int languageId)
+    private static void AssertEntryDetail(
+        EntryDetail result,
+        Entry entry,
+        EntryArrangement arrangement,
+        int languageId)
     {
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Id, Is.EqualTo(entry.Id));
-        Assert.That(result.Url, Is.EqualTo(url));
+        Assert.That(result.Url, Is.EqualTo(arrangement.Url));
         Assert.That(result.Status.Code, Is.EqualTo(entry.Status.ToString("D")));
-        Assert.That(result.Status.Text, Is.EqualTo(statusText));
+        Assert.That(result.Status.Text, Is.EqualTo(arrangement.StatusText));
         Assert.That(result.Reliability.Code, Is.EqualTo(entry.Reliability.ToString("D")));
-        Assert.That(result.Reliability.Text, Is.EqualTo(reliabilityText));
+        Assert.That(result.Reliability.Text, Is.EqualTo(arrangement.ReliabilityText));
         Assert.That(result.Office.Id, Is.EqualTo(entry.Office.Id));
         Assert.That(result.Office.Code, Is.EqualTo(entry.Office.Code));
         Assert.That(result.Office.Text, Is.EqualTo(entry.Office.Translations.Single(t => t.LanguageId == languageId).Name));
@@ -251,35 +247,20 @@ internal class PublicApiMappingProfileTests
         Assert.That(result.Collection.Code, Is.EqualTo(entry.Collection.Code));
         Assert.That(result.Collection.Text,
             Is.EqualTo(entry.Collection.Translations.Single(t => t.LanguageId == languageId).Name));
-        Assert.That(result.Classification.Id, Is.EqualTo(entry.Collection.Classification.Id));
+        Assert.That(result.Classification!.Id, Is.EqualTo(entry.Collection.Classification!.Id));
         Assert.That(result.Classification.Code, Is.EqualTo(entry.Collection.Classification.Code));
         Assert.That(result.Classification.Text,
             Is.EqualTo(entry.Collection.Classification.Translations.Single(t => t.LanguageId == languageId).Name));
     }
 
     [Test]
-    public void ShouldMapEntryDetailWithoutTranslations()
+    public void Map_FromEntryWithoutTranslationsToEntryDetail_LeavesLanguageDetailsNull()
     {
         var languageId = fixture.Create<int>();
-        var entry = fixture.Create<Entry>();
-
-        entry.Office.Translations.First().LanguageId = languageId;
-        entry.Collection.Translations.First().LanguageId = languageId;
-        entry.Collection.Classification.Translations.First().LanguageId = languageId;
-        entry.Subjects.ToList().ForEach(s => s.Translations.First().LanguageId = languageId);
-        var domain = entry.Domains.First();
-        domain.Translations.First().LanguageId = languageId;
-        domain.SubjectId = entry.Subjects.First().Id;
-        entry.Translations = null;
-
-        var url = fixture.Create<string>();
-        termdatUrlServiceMock.GetTermdatUrl(entry.Id).Returns(url);
-
         var languageCode = fixture.Create<string>();
-        var statusText = fixture.Create<string>();
-        backendTextHelperServiceMock.GetStatusText(entry.Status, languageCode).Returns(statusText);
-        var reliabilityText = fixture.Create<string>();
-        backendTextHelperServiceMock.GetReliabilityText(entry.Reliability, languageCode).Returns(reliabilityText);
+        var entry = fixture.Create<Entry>();
+        var arrangement = ArrangeEntryForLanguage(entry, languageId, languageCode);
+        entry.Translations = null!;
 
         var result = mapper.Map<EntryDetail>(entry, options =>
         {
@@ -287,25 +268,20 @@ internal class PublicApiMappingProfileTests
             options.Items.Add(PublicApiMappingProfile.LanguageIsoCode, languageCode);
         });
 
-
-        AssertEntryDetail(result, entry, url, statusText, reliabilityText, languageId);
-        Assert.That(result.LanguageDetails, Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            AssertEntryDetail(result, entry, arrangement, languageId);
+            Assert.That(result.LanguageDetails, Is.Null);
+        }
     }
 
     [Test]
-    public void ShuoldMapEntryReferences()
+    public void Map_FromEntryWithReferencesToEntryDetail_MapsReferences()
     {
         var languageId = fixture.Create<int>();
-        var entry = fixture.Create<Entry>();
-
-        entry.Office.Translations.First().LanguageId = languageId;
-        entry.Collection.Translations.First().LanguageId = languageId;
-        entry.Collection.Classification.Translations.First().LanguageId = languageId;
-        entry.Subjects.ToList().ForEach(s => s.Translations.First().LanguageId = languageId);
-        var domain = entry.Domains.First();
-        domain.Translations.First().LanguageId = languageId;
-        domain.SubjectId = entry.Subjects.First().Id;
         var languageCode = fixture.Create<string>();
+        var entry = fixture.Create<Entry>();
+        var arrangement = ArrangeEntryForLanguage(entry, languageId, languageCode);
         entry.Translations.ToList().ForEach(t =>
         {
             t.Language.IsoCode = languageCode;
@@ -325,6 +301,8 @@ internal class PublicApiMappingProfileTests
                 Type = referenceType,
                 ReferencedEntry = new Entry
                 {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
                     Translations = new List<EntryLanguage>
                     {
                         new()
@@ -337,17 +315,10 @@ internal class PublicApiMappingProfileTests
             }
         };
 
-        var url = fixture.Create<string>();
-        termdatUrlServiceMock.GetTermdatUrl(entry.Id).Returns(url);
         var referencedEntryUrl = fixture.Create<string>();
-        termdatUrlServiceMock.GetTermdatUrl(referencedEntryId).Returns(referencedEntryUrl);
-
-        var statusText = fixture.Create<string>();
-        backendTextHelperServiceMock.GetStatusText(entry.Status, languageCode).Returns(statusText);
-        var reliabilityText = fixture.Create<string>();
-        backendTextHelperServiceMock.GetReliabilityText(entry.Reliability, languageCode).Returns(reliabilityText);
+        termdatUrlService.GetTermdatUrl(referencedEntryId).Returns(referencedEntryUrl);
         var referenceTypeText = fixture.Create<string>();
-        backendTextHelperServiceMock.GetReferenceTypeText(referenceType, languageCode).Returns(referenceTypeText);
+        backendTextHelperService.GetReferenceTypeText(referenceType, languageCode).Returns(referenceTypeText);
 
         var result = mapper.Map<EntryDetail>(entry, options =>
         {
@@ -355,15 +326,55 @@ internal class PublicApiMappingProfileTests
             options.Items.Add(PublicApiMappingProfile.LanguageIsoCode, languageCode);
         });
 
-
-        AssertEntryDetail(result, entry, url, statusText, reliabilityText, languageId);
-        var referenceSummaries = result.LanguageDetails.Where(ld => ld.References != null).SelectMany(ld => ld.References).ToList();
-        Assert.That(referenceSummaries, Has.Count.EqualTo(entry.Translations.Count));
-        foreach (var entryReferenceSummary in referenceSummaries)
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(entryReferenceSummary.Text, Is.EqualTo(terminus));
-            Assert.That(entryReferenceSummary.Url, Is.EqualTo(referencedEntryUrl));
-            Assert.That(entryReferenceSummary.Type, Is.EqualTo(referenceTypeText));
+            AssertEntryDetail(result, entry, arrangement, languageId);
+            var referenceSummaries = result.LanguageDetails!.Where(ld => ld.References is not null).SelectMany(ld => ld.References!).ToList();
+            Assert.That(referenceSummaries, Has.Count.EqualTo(entry.Translations.Count));
+            foreach (var entryReferenceSummary in referenceSummaries)
+            {
+                Assert.That(entryReferenceSummary.Text, Is.EqualTo(terminus));
+                Assert.That(entryReferenceSummary.Url, Is.EqualTo(referencedEntryUrl));
+                Assert.That(entryReferenceSummary.Type, Is.EqualTo(referenceTypeText));
+            }
         }
+    }
+
+    private EntryArrangement ArrangeEntryForLanguage(Entry entry, int languageId, string languageCode)
+    {
+        entry.Office.Translations.First().LanguageId = languageId;
+        entry.Collection.Translations.First().LanguageId = languageId;
+        entry.Collection.Classification!.Translations.First().LanguageId = languageId;
+        entry.Subjects.ToList().ForEach(s => s.Translations.First().LanguageId = languageId);
+        var domain = entry.Domains.First();
+        domain.Translations.First().LanguageId = languageId;
+        domain.SubjectId = entry.Subjects.First().Id;
+
+        var url = fixture.Create<string>();
+        termdatUrlService.GetTermdatUrl(entry.Id).Returns(url);
+
+        var statusText = fixture.Create<string>();
+        backendTextHelperService.GetStatusText(entry.Status, languageCode).Returns(statusText);
+        var reliabilityText = fixture.Create<string>();
+        backendTextHelperService.GetReliabilityText(entry.Reliability, languageCode).Returns(reliabilityText);
+
+        return new EntryArrangement
+        {
+            Domain = domain,
+            Url = url,
+            StatusText = statusText,
+            ReliabilityText = reliabilityText,
+        };
+    }
+
+    private sealed record EntryArrangement
+    {
+        public required Domain.Models.Domain Domain { get; init; }
+
+        public required string Url { get; init; }
+
+        public required string StatusText { get; init; }
+
+        public required string ReliabilityText { get; init; }
     }
 }

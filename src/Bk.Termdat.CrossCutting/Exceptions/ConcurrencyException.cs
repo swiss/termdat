@@ -4,8 +4,8 @@ namespace Bk.Termdat.CrossCutting.Exceptions;
 
 public class ConcurrencyException : Exception
 {
-    public object Local { get; set; }
-    public object Remote { get; set; }
+    public object? Local { get; set; }
+    public object? Remote { get; set; }
 
     public ConcurrencyException()
     {

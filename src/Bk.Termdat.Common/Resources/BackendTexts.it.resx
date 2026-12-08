@@ -504,6 +504,9 @@
   <data name="EntryTemplateNotFound" xml:space="preserve">
     <value>Nessun modello di scheda con l'ID='{0}'.</value>
   </data>
+  <data name="CurrentUserAccountNotFound" xml:space="preserve">
+    <value>Non esiste alcun account utente per l'utente connesso.</value>
+  </data>
   <data name="MaximumEntryIdsExceededError" xml:space="preserve">
     <value>È stato superato il numero massimo di ID delle schede ({0}).</value>
   </data>

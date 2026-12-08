@@ -48,22 +48,22 @@ public class EntryNotePatternService : IEntryNotePatternService
         return regexBuilder.ToString();
     }
 
-    public bool IsObsolete(string text)
+    public bool IsObsolete(string? text)
     {
         return text != null && text.Contains(entryNotePatternOptions.StartingPattern, StringComparison.OrdinalIgnoreCase) && isObsoleteRegex.IsMatch(text);
     }
 
-    public bool IsRare(string text)
+    public bool IsRare(string? text)
     {
         return text != null && text.Contains(entryNotePatternOptions.StartingPattern, StringComparison.OrdinalIgnoreCase) && isRareRegex.IsMatch(text);
     }
 
-    public bool ShouldAvoid(string text)
+    public bool ShouldAvoid(string? text)
     {
         return text != null && text.Contains(entryNotePatternOptions.StartingPattern, StringComparison.OrdinalIgnoreCase) && shouldAvoidRegex.IsMatch(text);
     }
 
-    public (bool isObsolete, bool isRare, bool shouldAvoid) DetermineEntryNotePatterns(string note)
+    public (bool isObsolete, bool isRare, bool shouldAvoid) DetermineEntryNotePatterns(string? note)
     {
         return (IsObsolete(note), IsRare(note), ShouldAvoid(note));
     }

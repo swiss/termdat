@@ -1,4 +1,5 @@
 ﻿import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
+import {EntryModificationExternalLink} from 'api/EntryModificationExternalLink';
 import {EntryModificationReference} from 'api/EntryModificationReference';
 import {PictureDetail} from 'api/PictureDetail';
 import {Reliability} from 'api/Reliability';
@@ -30,5 +31,9 @@ export interface EntryModification {
     pictureDeleted?: boolean;
 
     references?: EntryModificationReference[];
+
+    externalLinks?: EntryModificationExternalLink[];
+
+    externalSystemId?: string;
     templateName?: string;
 }

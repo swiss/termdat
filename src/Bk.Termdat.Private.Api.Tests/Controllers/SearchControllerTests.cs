@@ -8,6 +8,7 @@ using Bogus;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using NSubstitute.ClearExtensions;
 using NSubstitute.ExceptionExtensions;
 using NUnit.Framework;
 
@@ -18,60 +19,67 @@ internal class SearchControllerTests
 {
     private SearchController searchController;
 
-    private readonly ILogger<SearchController> loggerMock = Substitute.For<ILogger<SearchController>>();
-    private readonly ISearchQueryService searchQueryServiceMock = Substitute.For<ISearchQueryService>();
-    private readonly IDuplicateCheckService duplicateCheckServiceMock = Substitute.For<IDuplicateCheckService>();
+    private readonly ILogger<SearchController> logger = Substitute.For<ILogger<SearchController>>();
+    private readonly ISearchQueryService searchQueryService = Substitute.For<ISearchQueryService>();
+    private readonly IDuplicateCheckService duplicateCheckService = Substitute.For<IDuplicateCheckService>();
     private readonly Faker<RecommendQuery> recommendQueryFaker = new();
     private SearchQuery searchQuery;
 
-    [OneTimeSetUp]
-    public void OneTimeSetup()
+    [SetUp]
+    public void SetUp()
     {
+        searchQueryService.ClearSubstitute();
         searchQuery = new Faker<SearchQuery>().Generate();
 
         var searchPageFaker = new Faker<SearchPage>();
-        searchQueryServiceMock.Search(searchQuery)
+        searchQueryService.Search(searchQuery)
             .Returns(searchPageFaker.Generate());
 
-        searchController = new SearchController(searchQueryServiceMock, duplicateCheckServiceMock, loggerMock);
+        searchController = new SearchController(searchQueryService, duplicateCheckService, logger);
     }
 
     [Test]
-    public async Task Search_ShouldCallSearchService()
+    public async Task Search_WithQuery_CallsSearchService()
     {
         var result = await searchController.Search(searchQuery);
 
-        await searchQueryServiceMock.Received().Search(searchQuery);
+        await searchQueryService.Received().Search(searchQuery);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task Recommend_ShouldCallSearchService()
+    public async Task Recommend_WithQuery_CallsSearchService()
     {
         var recommendQuery = recommendQueryFaker.Generate();
         var result = await searchController.Recommend(recommendQuery);
 
-        await searchQueryServiceMock.Received().Recommend(recommendQuery.Phrase, recommendQuery.SourceLanguageIds);
+        await searchQueryService.Received().Recommend(recommendQuery.Phrase!, recommendQuery.SourceLanguageIds);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task Recommend_CatchesAllExceptionsAndReturnsEmpty()
+    public async Task Recommend_WhenServiceThrows_CatchesExceptionAndReturnsOk()
     {
         var recommendQuery = recommendQueryFaker.Generate();
 
-        searchQueryServiceMock
-            .Recommend(recommendQuery.Phrase, recommendQuery.SourceLanguageIds)
+        searchQueryService
+            .Recommend(recommendQuery.Phrase!, recommendQuery.SourceLanguageIds)
             .Throws(new ArgumentException("boom"));
 
         var result = await searchController.Recommend(recommendQuery);
@@ -80,22 +88,25 @@ internal class SearchControllerTests
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task Recommend_ShouldReturnBadRequestWhenRecommendQueryIsNull()
+    public async Task Recommend_WhenQueryIsNull_ReturnsBadRequest()
     {
-        var result = await searchController.Recommend(null);
+        var result = await searchController.Recommend(null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }
 
     [Test]
-    public async Task Search_ShouldReturnBadRequestWhenSearchQueryIsNull()
+    public async Task Search_WhenQueryIsNull_ReturnsBadRequest()
     {
-        var result = await searchController.Search(null);
+        var result = await searchController.Search(null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
     }
@@ -105,7 +116,7 @@ internal class SearchControllerTests
     {
         searchQuery.EntryIds = "This is an unsplittable ID";
 
-        searchQueryServiceMock
+        searchQueryService
             .Search(searchQuery)
             .Throws(new AutoMapperMappingException("boom"));
 

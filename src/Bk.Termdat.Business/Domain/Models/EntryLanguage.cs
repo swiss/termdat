@@ -6,7 +6,9 @@ public class EntryLanguage : Entity, IEntityNameTranslation
 
     public string? Terminus { get; set; }
     public string? TerminusSource { get; set; }
+#pragma warning disable CS8766 // The column is nullable; declaring this non-nullable would make EF require it.
     public string? Name { get; set; }
+#pragma warning restore CS8766
     public string? NameSource { get; set; }
     public string? Abbreviation { get; set; }
     public string? AbbreviationSource { get; set; }
@@ -30,8 +32,8 @@ public class EntryLanguage : Entity, IEntityNameTranslation
     public int LanguageId { get; set; }
     public int EntryId { get; set; }
 
-    public Language Language { get; set; }
-    public Entry Entry { get; set; }
+    public Language Language { get; set; } = null!;
+    public Entry Entry { get; set; } = null!;
 
     //Note: Contains the ID provided by the TBX import and originally generated in the Star software.
     public string? ExternalSystemId { get; set; }

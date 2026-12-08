@@ -10,47 +10,30 @@ namespace Bk.Termdat.Infrastructure.Service.Tests;
 [TestFixture]
 internal class SearchApiStatusServiceTests
 {
-    private readonly ISearchApiClient searchApiClientMock = Substitute.For<ISearchApiClient>();
+    private readonly ISearchApiClient searchApiClient = Substitute.For<ISearchApiClient>();
     private SearchApiHealthCheck healthCheck;
 
     [SetUp]
     public void SetUp()
     {
-        healthCheck = new SearchApiHealthCheck(searchApiClientMock);
+        healthCheck = new SearchApiHealthCheck(searchApiClient);
     }
 
     [TearDown]
     public void TearDown()
     {
-        searchApiClientMock.ClearSubstitute();
+        searchApiClient.ClearSubstitute();
     }
 
-    [Test]
-    public async Task GetStatusShouldCallIsAlive()
+    [TestCase(true, HealthStatus.Healthy)]
+    [TestCase(false, HealthStatus.Unhealthy)]
+    public async Task CheckHealthAsync_WithAliveState_ShouldReturnExpectedStatus(bool isAlive, HealthStatus expectedStatus)
     {
-        await healthCheck.CheckHealthAsync(null);
-        await searchApiClientMock.Received(1).IsAlive();
-    }
+        searchApiClient.IsAlive().Returns(isAlive);
 
-    [Test]
-    public async Task ShouldReturnUpWhenAlive()
-    {
-        searchApiClientMock.IsAlive().Returns(true);
+        var status = await healthCheck.CheckHealthAsync(null!);
 
-        var status = await healthCheck.CheckHealthAsync(null);
-
-        await searchApiClientMock.Received(1).IsAlive();
-        Assert.That(status.Status, Is.EqualTo(HealthStatus.Healthy));
-    }
-
-    [Test]
-    public async Task ShouldReturnDownWhenNotAlive()
-    {
-        searchApiClientMock.IsAlive().Returns(false);
-
-        var status = await healthCheck.CheckHealthAsync(null);
-
-        await searchApiClientMock.Received(1).IsAlive();
-        Assert.That(status.Status, Is.EqualTo(HealthStatus.Unhealthy));
+        Assert.That(status.Status, Is.EqualTo(expectedStatus));
+        await searchApiClient.Received(1).IsAlive();
     }
 }

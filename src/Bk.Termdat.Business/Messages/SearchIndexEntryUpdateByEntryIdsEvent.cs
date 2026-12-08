@@ -4,5 +4,5 @@ namespace Bk.Termdat.Business.Messages;
 
 public class SearchIndexEntryUpdateByEntryIdsEvent
 {
-    public IEnumerable<int> EntryIds { get; set; }
+    public required IEnumerable<int> EntryIds { get; set; }
 }

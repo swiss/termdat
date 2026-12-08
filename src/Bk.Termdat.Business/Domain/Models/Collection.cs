@@ -6,7 +6,7 @@ namespace Bk.Termdat.Business.Domain.Models;
 public class Collection : EntityChangeTracking, IMultiLingualEntity<CollectionTranslation>
 {
 #pragma warning restore CA1711
-    public string Code { get; set; }
+    public required string Code { get; set; }
     public string? Description { get; set; }
     public string? Documentation { get; set; }
     public bool IsObsolete { get; set; }
@@ -17,10 +17,10 @@ public class Collection : EntityChangeTracking, IMultiLingualEntity<CollectionTr
 
     public int? ClassificationId { get; set; }
 
-    public ConceptSystem ConceptSystem { get; set; }
-    public Classification Classification { get; set; }
-    public ICollection<CollectionTranslation> Translations { get; set; }
-    public ICollection<Entry> Entries { get; set; }
-    public ICollection<Entry> RelatedEntries { get; set; }
-    public ICollection<UserAccount> UserAccounts { get; set; }
+    public ConceptSystem ConceptSystem { get; set; } = null!;
+    public Classification? Classification { get; set; }
+    public ICollection<CollectionTranslation> Translations { get; set; } = null!;
+    public ICollection<Entry> Entries { get; set; } = null!;
+    public ICollection<Entry> RelatedEntries { get; set; } = null!;
+    public ICollection<UserAccount> UserAccounts { get; set; } = null!;
 }

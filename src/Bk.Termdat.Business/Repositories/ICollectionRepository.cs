@@ -14,10 +14,10 @@ public interface ICollectionRepository
     Task<IEnumerable<CollectionWithEntryCount>> GetAllDetails();
     Task<IEnumerable<Collection>> GetAccessibleActiveAndInactive(IEnumerable<int> allowedInactiveIds);
     Task<IEnumerable<Collection>> GetByIds(IEnumerable<int> collectionIds);
-    Task<Collection> GetById(int id);
+    Task<Collection?> GetById(int id);
     Task Create(Collection collection);
     void Update(Collection existing, Collection update);
-    Task<CollectionWithEntryCount> GetByIdForDelete(int id);
+    Task<CollectionWithEntryCount?> GetByIdForDelete(int id);
     void Delete(Collection collection);
     Task UpdateDeletedFlag(Collection collection, bool deleted, string modifiedBy);
     Task<IEnumerable<int>> GetIdsForLindasExport();

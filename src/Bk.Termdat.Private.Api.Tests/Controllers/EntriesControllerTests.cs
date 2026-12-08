@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,7 +10,6 @@ using Bogus;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
-using NSubstitute.ClearExtensions;
 using NSubstitute.ExceptionExtensions;
 using NUnit.Framework;
 
@@ -26,9 +26,8 @@ internal class EntriesControllerTests
 
     private EntriesController entryController;
 
-    private readonly ILogger<EntriesController> loggerMock = Substitute.For<ILogger<EntriesController>>();
-    private readonly IEntryService entryServiceMock = Substitute.For<IEntryService>();
-    private readonly IEntryHeaderUpdateService entryHeaderUpdateServiceMock = Substitute.For<IEntryHeaderUpdateService>();
+    private IEntryService entryService;
+    private IEntryHeaderUpdateService entryHeaderUpdateService;
     private GetDetailQuery getDetailQuery;
     private EntryCreate entryCreate;
     private EntryUpdate entryUpdate;
@@ -76,35 +75,37 @@ internal class EntriesControllerTests
         entryDetail = entryDetailFaker.Generate();
         entryModificationDetail = entryModificationDetailFaker.Generate();
 
-        entryController = new EntriesController(entryServiceMock, entryHeaderUpdateServiceMock, loggerMock);
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        entryServiceMock.ClearSubstitute();
+        entryService = Substitute.For<IEntryService>();
+        entryHeaderUpdateService = Substitute.For<IEntryHeaderUpdateService>();
+        entryController = new EntriesController(
+            entryService,
+            entryHeaderUpdateService,
+            Substitute.For<ILogger<EntriesController>>());
     }
 
     [Test]
     public async Task GetDetail_ForValidRequest_ShouldCallEntryService()
     {
-        entryServiceMock.GetDetail(1).Returns(entryDetail);
+        entryService.GetDetail(1).Returns(entryDetail);
 
         var result = await entryController.GetDetail(1, getDetailQuery);
 
-        await entryServiceMock.Received().GetDetail(1, getDetailQuery.SourceLanguageIds, getDetailQuery.TargetLanguageIds);
+        await entryService.Received().GetDetail(1, getDetailQuery.SourceLanguageIds, getDetailQuery.TargetLanguageIds);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(entryDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(entryDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
     public async Task GetDetail_ForNull_ShouldReturnBadRequest()
     {
-        var result = await entryController.GetDetail(1, null);
+        var result = await entryController.GetDetail(1, null!);
 
         Assert.That(result, Is.Not.Null);
 
@@ -116,51 +117,60 @@ internal class EntriesControllerTests
     [Test]
     public async Task GetModificationDetail_ForValidRequest_ShouldCallEntryService()
     {
-        entryServiceMock.GetModificationDetail(1).Returns(entryModificationDetail);
+        entryService.GetModificationDetail(1).Returns(entryModificationDetail);
 
         var result = await entryController.GetModificationDetail(1);
 
-        await entryServiceMock.Received().GetModificationDetail(1);
+        await entryService.Received().GetModificationDetail(1);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(entryModificationDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(entryModificationDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
     public async Task GetModificationDetail_OnEntryLockedException_ReturnsBadRequest()
     {
-        entryServiceMock.GetModificationDetail(1).Throws(new EntryLockedException("MUST BE CAUGHT"));
+        entryService.GetModificationDetail(1).Throws(new EntryLockedException("MUST BE CAUGHT"));
 
         var result = await entryController.GetModificationDetail(1);
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        }
     }
 
     [Test]
     public async Task Create_ForValidRequest_ShouldCallEntryService()
     {
-        entryServiceMock.Create(entryCreate).Returns(entryModificationDetail);
+        entryService.Create(entryCreate).Returns(entryModificationDetail);
 
         var result = await entryController.Create(entryCreate);
 
-        await entryServiceMock.Received().Create(entryCreate);
+        await entryService.Received().Create(entryCreate);
         Assert.That(result, Is.Not.Null);
 
         var response = result as CreatedAtActionResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(entryModificationDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(201));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(entryModificationDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(201));
+        }
     }
 
     [Test]
     public async Task Create_ForNull_ShouldReturnBadRequest()
     {
-        entryServiceMock.Create(entryCreate).Returns(entryModificationDetail);
+        entryService.Create(entryCreate).Returns(entryModificationDetail);
 
-        var result = await entryController.Create(null);
+        var result = await entryController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
@@ -171,7 +181,7 @@ internal class EntriesControllerTests
     [Test]
     public async Task Create_WithForbiddenSubLevelItem_ShouldReturnBadRequest()
     {
-        entryServiceMock.Create(entryCreate).Throws<ForbiddenException>();
+        entryService.Create(entryCreate).Throws<ForbiddenException>();
 
         var result = await entryController.Create(entryCreate);
 
@@ -184,22 +194,25 @@ internal class EntriesControllerTests
     [Test]
     public async Task Update_ForValidRequest_ShouldCallEntryService()
     {
-        entryServiceMock.Update(entryUpdate).Returns(entryModificationDetail);
+        entryService.Update(entryUpdate).Returns(entryModificationDetail);
 
         var result = await entryController.Update(entryUpdate.Id, entryUpdate);
 
-        await entryServiceMock.Received().Update(entryUpdate);
+        await entryService.Received().Update(entryUpdate);
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(entryModificationDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(entryModificationDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
     public async Task Update_ForNull_ShouldReturnBadRequest()
     {
-        var result = await entryController.Update(1, null);
+        var result = await entryController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
@@ -221,7 +234,7 @@ internal class EntriesControllerTests
     [Test]
     public async Task Update_WithForbiddenSubLevelItem_ShouldReturnBadRequest()
     {
-        entryServiceMock.Update(entryUpdate).Throws<ForbiddenException>();
+        entryService.Update(entryUpdate).Throws<ForbiddenException>();
 
         var result = await entryController.Update(entryUpdate.Id, entryUpdate);
 
@@ -236,12 +249,13 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int> { 1 }
         };
         var result = await entryController.UpdateMultipleGlossaries(dto);
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
-        await entryHeaderUpdateServiceMock.Received(1)
+        await entryHeaderUpdateService.Received(1)
             .UpdateGlossaries(Arg.Is<EntryChipFieldUpdate>(arg => arg.Equals(dto)));
     }
 
@@ -250,6 +264,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int>()
         };
         var result = await entryController.UpdateMultipleGlossaries(dto);
@@ -257,7 +272,7 @@ internal class EntriesControllerTests
         var response = result as BadRequestResult;
         Assert.That(response, Is.Not.Null);
         Assert.That(response.StatusCode, Is.EqualTo(400));
-        await entryHeaderUpdateServiceMock.DidNotReceive().UpdateGlossaries(Arg.Any<EntryChipFieldUpdate>());
+        await entryHeaderUpdateService.DidNotReceive().UpdateGlossaries(Arg.Any<EntryChipFieldUpdate>());
     }
 
     [Test]
@@ -265,12 +280,13 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int> { 1 }
         };
         var result = await entryController.UpdateMultipleRelatedCollections(dto);
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
-        await entryHeaderUpdateServiceMock.Received(1)
+        await entryHeaderUpdateService.Received(1)
             .UpdateRelatedCollections(Arg.Is<EntryChipFieldUpdate>(arg => arg.Equals(dto)));
     }
 
@@ -279,6 +295,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldUpdate
         {
+            Codes = null!,
             Ids = new List<int>()
         };
         var result = await entryController.UpdateMultipleRelatedCollections(dto);
@@ -286,7 +303,7 @@ internal class EntriesControllerTests
         var response = result as BadRequestResult;
         Assert.That(response, Is.Not.Null);
         Assert.That(response.StatusCode, Is.EqualTo(400));
-        await entryHeaderUpdateServiceMock.DidNotReceive().UpdateRelatedCollections(Arg.Any<EntryChipFieldUpdate>());
+        await entryHeaderUpdateService.DidNotReceive().UpdateRelatedCollections(Arg.Any<EntryChipFieldUpdate>());
     }
 
     [Test]
@@ -294,12 +311,13 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldInputUpdate
         {
+            Codes = null!,
             Ids = new List<int> { 1 }
         };
         var result = await entryController.UpdateMultipleAdminInfos(dto);
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
-        await entryHeaderUpdateServiceMock.Received(1)
+        await entryHeaderUpdateService.Received(1)
             .UpdateAdminInfos(Arg.Is<EntryChipFieldInputUpdate>(arg => arg.Equals(dto)));
     }
 
@@ -308,6 +326,7 @@ internal class EntriesControllerTests
     {
         var dto = new EntryChipFieldInputUpdate
         {
+            Codes = null!,
             Ids = new List<int>()
         };
         var result = await entryController.UpdateMultipleAdminInfos(dto);
@@ -315,51 +334,40 @@ internal class EntriesControllerTests
         var response = result as BadRequestResult;
         Assert.That(response, Is.Not.Null);
         Assert.That(response.StatusCode, Is.EqualTo(400));
-        await entryHeaderUpdateServiceMock.DidNotReceive().UpdateAdminInfos(Arg.Any<EntryChipFieldInputUpdate>());
+        await entryHeaderUpdateService.DidNotReceive().UpdateAdminInfos(Arg.Any<EntryChipFieldInputUpdate>());
     }
 
-    [Test]
-    public async Task Delete_ForValidRequest_ShouldCallEntryService()
+    private static readonly TestCaseData[] softFlagCases =
+    [
+        new TestCaseData(null, true).SetArgDisplayNames("Default", "SoftDelete"),
+        new TestCaseData(true, true).SetArgDisplayNames("Soft", "SoftDelete"),
+        new TestCaseData(false, false).SetArgDisplayNames("Hard", "HardDelete"),
+    ];
+
+    [TestCaseSource(nameof(softFlagCases))]
+    public async Task Delete_ForValidRequest_CallsEntryServiceWithSoftFlag(bool? soft, bool expectedSoft)
     {
-        var result = await entryController.Delete(1);
+        var result = soft is null
+            ? await entryController.Delete(1)
+            : await entryController.Delete(1, soft.Value);
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
 
-        await entryServiceMock.Received(1).DeleteMultiple(Arg.Is<int[]>(arr => arr.SequenceEqual(new[] { 1 })));
+        await entryService.Received(1).DeleteMultiple(Arg.Is<int[]>(arr => arr.SequenceEqual(new[] { 1 })), Arg.Is(expectedSoft));
     }
 
-    [Test]
-    public async Task Delete_ForValidRequestWithHardDelete_ShouldCallEntryService()
-    {
-        var result = await entryController.Delete(1, false);
-
-        Assert.That(result, Is.InstanceOf<OkObjectResult>());
-
-        await entryServiceMock.Received(1).DeleteMultiple(Arg.Is<int[]>(arr => arr.SequenceEqual(new[] { 1 })), Arg.Is(false));
-    }
-
-    [Test]
-    public async Task DeleteMultiple_ForValidRequest_ShouldCallEntryService()
-    {
-        var entryIds = new[] { 1, 2 };
-
-        var result = await entryController.DeleteMultiple(entryIds);
-
-        Assert.That(result, Is.InstanceOf<OkObjectResult>());
-
-        await entryServiceMock.Received(1).DeleteMultiple(Arg.Is(entryIds));
-    }
-
-    [Test]
-    public async Task DeleteMultiple_ForValidRequestWithHardDelete_ShouldCallEntryService()
+    [TestCaseSource(nameof(softFlagCases))]
+    public async Task DeleteMultiple_ForValidRequest_CallsEntryServiceWithSoftFlag(bool? soft, bool expectedSoft)
     {
         var entryIds = new[] { 1, 2 };
 
-        var result = await entryController.DeleteMultiple(entryIds, false);
+        var result = soft is null
+            ? await entryController.DeleteMultiple(entryIds)
+            : await entryController.DeleteMultiple(entryIds, soft.Value);
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
 
-        await entryServiceMock.Received(1).DeleteMultiple(Arg.Is(entryIds), Arg.Is(false));
+        await entryService.Received(1).DeleteMultiple(Arg.Is(entryIds), Arg.Is(expectedSoft));
     }
 
     [Test]
@@ -369,7 +377,7 @@ internal class EntriesControllerTests
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
 
-        await entryServiceMock.Received(1).RestoreMultiple(Arg.Is<int[]>(a => a.Length == 1));
+        await entryService.Received(1).RestoreMultiple(Arg.Is<int[]>(a => a.Length == 1));
     }
 
     [Test]
@@ -380,7 +388,7 @@ internal class EntriesControllerTests
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
 
-        await entryServiceMock.Received(1).RestoreMultiple(Arg.Is(ids));
+        await entryService.Received(1).RestoreMultiple(Arg.Is(ids));
     }
 
     [Test]
@@ -388,16 +396,19 @@ internal class EntriesControllerTests
     {
         var referenceDetail = new EntryReferenceDetail();
 
-        entryServiceMock.GetReferenceDetail(1).Returns(referenceDetail);
+        entryService.GetReferenceDetail(1).Returns(referenceDetail);
 
         var result = await entryController.GetReferenceDetail(1);
 
-        await entryServiceMock.Received(1).GetReferenceDetail(1);
+        await entryService.Received(1).GetReferenceDetail(1);
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(referenceDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(referenceDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
@@ -405,17 +416,24 @@ internal class EntriesControllerTests
     {
         var result = await entryController.UpdateMandatoryHeaderFields(entryHeaderUpdate);
 
-        await entryHeaderUpdateServiceMock.Received().UpdateMandatoryHeaderFields(entryHeaderUpdate);
+        await entryHeaderUpdateService.Received().UpdateMandatoryHeaderFields(entryHeaderUpdate);
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
         Assert.That(response.StatusCode, Is.EqualTo(200));
     }
 
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_ForNull_ShouldReturnBadRequest()
+    private static readonly TestCaseData[] invalidEntryHeaderUpdates =
+    [
+        new TestCaseData((EntryHeaderUpdate?)null).SetArgDisplayNames("Null"),
+        new TestCaseData(new EntryHeaderUpdate { Ids = null! }).SetArgDisplayNames("NullIdList"),
+        new TestCaseData(new EntryHeaderUpdate { Ids = new List<int>() }).SetArgDisplayNames("EmptyIdList"),
+    ];
+
+    [TestCaseSource(nameof(invalidEntryHeaderUpdates))]
+    public async Task UpdateMandatoryHeaderFields_ForInvalidRequest_ShouldReturnBadRequest(EntryHeaderUpdate? request)
     {
-        var result = await entryController.UpdateMandatoryHeaderFields(null);
+        var result = await entryController.UpdateMandatoryHeaderFields(request!);
 
         Assert.That(result, Is.Not.Null);
         var response = result as BadRequestResult;
@@ -424,33 +442,11 @@ internal class EntriesControllerTests
     }
 
     [Test]
-    public async Task UpdateMandatoryHeaderFields_ForNullIdList_ShouldReturnBadRequest()
-    {
-        var result = await entryController.UpdateMandatoryHeaderFields(new EntryHeaderUpdate() { Ids = null });
-
-        Assert.That(result, Is.Not.Null);
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(400));
-    }
-
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_ForEmptyIdList_ShouldReturnBadRequest()
-    {
-        var result = await entryController.UpdateMandatoryHeaderFields(new EntryHeaderUpdate() { Ids = new List<int>() });
-
-        Assert.That(result, Is.Not.Null);
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(400));
-    }
-
-    [Test]
-    public async Task UpdateCommentFields_ForValidRequest_ShouldCallEntryService()
+    public async Task UpdateMultipleComment_ForValidRequest_ShouldCallEntryService()
     {
         var result = await entryController.UpdateMultipleComment(entryCommentUpdate);
 
-        await entryHeaderUpdateServiceMock.Received().UpdateComment(entryCommentUpdate);
+        await entryHeaderUpdateService.Received().UpdateComment(entryCommentUpdate);
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
@@ -458,11 +454,11 @@ internal class EntriesControllerTests
     }
 
     [Test]
-    public async Task UpdateMultipleConceptSystemPositions_ForValidRequest_ShouldCallEntryService()
+    public async Task UpdateMultipleConceptSystemPosition_ForValidRequest_ShouldCallEntryService()
     {
         var result = await entryController.UpdateMultipleConceptSystemPosition(entryConceptSystemPositionUpdate);
 
-        await entryHeaderUpdateServiceMock.Received().UpdateConceptSystemPosition(entryConceptSystemPositionUpdate);
+        await entryHeaderUpdateService.Received().UpdateConceptSystemPosition(entryConceptSystemPositionUpdate);
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
@@ -470,21 +466,24 @@ internal class EntriesControllerTests
     }
 
     [Test]
-    public async Task UpdateMultipleConceptSystemPositions_WhenServiceValidationFails_ShouldReturnBadRequest()
+    public async Task UpdateMultipleConceptSystemPosition_WhenServiceValidationFails_ShouldReturnBadRequest()
     {
-        entryHeaderUpdateServiceMock.UpdateConceptSystemPosition(entryConceptSystemPositionUpdate).Throws(new BusinessValidationException("key", "MUST BE CAUGHT"));
+        entryHeaderUpdateService.UpdateConceptSystemPosition(entryConceptSystemPositionUpdate).Throws(new BusinessValidationException("key", "MUST BE CAUGHT"));
 
         var result = await entryController.UpdateMultipleConceptSystemPosition(entryConceptSystemPositionUpdate);
 
         var response = result as BadRequestObjectResult;
 
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(400));
-        Assert.That(response.Value, Is.EqualTo("MUST BE CAUGHT"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(400));
+            Assert.That(response.Value, Is.EqualTo("MUST BE CAUGHT"));
+        }
     }
 
     [Test]
-    public async Task UpdateMultipleConceptSystemPositions_ForInvalidRequest_ShouldReturnBadRequest()
+    public async Task UpdateMultipleConceptSystemPosition_ForInvalidRequest_ShouldReturnBadRequest()
     {
         var invalidDto = new EntryConceptSystemPositionUpdate
         {
@@ -502,11 +501,11 @@ internal class EntriesControllerTests
     }
 
     [Test]
-    public async Task UpdateMultipleSource_ForValidRequest_ShouldCallEntryService()
+    public async Task UpdateSource_ForValidRequest_ShouldCallEntryService()
     {
         var result = await entryController.UpdateSource(entrySourceUpdate);
 
-        await entryHeaderUpdateServiceMock.Received().UpdateSource(entrySourceUpdate);
+        await entryHeaderUpdateService.Received().UpdateSource(entrySourceUpdate);
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
@@ -514,21 +513,24 @@ internal class EntriesControllerTests
     }
 
     [Test]
-    public async Task UpdateMultipleSource_WhenServiceValidationFails_ShouldReturnBadRequest()
+    public async Task UpdateSource_WhenServiceValidationFails_ShouldReturnBadRequest()
     {
-        entryHeaderUpdateServiceMock.UpdateSource(entrySourceUpdate).Throws(new BusinessValidationException("key", "MUST BE CAUGHT"));
+        entryHeaderUpdateService.UpdateSource(entrySourceUpdate).Throws(new BusinessValidationException("key", "MUST BE CAUGHT"));
 
         var result = await entryController.UpdateSource(entrySourceUpdate);
 
         var response = result as BadRequestObjectResult;
 
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(400));
-        Assert.That(response.Value, Is.EqualTo("MUST BE CAUGHT"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(400));
+            Assert.That(response.Value, Is.EqualTo("MUST BE CAUGHT"));
+        }
     }
 
     [Test]
-    public async Task UpdateMultipleSource_ForInvalidRequest_ShouldReturnBadRequest()
+    public async Task UpdateSource_ForInvalidRequest_ShouldReturnBadRequest()
     {
         var invalidDto = new EntrySourceUpdate
         {
@@ -550,130 +552,91 @@ internal class EntriesControllerTests
     [Test]
     public async Task MultipleSearchAndReplace_ForValidRequest_ShouldCallEntryHeaderUpdateService()
     {
-        var dto = new EntrySearchAndReplaceUpdate
-        {
-            Ids = new List<int> { 1, 2 },
-            LanguageIds = new List<int> { 1, 2 },
-            SearchValue = "value1",
-            ReplaceValue = "value2",
-            SearchField = "note"
-        };
+        var dto = CreateValidSearchAndReplaceRequest();
         var result = await entryController.MultipleSearchAndReplace(dto);
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
-        await entryServiceMock.Received(1)
+        await entryService.Received(1)
             .MultipleSearchAndReplace(Arg.Is(dto));
     }
 
-    [Test]
-    public async Task MultipleSearchAndReplace_ForRequestWithoutIds_ShouldReturnBadRequest()
-    {
-        var dto = new EntrySearchAndReplaceUpdate
-        {
-            Ids = new List<int>(),
-            LanguageIds = new List<int> { 1, 2 },
-            SearchValue = "value1",
-            ReplaceValue = "value2",
-            SearchField = "note"
-        };
-        var result = await entryController.MultipleSearchAndReplace(dto);
+    private static readonly TestCaseData[] invalidSearchAndReplaceRequests =
+    [
+        SearchAndReplaceCase("WithoutIds", dto => dto.Ids = new List<int>()),
+        SearchAndReplaceCase("WithoutSearchField", dto => dto.SearchField = null!),
+        SearchAndReplaceCase("WithoutSearchValue", dto => dto.SearchValue = null!),
+        SearchAndReplaceCase("WithoutLanguage", dto => dto.LanguageIds = new List<int>()),
+    ];
 
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(400));
-        await entryServiceMock.DidNotReceive().MultipleSearchAndReplace(Arg.Any<EntrySearchAndReplaceUpdate>());
-    }
-
-    [Test]
-    public async Task MultipleSearchAndReplace_ForRequestWithoutSearchField_ShouldReturnBadRequest()
+    private static EntrySearchAndReplaceUpdate CreateValidSearchAndReplaceRequest()
     {
-        var dto = new EntrySearchAndReplaceUpdate
+        return new EntrySearchAndReplaceUpdate
         {
             Ids = new List<int> { 1, 2 },
             LanguageIds = new List<int> { 1, 2 },
             SearchValue = "value1",
             ReplaceValue = "value2",
-            SearchField = null
-        };
-        var result = await entryController.MultipleSearchAndReplace(dto);
-
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(400));
-        await entryServiceMock.DidNotReceive().MultipleSearchAndReplace(Arg.Any<EntrySearchAndReplaceUpdate>());
-    }
-
-    [Test]
-    public async Task MultipleSearchAndReplace_ForRequestWithoutSearchValue_ShouldReturnBadRequest()
-    {
-        var dto = new EntrySearchAndReplaceUpdate
-        {
-            Ids = new List<int> { 1, 2 },
-            LanguageIds = new List<int> { 1, 2 },
-            SearchValue = null,
-            ReplaceValue = "value2",
             SearchField = "note"
         };
-        var result = await entryController.MultipleSearchAndReplace(dto);
-
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(400));
-        await entryServiceMock.DidNotReceive().MultipleSearchAndReplace(Arg.Any<EntrySearchAndReplaceUpdate>());
     }
 
-    [Test]
-    public async Task MultipleSearchAndReplace_ForRequestWithoutLanguage_ShouldReturnBadRequest()
+    private static TestCaseData SearchAndReplaceCase(string name, Action<EntrySearchAndReplaceUpdate> mutate)
     {
-        var dto = new EntrySearchAndReplaceUpdate
-        {
-            Ids = new List<int> { 1, 2 },
-            LanguageIds = new List<int>(),
-            SearchValue = "value1",
-            ReplaceValue = "value2",
-            SearchField = "note"
-        };
+        var dto = CreateValidSearchAndReplaceRequest();
+        mutate(dto);
+        return new TestCaseData(dto).SetArgDisplayNames(name);
+    }
+
+    [TestCaseSource(nameof(invalidSearchAndReplaceRequests))]
+    public async Task MultipleSearchAndReplace_ForInvalidRequest_ShouldReturnBadRequest(EntrySearchAndReplaceUpdate dto)
+    {
         var result = await entryController.MultipleSearchAndReplace(dto);
 
         var response = result as BadRequestResult;
         Assert.That(response, Is.Not.Null);
         Assert.That(response.StatusCode, Is.EqualTo(400));
-        await entryServiceMock.DidNotReceive().MultipleSearchAndReplace(Arg.Any<EntrySearchAndReplaceUpdate>());
+        await entryService.DidNotReceive().MultipleSearchAndReplace(Arg.Any<EntrySearchAndReplaceUpdate>());
     }
 
     [Test]
     public async Task Lock_WhenCalled_ShouldCallEntryService()
     {
-        entryServiceMock.Lock(1).Returns((uint)10);
+        entryService.Lock(1).Returns((uint)10);
         var result = await entryController.Lock(1);
 
-        await entryServiceMock.Received(1).Lock(1);
+        await entryService.Received(1).Lock(1);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
 
         var lockResult = response.Value as LockResult;
         Assert.That(lockResult, Is.Not.Null);
-        Assert.That(lockResult.IsLocked, Is.EqualTo(true));
-        Assert.That(lockResult.ConcurrencyToken, Is.EqualTo(10));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+            Assert.That(lockResult.IsLocked, Is.EqualTo(true));
+            Assert.That(lockResult.ConcurrencyToken, Is.EqualTo(10));
+        }
     }
 
     [Test]
     public async Task Unlock_WhenCalled_ShouldCallEntryService()
     {
-        entryServiceMock.Unlock(1).Returns((uint)10);
+        entryService.Unlock(1).Returns((uint)10);
         var result = await entryController.Unlock(1);
 
-        await entryServiceMock.Received(1).Unlock(1);
+        await entryService.Received(1).Unlock(1);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.StatusCode, Is.EqualTo(200));
 
         var lockResult = response.Value as LockResult;
         Assert.That(lockResult, Is.Not.Null);
-        Assert.That(lockResult.IsLocked, Is.EqualTo(false));
-        Assert.That(lockResult.ConcurrencyToken, Is.EqualTo(10));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+            Assert.That(lockResult.IsLocked, Is.EqualTo(false));
+            Assert.That(lockResult.ConcurrencyToken, Is.EqualTo(10));
+        }
     }
 }

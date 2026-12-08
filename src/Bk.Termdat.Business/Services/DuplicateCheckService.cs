@@ -34,7 +34,7 @@ public class DuplicateCheckService : IDuplicateCheckService
         };
     }
 
-    public async Task<(string fileName, Stream content)> ExportDuplicateCheckXlsx(DuplicateCheckRequest request)
+    public async Task<(string? fileName, Stream? content)> ExportDuplicateCheckXlsx(DuplicateCheckRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 

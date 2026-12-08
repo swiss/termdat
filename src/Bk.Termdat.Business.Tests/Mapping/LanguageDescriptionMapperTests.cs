@@ -30,7 +30,7 @@ internal class TestTranslation : DomainModels.IEntityNameTranslation
 internal class LanguageDescriptionMapperTests
 {
     private LanguageDescriptionMapper mapper;
-    private ILanguageRepository languageRepositoryMock;
+    private ILanguageRepository languageRepository;
     private TestModification testModification;
     private List<DomainModels.Language> languages;
 
@@ -48,17 +48,17 @@ internal class LanguageDescriptionMapperTests
         };
         languages = new()
         {
-            new() { Id = 1, IsoCode = "DE" },
-            new() { Id = 2, IsoCode = "EN" },
-            new() { Id = 3, IsoCode = "FR" },
-            new() { Id = 4, IsoCode = "IT" },
-            new() { Id = 5, IsoCode = "RM" },
-            new() { Id = 6, IsoCode = "ES" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "EN" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "FR" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4, IsoCode = "IT" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 5, IsoCode = "RM" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "ES" },
         };
 
-        languageRepositoryMock = Substitute.For<ILanguageRepository>();
-        languageRepositoryMock.GetAll().Returns(languages);
-        mapper = new LanguageDescriptionMapper(languageRepositoryMock);
+        languageRepository = Substitute.For<ILanguageRepository>();
+        languageRepository.GetAll().Returns(languages);
+        mapper = new LanguageDescriptionMapper(languageRepository);
     }
 
     [Test]

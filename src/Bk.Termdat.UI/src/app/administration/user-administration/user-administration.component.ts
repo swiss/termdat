@@ -99,8 +99,8 @@ export class UserAdministrationComponent implements OnInit, AfterViewInit, OnDes
             const search = filterTerm?.toLocaleLowerCase() ?? '';
 
             return (
-                data.lastName.toLocaleLowerCase().includes(search) ||
-                data.firstName.toLocaleLowerCase().includes(search) ||
+                data.lastName?.toLocaleLowerCase().includes(search) ||
+                data.firstName?.toLocaleLowerCase().includes(search) ||
                 data.email.toLocaleLowerCase().includes(search) ||
                 data.role?.toLocaleLowerCase().includes(search) ||
                 this.nullableDateIncludes(search, data.lastAction) ||

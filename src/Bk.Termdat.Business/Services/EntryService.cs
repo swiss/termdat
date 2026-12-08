@@ -62,7 +62,7 @@ public class EntryService : IEntryService
         this.entryNotePatternService = entryNotePatternService;
     }
 
-    public async Task<EntryModificationDetail> Create(EntryCreate entryCreate, string processingUser = null)
+    public async Task<EntryModificationDetail> Create(EntryCreate entryCreate, string? processingUser = null)
     {
         ArgumentNullException.ThrowIfNull(entryCreate);
 
@@ -111,7 +111,7 @@ public class EntryService : IEntryService
         return await GetModificationDetail(mappedEntry.Id);
     }
 
-    public async Task<EntryModificationDetail> Update(EntryUpdate entryUpdate, string processingUser = null)
+    public async Task<EntryModificationDetail> Update(EntryUpdate entryUpdate, string? processingUser = null)
     {
         ArgumentNullException.ThrowIfNull(entryUpdate);
 
@@ -174,7 +174,7 @@ public class EntryService : IEntryService
         return await GetModificationDetail(databaseEntry.Id);
     }
 
-    private async Task<Picture> HandlePicture(EntryUpdate entryUpdate, IFormFile pictureFile, Entry entry)
+    private async Task<Picture?> HandlePicture(EntryUpdate entryUpdate, IFormFile? pictureFile, Entry entry)
     {
         if (entryUpdate.PictureDeleted)
         {
@@ -197,7 +197,7 @@ public class EntryService : IEntryService
         return null;
     }
 
-    public async Task<EntryDetail> GetDetail(int entryId, IEnumerable<int> sourceLanguageIds = null, IEnumerable<int> targetLanguageIds = null)
+    public async Task<EntryDetail> GetDetail(int entryId, IEnumerable<int>? sourceLanguageIds = null, IEnumerable<int>? targetLanguageIds = null)
     {
         var sourceLanguageIdArray = sourceLanguageIds?.ToArray();
         var targetLanguageIdArray = targetLanguageIds?.ToArray();
@@ -238,7 +238,7 @@ public class EntryService : IEntryService
             {
                 // Temporarily remove the comment and adminInfo values if the super-reader does not have permission to the glossary or collection associated with the entry.
                 entry.Comment = null;
-                entry.AdminInfos = null;
+                entry.AdminInfos = null!;
             }
         }
 
@@ -468,7 +468,7 @@ public class EntryService : IEntryService
         return entry;
     }
 
-    private static (string result, int occurrences) PerformReplace(string source, EntrySearchAndReplaceUpdate update)
+    private static (string? result, int occurrences) PerformReplace(string? source, EntrySearchAndReplaceUpdate update)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -631,7 +631,7 @@ public class EntryService : IEntryService
         return lockInfos;
     }
 
-    private void SetChangeTrackingFields(Entry clientEntry, Entry databaseEntry, string processingUser)
+    private void SetChangeTrackingFields(Entry clientEntry, Entry databaseEntry, string? processingUser)
     {
         if (string.IsNullOrWhiteSpace(processingUser))
         {

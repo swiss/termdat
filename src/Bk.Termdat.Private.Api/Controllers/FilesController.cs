@@ -64,7 +64,7 @@ public class FilesController : ControllerBase
                 return BadRequest(new ValidationProblemDetails(ModelState));
             }
 
-            var importJobLabel = $"{fileType.ToUpperInvariant()}-Import-{DateTime.Now:yyyyMMdd}-{DateTime.Now:HHmmss}";
+            var importJobLabel = $"{fileType!.ToUpperInvariant()}-Import-{DateTime.Now:yyyyMMdd}-{DateTime.Now:HHmmss}";
             var staticIdentityService = identityService.ConvertToStaticIdentityService();
             var staticAuthorizationService = authorizationService.ConvertToStaticAuthorizationService();
 
@@ -87,16 +87,16 @@ public class FilesController : ControllerBase
                 // This should not be a problem as long as this import job is an admin role task.
                 // Be aware that this only works as long as the involved services are scoped!
                 var authorizationServiceProvider =
-                    scope.ServiceProvider.GetService<OverrideableAuthorizationServiceProvider>();
+                    scope.ServiceProvider.GetRequiredService<OverrideableAuthorizationServiceProvider>();
                 authorizationServiceProvider.Provider = staticAuthorizationService;
 
                 // Same for the Identity Service to bypass HttpContext based claims access.
-                var identityServiceProvider = scope.ServiceProvider.GetService<OverrideableIdentityServiceProvider>();
+                var identityServiceProvider = scope.ServiceProvider.GetRequiredService<OverrideableIdentityServiceProvider>();
                 identityServiceProvider.Provider = staticIdentityService;
 
-                var importService = scope.ServiceProvider.GetService<IFileImportService>();
+                var importService = scope.ServiceProvider.GetRequiredService<IFileImportService>();
 
-                await importService.ImportDocument(document, fileType, importJobLabel, currentUserEmail,
+                await importService.ImportDocument(document!, fileType, importJobLabel, currentUserEmail,
                     importRequest.EntryOffice, importRequest.EntryCollection,
                     importRequest.Status, importRequest.Reliability,
                     importRequest.SubjectIds, importRequest.DomainIds, importRequest.GlossaryIds,

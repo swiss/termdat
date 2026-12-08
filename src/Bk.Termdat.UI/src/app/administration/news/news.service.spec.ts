@@ -41,6 +41,7 @@ describe('NewsService', () => {
                 text: 'Text',
                 canMoveDown: true,
                 canMoveUp: true,
+                sortIndex: 1,
             },
         ];
 
@@ -77,6 +78,7 @@ describe('NewsService', () => {
                 text: 'Text',
                 canMoveDown: true,
                 canMoveUp: true,
+                sortIndex: 1,
             },
         ];
 

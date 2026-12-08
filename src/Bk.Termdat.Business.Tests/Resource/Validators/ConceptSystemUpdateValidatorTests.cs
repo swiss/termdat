@@ -20,9 +20,9 @@ internal class ConceptSystemUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_ForEmptyModel_ShouldHaveErrors()
     {
-        var model = new ConceptSystemUpdate();
+        var model = new ConceptSystemUpdate { Positions = null, Title = null };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Id);

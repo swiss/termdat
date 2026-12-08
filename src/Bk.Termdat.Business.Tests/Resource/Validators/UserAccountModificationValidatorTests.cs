@@ -21,7 +21,7 @@ internal class UserAccountModificationValidatorTests
     [Test]
     public void Validate_ForEmptyModel_ShouldHaveErrors()
     {
-        var model = new UserAccountModification();
+        var model = new UserAccountModification { AuthorizedCollectionIds = null, AuthorizedGlossaryIds = null };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.AuthorizedCollectionIds);

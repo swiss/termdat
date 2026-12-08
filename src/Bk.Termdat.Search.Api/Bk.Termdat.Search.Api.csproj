@@ -22,7 +22,7 @@
           constraint is necessary to ensure a successful publish.
         -->
         <SatelliteResourceLanguages>de;fr;it;en;rm</SatelliteResourceLanguages>
-        <Nullable>annotations</Nullable>
+        <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>

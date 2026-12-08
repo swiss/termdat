@@ -24,14 +24,14 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class GlossaryServiceTests
 {
     private GlossaryService glossaryService;
-    private IGlossaryRepository glossaryRepositoryMock;
-    private IMapper mapperMock;
-    private IEntryRepository entryRepositoryMock;
-    private IIdentityService identityServiceMock;
-    private IAuthorizationService authorizationServiceMock;
-    private ISearchQueueClient searchQueueClientMock;
-    private IUnitOfWork unitOfWorkMock;
-    private ILanguageDescriptionMapper languageDescriptionMapperMock;
+    private IGlossaryRepository glossaryRepository;
+    private IMapper mapper;
+    private IEntryRepository entryRepository;
+    private IIdentityService identityService;
+    private IAuthorizationService authorizationService;
+    private ISearchQueueClient searchQueueClient;
+    private IUnitOfWork unitOfWork;
+    private ILanguageDescriptionMapper languageDescriptionMapper;
     private IList<DomainModels.Glossary> glossaries;
     private DomainModels.Glossary glossary;
     private GlossaryDetail glossaryDetail;
@@ -42,25 +42,29 @@ internal class GlossaryServiceTests
     [SetUp]
     public void SetUp()
     {
-        mapperMock = Substitute.For<IMapper>();
-        glossaryRepositoryMock = Substitute.For<IGlossaryRepository>();
-        entryRepositoryMock = Substitute.For<IEntryRepository>();
-        identityServiceMock = Substitute.For<IIdentityService>();
-        authorizationServiceMock = Substitute.For<IAuthorizationService>();
-        searchQueueClientMock = Substitute.For<ISearchQueueClient>();
-        unitOfWorkMock = Substitute.For<IUnitOfWork>();
-        languageDescriptionMapperMock = Substitute.For<ILanguageDescriptionMapper>();
+        mapper = Substitute.For<IMapper>();
+        glossaryRepository = Substitute.For<IGlossaryRepository>();
+        entryRepository = Substitute.For<IEntryRepository>();
+        identityService = Substitute.For<IIdentityService>();
+        authorizationService = Substitute.For<IAuthorizationService>();
+        searchQueueClient = Substitute.For<ISearchQueueClient>();
+        unitOfWork = Substitute.For<IUnitOfWork>();
+        languageDescriptionMapper = Substitute.For<ILanguageDescriptionMapper>();
 
         glossaries = new List<DomainModels.Glossary>
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Code = "123",
                 Description = "Description",
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 Code = "abc",
                 Description = "Description 2",
@@ -80,6 +84,8 @@ internal class GlossaryServiceTests
 
         glossaryUpdate = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "123",
             DescriptionDe = "de",
@@ -92,13 +98,15 @@ internal class GlossaryServiceTests
 
         glossary = new()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = glossaryCreate.Code,
             Description = glossaryCreate.Description,
             Entries = new List<DomainModels.Entry>
             {
-                new() { Id = 10 },
-                new() { Id = 11 }
+                new() { CreatedBy = null, ModifiedBy = null, Id = 10 },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 11 }
             }
         };
 
@@ -112,24 +120,24 @@ internal class GlossaryServiceTests
             Name = "de"
         };
 
-        identityServiceMock.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
-        mapperMock.Map<DomainModels.Glossary>(glossaryCreate).Returns(glossary);
-        languageDescriptionMapperMock.Map<DomainModels.GlossaryTranslation>(glossaryCreate).Returns(Array.Empty<DomainModels.GlossaryTranslation>());
-        glossaryRepositoryMock.GetById(1).Returns(glossary);
-        mapperMock.Map<GlossaryDetail>(glossary).Returns(glossaryDetail);
-        mapperMock.Map<GlossaryUpdate>(glossary).Returns(glossaryUpdate);
+        identityService.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
+        mapper.Map<DomainModels.Glossary>(glossaryCreate).Returns(glossary);
+        languageDescriptionMapper.Map<DomainModels.GlossaryTranslation>(glossaryCreate).Returns(Array.Empty<DomainModels.GlossaryTranslation>());
+        glossaryRepository.GetById(1).Returns(glossary);
+        mapper.Map<GlossaryDetail>(glossary).Returns(glossaryDetail);
+        mapper.Map<GlossaryUpdate>(glossary).Returns(glossaryUpdate);
 
-        identityServiceMock.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
+        identityService.GetCurrentEmail().ReturnsForAnyArgs(CurrentEmail);
 
         glossaryService = new GlossaryService(
-            glossaryRepositoryMock,
-            entryRepositoryMock,
-            identityServiceMock,
-            searchQueueClientMock,
-            unitOfWorkMock,
-            languageDescriptionMapperMock,
-            mapperMock,
-            authorizationServiceMock,
+            glossaryRepository,
+            entryRepository,
+            identityService,
+            searchQueueClient,
+            unitOfWork,
+            languageDescriptionMapper,
+            mapper,
+            authorizationService,
             Substitute.For<ILogger<GlossaryService>>()
         );
     }
@@ -137,143 +145,151 @@ internal class GlossaryServiceTests
     [TearDown]
     public void TearDown()
     {
-        glossaryRepositoryMock.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
-        searchQueueClientMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
-        languageDescriptionMapperMock.ClearSubstitute();
-        authorizationServiceMock.ClearSubstitute();
-        mapperMock.ClearSubstitute();
+        glossaryRepository.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        identityService.ClearSubstitute();
+        searchQueueClient.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
+        languageDescriptionMapper.ClearSubstitute();
+        authorizationService.ClearSubstitute();
+        mapper.ClearSubstitute();
     }
 
     [Test]
-    public async Task GetAllDetailsShouldReturnGlossaryDetails()
+    public async Task GetAllDetails_WhenCalled_ShouldReturnGlossaryDetails()
     {
         var glossaryWithEntryCount = glossaries.Select(g => new GlossaryWithEntryCount
         {
             Glossary = g,
             EntryCount = g.Id == 1 ? 12 : 0
         });
-        glossaryRepositoryMock.GetAllDetails().Returns(glossaryWithEntryCount);
+        glossaryRepository.GetAllDetails().Returns(glossaryWithEntryCount);
         var glossaryDetails = new List<GlossaryDetail> {
             new()
             {
+                CreatedBy = null,
                 Code = glossaries.First().Code,
                 Description = glossaries.First().Description,
                 EntryCount = 12
             },
             new()
             {
+                CreatedBy = null,
                 Code = glossaries.Last().Code,
                 Description = glossaries.Last().Description,
                 EntryCount = 0
             }
         };
-        mapperMock.Map<IEnumerable<GlossaryDetail>>(glossaryWithEntryCount).Returns(glossaryDetails);
+        mapper.Map<IEnumerable<GlossaryDetail>>(glossaryWithEntryCount).Returns(glossaryDetails);
 
         var result = (await glossaryService.GetAllDetails()).ToList();
         Assert.That(result, Is.EqualTo(glossaryDetails));
     }
 
     [Test]
-    public async Task GetAllReturnsAllGlossaries()
+    public async Task GetAll_WhenCalled_ReturnsAllGlossaries()
     {
-        glossaryRepositoryMock.GetAll().Returns(glossaries);
+        glossaryRepository.GetAll().Returns(glossaries);
         var mappedGlossaries = new List<GlossarySummary>();
-        mapperMock.Map<IEnumerable<GlossarySummary>>(glossaries).Returns(mappedGlossaries);
+        mapper.Map<IEnumerable<GlossarySummary>>(glossaries).Returns(mappedGlossaries);
 
         var result = await glossaryService.GetAll();
 
-        Assert.That(result, Is.EqualTo(mappedGlossaries));
+        Assert.That(result, Is.SameAs(mappedGlossaries));
     }
 
     [Test]
-    public async Task CreateShouldReturnGlossaryDetail()
+    public async Task Create_WithValidData_ShouldReturnGlossaryDetail()
     {
         var result = await glossaryService.Create(glossaryCreate);
-        await languageDescriptionMapperMock.Received().Map<DomainModels.GlossaryTranslation>(glossaryCreate);
-        await glossaryRepositoryMock.Received().Create(glossary);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        Assert.That(result, Is.EqualTo(glossaryDetail));
-        Assert.That(glossary.ModifiedBy, Is.EqualTo(CurrentEmail));
-        Assert.That(glossary.CreatedBy, Is.EqualTo(CurrentEmail));
+        await languageDescriptionMapper.Received().Map<DomainModels.GlossaryTranslation>(glossaryCreate);
+        await glossaryRepository.Received().Create(glossary);
+        await unitOfWork.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(glossaryDetail));
+            Assert.That(glossary.ModifiedBy, Is.EqualTo(CurrentEmail));
+            Assert.That(glossary.CreatedBy, Is.EqualTo(CurrentEmail));
+        }
     }
 
     [Test]
-    public async Task UpdateShouldThrowEntityNotFoundException()
+    public async Task Update_WhenGlossaryNotFound_ShouldThrowEntityNotFoundException()
     {
-        glossaryRepositoryMock.GetById(glossaryUpdate.Id).Returns(Task.FromResult<DomainModels.Glossary>(null));
-        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+        glossaryRepository.GetById(glossaryUpdate.Id).Returns(Task.FromResult<DomainModels.Glossary>(null));
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await glossaryService.Update(glossaryUpdate));
     }
 
     [Test]
-    public async Task UpdateShouldReturnGlossaryDetail()
+    public async Task Update_WithValidData_ShouldReturnGlossaryDetail()
     {
-        mapperMock.Map<DomainModels.Glossary>(glossaryUpdate).Returns(glossary);
-        mapperMock.Map<GlossaryDetail>(glossary).Returns(glossaryDetail);
+        mapper.Map<DomainModels.Glossary>(glossaryUpdate).Returns(glossary);
+        mapper.Map<GlossaryDetail>(glossary).Returns(glossaryDetail);
 
         var result = await glossaryService.Update(glossaryUpdate);
 
-        await languageDescriptionMapperMock.Received().Map<DomainModels.GlossaryTranslation>(glossaryUpdate);
-        glossaryRepositoryMock.Received().Update(glossary, glossary);
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        await languageDescriptionMapper.Received().Map<DomainModels.GlossaryTranslation>(glossaryUpdate);
+        glossaryRepository.Received().Update(glossary, glossary);
+        await unitOfWork.Received().SaveChangesAsync();
 
-        Assert.That(result, Is.EqualTo(glossaryDetail));
-        Assert.That(glossary.ModifiedBy, Is.EqualTo(CurrentEmail));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(glossaryDetail));
+            Assert.That(glossary.ModifiedBy, Is.EqualTo(CurrentEmail));
+        }
     }
 
     [Test]
-    public async Task GetDetailShouldThrowEntityNotFoundException()
+    public async Task GetDetail_WhenGlossaryNotFound_ShouldThrowEntityNotFoundException()
     {
-        glossaryRepositoryMock.GetById(0).Returns(Task.FromResult<DomainModels.Glossary>(null));
+        glossaryRepository.GetById(0).Returns(Task.FromResult<DomainModels.Glossary>(null));
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await glossaryService.GetDetail(0));
 
-        await glossaryRepositoryMock.Received().GetById(0);
+        await glossaryRepository.Received().GetById(0);
     }
 
     [Test]
-    public async Task GetDetailShouldReturnGlossaryUpdate()
+    public async Task GetDetail_WhenGlossaryExists_ShouldReturnGlossaryUpdate()
     {
         var result = await glossaryService.GetDetail(1);
 
         Assert.That(result, Is.EqualTo(glossaryUpdate));
 
-        await glossaryRepositoryMock.Received().GetById(1);
+        await glossaryRepository.Received().GetById(1);
     }
 
     [Test]
     public async Task GetAllForModification_ForWriter_ReturnsOnlyAuthorized()
     {
         var authorizedIds = new[] { 1, 2 };
-        authorizationServiceMock.IsWriter().Returns(true);
-        authorizationServiceMock.GetAuthorizedGlossaryIds().Returns(authorizedIds);
-        glossaryRepositoryMock.GetAuthorizedByIds(Arg.Any<IEnumerable<int>>()).Returns(glossaries);
+        authorizationService.IsWriter().Returns(true);
+        authorizationService.GetAuthorizedGlossaryIds().Returns(authorizedIds);
+        glossaryRepository.GetAuthorizedByIds(Arg.Any<IEnumerable<int>>()).Returns(glossaries);
 
         var mappedGlossaries = new List<GlossarySummary>();
-        mapperMock.Map<IEnumerable<GlossarySummary>>(glossaries).Returns(mappedGlossaries);
+        mapper.Map<IEnumerable<GlossarySummary>>(glossaries).Returns(mappedGlossaries);
 
         var result = await glossaryService.GetAllForModification();
-        Assert.That(result, Is.EqualTo(mappedGlossaries));
+        Assert.That(result, Is.SameAs(mappedGlossaries));
 
-        authorizationServiceMock.Received(1).GetAuthorizedGlossaryIds();
-        await glossaryRepositoryMock.Received(1).GetAuthorizedByIds(authorizedIds);
+        authorizationService.Received(1).GetAuthorizedGlossaryIds();
+        await glossaryRepository.Received(1).GetAuthorizedByIds(authorizedIds);
     }
 
     [Test]
-    public async Task GetAllForModification_ForOtherRoles_ReturnsOnlyAuthorized()
+    public async Task GetAllForModification_ForNonWriter_ReturnsAllGlossaries()
     {
-        authorizationServiceMock.IsWriter().Returns(false);
-        glossaryRepositoryMock.GetAll().Returns(glossaries);
+        authorizationService.IsWriter().Returns(false);
+        glossaryRepository.GetAll().Returns(glossaries);
 
         var mappedGlossaries = new List<GlossarySummary>();
-        mapperMock.Map<IEnumerable<GlossarySummary>>(glossaries).Returns(mappedGlossaries);
+        mapper.Map<IEnumerable<GlossarySummary>>(glossaries).Returns(mappedGlossaries);
 
         var result = await glossaryService.GetAllForModification();
-        Assert.That(result, Is.EqualTo(mappedGlossaries));
+        Assert.That(result, Is.SameAs(mappedGlossaries));
 
-        authorizationServiceMock.Received(0).GetAuthorizedGlossaryIds();
-        await glossaryRepositoryMock.Received(0).GetAuthorizedByIds(Arg.Any<IEnumerable<int>>());
+        authorizationService.Received(0).GetAuthorizedGlossaryIds();
+        await glossaryRepository.Received(0).GetAuthorizedByIds(Arg.Any<IEnumerable<int>>());
     }
 }

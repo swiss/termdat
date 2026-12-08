@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Claims;
 using AutoFixture;
 using Bk.Termdat.Business.Domain.Models;
@@ -16,10 +17,12 @@ namespace Bk.Termdat.Business.Tests.Services;
 [TestFixture]
 internal class AuthorizationServiceTests
 {
+    private const int UnclaimedCollectionId = 4;
+
     private AuthorizationService authorizationService;
 
-    private readonly IOptions<AuthorizationOptions> authorizationOptionsMock = Substitute.For<IOptions<AuthorizationOptions>>();
-    private readonly IHttpContextAccessor httpContextAccessorMock = Substitute.For<IHttpContextAccessor>();
+    private readonly IOptions<AuthorizationOptions> authorizationOptionsAccessor = Substitute.For<IOptions<AuthorizationOptions>>();
+    private readonly IHttpContextAccessor httpContextAccessor = Substitute.For<IHttpContextAccessor>();
     private readonly Fixture fixture = new();
     private readonly List<int> collectionIds = new() { 1, 2, 3, 15 };
     private readonly List<int> glossaryIds = new() { 4, 5, 6, 17 };
@@ -33,12 +36,14 @@ internal class AuthorizationServiceTests
         authorizationOptions = fixture.Create<AuthorizationOptions>();
         entry = new Entry
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1
         };
 
-        authorizationOptionsMock.Value.Returns(authorizationOptions);
+        authorizationOptionsAccessor.Value.Returns(authorizationOptions);
 
-        authorizationService = new AuthorizationService(httpContextAccessorMock, authorizationOptionsMock);
+        authorizationService = new AuthorizationService(httpContextAccessor, authorizationOptionsAccessor);
 
         var httpContext = new DefaultHttpContext();
         var identity = new ClaimsIdentity(new[]
@@ -48,57 +53,66 @@ internal class AuthorizationServiceTests
         });
 
         httpContext.User.AddIdentity(identity);
-        httpContextAccessorMock.HttpContext.Returns(httpContext);
+        httpContextAccessor.HttpContext.Returns(httpContext);
     }
 
     [TearDown]
     public void TearDown()
     {
-        authorizationOptionsMock.ClearSubstitute();
-        httpContextAccessorMock.ClearSubstitute();
+        authorizationOptionsAccessor.ClearSubstitute();
+        httpContextAccessor.ClearSubstitute();
     }
 
-    [Test]
-    public void NoContextReturns()
-    {
-        httpContextAccessorMock.HttpContext.Returns((HttpContext)null);
+    private static readonly TestCaseData[] roleContextCases =
+    [
+        new(RoleContext.NoHttpContext, false),
+        new(RoleContext.NotAuthenticated, false),
+        new(RoleContext.AllRoleClaims, true)
+    ];
 
-        Assert.That(authorizationService.IsAdmin(), Is.False);
-        Assert.That(authorizationService.IsSuperUser(), Is.False);
-        Assert.That(authorizationService.IsSuperReader(), Is.False);
-        Assert.That(authorizationService.IsWriter(), Is.False);
+    private static readonly (int CollectionId, int GlossaryId, bool CanEdit)[] writerEntries =
+    [
+        (1, 4, true),
+        (1, 1, true),
+        (4, 1, false),
+    ];
+
+    private static readonly TestCaseData[] canEditForWriterCases =
+        writerEntries.Select(input => new TestCaseData(input.CollectionId, input.GlossaryId, input.CanEdit)).ToArray();
+
+    private static readonly TestCaseData[] writerEntryCases =
+        writerEntries.Select(input => new TestCaseData(input.CollectionId, input.GlossaryId)).ToArray();
+
+    [TestCaseSource(nameof(roleContextCases))]
+    public void IsAdmin_ForRoleContext_ReturnsExpectedResult(RoleContext roleContext, bool expected)
+    {
+        PrepareRoleContext(roleContext);
+
+        Assert.That(authorizationService.IsAdmin(), Is.EqualTo(expected));
     }
 
-    [Test]
-    public void NoAuthenticationReturns()
+    [TestCaseSource(nameof(roleContextCases))]
+    public void IsSuperUser_ForRoleContext_ReturnsExpectedResult(RoleContext roleContext, bool expected)
     {
-        var httpContext = new DefaultHttpContext();
-        httpContextAccessorMock.HttpContext.Returns(httpContext);
+        PrepareRoleContext(roleContext);
 
-        Assert.That(authorizationService.IsAdmin(), Is.False);
-        Assert.That(authorizationService.IsSuperUser(), Is.False);
-        Assert.That(authorizationService.IsSuperReader(), Is.False);
-        Assert.That(authorizationService.IsWriter(), Is.False);
+        Assert.That(authorizationService.IsSuperUser(), Is.EqualTo(expected));
     }
 
-    [Test]
-    public void IsRoleReturnsWithAllRoleClaims()
+    [TestCaseSource(nameof(roleContextCases))]
+    public void IsSuperReader_ForRoleContext_ReturnsExpectedResult(RoleContext roleContext, bool expected)
     {
-        var httpContext = new DefaultHttpContext();
-        var identity = new ClaimsIdentity(new[]
-            {
-                new Claim(ClaimTypes.Role, authorizationOptions.Admin),
-                new Claim(ClaimTypes.Role, authorizationOptions.SuperUser),
-                new Claim(ClaimTypes.Role, authorizationOptions.SuperReader),
-                new Claim(ClaimTypes.Role, authorizationOptions.Writer)
-            });
-        httpContext.User.AddIdentity(identity);
-        httpContextAccessorMock.HttpContext.Returns(httpContext);
+        PrepareRoleContext(roleContext);
 
-        Assert.That(authorizationService.IsAdmin(), Is.True);
-        Assert.That(authorizationService.IsSuperUser(), Is.True);
-        Assert.That(authorizationService.IsSuperReader(), Is.True);
-        Assert.That(authorizationService.IsWriter(), Is.True);
+        Assert.That(authorizationService.IsSuperReader(), Is.EqualTo(expected));
+    }
+
+    [TestCaseSource(nameof(roleContextCases))]
+    public void IsWriter_ForRoleContext_ReturnsExpectedResult(RoleContext roleContext, bool expected)
+    {
+        PrepareRoleContext(roleContext);
+
+        Assert.That(authorizationService.IsWriter(), Is.EqualTo(expected));
     }
 
     [Test]
@@ -173,27 +187,19 @@ internal class AuthorizationServiceTests
     }
 
     [Test]
-    public void HasAccessToCollection_AsAdmin_ReturnsTrue()
+    public void HasAccessToCollection_AsAdminWithoutCollectionClaim_ReturnsTrue()
     {
-        var httpContext = new DefaultHttpContext();
-        var identity = new ClaimsIdentity(new[]
-        {
-            new Claim(ClaimTypes.Role, authorizationOptions.Admin),
-        });
-        httpContext.User.AddIdentity(identity);
-        Assert.That(authorizationService.HasAccessToCollection(1), Is.True);
+        PrepareAdminContext();
+
+        Assert.That(authorizationService.HasAccessToCollection(UnclaimedCollectionId), Is.True);
     }
 
     [Test]
-    public void HasAccessToCollection_AsSuperUser_ReturnsTrue()
+    public void HasAccessToCollection_AsSuperUserWithoutCollectionClaim_ReturnsTrue()
     {
-        var httpContext = new DefaultHttpContext();
-        var identity = new ClaimsIdentity(new[]
-        {
-            new Claim(ClaimTypes.Role, authorizationOptions.SuperUser),
-        });
-        httpContext.User.AddIdentity(identity);
-        Assert.That(authorizationService.HasAccessToCollection(1), Is.True);
+        PrepareSuperUserContext();
+
+        Assert.That(authorizationService.HasAccessToCollection(UnclaimedCollectionId), Is.True);
     }
 
     [TestCase(4)]
@@ -233,7 +239,7 @@ internal class AuthorizationServiceTests
     }
 
     [Test]
-    public void CanEdit_ForAdmin_ReturnsResult()
+    public void CanEdit_ForAdmin_ReturnsTrue()
     {
         PrepareAdminContext();
 
@@ -241,31 +247,32 @@ internal class AuthorizationServiceTests
     }
 
     [Test]
-    public void CanEdit_ForSuperUser_ReturnsResult()
+    public void CanEdit_ForSuperUser_ReturnsTrue()
     {
         PrepareSuperUserContext();
 
         Assert.That(authorizationService.CanEdit(entry), Is.True);
     }
 
-    [TestCase(1, 4, true)]
-    [TestCase(1, 1, true)]
-    [TestCase(4, 1, false)]
+    [TestCaseSource(nameof(canEditForWriterCases))]
     public void CanEdit_ForWriter_ReturnsResult(int collectionId, int glossaryId, bool expected)
     {
         PrepareWriterContext();
-        entry.Glossaries = new List<Glossary> { new() { Id = glossaryId } };
+        entry.Glossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossaryId } };
         entry.CollectionId = collectionId;
 
         Assert.That(authorizationService.CanEdit(entry), Is.EqualTo(expected));
     }
 
+    [Test]
     public void CanAddToWatchList_ForAdmin_ReturnsTrue()
     {
         PrepareAdminContext();
+
         Assert.That(authorizationService.CanAddToWatchList(entry), Is.True);
     }
 
+    [Test]
     public void CanAddToWatchList_ForSuperUser_ReturnsTrue()
     {
         PrepareSuperUserContext();
@@ -294,7 +301,7 @@ internal class AuthorizationServiceTests
     }
 
     [Test]
-    public void CanRestore_ForAdmin_ReturnsResult()
+    public void CanRestore_ForAdmin_ReturnsTrue()
     {
         PrepareAdminContext();
 
@@ -302,27 +309,25 @@ internal class AuthorizationServiceTests
     }
 
     [Test]
-    public void CanRestore_ForSuperUser_ReturnsResult()
+    public void CanRestore_ForSuperUser_ReturnsFalse()
     {
         PrepareSuperUserContext();
 
         Assert.That(authorizationService.CanRestore(entry), Is.False);
     }
 
-    [TestCase(1, 4, false)]
-    [TestCase(1, 1, false)]
-    [TestCase(4, 1, false)]
-    public void CanRestore_ForWriter_ReturnsResult(int collectionId, int glossaryId, bool expected)
+    [TestCaseSource(nameof(writerEntryCases))]
+    public void CanRestore_ForWriter_ReturnsFalse(int collectionId, int glossaryId)
     {
         PrepareWriterContext();
-        entry.Glossaries = new List<Glossary> { new() { Id = glossaryId } };
+        entry.Glossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossaryId } };
         entry.CollectionId = collectionId;
 
-        Assert.That(authorizationService.CanRestore(entry), Is.EqualTo(expected));
+        Assert.That(authorizationService.CanRestore(entry), Is.False);
     }
 
     [Test]
-    public void CanDelete_ForAdmin_ReturnsResult()
+    public void CanDelete_ForAdmin_ReturnsTrue()
     {
         PrepareAdminContext();
 
@@ -330,23 +335,44 @@ internal class AuthorizationServiceTests
     }
 
     [Test]
-    public void CanDelete_ForSuperUser_ReturnsResult()
+    public void CanDelete_ForSuperUser_ReturnsTrue()
     {
         PrepareSuperUserContext();
 
         Assert.That(authorizationService.CanDelete(entry), Is.True);
     }
 
-    [TestCase(1, 4, false)]
-    [TestCase(1, 1, false)]
-    [TestCase(4, 1, false)]
-    public void CanDelete_ForWriter_ReturnsResult(int collectionId, int glossaryId, bool expected)
+    [TestCaseSource(nameof(writerEntryCases))]
+    public void CanDelete_ForWriter_ReturnsFalse(int collectionId, int glossaryId)
     {
         PrepareWriterContext();
-        entry.Glossaries = new List<Glossary> { new() { Id = glossaryId } };
+        entry.Glossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossaryId } };
         entry.CollectionId = collectionId;
 
-        Assert.That(authorizationService.CanDelete(entry), Is.EqualTo(expected));
+        Assert.That(authorizationService.CanDelete(entry), Is.False);
+    }
+
+    private void PrepareRoleContext(RoleContext roleContext)
+    {
+        if (roleContext is RoleContext.NoHttpContext)
+        {
+            httpContextAccessor.HttpContext.Returns((HttpContext)null);
+            return;
+        }
+
+        var httpContext = new DefaultHttpContext();
+        if (roleContext is RoleContext.AllRoleClaims)
+        {
+            httpContext.User.AddIdentity(new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.Role, authorizationOptions.Admin),
+                new Claim(ClaimTypes.Role, authorizationOptions.SuperUser),
+                new Claim(ClaimTypes.Role, authorizationOptions.SuperReader),
+                new Claim(ClaimTypes.Role, authorizationOptions.Writer)
+            }));
+        }
+
+        httpContextAccessor.HttpContext.Returns(httpContext);
     }
 
     private void PrepareAdminContext()
@@ -354,7 +380,7 @@ internal class AuthorizationServiceTests
         var httpContext = new DefaultHttpContext();
         var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, authorizationOptions.Admin) });
         httpContext.User.AddIdentity(identity);
-        httpContextAccessorMock.HttpContext.Returns(httpContext);
+        httpContextAccessor.HttpContext.Returns(httpContext);
     }
 
     private void PrepareSuperUserContext()
@@ -362,7 +388,7 @@ internal class AuthorizationServiceTests
         var httpContext = new DefaultHttpContext();
         var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, authorizationOptions.SuperUser) });
         httpContext.User.AddIdentity(identity);
-        httpContextAccessorMock.HttpContext.Returns(httpContext);
+        httpContextAccessor.HttpContext.Returns(httpContext);
     }
 
     private void PrepareWriterContext()
@@ -376,7 +402,7 @@ internal class AuthorizationServiceTests
         });
 
         httpContext.User.AddIdentity(identity);
-        httpContextAccessorMock.HttpContext.Returns(httpContext);
+        httpContextAccessor.HttpContext.Returns(httpContext);
     }
 
     private void PrepareSuperReaderContext()
@@ -389,6 +415,13 @@ internal class AuthorizationServiceTests
         });
 
         httpContext.User.AddIdentity(identity);
-        httpContextAccessorMock.HttpContext.Returns(httpContext);
+        httpContextAccessor.HttpContext.Returns(httpContext);
+    }
+
+    internal enum RoleContext
+    {
+        NoHttpContext,
+        NotAuthenticated,
+        AllRoleClaims
     }
 }

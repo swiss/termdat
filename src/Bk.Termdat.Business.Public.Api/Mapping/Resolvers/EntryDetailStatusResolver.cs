@@ -25,7 +25,7 @@ public class EntryDetailStatusResolver : IValueResolver<Entry, EntryDetail, Code
             return new CodeAndText
             {
                 Code = source.Status.ToString("D"),
-                Text = backendTextHelperService.GetStatusText(source.Status, isoCode.ToString())
+                Text = backendTextHelperService.GetStatusText(source.Status, isoCode.ToString()!)
             };
         }
 

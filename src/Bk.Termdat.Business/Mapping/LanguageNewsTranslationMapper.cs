@@ -31,7 +31,7 @@ public class LanguageNewsTranslationMapper : ILanguageNewsTranslationMapper
 
         return usedLanguages
             .Select(l => MapTranslation(source, l))
-            .Where(t => t != null);
+            .Where(t => t is not null)!;
     }
 
     public void MapTranslationsTo(IEnumerable<NewsItemTranslation> translations, ILanguageNewsTranslation destination)
@@ -89,6 +89,11 @@ public class LanguageNewsTranslationMapper : ILanguageNewsTranslationMapper
         if (title is null && text is null)
         {
             return null;
+        }
+
+        if (title is null || text is null)
+        {
+            throw new ArgumentException($"News title and text for language '{language.IsoCode}' must be set together.", nameof(source));
         }
 
         return new NewsItemTranslation

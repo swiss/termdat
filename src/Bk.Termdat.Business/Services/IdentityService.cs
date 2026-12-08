@@ -37,7 +37,7 @@ public class IdentityService : IIdentityService
         return ExtractClaim(ClaimTypes.GivenName);
     }
 
-    public string GetCurrentRole()
+    public string? GetCurrentRole()
     {
         var roles = httpContextAccessor.HttpContext?.User.Claims
             .Where(c => c.Type == ClaimTypes.Role)

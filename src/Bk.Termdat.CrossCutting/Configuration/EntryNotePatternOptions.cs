@@ -6,11 +6,11 @@ public class EntryNotePatternOptions
 {
     public const string SectionKey = "EntryNotePattern";
     [Required]
-    public string StartingPattern { get; set; }
+    public required string StartingPattern { get; set; }
     [Required]
-    public string ObsoletePattern { get; set; }
+    public required string ObsoletePattern { get; set; }
     [Required]
-    public string RarePattern { get; set; }
+    public required string RarePattern { get; set; }
     [Required]
-    public string ShouldAvoidPattern { get; set; }
+    public required string ShouldAvoidPattern { get; set; }
 }

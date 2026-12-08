@@ -8,12 +8,12 @@ public interface IUserAccountRepository
 {
     Task<IEnumerable<UserAccount>> GetAll();
     Task<IEnumerable<UserAccount>> GetAllDetailed();
-    Task<UserAccount> GetByEmail(string email);
+    Task<UserAccount?> GetByEmail(string email);
     Task Create(UserAccount userAccount);
     void Update(UserAccount existing, UserAccount update);
-    Task<UserAccount> GetDetail(int id);
-    Task<UserAccount> GetDetailByEmail(string email);
-    Task<UserAccount> GetDetailByEmailForUpdate(string email);
-    Task<UserAccount> GetDetailByIdForUpdate(int id);
+    Task<UserAccount?> GetDetail(int id);
+    Task<UserAccount?> GetDetailByEmail(string email);
+    Task<UserAccount?> GetDetailByEmailForUpdate(string email);
+    Task<UserAccount?> GetDetailByIdForUpdate(int id);
     void UpdateWithRelations(UserAccount existing, UserAccount update);
 }

@@ -31,7 +31,7 @@ public class NoteSubCodeTranslationService : INoteSubCodeTranslationService
         this.cultureService = cultureService;
     }
 
-    public IList<NoteSubCodeTooltip> GetTooltips(string note)
+    public IList<NoteSubCodeTooltip> GetTooltips(string? note)
     {
         if (string.IsNullOrWhiteSpace(note))
         {
@@ -73,7 +73,7 @@ public class NoteSubCodeTranslationService : INoteSubCodeTranslationService
             return repository.GetTranslations().ToDictionary(
                 x => (x.NoteSubCode.Code.ToUpperInvariant(), x.LanguageId),
                 x => x.Name);
-        });
+        })!;
     }
 
     private Dictionary<string, int> GetLanguageIsoToId()
@@ -97,7 +97,7 @@ public class NoteSubCodeTranslationService : INoteSubCodeTranslationService
             }
 
             return map;
-        });
+        })!;
     }
 
     private static string NormalizeIsoCode(string isoCode)

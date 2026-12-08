@@ -21,9 +21,9 @@ internal class ConceptSystemCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_ForEmptyModel_ShouldHaveErrors()
     {
-        var model = new ConceptSystemCreate();
+        var model = new ConceptSystemCreate { Positions = null, Title = null };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Title);

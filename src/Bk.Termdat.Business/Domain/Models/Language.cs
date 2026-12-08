@@ -4,7 +4,7 @@ namespace Bk.Termdat.Business.Domain.Models;
 
 public class Language : EntityChangeTracking, IMultiLingualEntity<LanguageTranslation>
 {
-    public string IsoCode { get; set; }
+    public required string IsoCode { get; set; }
 
     public bool IsUiLanguage { get; set; }
 
@@ -12,5 +12,5 @@ public class Language : EntityChangeTracking, IMultiLingualEntity<LanguageTransl
 
     public int SortIndex { get; set; }
 
-    public ICollection<LanguageTranslation> Translations { get; set; }
+    public ICollection<LanguageTranslation> Translations { get; set; } = null!;
 }

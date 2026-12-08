@@ -8,8 +8,8 @@ namespace Bk.Termdat.Business.Repositories;
 public interface IAdminInfoRepository
 {
     Task<IEnumerable<AdminInfo>> GetAll();
-    Task<AdminInfo> GetById(int id);
-    Task<AdminInfo> GetByCode(string code);
+    Task<AdminInfo?> GetById(int id);
+    Task<AdminInfo?> GetByCode(string code);
     Task<IEnumerable<AdminInfo>> GetByCodes(IEnumerable<string> codes);
     Task<IEnumerable<AdminInfoWithEntryCount>> GetAllDetails();
     Task Create(AdminInfo adminInfo);

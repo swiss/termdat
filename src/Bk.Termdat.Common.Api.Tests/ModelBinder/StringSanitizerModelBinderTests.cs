@@ -44,7 +44,7 @@ internal class StringSanitizerModelBinderTests
         var context = new DefaultModelBindingContext
         {
             ModelName = "test_model_name",
-            ValueProvider = new SimpleValueProvider(new Dictionary<string, string> { { "test_model_name", value } }),
+            ValueProvider = new SimpleValueProvider(new Dictionary<string, string> { { "test_model_name", value! } }),
             ModelMetadata = new EmptyModelMetadataProvider().GetMetadataForType(typeof(string))
         };
 

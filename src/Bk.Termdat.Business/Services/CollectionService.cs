@@ -148,17 +148,17 @@ public class CollectionService : ICollectionService
         {
             try
             {
-                var entryIds = await entryRepository.GetIdsByCollectionId(collection.Id);
+                var entryIds = await entryRepository.GetIdsByCollectionId(collection!.Id);
                 await searchQueueClient.QueueIndexUpdateByIds(entryIds);
             }
             catch (Exception exception)
             {
-                logger.LogError(exception, "Error while updating entries in search index after collection '{Id}' was updated", collection.Id);
+                logger.LogError(exception, "Error while updating entries in search index after collection '{Id}' was updated", collection!.Id);
             }
         }
     }
 
-    public async Task<CollectionDetail> GetById(int id)
+    public async Task<CollectionDetail?> GetById(int id)
     {
         var collection = await collectionRepository.GetById(id);
 

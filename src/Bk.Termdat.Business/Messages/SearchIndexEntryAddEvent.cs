@@ -5,5 +5,5 @@ namespace Bk.Termdat.Business.Messages;
 
 public class SearchIndexEntryAddEvent
 {
-    public IEnumerable<IndexEntry> IndexEntries { get; set; }
+    public required IEnumerable<IndexEntry> IndexEntries { get; set; }
 }

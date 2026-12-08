@@ -324,17 +324,17 @@ public class EntryMappingProfile : Profile
                 var translationRm = src.Translations.FirstOrDefault(t => IsoCode.Rm.IsEqualTo(t.Language.IsoCode));
                 var translationEn = src.Translations.FirstOrDefault(t => IsoCode.En.IsEqualTo(t.Language.IsoCode));
 
-                dest.DescriptionDe = translationDe?.Description;
-                dest.DescriptionFr = translationFr?.Description;
-                dest.DescriptionIt = translationIt?.Description;
-                dest.DescriptionRm = translationRm?.Description;
-                dest.DescriptionEn = translationEn?.Description;
+                dest.DescriptionDe = translationDe?.Description!;
+                dest.DescriptionFr = translationFr?.Description!;
+                dest.DescriptionIt = translationIt?.Description!;
+                dest.DescriptionRm = translationRm?.Description!;
+                dest.DescriptionEn = translationEn?.Description!;
 
-                dest.SourceDe = translationDe?.Source;
-                dest.SourceFr = translationFr?.Source;
-                dest.SourceIt = translationIt?.Source;
-                dest.SourceRm = translationRm?.Source;
-                dest.SourceEn = translationEn?.Source;
+                dest.SourceDe = translationDe?.Source!;
+                dest.SourceFr = translationFr?.Source!;
+                dest.SourceIt = translationIt?.Source!;
+                dest.SourceRm = translationRm?.Source!;
+                dest.SourceEn = translationEn?.Source!;
             });
     }
 
@@ -392,7 +392,7 @@ public class EntryMappingProfile : Profile
             return entryLanguage.Name;
         }
 
-        return !string.IsNullOrWhiteSpace(entryLanguage.Phraseology) ? entryLanguage.Phraseology : entryLanguage.Abbreviation;
+        return !string.IsNullOrWhiteSpace(entryLanguage.Phraseology) ? entryLanguage.Phraseology : entryLanguage.Abbreviation!;
     }
 
     private static string GetReferenceEntryLanguageText(DomainModels.EntryLanguage entryLanguage, ResourceModels.EntryReferenceDetailLanguage _)

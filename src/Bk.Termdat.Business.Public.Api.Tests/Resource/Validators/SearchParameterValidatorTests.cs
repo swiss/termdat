@@ -17,9 +17,16 @@ internal class SearchParameterValidatorTests
     }
 
     [Test]
-    public void ShouldNotHaveValidationErrorForMaxEntryCount()
+    public void Validate_WithDefaultMaxEntryCount_ShouldNotHaveValidationError()
     {
-        var model = new SearchParameter();
+        var model = new SearchParameter
+        {
+            ClassificationIds = null!,
+            CollectionIds = null!,
+            InLanguageCode = null!,
+            OutLanguageCode = null!,
+            SearchTerm = null!
+        };
 
         var result = validator.TestValidate(model);
 
@@ -28,10 +35,15 @@ internal class SearchParameterValidatorTests
 
     [TestCase(-1)]
     [TestCase(1001)]
-    public void ShouldHaveValidationErrorForMaxEntryCount(int maxEntryCount)
+    public void Validate_WithMaxEntryCountOutOfRange_ShouldHaveValidationError(int maxEntryCount)
     {
         var model = new SearchParameter
         {
+            ClassificationIds = null!,
+            CollectionIds = null!,
+            InLanguageCode = null!,
+            OutLanguageCode = null!,
+            SearchTerm = null!,
             MaxEntryCount = maxEntryCount
         };
 

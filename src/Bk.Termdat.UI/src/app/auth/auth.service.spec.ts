@@ -23,6 +23,7 @@ describe('AuthService', () => {
         hasFullAccess: false,
         id: 1,
         isWriter: true,
+        isSuperReader: false,
         lastName: 'peterson',
         glossaries: [],
         collections: [{code: 'code1', deleted: false, id: 1, isObsolete: false, name: 'name', active: false, activeApi: false, exportLindas: false}],

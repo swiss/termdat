@@ -73,10 +73,10 @@ public static class ApplicationBuilderExtensions
 
         builder.Services.AddSingleton<IConnectionFactory>(new ConnectionFactory
         {
-            HostName = builder.Configuration["rabbitmq:clusterUrl"],
-            Port = int.Parse(builder.Configuration["rabbitmq:clusterPort"], CultureInfo.InvariantCulture),
-            UserName = builder.Configuration["rabbitmq:default_user"],
-            Password = builder.Configuration["rabbitmq:default_pass"],
+            HostName = builder.Configuration["rabbitmq:clusterUrl"]!,
+            Port = int.Parse(builder.Configuration["rabbitmq:clusterPort"]!, CultureInfo.InvariantCulture),
+            UserName = builder.Configuration["rabbitmq:default_user"]!,
+            Password = builder.Configuration["rabbitmq:default_pass"]!,
             AutomaticRecoveryEnabled = true,
             NetworkRecoveryInterval = TimeSpan.FromSeconds(10),
             TopologyRecoveryEnabled = true,

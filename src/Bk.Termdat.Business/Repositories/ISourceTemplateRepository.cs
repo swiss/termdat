@@ -6,7 +6,7 @@ namespace Bk.Termdat.Business.Repositories;
 
 public interface ISourceTemplateRepository
 {
-    Task<SourceTemplate> GetById(int id);
+    Task<SourceTemplate?> GetById(int id);
     Task<IEnumerable<SourceTemplate>> GetAll(int userId);
     Task Create(SourceTemplate sourceTemplate);
     void Update(SourceTemplate existing, SourceTemplate update);

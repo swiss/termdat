@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AutoMapper;
 using Bk.Termdat.Business.Domain.Models;
@@ -7,26 +8,47 @@ using NUnit.Framework;
 
 namespace Bk.Termdat.Business.Tests.Mapping;
 
-public class MappingUtilTests
+internal class MappingUtilTests
 {
-    [Test]
-    public void AssertTranslationsLanguageNotNullThrowsException()
-    {
-        Assert.Throws<AutoMapperMappingException>(() => MappingUtil.AssertTranslationsLanguageNotNull(null));
+    private static readonly TestCaseData[] languageMissingCases =
+    [
+        new TestCaseData((Func<List<IEntityTranslation>>)(() => null))
+            .SetArgDisplayNames("NullTranslations"),
+        new TestCaseData(() => CreateTranslations(true, false))
+            .SetArgDisplayNames("OneTranslationWithoutLanguage"),
+    ];
 
-        var translation1 = Substitute.For<IEntityTranslation>();
-        var language = new Language();
-        translation1.Language.ReturnsForAnyArgs(language);
-        var translation2 = Substitute.For<IEntityTranslation>();
-        var translations = new List<IEntityTranslation>
-        {
-            translation1, translation2
-        };
+    [TestCaseSource(nameof(languageMissingCases))]
+    public void AssertTranslationsLanguageNotNull_LanguageMissing_ThrowsException(
+        Func<List<IEntityTranslation>> createTranslations)
+    {
+        var translations = createTranslations();
 
         Assert.Throws<AutoMapperMappingException>(() => MappingUtil.AssertTranslationsLanguageNotNull(translations));
+    }
 
-        translation2.Language.ReturnsForAnyArgs(language);
+    [Test]
+    public void AssertTranslationsLanguageNotNull_AllLanguagesSet_DoesNotThrow()
+    {
+        var translations = CreateTranslations(true, true);
 
         Assert.DoesNotThrow(() => MappingUtil.AssertTranslationsLanguageNotNull(translations));
+    }
+
+    private static List<IEntityTranslation> CreateTranslations(params bool[] hasLanguage)
+    {
+        var translations = new List<IEntityTranslation>();
+        foreach (var withLanguage in hasLanguage)
+        {
+            var translation = Substitute.For<IEntityTranslation>();
+            if (withLanguage)
+            {
+                translation.Language.ReturnsForAnyArgs(new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null });
+            }
+
+            translations.Add(translation);
+        }
+
+        return translations;
     }
 }

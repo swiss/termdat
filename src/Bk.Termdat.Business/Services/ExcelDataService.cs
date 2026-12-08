@@ -154,15 +154,15 @@ public class ExcelDataService : IExcelDataService
 
     public async Task ImportDocument(XLWorkbook workbook, string importJobLabel, string currentUserEmail,
         int entryOfficeId, int entryCollectionId, Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds,
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds,
         IList<AdminInfoSummary> adminInfos,
-        string comment)
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(adminInfos);
 
         try
         {
-            adminInfos.Add(new AdminInfoDetail { Code = importJobLabel });
+            adminInfos.Add(new AdminInfoSummary { Code = importJobLabel });
 
             var entryCreateItems = await ComposeEntryCreateItems(workbook, entryOfficeId, entryCollectionId,
                 status, reliability, subjectIds, domainIds, glossaryIds, adminInfos, comment);
@@ -463,7 +463,7 @@ public class ExcelDataService : IExcelDataService
             }
             else
             {
-                lines.Add(subjectName);
+                lines.Add(subjectName!);
             }
         }
 
@@ -494,7 +494,7 @@ public class ExcelDataService : IExcelDataService
         return string.Join("|", values);
     }
 
-    private static string GetTextWithCode(string code, string translation)
+    private static string GetTextWithCode(string? code, string? translation)
     {
         if (string.IsNullOrWhiteSpace(translation))
         {
@@ -570,9 +570,9 @@ public class ExcelDataService : IExcelDataService
     protected async Task<IList<EntryCreate>> ComposeEntryCreateItems(XLWorkbook workbook, int entryOfficeId,
         int entryCollectionId,
         Status status,
-        Reliability reliability, IList<int> subjectIds, IList<int> domainIds, IList<int> glossaryIds,
+        Reliability reliability, IList<int> subjectIds, IList<int>? domainIds, IList<int>? glossaryIds,
         IList<AdminInfoSummary> adminInfos,
-        string comment)
+        string? comment)
     {
         ArgumentNullException.ThrowIfNull(workbook);
 
@@ -662,7 +662,7 @@ public class ExcelDataService : IExcelDataService
         return result;
     }
 
-    private static string GetCellValue(IXLRow row, int columnIndex)
+    private static string? GetCellValue(IXLRow row, int columnIndex)
     {
         var cell = row.Cell(columnIndex);
         return cell.IsEmpty() ? null : cell.GetValue<string>()?.Trim();
@@ -679,7 +679,7 @@ public class ExcelDataService : IExcelDataService
         return int.TryParse(value, out var result) ? result : 0;
     }
 
-    private static bool TryGetLanguageId(IList<LanguageItem> availableLanguages, string languageValue, out int result)
+    private static bool TryGetLanguageId(IList<LanguageItem> availableLanguages, string? languageValue, out int result)
     {
         result = -1;
 
@@ -711,6 +711,6 @@ public class ExcelDataService : IExcelDataService
     private sealed record LanguageItem
     {
         public int LanguageId { get; init; }
-        public string TwoLetterIsoCode { get; init; }
+        public required string TwoLetterIsoCode { get; init; }
     }
 }

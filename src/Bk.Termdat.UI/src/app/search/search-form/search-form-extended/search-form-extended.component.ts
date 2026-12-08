@@ -176,8 +176,8 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
 
             return this.userAccounts.filter(
                 userAccount =>
-                    userAccount.lastName.toUpperCase().includes(filterValue) ||
-                    userAccount.firstName.toUpperCase().includes(filterValue) ||
+                    userAccount.lastName?.toUpperCase().includes(filterValue) ||
+                    userAccount.firstName?.toUpperCase().includes(filterValue) ||
                     userAccount.userName.toUpperCase().includes(filterValue)
             );
         }

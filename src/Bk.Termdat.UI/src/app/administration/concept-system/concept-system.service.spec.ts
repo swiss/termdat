@@ -126,6 +126,7 @@ describe('ConceptSystemService', () => {
         const data: ConceptSystemModification = {
             title: 'New Test Concept System',
             collectionId: 11,
+            positions: [],
         };
 
         service.create(data).subscribe(response => {

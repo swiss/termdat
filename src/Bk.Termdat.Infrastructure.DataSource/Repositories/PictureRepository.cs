@@ -16,7 +16,7 @@ public class PictureRepository : IPictureRepository
         this.context = context;
     }
 
-    public async Task<Picture> GetById(int entryId)
+    public async Task<Picture?> GetById(int entryId)
     {
         return await context.Pictures
             .Include(p => p.Translations)
@@ -25,7 +25,7 @@ public class PictureRepository : IPictureRepository
             .FirstOrDefaultAsync(p => p.EntryId == entryId);
     }
 
-    public async Task<Picture> GetByIdForUpdate(int entryId)
+    public async Task<Picture?> GetByIdForUpdate(int entryId)
     {
         return await context.Pictures
             .Include(p => p.Translations)

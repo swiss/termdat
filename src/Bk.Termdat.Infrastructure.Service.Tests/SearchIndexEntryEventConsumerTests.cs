@@ -45,17 +45,20 @@ internal class SearchIndexEntryEventConsumerTests
     public async Task Consume_WithSearchIndexEntryAddEvent_ShouldAddEntries()
     {
         var indexEntries = fixture.CreateMany<IndexEntry>().ToArray();
-        IndexEntry[] actualIndexEntries = null;
+        IndexEntry[] actualIndexEntries = null!;
         searchRepository.AddEntries(Arg.Do<IEnumerable<IndexEntry>>(x => { actualIndexEntries = x.ToArray(); }));
 
         await searchIndexEntryEventConsumer.Consume(new SearchIndexEntryAddEvent { IndexEntries = indexEntries });
 
         Assert.That(actualIndexEntries, Is.Not.Null);
-        foreach (var actualIndexEntry in actualIndexEntries)
+        using (Assert.EnterMultipleScope())
         {
-            var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
+            foreach (var actualIndexEntry in actualIndexEntries)
+            {
+                var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
 
-            Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+                Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+            }
         }
     }
 
@@ -73,7 +76,7 @@ internal class SearchIndexEntryEventConsumerTests
     public async Task Consume_WithSearchIndexEntryUpdateEvent_ShouldUpdateEntries()
     {
         var indexEntries = fixture.CreateMany<IndexEntry>().ToArray();
-        IndexEntry[] actualIndexEntries = null;
+        IndexEntry[] actualIndexEntries = null!;
         searchRepository.UpdateEntries(Arg.Do<IEnumerable<IndexEntry>>(x =>
         {
             actualIndexEntries = x.ToArray();
@@ -82,11 +85,14 @@ internal class SearchIndexEntryEventConsumerTests
         await searchIndexEntryEventConsumer.Consume(new SearchIndexEntryUpdateEvent { IndexEntries = indexEntries });
 
         Assert.That(actualIndexEntries, Is.Not.Null);
-        foreach (var actualIndexEntry in actualIndexEntries)
+        using (Assert.EnterMultipleScope())
         {
-            var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
+            foreach (var actualIndexEntry in actualIndexEntries)
+            {
+                var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
 
-            Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+                Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+            }
         }
     }
 
@@ -104,7 +110,7 @@ internal class SearchIndexEntryEventConsumerTests
     public async Task Consume_WithSearchIndexEntryDeleteEvent_ShouldDeleteEntries()
     {
         var entryIds = fixture.CreateMany<int>().ToArray();
-        int[] actualEntryIds = null;
+        int[] actualEntryIds = null!;
         searchRepository.DeleteEntries(Arg.Do<IEnumerable<int>>(x =>
         {
             actualEntryIds = x.ToArray();
@@ -148,7 +154,7 @@ internal class SearchIndexEntryEventConsumerTests
 
     private sealed class IndexEntryEqualityComparer : IEqualityComparer<IndexEntry>
     {
-        public bool Equals(IndexEntry x, IndexEntry y)
+        public bool Equals(IndexEntry? x, IndexEntry? y)
         {
             if (ReferenceEquals(x, y))
             {

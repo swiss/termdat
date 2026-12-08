@@ -14,7 +14,7 @@ public interface ICollectionService
     Task<CollectionUpdate> GetDetail(int id);
     Task<CollectionDetail> Create(CollectionCreate collectionCreate);
     Task<CollectionDetail> Update(CollectionUpdate collectionUpdate);
-    Task<CollectionDetail> GetById(int id);
+    Task<CollectionDetail?> GetById(int id);
     Task Delete(int id, bool soft = true);
     Task Restore(int id);
 }

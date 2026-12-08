@@ -9,8 +9,8 @@ public class Domain : EntityChangeTracking, IMultiLingualEntity<DomainTranslatio
 {
 #pragma warning restore CA1724
     public int SubjectId { get; set; }
-    public Subject Subject { get; set; }
-    public ICollection<DomainTranslation> Translations { get; set; }
-    public ICollection<Entry> Entries { get; set; }
-    public ICollection<LenochClassificationSubjectDomainMapping> LenochClassificationSubjectDomainMappings { get; set; }
+    public Subject Subject { get; set; } = null!;
+    public ICollection<DomainTranslation> Translations { get; set; } = null!;
+    public ICollection<Entry> Entries { get; set; } = null!;
+    public ICollection<LenochClassificationSubjectDomainMapping> LenochClassificationSubjectDomainMappings { get; set; } = null!;
 }

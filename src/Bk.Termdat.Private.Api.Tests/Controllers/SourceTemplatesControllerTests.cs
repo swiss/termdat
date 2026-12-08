@@ -13,7 +13,7 @@ namespace Bk.Termdat.Private.Api.Tests.Controllers;
 internal class SourceTemplatesControllerTests
 {
     private SourceTemplatesController controller;
-    private ISourceTemplateService sourceTemplateServiceMock;
+    private ISourceTemplateService sourceTemplateService;
     private SourceTemplateDefaults sourceTemplateDefaults;
     private IList<SourceTemplateSummary> sourceTemplates;
     private IList<string> sourceTemplateTexts;
@@ -21,7 +21,7 @@ internal class SourceTemplatesControllerTests
     [SetUp]
     public void SetUp()
     {
-        sourceTemplateDefaults = new SourceTemplateDefaults();
+        sourceTemplateDefaults = new SourceTemplateDefaults { De = null!, En = null!, Fr = null!, It = null!, Rm = null! };
 
         sourceTemplates = new List<SourceTemplateSummary>()
         {
@@ -45,11 +45,11 @@ internal class SourceTemplatesControllerTests
             "Text De5",
         };
 
-        sourceTemplateServiceMock = Substitute.For<ISourceTemplateService>();
-        sourceTemplateServiceMock.GetAllDefaults().Returns(sourceTemplateDefaults);
-        sourceTemplateServiceMock.GetAllForCurrentUser().Returns(sourceTemplates);
-        sourceTemplateServiceMock.GetAllForCurrentUserAsText("de").Returns(sourceTemplateTexts);
-        controller = new SourceTemplatesController(sourceTemplateServiceMock);
+        sourceTemplateService = Substitute.For<ISourceTemplateService>();
+        sourceTemplateService.GetAllDefaults().Returns(sourceTemplateDefaults);
+        sourceTemplateService.GetAllForCurrentUser().Returns(sourceTemplates);
+        sourceTemplateService.GetAllForCurrentUserAsText("de").Returns(sourceTemplateTexts);
+        controller = new SourceTemplatesController(sourceTemplateService);
     }
 
     [Test]
@@ -109,10 +109,13 @@ internal class SourceTemplatesControllerTests
         };
 
         var result = await controller.Update(1, updatedSourceTemplate);
-        await sourceTemplateServiceMock.Received(1).Update(1, updatedSourceTemplate);
+        await sourceTemplateService.Received(1).Update(1, updatedSourceTemplate);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<OkResult>());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<OkResult>());
+        }
     }
 
     [Test]
@@ -120,9 +123,12 @@ internal class SourceTemplatesControllerTests
     {
         var result = await controller.Delete(1);
 
-        await sourceTemplateServiceMock.Received(1).Delete(1);
+        await sourceTemplateService.Received(1).Delete(1);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<OkResult>());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<OkResult>());
+        }
     }
 }

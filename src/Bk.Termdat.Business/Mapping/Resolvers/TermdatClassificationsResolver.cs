@@ -27,10 +27,10 @@ public class TermdatClassificationsResolver : IValueResolver<Entry, WatchlistExp
 
         return source.Subjects.Select(subject => new WatchlistExportTermdatClassification
         {
-            Subject = cultureService.GetTranslation(subject.Translations),
+            Subject = cultureService.GetTranslation(subject.Translations)!,
             Domains = source.Domains
                 .Where(item => item.SubjectId == subject.Id)
-                .Select(item => cultureService.GetTranslation(item.Translations))
+                .Select(item => cultureService.GetTranslation(item.Translations)!)
                 .ToList()
         }).ToList();
     }

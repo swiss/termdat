@@ -8,13 +8,13 @@ public class SearchParameter
     /// IDs of the collections to search in.
     /// If no ID is given, a default set of collections will be included (=VARIA).
     /// </summary>
-    public int[] CollectionIds { get; set; }
+    public required int[] CollectionIds { get; set; }
 
     /// <summary>
     /// IDs of the classifications to search in.
     /// If no ID is given, a default set of classifications will be included (=VARIA).
     /// </summary>
-    public int[] ClassificationIds { get; set; }
+    public required int[] ClassificationIds { get; set; }
 
     /// <summary>
     /// Define the field in which the API is searching for the given search term. If not set, defaults to Field.Terminus = true, Field.Name = true, Field.Abbreviation = true, Field.Phraseology = true
@@ -52,7 +52,7 @@ public class SearchParameter
     /// - ZH = Chinese
     /// </summary>
     [Required]
-    public string InLanguageCode { get; set; }
+    public required string InLanguageCode { get; set; }
 
     /// <summary>
     /// Maximum number of entries returned by the search.
@@ -91,7 +91,7 @@ public class SearchParameter
     /// - KR = Korean
     /// - ZH = Chinese
     /// </summary>
-    public string OutLanguageCode { get; set; }
+    public required string OutLanguageCode { get; set; }
 
     /// <summary>
     /// Search term in Lucene Query Syntax: use the *, ? wildcards or the fuzzy operator ~
@@ -105,7 +105,7 @@ public class SearchParameter
     /// - Phrase:      "term term"
     /// </summary>
     [Required]
-    public string SearchTerm { get; set; }
+    public required string SearchTerm { get; set; }
 
     /// <summary>
     /// (Default) Detail: complete entries with synonyms in <see cref="InLanguageCode"/> and <see cref="OutLanguageCode"/>.

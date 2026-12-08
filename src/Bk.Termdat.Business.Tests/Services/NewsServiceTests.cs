@@ -21,38 +21,44 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class NewsServiceTests
 {
     private NewsService newsService;
-    private readonly INewsRepository newsRepositoryMock = Substitute.For<INewsRepository>();
-    private readonly IMapper mapperMock = Substitute.For<IMapper>();
+    private readonly INewsRepository newsRepository = Substitute.For<INewsRepository>();
+    private readonly IMapper mapper = Substitute.For<IMapper>();
     private IEnumerable<DomainModels.NewsItem> newsItems;
     private NewsItemSummary newsItemSummary;
     private NewsItemUpdate newsItemUpdate;
 
-    private readonly IUnitOfWork unitOfWorkMock = Substitute.For<IUnitOfWork>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
-    private readonly ILanguageNewsTranslationMapper languageNewsTranslationMapperMock = Substitute.For<ILanguageNewsTranslationMapper>();
+    private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
+    private readonly ILanguageNewsTranslationMapper languageNewsTranslationMapper = Substitute.For<ILanguageNewsTranslationMapper>();
 
     [SetUp]
     public void SetUp()
     {
         newsService = new NewsService(
-            mapperMock,
-            newsRepositoryMock,
-            identityServiceMock,
-            unitOfWorkMock,
-            languageNewsTranslationMapperMock
+            mapper,
+            newsRepository,
+            identityService,
+            unitOfWork,
+            languageNewsTranslationMapper
         );
-        identityServiceMock.GetCurrentEmail().Returns("writer@admin.ch");
+        identityService.GetCurrentEmail().Returns("writer@admin.ch");
 
         newsItems = new List<DomainModels.NewsItem>
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,                
             }
         };
 
         newsItemSummary = new NewsItemSummary
         {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Text = null,
+            Title = null,
             Id = 1
         };
 
@@ -75,19 +81,19 @@ internal class NewsServiceTests
             TextEn = "Text EN"
         };
 
-        newsRepositoryMock.GetAll().Returns(newsItems);
-        newsRepositoryMock.GetAllActive().Returns(newsItems);
-        mapperMock.Map<IEnumerable<NewsItemSummary>>(newsItems)
+        newsRepository.GetAll().Returns(newsItems);
+        newsRepository.GetAllActive().Returns(newsItems);
+        mapper.Map<IEnumerable<NewsItemSummary>>(newsItems)
             .Returns(new List<NewsItemSummary> { newsItemSummary });
     }
 
     [TearDown]
     public void TearDown()
     {
-        mapperMock.ClearSubstitute();
-        newsRepositoryMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
-        languageNewsTranslationMapperMock.ClearSubstitute();
+        mapper.ClearSubstitute();
+        newsRepository.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
+        languageNewsTranslationMapper.ClearSubstitute();
     }
 
     [Test]
@@ -97,7 +103,7 @@ internal class NewsServiceTests
 
         Assert.That(result, Is.EqualTo(new List<NewsItemSummary> { newsItemSummary }));
 
-        await newsRepositoryMock.Received(1).GetAll();
+        await newsRepository.Received(1).GetAll();
     }
 
     [Test]
@@ -107,7 +113,7 @@ internal class NewsServiceTests
 
         Assert.That(result, Is.EqualTo(new List<NewsItemSummary> { newsItemSummary }));
 
-        await newsRepositoryMock.Received(1).GetAllActive();
+        await newsRepository.Received(1).GetAllActive();
     }
 
     [Test]
@@ -115,6 +121,8 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Translations = new List<DomainModels.NewsItemTranslation>
             {
@@ -122,6 +130,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE",
@@ -131,6 +141,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR",
@@ -139,31 +151,34 @@ internal class NewsServiceTests
             }
         };
 
-        newsRepositoryMock.GetById(1).Returns(newsItem);
-        mapperMock.Map<NewsItemUpdate>(newsItem).Returns(newsItemUpdate);
+        newsRepository.GetById(1).Returns(newsItem);
+        mapper.Map<NewsItemUpdate>(newsItem).Returns(newsItemUpdate);
 
         var result = await newsService.GetDetails(1);
 
-        Assert.That(result, Is.EqualTo(newsItemUpdate));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(newsItemUpdate));
 
-        Assert.That(result.TitleDe, Is.EqualTo("Title DE"));
-        Assert.That(result.TextDe, Is.EqualTo("Text DE"));
+            Assert.That(result.TitleDe, Is.EqualTo("Title DE"));
+            Assert.That(result.TextDe, Is.EqualTo("Text DE"));
 
-        Assert.That(result.TitleFr, Is.EqualTo("Title FR"));
-        Assert.That(result.TextFr, Is.EqualTo("Text FR"));
+            Assert.That(result.TitleFr, Is.EqualTo("Title FR"));
+            Assert.That(result.TextFr, Is.EqualTo("Text FR"));
+        }
     }
 
     [Test]
     public async Task GetDetails_WhenCalledWithInvalidId_ShouldThrowEntityNotFoundException()
     {
-        newsRepositoryMock.GetById(0)
+        newsRepository.GetById(0)
             .Returns(Task.FromResult<DomainModels.NewsItem>(null));
 
         Assert.ThrowsAsync<EntityNotFoundException>(
             async () => await newsService.GetDetails(0)
         );
 
-        await newsRepositoryMock.Received().GetById(0);
+        await newsRepository.Received().GetById(0);
     }
 
     [Test]
@@ -188,6 +203,8 @@ internal class NewsServiceTests
 
         var mappedNewsItem = new DomainModels.NewsItem()
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,            
             ValidFrom = new DateTime(2025, 1, 1),
             ValidTo = new DateTime(2025, 1, 3),
@@ -197,6 +214,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE",
@@ -206,6 +225,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR",
@@ -215,6 +236,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "it"
                     },
                     Title = "Title IT",
@@ -224,6 +247,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "em"
                     },
                     Title = "Title RM",
@@ -233,51 +258,72 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "en"
                     },
                     Title = "Title EN",
                     Text = "Text EN"
                 }]
         };
-        var expectedDetail = new NewsItemDetail();
+        var expectedDetail = new NewsItemDetail
+        {
+            TextDe = null,
+            TextEn = null,
+            TextFr = null,
+            TextIt = null,
+            TextRm = null,
+            TitleDe = null,
+            TitleEn = null,
+            TitleFr = null,
+            TitleIt = null,
+            TitleRm = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            Text = null,
+            Title = null
+        };
 
-        mapperMock.Map<DomainModels.NewsItem>(newsItemCreate).Returns(mappedNewsItem);
-        languageNewsTranslationMapperMock.Map(newsItemCreate)
+        mapper.Map<DomainModels.NewsItem>(newsItemCreate).Returns(mappedNewsItem);
+        languageNewsTranslationMapper.Map(newsItemCreate)
             .Returns(mappedNewsItem.Translations);
 
-        newsRepositoryMock.GetNextSortIndex().Returns(5);
+        newsRepository.GetNextSortIndex().Returns(5);
 
-        mapperMock.Map<NewsItemDetail>(mappedNewsItem).Returns(expectedDetail);
+        mapper.Map<NewsItemDetail>(mappedNewsItem).Returns(expectedDetail);
 
         var result = await newsService.Create(newsItemCreate);
 
-        Assert.That(result, Is.EqualTo(expectedDetail));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(expectedDetail));
 
-        Assert.That(mappedNewsItem.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-1)));
-        Assert.That(mappedNewsItem.ModifiedBy, Is.EqualTo("writer@admin.ch"));
-        Assert.That(mappedNewsItem.Created, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-1)));
-        Assert.That(mappedNewsItem.CreatedBy, Is.EqualTo("writer@admin.ch"));
-        Assert.That(mappedNewsItem.SortIndex, Is.EqualTo(5));
-        Assert.That(mappedNewsItem.ValidFrom, Is.EqualTo(newsItemCreate.ValidFrom));
-        Assert.That(mappedNewsItem.ValidTo, Is.EqualTo(newsItemCreate.ValidTo));
-        Assert.That(mappedNewsItem.IsEnabled, Is.EqualTo(newsItemCreate.IsEnabled));
-        Assert.That(mappedNewsItem.Translations, Has.Count.EqualTo(5));
+            Assert.That(mappedNewsItem.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-1)));
+            Assert.That(mappedNewsItem.ModifiedBy, Is.EqualTo("writer@admin.ch"));
+            Assert.That(mappedNewsItem.Created, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-1)));
+            Assert.That(mappedNewsItem.CreatedBy, Is.EqualTo("writer@admin.ch"));
+            Assert.That(mappedNewsItem.SortIndex, Is.EqualTo(5));
+            Assert.That(mappedNewsItem.ValidFrom, Is.EqualTo(newsItemCreate.ValidFrom));
+            Assert.That(mappedNewsItem.ValidTo, Is.EqualTo(newsItemCreate.ValidTo));
+            Assert.That(mappedNewsItem.IsEnabled, Is.EqualTo(newsItemCreate.IsEnabled));
+            Assert.That(mappedNewsItem.Translations, Has.Count.EqualTo(5));
+        }
 
-        await newsRepositoryMock.Received(1).Create(mappedNewsItem);
-        await languageNewsTranslationMapperMock.Received(1).Map(Arg.Any<INewsItemModification>());
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await newsRepository.Received(1).Create(mappedNewsItem);
+        await languageNewsTranslationMapper.Received(1).Map(Arg.Any<INewsItemModification>());
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
     public async Task Delete_WhenCalledWithInvalidId_ShouldThrowEntityNotFoundException()
     {
-        newsRepositoryMock.GetById(1)
+        newsRepository.GetById(1)
             .Returns(Task.FromResult<DomainModels.NewsItem>(null));
 
         Assert.ThrowsAsync<EntityNotFoundException>(
             async () => await newsService.Delete(1));
 
-        await newsRepositoryMock.Received(1).GetById(1);
+        await newsRepository.Received(1).GetById(1);
     }
 
     [Test]
@@ -287,6 +333,7 @@ internal class NewsServiceTests
 
         var existingNews = new DomainModels.NewsItem
         {
+            ModifiedBy = null,
             Id = 1,
             Created = createdDate,
             CreatedBy = "creator@test.ch",
@@ -295,6 +342,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE old",
@@ -304,6 +353,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR old",
@@ -311,17 +362,35 @@ internal class NewsServiceTests
                 }]
         };
 
-        var expectedDetail = new NewsItemDetail();
+        var expectedDetail = new NewsItemDetail
+        {
+            TextDe = null,
+            TextEn = null,
+            TextFr = null,
+            TextIt = null,
+            TextRm = null,
+            TitleDe = null,
+            TitleEn = null,
+            TitleFr = null,
+            TitleIt = null,
+            TitleRm = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            Text = null,
+            Title = null
+        };
 
-        newsRepositoryMock.GetById(1).Returns(existingNews);
+        newsRepository.GetById(1).Returns(existingNews);
 
-        languageNewsTranslationMapperMock.Map(newsItemUpdate)
+        languageNewsTranslationMapper.Map(newsItemUpdate)
             .Returns(new List<DomainModels.NewsItemTranslation>()
             {
                 new()
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "de"
                     },
                     Title = "Title DE",
@@ -331,6 +400,8 @@ internal class NewsServiceTests
                 {
                     Language = new DomainModels.Language
                     {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         IsoCode = "fr"
                     },
                     Title = "Title FR",
@@ -338,28 +409,31 @@ internal class NewsServiceTests
                 }
             });
 
-        mapperMock.Map<NewsItemDetail>(existingNews).Returns(expectedDetail);
+        mapper.Map<NewsItemDetail>(existingNews).Returns(expectedDetail);
 
         var result = await newsService.Update(newsItemUpdate);
 
-        Assert.That(result, Is.EqualTo(expectedDetail));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(expectedDetail));
 
-        Assert.That(existingNews.Created, Is.EqualTo(createdDate));
-        Assert.That(existingNews.CreatedBy, Is.EqualTo("creator@test.ch"));
-        Assert.That(existingNews.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-1)));
-        Assert.That(existingNews.ModifiedBy, Is.EqualTo("writer@admin.ch"));
-        Assert.That(existingNews.ValidFrom, Is.EqualTo(newsItemUpdate.ValidFrom));
-        Assert.That(existingNews.ValidTo, Is.EqualTo(newsItemUpdate.ValidTo));
-        Assert.That(existingNews.SortIndex, Is.EqualTo(newsItemUpdate.SortIndex));
-        Assert.That(existingNews.IsEnabled, Is.EqualTo(newsItemUpdate.IsEnabled));
-        Assert.That(existingNews.Translations, Has.Count.EqualTo(2));
-        Assert.That(existingNews.Translations.First().Title, Is.EqualTo("Title DE"));
-        Assert.That(existingNews.Translations.Last().Title, Is.EqualTo("Title FR"));
-        Assert.That(existingNews.Translations.First().Text, Is.EqualTo("Text DE"));
-        Assert.That(existingNews.Translations.Last().Text, Is.EqualTo("Text FR"));
+            Assert.That(existingNews.Created, Is.EqualTo(createdDate));
+            Assert.That(existingNews.CreatedBy, Is.EqualTo("creator@test.ch"));
+            Assert.That(existingNews.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-1)));
+            Assert.That(existingNews.ModifiedBy, Is.EqualTo("writer@admin.ch"));
+            Assert.That(existingNews.ValidFrom, Is.EqualTo(newsItemUpdate.ValidFrom));
+            Assert.That(existingNews.ValidTo, Is.EqualTo(newsItemUpdate.ValidTo));
+            Assert.That(existingNews.SortIndex, Is.EqualTo(newsItemUpdate.SortIndex));
+            Assert.That(existingNews.IsEnabled, Is.EqualTo(newsItemUpdate.IsEnabled));
+            Assert.That(existingNews.Translations, Has.Count.EqualTo(2));
+            Assert.That(existingNews.Translations.First().Title, Is.EqualTo("Title DE"));
+            Assert.That(existingNews.Translations.Last().Title, Is.EqualTo("Title FR"));
+            Assert.That(existingNews.Translations.First().Text, Is.EqualTo("Text DE"));
+            Assert.That(existingNews.Translations.Last().Text, Is.EqualTo("Text FR"));
+        }
 
-        await languageNewsTranslationMapperMock.Received(1).Map(Arg.Any<INewsItemModification>());
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await languageNewsTranslationMapper.Received(1).Map(Arg.Any<INewsItemModification>());
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
@@ -367,25 +441,32 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 2,
             SortIndex = 2
         };
 
         var previousItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             SortIndex = 1
         };
 
-        newsRepositoryMock.GetById(2).Returns(newsItem);
-        newsRepositoryMock.GetPreviousBySortIndex(2).Returns(previousItem);
+        newsRepository.GetById(2).Returns(newsItem);
+        newsRepository.GetPreviousBySortIndex(2).Returns(previousItem);
 
         await newsService.MoveItemUp(2);
 
-        Assert.That(newsItem.SortIndex, Is.EqualTo(1));
-        Assert.That(previousItem.SortIndex, Is.EqualTo(2));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(newsItem.SortIndex, Is.EqualTo(1));
+            Assert.That(previousItem.SortIndex, Is.EqualTo(2));
+        }
 
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
@@ -393,12 +474,14 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             SortIndex = 1
         };
 
-        newsRepositoryMock.GetById(1).Returns(newsItem);
-        newsRepositoryMock.GetPreviousBySortIndex(1).Returns((DomainModels.NewsItem)null);
+        newsRepository.GetById(1).Returns(newsItem);
+        newsRepository.GetPreviousBySortIndex(1).Returns((DomainModels.NewsItem)null);
 
         var exception = Assert.ThrowsAsync<BusinessValidationException>(
             async () => await newsService.MoveItemUp(1)
@@ -412,25 +495,32 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             SortIndex = 1
         };
 
         var nextItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 2,
             SortIndex = 2
         };
 
-        newsRepositoryMock.GetById(1).Returns(newsItem);
-        newsRepositoryMock.GetNextBySortIndex(1).Returns(nextItem);
+        newsRepository.GetById(1).Returns(newsItem);
+        newsRepository.GetNextBySortIndex(1).Returns(nextItem);
 
         await newsService.MoveItemDown(1);
 
-        Assert.That(newsItem.SortIndex, Is.EqualTo(2));
-        Assert.That(nextItem.SortIndex, Is.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(newsItem.SortIndex, Is.EqualTo(2));
+            Assert.That(nextItem.SortIndex, Is.EqualTo(1));
+        }
 
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
@@ -438,12 +528,14 @@ internal class NewsServiceTests
     {
         var newsItem = new DomainModels.NewsItem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 2,
             SortIndex = 2
         };
 
-        newsRepositoryMock.GetById(2).Returns(newsItem);
-        newsRepositoryMock.GetNextBySortIndex(2).Returns((DomainModels.NewsItem)null);
+        newsRepository.GetById(2).Returns(newsItem);
+        newsRepository.GetNextBySortIndex(2).Returns((DomainModels.NewsItem)null);
 
         var exception = Assert.ThrowsAsync<BusinessValidationException>(
             () => newsService.MoveItemDown(2)

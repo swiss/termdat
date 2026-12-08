@@ -17,7 +17,7 @@ public class ConceptSystemPositionRepository : IConceptSystemPositionRepository
         this.context = context;
     }
 
-    public async Task<ConceptSystemPosition> GetById(int id)
+    public async Task<ConceptSystemPosition?> GetById(int id)
     {
         return await context.ConceptSystemPositions.FindAsync(id);
     }

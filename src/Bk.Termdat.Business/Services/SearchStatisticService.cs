@@ -25,7 +25,7 @@ public class SearchStatisticService : ISearchStatisticService
         this.languageRepository = languageRepository;
     }
 
-    public async Task<StatisticSummary> LogUnsuccessfulSearch(SearchFilterParameter searchFilterParameter, SearchFields searchFields)
+    public async Task<StatisticSummary?> LogUnsuccessfulSearch(SearchFilterParameter searchFilterParameter, SearchFields searchFields)
     {
         ArgumentNullException.ThrowIfNull(searchFilterParameter);
 
@@ -45,22 +45,22 @@ public class SearchStatisticService : ISearchStatisticService
 
     private bool CheckFilterParameter(SearchFilterParameter searchFilterParameter)
     {
-        return !(searchFilterParameter.AdminInfos.Length > 0 ||
-            searchFilterParameter.Collections.Length > 0 ||
-            searchFilterParameter.CommentStatus.Length > 0 ||
+        return !(searchFilterParameter.AdminInfos!.Length > 0 ||
+            searchFilterParameter.Collections!.Length > 0 ||
+            searchFilterParameter.CommentStatus!.Length > 0 ||
             searchFilterParameter.CreatedBy != null ||
-            searchFilterParameter.Glossaries.Length > 0 ||
-            searchFilterParameter.LenochClassifications.Length > 0 ||
+            searchFilterParameter.Glossaries!.Length > 0 ||
+            searchFilterParameter.LenochClassifications!.Length > 0 ||
             searchFilterParameter.ModifiedBy != null ||
             searchFilterParameter.ModifiedFrom.HasValue ||
             searchFilterParameter.ModifiedTo.HasValue ||
-            searchFilterParameter.Offices.Length != 1 || (!searchFilterParameter.Offices.Any(o => o == privateOptions.AchOfficeId)) ||
+            searchFilterParameter.Offices!.Length != 1 || (!searchFilterParameter.Offices.Any(o => o == privateOptions.AchOfficeId)) ||
             !searchFilterParameter.OfficesPriority ||
-            searchFilterParameter.RelatedCollections.Length > 0 ||
-            searchFilterParameter.Status.Length != 1 || (searchFilterParameter.Status.Length == 1 && !searchFilterParameter.Status.Any(s => s == Status.Validated)) ||
+            searchFilterParameter.RelatedCollections!.Length > 0 ||
+            searchFilterParameter.Status!.Length != 1 || (searchFilterParameter.Status.Length == 1 && !searchFilterParameter.Status.Any(s => s == Status.Validated)) ||
             !searchFilterParameter.StatusPriority ||
-            searchFilterParameter.Reliability.Length > 0 ||
-            searchFilterParameter.SubjectDomains.Length > 0
+            searchFilterParameter.Reliability!.Length > 0 ||
+            searchFilterParameter.SubjectDomains!.Length > 0
         );
     }
 
@@ -75,7 +75,7 @@ public class SearchStatisticService : ISearchStatisticService
     {
         var summary = new StatisticSummary
         {
-            SearchText = searchFilterParameter.Phrase,
+            SearchText = searchFilterParameter.Phrase!,
             NumberOfSearches = 0,
             Languages = await CreateLanguageString(searchFilterParameter),
             SearchFields = CreateSearchFieldString(searchFields),

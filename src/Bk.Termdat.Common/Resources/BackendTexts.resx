@@ -513,6 +513,9 @@
   <data name="EntryTemplateNotFound" xml:space="preserve">
     <value>Keine Vorlage mit der ID='{0}' vorhanden.</value>
   </data>
+  <data name="CurrentUserAccountNotFound" xml:space="preserve">
+    <value>Für den angemeldeten Benutzer ist kein User Account vorhanden.</value>
+  </data>
   <data name="MaximumEntryIdsExceededError" xml:space="preserve">
     <value>Die maximale Anzahl von Eintrags-IDs wurde überschritten: {0}.</value>
   </data>

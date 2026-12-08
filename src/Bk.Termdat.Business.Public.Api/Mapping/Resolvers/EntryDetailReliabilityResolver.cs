@@ -25,7 +25,7 @@ public class EntryDetailReliabilityResolver : IValueResolver<Entry, EntryDetail,
             return new CodeAndText
             {
                 Code = source.Reliability.ToString("D"),
-                Text = backendTextHelperService.GetReliabilityText(source.Reliability, isoCode.ToString())
+                Text = backendTextHelperService.GetReliabilityText(source.Reliability, isoCode.ToString()!)
             };
         }
 

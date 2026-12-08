@@ -113,7 +113,7 @@ public class SearchQueryService : ISearchQueryService
         };
     }
 
-    public async Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int> languageIds = null)
+    public async Task<IEnumerable<string>> Recommend(string searchPhrase, IEnumerable<int>? languageIds = null)
     {
         return await searchApiClient.Recommend(searchPhrase, languageIds);
     }

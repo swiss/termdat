@@ -3,6 +3,9 @@ export interface NewsItemDetail {
     isEnabled: boolean;
     validFrom: Date;
     validTo: Date;
+    sortIndex: number;
+    title: string;
+    text: string;
     titleDe: string;
     titleFr: string;
     titleIt: string;
@@ -13,6 +16,8 @@ export interface NewsItemDetail {
     textIt: string;
     textRm: string;
     textEn: string;
+    canMoveUp: boolean;
+    canMoveDown: boolean;
     created?: Date;
     createdBy?: string;
     modified?: Date;

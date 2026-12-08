@@ -14,16 +14,21 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class CollectionValidationServiceTests
 {
     private CollectionValidationService service;
-    private readonly IClassificationRepository classificationRepositoryMock = Substitute.For<IClassificationRepository>();
+    private readonly IClassificationRepository classificationRepository = Substitute.For<IClassificationRepository>();
     private CollectionCreate collectionCreate;
 
     [SetUp]
     public void SetUp()
     {
-        service = new CollectionValidationService(classificationRepositoryMock);
+        service = new CollectionValidationService(classificationRepository);
 
         collectionCreate = new CollectionCreate
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             ActiveApi = true,
             ClassificationId = 1,
             Code = "1234567890"
@@ -31,17 +36,23 @@ internal class CollectionValidationServiceTests
     }
 
     [Test]
-    public void ValidateClassificationThrowsBusinessException()
+    public void ValidateClassification_WhenClassificationNotFound_ThrowsBusinessValidationException()
     {
-        classificationRepositoryMock.GetById(1).ReturnsNull();
+        classificationRepository.GetById(1).ReturnsNull();
         Assert.That(() => service.ValidateClassification(collectionCreate), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
-    public async Task ValidateClassificationReturnsNull()
+    public async Task ValidateClassification_WithoutClassificationId_ReturnsNull()
     {
         var collectionCreateNull = new CollectionCreate
         {
+            Code = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             ActiveApi = false,
             ClassificationId = null
         };
@@ -50,14 +61,17 @@ internal class CollectionValidationServiceTests
     }
 
     [Test]
-    public async Task ValidateClassificationReturnsClassification()
+    public async Task ValidateClassification_WhenClassificationExists_ReturnsClassification()
     {
         var classification = new Classification
         {
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1
         };
 
-        classificationRepositoryMock.GetById(1).Returns(classification);
+        classificationRepository.GetById(1).Returns(classification);
 
         var result = await service.ValidateClassification(collectionCreate);
         Assert.That(result, Is.EqualTo(classification));

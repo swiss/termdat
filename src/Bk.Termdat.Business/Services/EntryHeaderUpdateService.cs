@@ -506,7 +506,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
 
     private static bool IsSupported(EntryLanguage item, string sourceField, string destinationField)
     {
-        static bool HasAny(params string[] fields) => fields.Any(f => !string.IsNullOrWhiteSpace(f));
+        static bool HasAny(params string?[] fields) => fields.Any(f => !string.IsNullOrWhiteSpace(f));
 
         if (destinationField is EntrySearchAndReplaceUpdate.Terminus
             or EntrySearchAndReplaceUpdate.Name
@@ -638,13 +638,13 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         switch (entryChipFieldUpdate.Action)
         {
             case MultiEditAction.Add:
-                AddCodesToIds(entryUpdate.GlossaryIds, entryChipFieldUpdate.Codes);
+                AddCodesToIds(entryUpdate.GlossaryIds!, entryChipFieldUpdate.Codes);
                 break;
             case MultiEditAction.Set:
                 entryUpdate.GlossaryIds = ParseCodesToIds(entryChipFieldUpdate.Codes);
                 break;
             case MultiEditAction.Remove:
-                entryUpdate.GlossaryIds.Clear();
+                entryUpdate.GlossaryIds!.Clear();
                 break;
             default:
                 throw new InvalidEnumArgumentException("Please provide implementation", (int)entryChipFieldUpdate.Action, typeof(MultiEditAction));
@@ -672,13 +672,13 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         switch (entryChipFieldUpdate.Action)
         {
             case MultiEditAction.Add:
-                AddCodesToIds(entryUpdate.RelatedCollectionIds, entryChipFieldUpdate.Codes);
+                AddCodesToIds(entryUpdate.RelatedCollectionIds!, entryChipFieldUpdate.Codes);
                 break;
             case MultiEditAction.Set:
                 entryUpdate.RelatedCollectionIds = ParseCodesToIds(entryChipFieldUpdate.Codes);
                 break;
             case MultiEditAction.Remove:
-                entryUpdate.RelatedCollectionIds.Clear();
+                entryUpdate.RelatedCollectionIds!.Clear();
                 break;
             default:
                 throw new InvalidEnumArgumentException("Please provide implementation", (int)entryChipFieldUpdate.Action, typeof(MultiEditAction));
@@ -801,7 +801,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         return entryUpdate;
     }
 
-    private static string GetFieldValue(EntryLanguage item, string field) => field switch
+    private static string? GetFieldValue(EntryLanguage item, string field) => field switch
     {
         EntrySearchAndReplaceUpdate.Definition => item.Definition,
         EntrySearchAndReplaceUpdate.Note => item.Note,
@@ -822,7 +822,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         _ => throw new BusinessValidationException(nameof(EntryContentMove.SourceField), $"Field Name {field} is not supported for update")
     };
 
-    private static string GetSourceValueForField(EntryLanguage item, string field) => field switch
+    private static string? GetSourceValueForField(EntryLanguage item, string field) => field switch
     {
         EntrySearchAndReplaceUpdate.Definition => item.DefinitionSource,
         EntrySearchAndReplaceUpdate.Note => item.NoteSource,
@@ -858,7 +858,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         return false;
     }
 
-    private static void SetFieldValue(EntryLanguage item, string field, string value)
+    private static void SetFieldValue(EntryLanguage item, string field, string? value)
     {
         switch (field)
         {
@@ -915,7 +915,7 @@ public class EntryHeaderUpdateService : IEntryHeaderUpdateService
         }
     }
 
-    private static void SetSourceValueForField(EntryLanguage item, string field, string value)
+    private static void SetSourceValueForField(EntryLanguage item, string field, string? value)
     {
         switch (field)
         {

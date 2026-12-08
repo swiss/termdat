@@ -43,6 +43,7 @@ export interface EntryDetail {
     deleted?: boolean;
     concurrencyToken: number;
     canEdit?: boolean;
+    canEditCollection?: boolean;
     canDelete?: boolean;
     canRestore?: boolean;
 }

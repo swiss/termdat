@@ -130,11 +130,16 @@ internal class SubjectRepositoryTests
     }
 
     [Test]
-    public async Task ShouldUpdate()
+    public async Task Update_WithNewSubject_UpdatesSubject()
     {
         var oldSubject = await subjectRepository.GetById(1);
+        var originalCreated = oldSubject.Created;
+        var originalCreatedBy = oldSubject.CreatedBy;
         var newSubject = new Subject
         {
+            // SubjectService.Update copies the creation metadata from the stored subject before it updates
+            Created = originalCreated,
+            CreatedBy = originalCreatedBy,
             Id = oldSubject.Id,
             Translations = new List<SubjectTranslation>
             {
@@ -147,13 +152,20 @@ internal class SubjectRepositoryTests
 
         subjectRepository.Update(oldSubject, newSubject);
         await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
 
         var reloadedSubject = await subjectRepository.GetById(1);
-        Assert.That(reloadedSubject.Modified, Is.EqualTo(newSubject.Modified));
-        Assert.That(reloadedSubject.ModifiedBy, Is.EqualTo(newSubject.ModifiedBy));
-        Assert.That(reloadedSubject.CreatedBy, Is.EqualTo(oldSubject.CreatedBy));
-        Assert.That(reloadedSubject.Created, Is.EqualTo(oldSubject.Created));
-        Assert.That(reloadedSubject.Translations.All(t => newSubject.Translations.Any(nt => nt.Id == t.Id && nt.Name == t.Name)), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(reloadedSubject.Modified, Is.EqualTo(newSubject.Modified));
+            Assert.That(reloadedSubject.ModifiedBy, Is.EqualTo(newSubject.ModifiedBy));
+            Assert.That(reloadedSubject, Is.Not.SameAs(oldSubject));
+            Assert.That(reloadedSubject.CreatedBy, Is.EqualTo(originalCreatedBy));
+            Assert.That(reloadedSubject.Created, Is.EqualTo(originalCreated));
+            Assert.That(
+                reloadedSubject.Translations.Select(t => (t.Id, t.Name)),
+                Is.EquivalentTo(newSubject.Translations.Select(t => (t.Id, t.Name))));
+        }
     }
 
     [Test]

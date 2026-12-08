@@ -22,7 +22,7 @@ public class LenochClassificationSubjectDomainMappingRepository : ILenochClassif
                 .ThenInclude(s => s.Translations)
                     .ThenInclude(st => st.Language)
             .Include(m => m.Domain)
-                .ThenInclude(d => d.Translations)
+                .ThenInclude(d => d!.Translations)
                     .ThenInclude(dt => dt.Language)
             .AsNoTracking()
             .AsSplitQuery()

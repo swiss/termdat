@@ -64,9 +64,9 @@ try
 
     builder.Services.AddTermdat();
 
-    var authenticationOptions = authenticationOptionsSection.Get<AuthenticationOptions>();
+    var authenticationOptions = authenticationOptionsSection.Get<AuthenticationOptions>()!;
 
-    var swaggerOptions = swaggerOptionsSection.Get<SwaggerOptions>();
+    var swaggerOptions = swaggerOptionsSection.Get<SwaggerOptions>()!;
     if (swaggerOptions.Enabled.GetValueOrDefault(false))
     {
         builder.Services.AddSwaggerGenWithKeyCloak(authenticationOptions);
@@ -77,7 +77,7 @@ try
     builder.Services.AddValidatorsFromAssemblyContaining<RecommendQueryValidator>();
 
     builder.Services.AddAuthenticationWithJwtBearer(authenticationOptions);
-    var authorizationOptions = authorizationOptionsSection.Get<AuthorizationOptions>();
+    var authorizationOptions = authorizationOptionsSection.Get<AuthorizationOptions>()!;
     builder.Services.AddTermdatAuthorizationPolicies(authorizationOptions);
 
     builder

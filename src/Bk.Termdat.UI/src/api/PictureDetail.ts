@@ -1,6 +1,6 @@
 ﻿export interface PictureDetail {
     entryId?: number;
-    entityTag: string;
+    entityTag?: string;
     sourceDe?: string;
     descriptionDe?: string;
     sourceFr?: string;

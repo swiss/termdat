@@ -7,5 +7,5 @@ public class FileImportOptions
     public const string SectionKey = "FileImport";
 
     [Required]
-    public string Email { get; set; }
+    public required string Email { get; set; }
 }

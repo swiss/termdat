@@ -5,5 +5,5 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 
 public interface INoteSubCodeTranslationService
 {
-    IList<NoteSubCodeTooltip> GetTooltips(string note);
+    IList<NoteSubCodeTooltip> GetTooltips(string? note);
 }

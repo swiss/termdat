@@ -96,7 +96,7 @@ describe('AdminInfoComponent', () => {
                 modifiedBy: 'test2@test.ch',
                 modified: new Date('2013-02-22T08:05:05.78'),
                 created: new Date('2015-04-24T08:05:05.78'),
-            } as AdminInfoDetail,
+            },
             {
                 id: 20000,
                 code: 'Info2',
@@ -115,7 +115,7 @@ describe('AdminInfoComponent', () => {
                 modifiedBy: 'test@test.ch',
                 modified: new Date('2014-02-22T11:05:05.78'),
                 created: new Date('2014-02-22T11:05:05.78'),
-            } as AdminInfoDetail,
+            },
         ];
 
         adminInfoServiceMock.getAdminInfoDetails.mockReturnValue(of(adminInfos));

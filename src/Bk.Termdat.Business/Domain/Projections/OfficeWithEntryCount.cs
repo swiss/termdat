@@ -4,6 +4,6 @@ namespace Bk.Termdat.Business.Domain.Projections;
 
 public class OfficeWithEntryCount
 {
-    public Office Office { get; set; }
+    public required Office Office { get; set; }
     public int EntryCount { get; set; }
 }

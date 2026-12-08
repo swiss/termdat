@@ -25,9 +25,9 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 internal class AdministrationMappingProfileTests
 {
     private IMapper mapper;
-    private readonly ICultureService cultureServiceMock = Substitute.For<ICultureService>();
-    private readonly IOptions<PrivateOptions> privateOptionsMock = Substitute.For<IOptions<PrivateOptions>>();
-    private readonly IOptions<AuthorizationOptions> authOptionsMock = Substitute.For<IOptions<AuthorizationOptions>>();
+    private readonly ICultureService cultureService = Substitute.For<ICultureService>();
+    private readonly IOptions<PrivateOptions> privateOptions = Substitute.For<IOptions<PrivateOptions>>();
+    private readonly IOptions<AuthorizationOptions> authOptions = Substitute.For<IOptions<AuthorizationOptions>>();
     private AuthorizationOptions options;
 
     [SetUp]
@@ -42,9 +42,9 @@ internal class AdministrationMappingProfileTests
             Admin = nameof(AuthorizationOptions.Admin)
         };
 
-        authOptionsMock.Value.Returns(options);
+        authOptions.Value.Returns(options);
 
-        cultureServiceMock.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
+        cultureService.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
         {
             var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
@@ -52,8 +52,8 @@ internal class AdministrationMappingProfileTests
 
         using var loggerFactory = LoggerFactory.Create(_ => { });
         var services = new ServiceCollection();
-        services.AddSingleton(cultureServiceMock);
-        services.AddSingleton(authOptionsMock);
+        services.AddSingleton(cultureService);
+        services.AddSingleton(authOptions);
         services.AddTransient(typeof(TranslationResolver<,>));
         services.AddTransient(typeof(LanguageTranslationResolver<,>));
         services.AddTransient<RoleValueResolver>();
@@ -75,9 +75,9 @@ internal class AdministrationMappingProfileTests
     [TearDown]
     public void TearDown()
     {
-        cultureServiceMock.ClearSubstitute();
-        privateOptionsMock.ClearSubstitute();
-        authOptionsMock.ClearSubstitute();
+        cultureService.ClearSubstitute();
+        privateOptions.ClearSubstitute();
+        authOptions.ClearSubstitute();
     }
 
     [Test]
@@ -88,7 +88,7 @@ internal class AdministrationMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapDomainWithEntryCountToDomainDetail()
+    public void Map_FromDomainWithEntryCountToDomainDetail_MapsCorrectly()
     {
         var domainWithEntryCount = new DomainWithEntryCount
         {
@@ -105,12 +105,12 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             },
@@ -118,18 +118,21 @@ internal class AdministrationMappingProfileTests
         };
 
         var result = mapper.Map<ResourceModels.DomainDetail>(domainWithEntryCount);
-        Assert.That(result.Id, Is.EqualTo(1));
-        Assert.That(result.Modified, Is.EqualTo(domainWithEntryCount.Domain.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(domainWithEntryCount.Domain.ModifiedBy));
-        Assert.That(result.Created, Is.EqualTo(domainWithEntryCount.Domain.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(domainWithEntryCount.Domain.CreatedBy));
-        Assert.That(result.SubjectId, Is.EqualTo(domainWithEntryCount.Domain.SubjectId));
-        Assert.That(result.EntryCount, Is.EqualTo(domainWithEntryCount.EntryCount));
-        Assert.That(result.Name, Is.EqualTo("Current Translation"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(1));
+            Assert.That(result.Modified, Is.EqualTo(domainWithEntryCount.Domain.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(domainWithEntryCount.Domain.ModifiedBy));
+            Assert.That(result.Created, Is.EqualTo(domainWithEntryCount.Domain.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(domainWithEntryCount.Domain.CreatedBy));
+            Assert.That(result.SubjectId, Is.EqualTo(domainWithEntryCount.Domain.SubjectId));
+            Assert.That(result.EntryCount, Is.EqualTo(domainWithEntryCount.EntryCount));
+            Assert.That(result.Name, Is.EqualTo("Current Translation"));
+        }
     }
 
     [Test]
-    public void ShouldMapDomainToDomainDetail()
+    public void Map_FromDomainToDomainDetail_MapsCorrectly()
     {
         var domain = new DomainModels.Domain
         {
@@ -143,55 +146,106 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
 
         var result = mapper.Map<ResourceModels.DomainDetail>(domain);
-        Assert.That(result.Id, Is.EqualTo(domain.Id));
-        Assert.That(result.Name, Is.EqualTo("Current Translation"));
-        Assert.That(result.Created, Is.EqualTo(domain.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(domain.CreatedBy));
-        Assert.That(result.Modified, Is.EqualTo(domain.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(domain.ModifiedBy));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(domain.Id));
+            Assert.That(result.Name, Is.EqualTo("Current Translation"));
+            Assert.That(result.Created, Is.EqualTo(domain.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(domain.CreatedBy));
+            Assert.That(result.Modified, Is.EqualTo(domain.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(domain.ModifiedBy));
+        }
     }
 
     [Test]
-    public void ShouldMapDomainToDomainModification()
+    public void Map_FromDomainToDomainModification_MapsCorrectly()
     {
         var domain = new DomainModels.Domain
         {
             Created = DateTime.Now,
             CreatedBy = "me@me.to",
-            Entries = [new DomainModels.Entry()],
+            Entries = [new DomainModels.Entry { CreatedBy = null, ModifiedBy = null }],
             Id = 1,
             Modified = DateTime.Now,
             ModifiedBy = "you@me.to",
             SubjectId = 2,
             Translations = new List<DomainModels.DomainTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } }
+                new()
+                {
+                    Name = "de",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.De)
+                    }
+                },
+                new()
+                {
+                    Name = "fr",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Fr)
+                    }
+                },
+                new()
+                {
+                    Name = "it",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.It)
+                    }
+                },
+                new()
+                {
+                    Name = "rm",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Rm)
+                    }
+                },
+                new()
+                {
+                    Name = "en",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.En)
+                    }
+                }
             }
         };
 
         var result = mapper.Map<ResourceModels.DomainModification>(domain);
-        Assert.That(result.Id, Is.EqualTo(domain.Id));
-        Assert.That(result.SubjectId, Is.EqualTo(domain.SubjectId));
-        Assert.That(result.DescriptionDe, Is.EqualTo("de"));
-        Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
-        Assert.That(result.DescriptionIt, Is.EqualTo("it"));
-        Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
-        Assert.That(result.DescriptionEn, Is.EqualTo("en"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(domain.Id));
+            Assert.That(result.SubjectId, Is.EqualTo(domain.SubjectId));
+            Assert.That(result.DescriptionDe, Is.EqualTo("de"));
+            Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
+            Assert.That(result.DescriptionIt, Is.EqualTo("it"));
+            Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
+            Assert.That(result.DescriptionEn, Is.EqualTo("en"));
+        }
     }
 
     [Test]
@@ -214,7 +268,7 @@ internal class AdministrationMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapSubjectWithEntryCountToSubjectDetail()
+    public void Map_FromSubjectWithEntryCountToSubjectDetail_MapsCorrectly()
     {
         var subjectWithEntryCount = new SubjectWithEntryCount
         {
@@ -228,46 +282,49 @@ internal class AdministrationMappingProfileTests
                 ModifiedBy = "you@me.com",
                 Domains = new List<DomainModels.Domain>
                 {
-                    new() { Id = 1, Translations = new List<DomainModels.DomainTranslation>() }
+                    new() { CreatedBy = null, ModifiedBy = null, Id = 1, Translations = new List<DomainModels.DomainTranslation>() }
                 },
                 Translations = new List<DomainModels.SubjectTranslation>
                 {
                     new()
                     {
                         Name = "Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             }
         };
 
         var result = mapper.Map<ResourceModels.SubjectDetail>(subjectWithEntryCount);
-        Assert.That(result.Id, Is.EqualTo(subjectWithEntryCount.Subject.Id));
-        Assert.That(result.Created, Is.EqualTo(subjectWithEntryCount.Subject.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(subjectWithEntryCount.Subject.CreatedBy));
-        Assert.That(result.Modified, Is.EqualTo(subjectWithEntryCount.Subject.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(subjectWithEntryCount.Subject.ModifiedBy));
-        Assert.That(result.EntryCount, Is.EqualTo(subjectWithEntryCount.EntryCount));
-        Assert.That(result.Name, Is.EqualTo("Current Translation"));
-        Assert.That(result.Domains, Is.Not.Null);
-        var domains = result.Domains;
-        Assert.That(domains.Count, Is.EqualTo(1));
-        Assert.That(domains.First().Id, Is.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(subjectWithEntryCount.Subject.Id));
+            Assert.That(result.Created, Is.EqualTo(subjectWithEntryCount.Subject.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(subjectWithEntryCount.Subject.CreatedBy));
+            Assert.That(result.Modified, Is.EqualTo(subjectWithEntryCount.Subject.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(subjectWithEntryCount.Subject.ModifiedBy));
+            Assert.That(result.EntryCount, Is.EqualTo(subjectWithEntryCount.EntryCount));
+            Assert.That(result.Name, Is.EqualTo("Current Translation"));
+            Assert.That(result.Domains, Is.Not.Null);
+            var domains = result.Domains;
+            Assert.That(domains.Count, Is.EqualTo(1));
+            Assert.That(domains.First().Id, Is.EqualTo(1));
+        }
     }
 
     [Test]
-    public void ShouldMapSubjectToSubjectDetail()
+    public void Map_FromSubjectToSubjectDetail_MapsCorrectly()
     {
         var subject = new DomainModels.Subject
         {
             Created = DateTime.Now,
             CreatedBy = "me@me.to",
-            Entries = [new DomainModels.Entry()],
+            Entries = [new DomainModels.Entry { CreatedBy = null, ModifiedBy = null }],
             Id = 1,
             Modified = DateTime.Now,
             ModifiedBy = "you@me.to",
@@ -275,6 +332,8 @@ internal class AdministrationMappingProfileTests
             [
                 new DomainModels.Domain
                 {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 1, SubjectId = 1, Translations = new List<DomainModels.DomainTranslation>()
                     }
             ],
@@ -283,51 +342,74 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
 
         var result = mapper.Map<ResourceModels.SubjectDetail>(subject);
-        Assert.That(result.Id, Is.EqualTo(subject.Id));
-        Assert.That(result.Modified, Is.EqualTo(subject.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(subject.ModifiedBy));
-        Assert.That(result.Created, Is.EqualTo(subject.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(subject.CreatedBy));
-        Assert.That(result.Name, Is.EqualTo("Current Translation"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(subject.Id));
+            Assert.That(result.Modified, Is.EqualTo(subject.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(subject.ModifiedBy));
+            Assert.That(result.Created, Is.EqualTo(subject.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(subject.CreatedBy));
+            Assert.That(result.Name, Is.EqualTo("Current Translation"));
+        }
     }
 
     [Test]
-    public void ShouldMapSubjectModificationToSubject()
+    public void Map_FromSubjectModificationToSubject_MapsCorrectly()
     {
         var subjectModification = new ResourceModels.SubjectModification
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             Id = 1,
-            Domains = new List<ResourceModels.DomainModification> { new() { Id = 2, SubjectId = 1 } }
+            Domains = new List<ResourceModels.DomainModification>
+            {
+                new()
+                {
+                    DescriptionDe = null,
+                    DescriptionEn = null,
+                    DescriptionFr = null,
+                    DescriptionIt = null,
+                    DescriptionRm = null,
+                    Id = 2,
+                    SubjectId = 1
+                }
+            }
         };
 
         var result = mapper.Map<DomainModels.Subject>(subjectModification);
-        Assert.That(result.Id, Is.EqualTo(subjectModification.Id));
-        Assert.That(result.Domains, Is.Not.Null);
-        var domains = result.Domains;
-        Assert.That(domains.Count, Is.EqualTo(1));
-        Assert.That(domains.First().Id, Is.EqualTo(2));
-        Assert.That(domains.First().SubjectId, Is.EqualTo(subjectModification.Id));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(subjectModification.Id));
+            Assert.That(result.Domains, Is.Not.Null);
+            var domains = result.Domains;
+            Assert.That(domains.Count, Is.EqualTo(1));
+            Assert.That(domains.First().Id, Is.EqualTo(2));
+            Assert.That(domains.First().SubjectId, Is.EqualTo(subjectModification.Id));
+        }
     }
 
     [Test]
-    public void ShouldMapSubjectToSubjectModification()
+    public void Map_FromSubjectToSubjectModification_MapsCorrectly()
     {
         var subject = new DomainModels.Subject
         {
             Created = DateTime.Now,
             CreatedBy = "me@me.to",
-            Entries = [new DomainModels.Entry()],
+            Entries = [new DomainModels.Entry { CreatedBy = null, ModifiedBy = null }],
             Id = 1,
             Modified = DateTime.Now,
             ModifiedBy = "you@me.to",
@@ -335,37 +417,89 @@ internal class AdministrationMappingProfileTests
             [
                 new DomainModels.Domain
                 {
+                        CreatedBy = null,
+                        ModifiedBy = null,
                         Id = 1, SubjectId = 1, Translations = new List<DomainModels.DomainTranslation>()
                     }
             ],
             Translations = new List<DomainModels.SubjectTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } }
+                new()
+                {
+                    Name = "de",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.De)
+                    }
+                },
+                new()
+                {
+                    Name = "fr",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Fr)
+                    }
+                },
+                new()
+                {
+                    Name = "it",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.It)
+                    }
+                },
+                new()
+                {
+                    Name = "rm",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Rm)
+                    }
+                },
+                new()
+                {
+                    Name = "en",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.En)
+                    }
+                }
             }
         };
 
         var result = mapper.Map<ResourceModels.SubjectModification>(subject);
-        Assert.That(result.Id, Is.EqualTo(subject.Id));
-        Assert.That(result.DescriptionDe, Is.EqualTo("de"));
-        Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
-        Assert.That(result.DescriptionIt, Is.EqualTo("it"));
-        Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
-        Assert.That(result.DescriptionEn, Is.EqualTo("en"));
-        Assert.That(result.Domains, Is.Not.Null);
-        Assert.That(result.Domains.Count, Is.EqualTo(1));
-        Assert.That(result.Domains.First().Id, Is.EqualTo(subject.Domains.First().Id));
-        Assert.That(result.Domains.First().SubjectId, Is.EqualTo(subject.Domains.First().SubjectId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(subject.Id));
+            Assert.That(result.DescriptionDe, Is.EqualTo("de"));
+            Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
+            Assert.That(result.DescriptionIt, Is.EqualTo("it"));
+            Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
+            Assert.That(result.DescriptionEn, Is.EqualTo("en"));
+            Assert.That(result.Domains, Is.Not.Null);
+            Assert.That(result.Domains.Count, Is.EqualTo(1));
+            Assert.That(result.Domains.First().Id, Is.EqualTo(subject.Domains.First().Id));
+            Assert.That(result.Domains.First().SubjectId, Is.EqualTo(subject.Domains.First().SubjectId));
+        }
     }
 
     [Test]
-    public void ShouldMapOfficeToOfficeDetail()
+    public void Map_FromOfficeToOfficeDetail_MapsCorrectly()
     {
         var office = new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             Translations = new List<DomainModels.OfficeTranslation>
@@ -373,38 +507,66 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             },
-            Entries = new List<DomainModels.Entry> { new(), new(), new() }
+            Entries = new List<DomainModels.Entry>
+            {
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null
+                },
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null
+                },
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null
+                }
+            }
         };
 
         var result = mapper.Map<ResourceModels.OfficeDetail>(office);
-        Assert.That(result.Id, Is.EqualTo(office.Id));
-        Assert.That(result.Code, Is.EqualTo(office.Code));
-        Assert.That(result.Created, Is.EqualTo(office.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(office.CreatedBy));
-        Assert.That(result.Modified, Is.EqualTo(office.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(office.ModifiedBy));
-        Assert.That(result.EntryCount, Is.EqualTo(3));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(office.Id));
+            Assert.That(result.Code, Is.EqualTo(office.Code));
+            Assert.That(result.Created, Is.EqualTo(office.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(office.CreatedBy));
+            Assert.That(result.Modified, Is.EqualTo(office.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(office.ModifiedBy));
+            Assert.That(result.EntryCount, Is.EqualTo(3));
+        }
     }
 
     [Test]
-    public void ShouldMapOfficeCreateToOffice()
+    public void Map_FromOfficeCreateToOffice_MapsCorrectly()
     {
-        var officeCreate = new ResourceModels.OfficeCreate { Code = "Code" };
+        var officeCreate = new ResourceModels.OfficeCreate
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            Code = "Code"
+        };
 
         var result = mapper.Map<DomainModels.Office>(officeCreate);
         Assert.That(result.Code, Is.EqualTo(officeCreate.Code));
     }
 
     [Test]
-    public void ShouldMapOfficeToOfficeUpdate()
+    public void Map_FromOfficeToOfficeUpdate_MapsCorrectly()
     {
         var office = new DomainModels.Office
         {
@@ -417,22 +579,25 @@ internal class AdministrationMappingProfileTests
             ModifiedBy = "you@me.com",
             Translations = new List<DomainModels.OfficeTranslation>
             {
-                new() { Language = new DomainModels.Language { IsoCode = "de" }, Name = "de" },
-                new() { Language = new DomainModels.Language { IsoCode = "fr" }, Name = "fr" },
-                new() { Language = new DomainModels.Language { IsoCode = "it" }, Name = "it" },
-                new() { Language = new DomainModels.Language { IsoCode = "en" }, Name = "en" },
-                new() { Language = new DomainModels.Language { IsoCode = "rm" }, Name = "rm" }
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "de" }, Name = "de" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "fr" }, Name = "fr" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "it" }, Name = "it" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "en" }, Name = "en" },
+                new() { Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "rm" }, Name = "rm" }
             }
         };
 
         var result = mapper.Map<ResourceModels.OfficeUpdate>(office);
-        Assert.That(result.Code, Is.EqualTo(office.Code));
-        Assert.That(result.DescriptionDe, Is.EqualTo("de"));
-        Assert.That(result.DescriptionEn, Is.EqualTo("en"));
-        Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
-        Assert.That(result.DescriptionIt, Is.EqualTo("it"));
-        Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
-        Assert.That(result.Id, Is.EqualTo(office.Id));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Code, Is.EqualTo(office.Code));
+            Assert.That(result.DescriptionDe, Is.EqualTo("de"));
+            Assert.That(result.DescriptionEn, Is.EqualTo("en"));
+            Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
+            Assert.That(result.DescriptionIt, Is.EqualTo("it"));
+            Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
+            Assert.That(result.Id, Is.EqualTo(office.Id));
+        }
     }
 
     [Test]
@@ -455,11 +620,13 @@ internal class AdministrationMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapGlossarySummaryWithCurrentLanguage()
+    public void Map_FromGlossaryToGlossarySummary_MapsWithCurrentLanguage()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
         var glossary = new DomainModels.Glossary
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "g1",
             Translations = new List<DomainModels.GlossaryTranslation>
@@ -467,12 +634,12 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
@@ -480,15 +647,18 @@ internal class AdministrationMappingProfileTests
         var glossarySummary = mapper.Map<ResourceModels.GlossarySummary>(glossary);
 
 
-        Assert.That(glossarySummary.Id, Is.EqualTo(glossary.Id));
-        Assert.That(glossarySummary.Code, Is.EqualTo(glossary.Code));
-        Assert.That(glossarySummary.Name, Is.EqualTo("Current Translation"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(glossarySummary.Id, Is.EqualTo(glossary.Id));
+            Assert.That(glossarySummary.Code, Is.EqualTo(glossary.Code));
+            Assert.That(glossarySummary.Name, Is.EqualTo("Current Translation"));
+        }
     }
 
     [Test]
-    public void ShouldMapGlossaryDetailWithCurrentLanguage()
+    public void Map_FromGlossaryToGlossaryDetail_MapsWithCurrentLanguage()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
         var glossary = new DomainModels.Glossary
         {
             Id = 1,
@@ -503,30 +673,33 @@ internal class AdministrationMappingProfileTests
                 new()
                 {
                     Name = "Default Translation",
-                    Language = new DomainModels.Language { IsoCode = "default" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                 },
                 new()
                 {
                     Name = "Current Translation",
-                    Language = new DomainModels.Language { IsoCode = "current" }
+                    Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                 }
             }
         };
 
         var glossaryDetail = mapper.Map<ResourceModels.GlossaryDetail>(glossary);
 
-        Assert.That(glossaryDetail.Id, Is.EqualTo(glossary.Id));
-        Assert.That(glossaryDetail.Code, Is.EqualTo(glossary.Code));
-        Assert.That(glossaryDetail.Description, Is.EqualTo(glossary.Description));
-        Assert.That(glossaryDetail.Name, Is.EqualTo("Current Translation"));
-        Assert.That(glossaryDetail.CreatedBy, Is.EqualTo(glossary.CreatedBy));
-        Assert.That(glossaryDetail.EntryCount, Is.Zero);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(glossaryDetail.Id, Is.EqualTo(glossary.Id));
+            Assert.That(glossaryDetail.Code, Is.EqualTo(glossary.Code));
+            Assert.That(glossaryDetail.Description, Is.EqualTo(glossary.Description));
+            Assert.That(glossaryDetail.Name, Is.EqualTo("Current Translation"));
+            Assert.That(glossaryDetail.CreatedBy, Is.EqualTo(glossary.CreatedBy));
+            Assert.That(glossaryDetail.EntryCount, Is.Zero);
+        }
     }
 
     [Test]
-    public void ShouldMapGlossaryToGlossaryUpdate()
+    public void Map_FromGlossaryToGlossaryUpdate_MapsCorrectly()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
         var glossary = new DomainModels.Glossary
         {
             Id = 1,
@@ -538,50 +711,117 @@ internal class AdministrationMappingProfileTests
             CreatedBy = "konami mann",
             Translations = new List<DomainModels.GlossaryTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } }
+                new()
+                {
+                    Name = "de",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.De)
+                    }
+                },
+                new()
+                {
+                    Name = "en",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.En)
+                    }
+                },
+                new()
+                {
+                    Name = "fr",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Fr)
+                    }
+                },
+                new()
+                {
+                    Name = "it",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.It)
+                    }
+                },
+                new()
+                {
+                    Name = "rm",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Rm)
+                    }
+                }
             }
         };
 
         var result = mapper.Map<ResourceModels.GlossaryUpdate>(glossary);
 
 
-        Assert.That(result.Id, Is.EqualTo(glossary.Id));
-        Assert.That(result.Code, Is.EqualTo(glossary.Code));
-        Assert.That(result.Description, Is.EqualTo(glossary.Description));
-        Assert.That(result.DescriptionDe, Is.EqualTo("de"));
-        Assert.That(result.DescriptionEn, Is.EqualTo("en"));
-        Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
-        Assert.That(result.DescriptionIt, Is.EqualTo("it"));
-        Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
-        Assert.That(result.Created, Is.EqualTo(glossary.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(glossary.CreatedBy));
-        Assert.That(result.Modified, Is.EqualTo(glossary.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(glossary.ModifiedBy));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(glossary.Id));
+            Assert.That(result.Code, Is.EqualTo(glossary.Code));
+            Assert.That(result.Description, Is.EqualTo(glossary.Description));
+            Assert.That(result.DescriptionDe, Is.EqualTo("de"));
+            Assert.That(result.DescriptionEn, Is.EqualTo("en"));
+            Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
+            Assert.That(result.DescriptionIt, Is.EqualTo("it"));
+            Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
+            Assert.That(result.Created, Is.EqualTo(glossary.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(glossary.CreatedBy));
+            Assert.That(result.Modified, Is.EqualTo(glossary.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(glossary.ModifiedBy));
+        }
     }
 
     [Test]
-    public void ShouldMapFromGlossaryCreateToGlossary()
+    public void Map_FromGlossaryCreateToGlossary_MapsCorrectly()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
-        var glossaryCreate = new ResourceModels.GlossaryCreate { Code = "g1", Description = "Glossary description" };
+        cultureService.GetCurrentIsoCode().Returns("current");
+        var glossaryCreate = new ResourceModels.GlossaryCreate
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            Code = "g1",
+            Description = "Glossary description"
+        };
 
         var glossary = mapper.Map<DomainModels.Glossary>(glossaryCreate);
 
-        Assert.That(glossary.Code, Is.EqualTo(glossaryCreate.Code));
-        Assert.That(glossary.Description, Is.EqualTo(glossaryCreate.Description));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(glossary.Code, Is.EqualTo(glossaryCreate.Code));
+            Assert.That(glossary.Description, Is.EqualTo(glossaryCreate.Description));
+        }
 
     }
 
     [Test]
-    public void ShouldMapFromGlossaryUpdateToGlossary()
+    public void Map_FromGlossaryUpdateToGlossary_MapsCorrectly()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
         var glossaryUpdate = new ResourceModels.GlossaryUpdate
         {
+            CreatedBy = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "g1",
             Description = "Glossary description"
@@ -589,16 +829,24 @@ internal class AdministrationMappingProfileTests
 
         var glossary = mapper.Map<DomainModels.Glossary>(glossaryUpdate);
 
-        Assert.That(glossary.Id, Is.EqualTo(glossaryUpdate.Id));
-        Assert.That(glossary.Code, Is.EqualTo(glossaryUpdate.Code));
-        Assert.That(glossary.Description, Is.EqualTo(glossaryUpdate.Description));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(glossary.Id, Is.EqualTo(glossaryUpdate.Id));
+            Assert.That(glossary.Code, Is.EqualTo(glossaryUpdate.Code));
+            Assert.That(glossary.Description, Is.EqualTo(glossaryUpdate.Description));
+        }
     }
 
     [Test]
-    public void ShouldMapCollectionCreate()
+    public void Map_FromCollectionCreateToCollection_MapsCorrectly()
     {
         var collectionCreate = new ResourceModels.CollectionCreate
         {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
             Active = true,
             ActiveApi = false,
             ExportLindas = true,
@@ -609,19 +857,22 @@ internal class AdministrationMappingProfileTests
         };
 
         var result = mapper.Map<DomainModels.Collection>(collectionCreate);
-        Assert.That(result.Active, Is.EqualTo(collectionCreate.Active));
-        Assert.That(result.ActiveApi, Is.EqualTo(collectionCreate.ActiveApi));
-        Assert.That(result.ClassificationId, Is.EqualTo(collectionCreate.ClassificationId));
-        Assert.That(result.Code, Is.EqualTo(collectionCreate.Code));
-        Assert.That(result.Description, Is.EqualTo(collectionCreate.Description));
-        Assert.That(result.Documentation, Is.EqualTo(collectionCreate.Documentation));
-        Assert.That(result.ExportLindas, Is.EqualTo(collectionCreate.ExportLindas));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Active, Is.EqualTo(collectionCreate.Active));
+            Assert.That(result.ActiveApi, Is.EqualTo(collectionCreate.ActiveApi));
+            Assert.That(result.ClassificationId, Is.EqualTo(collectionCreate.ClassificationId));
+            Assert.That(result.Code, Is.EqualTo(collectionCreate.Code));
+            Assert.That(result.Description, Is.EqualTo(collectionCreate.Description));
+            Assert.That(result.Documentation, Is.EqualTo(collectionCreate.Documentation));
+            Assert.That(result.ExportLindas, Is.EqualTo(collectionCreate.ExportLindas));
+        }
     }
 
     [Test]
-    public void ShouldMapCollectionDetailWithCurrentLang()
+    public void Map_FromCollectionWithEntryCountToCollectionDetail_MapsWithCurrentLanguage()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
         var collection = new DomainModels.Collection
         {
             Id = 1,
@@ -642,12 +893,28 @@ internal class AdministrationMappingProfileTests
                 {
                     new()
                     {
-                        Name = "Default Translation", Language = new DomainModels.Language { IsoCode = "default" }
+                        Name = "Default Translation", Language = new DomainModels.Language
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = "default"
+                        }
                     },
-                    new() { Name = "Current Translation", Language = new DomainModels.Language { IsoCode = "current" } }
+                    new()
+                    {
+                        Name = "Current Translation",
+                        Language = new DomainModels.Language
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = "current"
+                        }
+                    }
                 },
             Classification = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = "Classification",
                 Id = 2,
                 Translations = new List<DomainModels.ClassificationTranslation>
@@ -655,16 +922,16 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Classification Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Classification Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             },
-            ConceptSystem = new() { Id = 3 }
+            ConceptSystem = new() { Title = null, CreatedBy = null, ModifiedBy = null, Id = 3 }
         };
 
         var collectionWithCount = new CollectionWithEntryCount { Collection = collection, EntryCount = 3 };
@@ -672,25 +939,30 @@ internal class AdministrationMappingProfileTests
         var result = mapper.Map<ResourceModels.CollectionDetail>(collectionWithCount);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(collection.Id));
-        Assert.That(result.Code, Is.EqualTo(collection.Code));
-        Assert.That(result.IsObsolete, Is.EqualTo(collection.IsObsolete));
-        Assert.That(result.Deleted, Is.EqualTo(collection.Deleted));
-        Assert.That(result.Active, Is.EqualTo(collection.Active));
-        Assert.That(result.ActiveApi, Is.EqualTo(collection.ActiveApi));
-        Assert.That(result.ExportLindas, Is.EqualTo(collection.ExportLindas));
-        Assert.That(result.Name, Is.EqualTo(collection.Translations.Last().Name));
-        Assert.That(result.Classification, Is.EqualTo(collection.Classification.Translations.Last().Name));
-        Assert.That(result.ConceptSystem, Is.Not.Null);
-        Assert.That(result.ConceptSystem.Id, Is.EqualTo(collection.ConceptSystem.Id));
-        Assert.That(result.EntryCount, Is.EqualTo(collectionWithCount.EntryCount));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(collection.Id));
+            Assert.That(result.Code, Is.EqualTo(collection.Code));
+            Assert.That(result.IsObsolete, Is.EqualTo(collection.IsObsolete));
+            Assert.That(result.Deleted, Is.EqualTo(collection.Deleted));
+            Assert.That(result.Active, Is.EqualTo(collection.Active));
+            Assert.That(result.ActiveApi, Is.EqualTo(collection.ActiveApi));
+            Assert.That(result.ExportLindas, Is.EqualTo(collection.ExportLindas));
+            Assert.That(result.Name, Is.EqualTo(collection.Translations.Last().Name));
+            Assert.That(result.Classification, Is.EqualTo(collection.Classification.Translations.Last().Name));
+            Assert.That(result.ConceptSystem, Is.Not.Null);
+            Assert.That(result.ConceptSystem.Id, Is.EqualTo(collection.ConceptSystem.Id));
+            Assert.That(result.EntryCount, Is.EqualTo(collectionWithCount.EntryCount));
+        }
     }
 
     [Test]
-    public void ShouldMapCollectionUpdateToCollection()
+    public void Map_FromCollectionUpdateToCollection_MapsCorrectly()
     {
         var collectionUpdate = new ResourceModels.CollectionUpdate
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Active = true,
             ActiveApi = true,
             ExportLindas = true,
@@ -708,18 +980,21 @@ internal class AdministrationMappingProfileTests
         };
 
         var result = mapper.Map<DomainModels.Collection>(collectionUpdate);
-        Assert.That(result.Id, Is.EqualTo(collectionUpdate.Id));
-        Assert.That(result.Active, Is.EqualTo(collectionUpdate.Active));
-        Assert.That(result.ActiveApi, Is.EqualTo(collectionUpdate.ActiveApi));
-        Assert.That(result.ExportLindas, Is.EqualTo(collectionUpdate.ExportLindas));
-        Assert.That(result.ClassificationId, Is.EqualTo(collectionUpdate.ClassificationId));
-        Assert.That(result.Code, Is.EqualTo(collectionUpdate.Code));
-        Assert.That(result.Description, Is.EqualTo(collectionUpdate.Description));
-        Assert.That(result.Documentation, Is.EqualTo(collectionUpdate.Documentation));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(collectionUpdate.Id));
+            Assert.That(result.Active, Is.EqualTo(collectionUpdate.Active));
+            Assert.That(result.ActiveApi, Is.EqualTo(collectionUpdate.ActiveApi));
+            Assert.That(result.ExportLindas, Is.EqualTo(collectionUpdate.ExportLindas));
+            Assert.That(result.ClassificationId, Is.EqualTo(collectionUpdate.ClassificationId));
+            Assert.That(result.Code, Is.EqualTo(collectionUpdate.Code));
+            Assert.That(result.Description, Is.EqualTo(collectionUpdate.Description));
+            Assert.That(result.Documentation, Is.EqualTo(collectionUpdate.Documentation));
+        }
     }
 
     [Test]
-    public void ShouldMapCollectionToCollectionUpdate()
+    public void Map_FromCollectionToCollectionUpdate_MapsCorrectly()
     {
         var collection = new DomainModels.Collection
         {
@@ -733,13 +1008,58 @@ internal class AdministrationMappingProfileTests
             Documentation = "documentation",
             Translations = new List<DomainModels.CollectionTranslation>
             {
-                new() { Name = "de", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.De) } },
-                new() { Name = "en", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.En) } },
-                new() { Name = "fr", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Fr) } },
-                new() { Name = "it", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.It) } },
-                new() { Name = "rm", Language = new DomainModels.Language { IsoCode = nameof(IsoCode.Rm) } }
+                new()
+                {
+                    Name = "de",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.De)
+                    }
+                },
+                new()
+                {
+                    Name = "en",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.En)
+                    }
+                },
+                new()
+                {
+                    Name = "fr",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Fr)
+                    }
+                },
+                new()
+                {
+                    Name = "it",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.It)
+                    }
+                },
+                new()
+                {
+                    Name = "rm",
+                    Language = new DomainModels.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = nameof(IsoCode.Rm)
+                    }
+                }
             },
-            ConceptSystem = new DomainModels.ConceptSystem { Id = 3 },
+            ConceptSystem = new DomainModels.ConceptSystem { Title = null, CreatedBy = null, ModifiedBy = null, Id = 3 },
             Created = DateTime.UtcNow,
             CreatedBy = "test",
             Modified = DateTime.UtcNow,
@@ -747,31 +1067,36 @@ internal class AdministrationMappingProfileTests
         };
 
         var result = mapper.Map<ResourceModels.CollectionUpdate>(collection);
-        Assert.That(result.Id, Is.EqualTo(collection.Id));
-        Assert.That(result.Active, Is.EqualTo(collection.Active));
-        Assert.That(result.ActiveApi, Is.EqualTo(collection.ActiveApi));
-        Assert.That(result.ExportLindas, Is.EqualTo(collection.ExportLindas));
-        Assert.That(result.ClassificationId, Is.EqualTo(collection.ClassificationId));
-        Assert.That(result.Code, Is.EqualTo(collection.Code));
-        Assert.That(result.DescriptionDe, Is.EqualTo("de"));
-        Assert.That(result.DescriptionEn, Is.EqualTo("en"));
-        Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
-        Assert.That(result.DescriptionIt, Is.EqualTo("it"));
-        Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
-        Assert.That(result.Description, Is.EqualTo(collection.Description));
-        Assert.That(result.Documentation, Is.EqualTo(collection.Documentation));
-        Assert.That(result.Created, Is.EqualTo(collection.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(collection.CreatedBy));
-        Assert.That(result.Modified, Is.EqualTo(collection.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(collection.ModifiedBy));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(collection.Id));
+            Assert.That(result.Active, Is.EqualTo(collection.Active));
+            Assert.That(result.ActiveApi, Is.EqualTo(collection.ActiveApi));
+            Assert.That(result.ExportLindas, Is.EqualTo(collection.ExportLindas));
+            Assert.That(result.ClassificationId, Is.EqualTo(collection.ClassificationId));
+            Assert.That(result.Code, Is.EqualTo(collection.Code));
+            Assert.That(result.DescriptionDe, Is.EqualTo("de"));
+            Assert.That(result.DescriptionEn, Is.EqualTo("en"));
+            Assert.That(result.DescriptionFr, Is.EqualTo("fr"));
+            Assert.That(result.DescriptionIt, Is.EqualTo("it"));
+            Assert.That(result.DescriptionRm, Is.EqualTo("rm"));
+            Assert.That(result.Description, Is.EqualTo(collection.Description));
+            Assert.That(result.Documentation, Is.EqualTo(collection.Documentation));
+            Assert.That(result.Created, Is.EqualTo(collection.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(collection.CreatedBy));
+            Assert.That(result.Modified, Is.EqualTo(collection.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(collection.ModifiedBy));
+        }
     }
 
     [Test]
-    public void ShouldMapCollectionSummaryWithCurrentLang()
+    public void Map_FromCollectionToCollectionSummary_MapsWithCurrentLanguage()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
         var collection = new DomainModels.Collection
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "Value",
             IsObsolete = false,
@@ -782,12 +1107,28 @@ internal class AdministrationMappingProfileTests
                 {
                     new()
                     {
-                        Name = "Default Translation", Language = new DomainModels.Language { IsoCode = "default" }
+                        Name = "Default Translation", Language = new DomainModels.Language
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = "default"
+                        }
                     },
-                    new() { Name = "Current Translation", Language = new DomainModels.Language { IsoCode = "current" } }
+                    new()
+                    {
+                        Name = "Current Translation",
+                        Language = new DomainModels.Language
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = "current"
+                        }
+                    }
                 },
             Classification = new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = "Classification",
                 Id = 1,
                 Translations = new List<DomainModels.ClassificationTranslation>
@@ -795,12 +1136,12 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Classification Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Classification Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             }
@@ -809,18 +1150,21 @@ internal class AdministrationMappingProfileTests
         var result = mapper.Map<ResourceModels.CollectionSummary>(collection);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(collection.Id));
-        Assert.That(result.Code, Is.EqualTo(collection.Code));
-        Assert.That(result.IsObsolete, Is.EqualTo(collection.IsObsolete));
-        Assert.That(result.ExportLindas, Is.EqualTo(collection.ExportLindas));
-        Assert.That(result.Name, Is.EqualTo(collection.Translations.Last().Name));
-        Assert.That(result.Classification, Is.EqualTo(collection.Classification.Translations.Last().Name));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(collection.Id));
+            Assert.That(result.Code, Is.EqualTo(collection.Code));
+            Assert.That(result.IsObsolete, Is.EqualTo(collection.IsObsolete));
+            Assert.That(result.ExportLindas, Is.EqualTo(collection.ExportLindas));
+            Assert.That(result.Name, Is.EqualTo(collection.Translations.Last().Name));
+            Assert.That(result.Classification, Is.EqualTo(collection.Classification.Translations.Last().Name));
+        }
     }
 
     [Test]
-    public void ShouldMapOfficeDetailWithCurrentLanguage()
+    public void Map_FromOfficeWithEntryCountToOfficeDetail_MapsWithCurrentLanguage()
     {
-        cultureServiceMock.GetCurrentIsoCode().Returns("current");
+        cultureService.GetCurrentIsoCode().Returns("current");
 
         var officeWithEntryCount = new OfficeWithEntryCount
         {
@@ -837,12 +1181,12 @@ internal class AdministrationMappingProfileTests
                     new()
                     {
                         Name = "Default Translation",
-                        Language = new DomainModels.Language { IsoCode = "default" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "default" }
                     },
                     new()
                     {
                         Name = "Current Translation",
-                        Language = new DomainModels.Language { IsoCode = "current" }
+                        Language = new DomainModels.Language { CreatedBy = null, ModifiedBy = null, IsoCode = "current" }
                     }
                 }
             },
@@ -852,22 +1196,25 @@ internal class AdministrationMappingProfileTests
         var result = mapper.Map<ResourceModels.OfficeDetail>(officeWithEntryCount);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(officeWithEntryCount.Office.Id));
-        Assert.That(result.Code, Is.EqualTo(officeWithEntryCount.Office.Code));
-        Assert.That(result.Created, Is.EqualTo(officeWithEntryCount.Office.Created));
-        Assert.That(result.Modified, Is.EqualTo(officeWithEntryCount.Office.Modified));
-        Assert.That(result.CreatedBy, Is.EqualTo(officeWithEntryCount.Office.CreatedBy));
-        Assert.That(result.ModifiedBy, Is.EqualTo(officeWithEntryCount.Office.ModifiedBy));
-        Assert.That(result.Name, Is.EqualTo(officeWithEntryCount.Office.Translations.Last().Name));
-        Assert.That(result.EntryCount, Is.EqualTo(officeWithEntryCount.EntryCount));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(officeWithEntryCount.Office.Id));
+            Assert.That(result.Code, Is.EqualTo(officeWithEntryCount.Office.Code));
+            Assert.That(result.Created, Is.EqualTo(officeWithEntryCount.Office.Created));
+            Assert.That(result.Modified, Is.EqualTo(officeWithEntryCount.Office.Modified));
+            Assert.That(result.CreatedBy, Is.EqualTo(officeWithEntryCount.Office.CreatedBy));
+            Assert.That(result.ModifiedBy, Is.EqualTo(officeWithEntryCount.Office.ModifiedBy));
+            Assert.That(result.Name, Is.EqualTo(officeWithEntryCount.Office.Translations.Last().Name));
+            Assert.That(result.EntryCount, Is.EqualTo(officeWithEntryCount.EntryCount));
+        }
     }
 
     [Test]
-    public void ThrowsOnOfficeDetailWhenOfficeLanguageIsNull()
+    public void Map_FromOfficeWithoutTranslationLanguageToOfficeDetail_ThrowsMappingException()
     {
         void Act() => mapper.Map<ResourceModels.OfficeDetail>(new OfficeWithEntryCount
         {
-            Office = new DomainModels.Office()
+            Office = new DomainModels.Office { CreatedBy = null, ModifiedBy = null, Code = null }
         });
 
         var exception = Assert.Throws<AutoMapperMappingException>(Act);
@@ -876,13 +1223,13 @@ internal class AdministrationMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapConceptSystemDetail()
+    public void Map_FromConceptSystemToConceptSystemDetail_MapsCorrectly()
     {
         var conceptSystem = new DomainModels.ConceptSystem
         {
             Id = 1,
             Title = "test",
-            Collection = new() { Code = "col1" },
+            Collection = new() { CreatedBy = null, ModifiedBy = null, Code = "col1" },
             Created = DateTime.UtcNow.AddDays(-1),
             CreatedBy = "creator",
             Modified = DateTime.UtcNow,
@@ -892,24 +1239,27 @@ internal class AdministrationMappingProfileTests
         var result = mapper.Map<ResourceModels.ConceptSystemDetail>(conceptSystem);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(conceptSystem.Id));
-        Assert.That(result.Title, Is.EqualTo(conceptSystem.Title));
-        Assert.That(result.Collection, Is.EqualTo(conceptSystem.Collection.Code));
-        Assert.That(result.Created, Is.EqualTo(conceptSystem.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(conceptSystem.CreatedBy));
-        Assert.That(result.Modified, Is.EqualTo(conceptSystem.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(conceptSystem.ModifiedBy));
-        Assert.That(result.EntryCount, Is.EqualTo(0));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(conceptSystem.Id));
+            Assert.That(result.Title, Is.EqualTo(conceptSystem.Title));
+            Assert.That(result.Collection, Is.EqualTo(conceptSystem.Collection.Code));
+            Assert.That(result.Created, Is.EqualTo(conceptSystem.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(conceptSystem.CreatedBy));
+            Assert.That(result.Modified, Is.EqualTo(conceptSystem.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(conceptSystem.ModifiedBy));
+            Assert.That(result.EntryCount, Is.EqualTo(0));
+        }
     }
 
     [Test]
-    public void ShouldMapConceptSystemDetailWithEntryCount()
+    public void Map_FromConceptSystemWithEntryCountToConceptSystemDetail_MapsCorrectly()
     {
         var conceptSystem = new DomainModels.ConceptSystem
         {
             Id = 1,
             Title = "test",
-            Collection = new() { Code = "col1" },
+            Collection = new() { CreatedBy = null, ModifiedBy = null, Code = "col1" },
             Created = DateTime.UtcNow.AddDays(-1),
             CreatedBy = "creator",
             Modified = DateTime.UtcNow,
@@ -924,37 +1274,45 @@ internal class AdministrationMappingProfileTests
         var result = mapper.Map<ResourceModels.ConceptSystemDetail>(conceptSystemWithEntryCount);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(conceptSystem.Id));
-        Assert.That(result.Title, Is.EqualTo(conceptSystem.Title));
-        Assert.That(result.Collection, Is.EqualTo(conceptSystem.Collection.Code));
-        Assert.That(result.Created, Is.EqualTo(conceptSystem.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(conceptSystem.CreatedBy));
-        Assert.That(result.Modified, Is.EqualTo(conceptSystem.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(conceptSystem.ModifiedBy));
-        Assert.That(result.EntryCount, Is.EqualTo(conceptSystemWithEntryCount.EntryCount));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(conceptSystem.Id));
+            Assert.That(result.Title, Is.EqualTo(conceptSystem.Title));
+            Assert.That(result.Collection, Is.EqualTo(conceptSystem.Collection.Code));
+            Assert.That(result.Created, Is.EqualTo(conceptSystem.Created));
+            Assert.That(result.CreatedBy, Is.EqualTo(conceptSystem.CreatedBy));
+            Assert.That(result.Modified, Is.EqualTo(conceptSystem.Modified));
+            Assert.That(result.ModifiedBy, Is.EqualTo(conceptSystem.ModifiedBy));
+            Assert.That(result.EntryCount, Is.EqualTo(conceptSystemWithEntryCount.EntryCount));
+        }
     }
 
     [Test]
-    public void ShouldMapConceptSystemUpdate()
+    public void Map_FromConceptSystemToConceptSystemUpdate_MapsCorrectly()
     {
         var conceptSystemPosition = new DomainModels.ConceptSystemPosition { Id = 100, Value = "pos 1" };
         var conceptSystem = new DomainModels.ConceptSystem
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Title = "test",
-            Collection = new() { Id = 10 },
+            Collection = new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 10 },
             ConceptSystemPositions = new List<DomainModels.ConceptSystemPosition> { conceptSystemPosition }
         };
 
         var result = mapper.Map<ResourceModels.ConceptSystemUpdate>(conceptSystem);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Id, Is.EqualTo(conceptSystem.Id));
-        Assert.That(result.Title, Is.EqualTo(conceptSystem.Title));
-        Assert.That(result.CollectionId, Is.EqualTo(conceptSystem.Collection.Id));
-        var conceptSystemPositionUpdate = result.Positions.First();
-        Assert.That(conceptSystemPositionUpdate.Id, Is.EqualTo(conceptSystemPosition.Id));
-        Assert.That(conceptSystemPositionUpdate.Value, Is.EqualTo(conceptSystemPosition.Value));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Id, Is.EqualTo(conceptSystem.Id));
+            Assert.That(result.Title, Is.EqualTo(conceptSystem.Title));
+            Assert.That(result.CollectionId, Is.EqualTo(conceptSystem.Collection.Id));
+            var conceptSystemPositionUpdate = result.Positions.First();
+            Assert.That(conceptSystemPositionUpdate.Id, Is.EqualTo(conceptSystemPosition.Id));
+            Assert.That(conceptSystemPositionUpdate.Value, Is.EqualTo(conceptSystemPosition.Value));
+        }
     }
 
     [Test]
@@ -1419,12 +1777,14 @@ internal class AdministrationMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 10,
                     Code = "ABC",
                     Translations =
                         new List<DomainModels.GlossaryTranslation>
                         {
-                            new() { Name = "Glossary", Language = new() }
+                            new() { Name = "Glossary", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = null } }
                         }
                 }
             },
@@ -1432,11 +1792,13 @@ internal class AdministrationMappingProfileTests
             {
                 new()
                 {
+                    CreatedBy = null,
+                    ModifiedBy = null,
                     Id = 20,
                     Code = "XYZ",
                     Translations = new List<DomainModels.CollectionTranslation>
                     {
-                        new() { Name = "Collection", Language = new() }
+                        new() { Name = "Collection", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = null } }
                     }
                 }
             }

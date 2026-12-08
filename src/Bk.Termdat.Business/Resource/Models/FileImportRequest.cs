@@ -7,7 +7,7 @@ namespace Bk.Termdat.Business.Resource.Models;
 public class FileImportRequest
 {
     [Required]
-    public IFormFile File { get; init; }
+    public required IFormFile File { get; init; }
 
     [Required]
     public int EntryOffice { get; set; }
@@ -16,11 +16,11 @@ public class FileImportRequest
     public int EntryCollection { get; set; }
 
     [Required]
-    public IList<int> SubjectIds { get; set; }
+    public required IList<int> SubjectIds { get; set; }
 
-    public IList<int> DomainIds { get; set; }
+    public IList<int>? DomainIds { get; set; }
 
-    public IList<int> GlossaryIds { get; set; }
+    public IList<int>? GlossaryIds { get; set; }
 
     [Required]
     public Status Status { get; set; }
@@ -28,7 +28,7 @@ public class FileImportRequest
     [Required]
     public Reliability Reliability { get; set; }
 
-    public string Comment { get; set; }
+    public string? Comment { get; set; }
 
     public IList<AdminInfoSummary> AdminInfos { get; set; } = new List<AdminInfoSummary>();
 }

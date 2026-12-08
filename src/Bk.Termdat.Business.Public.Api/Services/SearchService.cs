@@ -139,13 +139,12 @@ public class SearchService : ISearchService
 
         foreach (var entryDetail in entryDetails)
         {
-            var languageDetails = entryDetail.LanguageDetails;
+            var languageDetails = entryDetail.LanguageDetails ?? [];
 
             var hits = new List<KeyValuePair<string, string>>();
             ExtractHits(searchFields, hits, languageDetails);
 
             entryDetail.Hits = hits
-                .Where(h => !string.IsNullOrWhiteSpace(h.Value))
                 .Select(h => new Dictionary<string, string>(new[] { h }))
                 .ToList();
             entryDetail.LanguageDetails = null;
@@ -158,65 +157,71 @@ public class SearchService : ISearchService
     {
         if (searchFields.Terminus)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Terminus), ld.Terminus)));
+            AddHits(hits, nameof(EntryLanguageDetail.Terminus), languageDetails.Select(ld => ld.Terminus));
         }
 
         if (searchFields.Name)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Name), ld.Name)));
+            AddHits(hits, nameof(EntryLanguageDetail.Name), languageDetails.Select(ld => ld.Name));
         }
 
         if (searchFields.Abbreviation)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Abbreviation), ld.Abbreviation)));
+            AddHits(hits, nameof(EntryLanguageDetail.Abbreviation), languageDetails.Select(ld => ld.Abbreviation));
         }
 
         if (searchFields.Phraseology)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Phraseology), ld.Phraseology)));
+            AddHits(hits, nameof(EntryLanguageDetail.Phraseology), languageDetails.Select(ld => ld.Phraseology));
         }
 
         if (searchFields.Definition)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Definition), ld.Definition)));
+            AddHits(hits, nameof(EntryLanguageDetail.Definition), languageDetails.Select(ld => ld.Definition));
         }
 
         if (searchFields.Note)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Note), ld.Note)));
+            AddHits(hits, nameof(EntryLanguageDetail.Note), languageDetails.Select(ld => ld.Note));
         }
 
         if (searchFields.Context)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Context), ld.Context)));
+            AddHits(hits, nameof(EntryLanguageDetail.Context), languageDetails.Select(ld => ld.Context));
         }
 
         if (searchFields.Source)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.AbbreviationSource), ld.AbbreviationSource)));
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.ContextSource), ld.ContextSource)));
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.DefinitionSource), ld.DefinitionSource)));
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.MetadataSource), ld.MetadataSource)));
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.NoteSource), ld.NoteSource)));
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.NameSource), ld.NameSource)));
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.PhraseologySource), ld.PhraseologySource)));
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.TerminusSource), ld.TerminusSource)));
+            AddHits(hits, nameof(EntryLanguageDetail.AbbreviationSource), languageDetails.Select(ld => ld.AbbreviationSource));
+            AddHits(hits, nameof(EntryLanguageDetail.ContextSource), languageDetails.Select(ld => ld.ContextSource));
+            AddHits(hits, nameof(EntryLanguageDetail.DefinitionSource), languageDetails.Select(ld => ld.DefinitionSource));
+            AddHits(hits, nameof(EntryLanguageDetail.MetadataSource), languageDetails.Select(ld => ld.MetadataSource));
+            AddHits(hits, nameof(EntryLanguageDetail.NoteSource), languageDetails.Select(ld => ld.NoteSource));
+            AddHits(hits, nameof(EntryLanguageDetail.NameSource), languageDetails.Select(ld => ld.NameSource));
+            AddHits(hits, nameof(EntryLanguageDetail.PhraseologySource), languageDetails.Select(ld => ld.PhraseologySource));
+            AddHits(hits, nameof(EntryLanguageDetail.TerminusSource), languageDetails.Select(ld => ld.TerminusSource));
         }
 
         if (searchFields.Metadata)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Metadata), ld.Metadata)));
+            AddHits(hits, nameof(EntryLanguageDetail.Metadata), languageDetails.Select(ld => ld.Metadata));
         }
 
         if (searchFields.Country)
         {
-            hits.AddRange(languageDetails.Select(ld => CreateKeyValuePair(nameof(ld.Country), ld.Country)));
+            AddHits(hits, nameof(EntryLanguageDetail.Country), languageDetails.Select(ld => ld.Country));
         }
     }
 
-    private static KeyValuePair<string, string> CreateKeyValuePair(string name, string value)
+    private static void AddHits(List<KeyValuePair<string, string>> hits, string name, IEnumerable<string?> values)
     {
-        return new KeyValuePair<string, string>(name.ToLowerInvariant(), value);
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                hits.Add(new KeyValuePair<string, string>(name.ToLowerInvariant(), value));
+            }
+        }
     }
 
     private async Task ValidateAndNormalizeCollectionIds(SearchParameter searchParameter)

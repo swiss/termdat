@@ -5,5 +5,5 @@ public interface IIdentityService
     string GetCurrentEmail();
     string GetCurrentLastName();
     string GetCurrentFirstName();
-    string GetCurrentRole();
+    string? GetCurrentRole();
 }

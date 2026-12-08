@@ -47,6 +47,7 @@ public class GetEntriesExamples : IMultipleExamplesProvider<IEnumerable<EntryDet
                         {
                             Id = 13493,
                             Text = "Fachgebiet 2",
+                            Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>
@@ -165,6 +166,7 @@ public class GetEntriesExamples : IMultipleExamplesProvider<IEnumerable<EntryDet
                         {
                             Id = 13493,
                             Text = "Fachgebiet 2",
+                            Domains = []
                         }
                     },
                     LanguageDetails = new List<EntryLanguageDetail>

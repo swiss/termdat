@@ -22,8 +22,8 @@ namespace Bk.Termdat.Business.Tests.Services;
 [SetUICulture("de")]
 internal class PictureServiceTests
 {
-    private IPictureRepository pictureRepositoryMock;
-    private ILanguageRepository languageRepositoryMock;
+    private IPictureRepository pictureRepository;
+    private ILanguageRepository languageRepository;
     private Picture picture;
     private PictureService pictureService;
     private List<Language> languages;
@@ -51,69 +51,79 @@ internal class PictureServiceTests
         };
         languages = new List<Language>
         {
-            new() { Id = 1, IsoCode = "DE" },
-            new() { Id = 2, IsoCode = "EN" },
-            new() { Id = 3, IsoCode = "FR" },
-            new() { Id = 4, IsoCode = "IT" },
-            new() { Id = 5, IsoCode = "RM" },
-            new() { Id = 6, IsoCode = "ES" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "EN" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "FR" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 4, IsoCode = "IT" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 5, IsoCode = "RM" },
+            new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "ES" },
         };
         dto = new PictureDetail
         {
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionRm = null,
+            EntityTag = null,
+            SourceFr = null,
+            SourceIt = null,
+            SourceRm = null,
             EntryId = 1,
             DescriptionDe = "DescriptionDe",
             SourceDe = "SourceDe",
             DescriptionIt = "DescriptionIt",
             SourceEn = "SourceEn",
         };
-        pictureRepositoryMock = Substitute.For<IPictureRepository>();
-        languageRepositoryMock = Substitute.For<ILanguageRepository>();
+        pictureRepository = Substitute.For<IPictureRepository>();
+        languageRepository = Substitute.For<ILanguageRepository>();
         actualFile = GetFormFile();
 
-        pictureRepositoryMock.GetById(Arg.Any<int>()).Returns(picture);
-        languageRepositoryMock.GetAll().Returns(languages);
-        pictureRepositoryMock.GetByIdForUpdate(Arg.Is(1)).Returns(picture);
+        pictureRepository.GetById(Arg.Any<int>()).Returns(picture);
+        languageRepository.GetAll().Returns(languages);
+        pictureRepository.GetByIdForUpdate(Arg.Is(1)).Returns(picture);
 
-        pictureService = new PictureService(pictureRepositoryMock, languageRepositoryMock, pictureTranslationMapper);
+        pictureService = new PictureService(pictureRepository, languageRepository, pictureTranslationMapper);
     }
 
     [Test]
-    public async Task GetPictureReturnsCorrectFileResult()
+    public async Task GetPicture_WhenPictureExists_ReturnsCorrectFileResult()
     {
         var result = await pictureService.GetPicture(1);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<Picture>());
-        Assert.That(result.ContentType, Is.EqualTo(picture.ContentType));
-        Assert.That(result.File.Value, Is.EqualTo(picture.File.Value));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<Picture>());
+            Assert.That(result.ContentType, Is.EqualTo(picture.ContentType));
+            Assert.That(result.File.Value, Is.EqualTo(picture.File.Value));
+        }
 
-        await pictureRepositoryMock.Received(1).GetById(Arg.Is(1));
+        await pictureRepository.Received(1).GetById(Arg.Is(1));
     }
 
     [Test]
-    public async Task GetPictureCanHandleNullValues()
+    public async Task GetPicture_WhenPictureOrFileIsNull_ReturnsNull()
     {
-        pictureRepositoryMock.GetById(Arg.Any<int>()).ReturnsNull();
+        pictureRepository.GetById(Arg.Any<int>()).ReturnsNull();
 
         var pictureFile = await pictureService.GetPicture(1);
         Assert.That(pictureFile, Is.Null);
 
         picture.File = null;
-        pictureRepositoryMock.GetById(Arg.Any<int>()).ReturnsForAnyArgs(picture);
+        pictureRepository.GetById(Arg.Any<int>()).ReturnsForAnyArgs(picture);
         var pictureFile2 = await pictureService.GetPicture(1);
         Assert.That(pictureFile2, Is.Null);
     }
 
     [Test]
-    public async Task CanDelete()
+    public async Task Delete_WhenCalled_DeletesPicture()
     {
         await pictureService.Delete(1);
 
-        await pictureRepositoryMock.Received(1).Delete(1);
+        await pictureRepository.Received(1).Delete(1);
     }
 
     [Test]
-    public async Task CanCreate()
+    public async Task Create_WithPictureAndFile_CreatesPicture()
     {
         await using var ms = new MemoryStream();
         await actualFile.CopyToAsync(ms);
@@ -124,37 +134,39 @@ internal class PictureServiceTests
 
         var created = await pictureService.Create(dto, actualFile);
 
-        Assert.That(created.EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(created.EntityTag, Is.EqualTo(expectedETag));
-        Assert.That(created.ContentType, Is.EqualTo("image/jpeg"));
-        Assert.That(created.FileExtension, Is.EqualTo(".jpg"));
         Assert.That(created.File, Is.Not.Null);
-        Assert.That(created.File.EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(created.File.Value, Is.EqualTo(ms.ToArray()));
-
         var translations = created.Translations.ToList();
-        Assert.That(translations.Count, Is.EqualTo(3));
+        Assert.That(translations, Has.Count.EqualTo(3));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(created.EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(created.EntityTag, Is.EqualTo(expectedETag));
+            Assert.That(created.ContentType, Is.EqualTo("image/jpeg"));
+            Assert.That(created.FileExtension, Is.EqualTo(".jpg"));
+            Assert.That(created.File.EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(created.File.Value, Is.EqualTo(ms.ToArray()));
 
-        Assert.That(translations[0].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[0].LanguageId, Is.EqualTo(1));
-        Assert.That(translations[0].Description, Is.EqualTo("DescriptionDe"));
-        Assert.That(translations[0].Source, Is.EqualTo("SourceDe"));
+            Assert.That(translations[0].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[0].LanguageId, Is.EqualTo(1));
+            Assert.That(translations[0].Description, Is.EqualTo("DescriptionDe"));
+            Assert.That(translations[0].Source, Is.EqualTo("SourceDe"));
 
-        Assert.That(translations[1].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[1].LanguageId, Is.EqualTo(2));
-        Assert.That(translations[1].Description, Is.Null);
-        Assert.That(translations[1].Source, Is.EqualTo("SourceEn"));
+            Assert.That(translations[1].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[1].LanguageId, Is.EqualTo(2));
+            Assert.That(translations[1].Description, Is.Null);
+            Assert.That(translations[1].Source, Is.EqualTo("SourceEn"));
 
-        Assert.That(translations[2].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[2].LanguageId, Is.EqualTo(4));
-        Assert.That(translations[2].Description, Is.EqualTo("DescriptionIt"));
-        Assert.That(translations[2].Source, Is.Null);
+            Assert.That(translations[2].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[2].LanguageId, Is.EqualTo(4));
+            Assert.That(translations[2].Description, Is.EqualTo("DescriptionIt"));
+            Assert.That(translations[2].Source, Is.Null);
+        }
 
-        await pictureRepositoryMock.Received(1).Create(created);
+        await pictureRepository.Received(1).Create(created);
     }
 
     [Test]
-    public async Task CanUpdate()
+    public async Task Update_WithPictureAndFile_UpdatesPicture()
     {
         await using var ms = new MemoryStream();
         await actualFile.CopyToAsync(ms);
@@ -163,41 +175,41 @@ internal class PictureServiceTests
 
         PictureEntityTagService.ComputeEntityTag(toHash);
         Picture pictureToUpdate = null;
-        pictureRepositoryMock.Update(Arg.Any<Picture>(), Arg.Do<Picture>(x => pictureToUpdate = x));
+        pictureRepository.Update(Arg.Any<Picture>(), Arg.Do<Picture>(x => pictureToUpdate = x));
 
         var updated = await pictureService.Update(dto, actualFile);
 
-        Assert.That(updated, Is.Not.Null);
-
-        pictureRepositoryMock.Received(1).Update(Arg.Is(picture), Arg.Any<Picture>());
         Assert.That(pictureToUpdate, Is.Not.Null);
-
-
-        Assert.That(pictureToUpdate.EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(pictureToUpdate.ContentType, Is.EqualTo("image/jpeg"));
-        Assert.That(pictureToUpdate.FileExtension, Is.EqualTo(".jpg"));
-        Assert.That(pictureToUpdate.EntityTag, Is.EqualTo(expectedETag));
         Assert.That(pictureToUpdate.File, Is.Not.Null);
-        Assert.That(pictureToUpdate.File.EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(pictureToUpdate.File.Value, Is.EqualTo(ms.ToArray()));
-
         var translations = pictureToUpdate.Translations.ToList();
-        Assert.That(translations.Count, Is.EqualTo(3));
+        Assert.That(translations, Has.Count.EqualTo(3));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(updated, Is.Not.Null);
+            Assert.That(pictureToUpdate.EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(pictureToUpdate.ContentType, Is.EqualTo("image/jpeg"));
+            Assert.That(pictureToUpdate.FileExtension, Is.EqualTo(".jpg"));
+            Assert.That(pictureToUpdate.EntityTag, Is.EqualTo(expectedETag));
+            Assert.That(pictureToUpdate.File.EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(pictureToUpdate.File.Value, Is.EqualTo(ms.ToArray()));
 
-        Assert.That(translations[0].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[0].LanguageId, Is.EqualTo(1));
-        Assert.That(translations[0].Description, Is.EqualTo("DescriptionDe"));
-        Assert.That(translations[0].Source, Is.EqualTo("SourceDe"));
+            Assert.That(translations[0].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[0].LanguageId, Is.EqualTo(1));
+            Assert.That(translations[0].Description, Is.EqualTo("DescriptionDe"));
+            Assert.That(translations[0].Source, Is.EqualTo("SourceDe"));
 
-        Assert.That(translations[1].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[1].LanguageId, Is.EqualTo(2));
-        Assert.That(translations[1].Description, Is.Null);
-        Assert.That(translations[1].Source, Is.EqualTo("SourceEn"));
+            Assert.That(translations[1].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[1].LanguageId, Is.EqualTo(2));
+            Assert.That(translations[1].Description, Is.Null);
+            Assert.That(translations[1].Source, Is.EqualTo("SourceEn"));
 
-        Assert.That(translations[2].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[2].LanguageId, Is.EqualTo(4));
-        Assert.That(translations[2].Description, Is.EqualTo("DescriptionIt"));
-        Assert.That(translations[2].Source, Is.Null);
+            Assert.That(translations[2].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[2].LanguageId, Is.EqualTo(4));
+            Assert.That(translations[2].Description, Is.EqualTo("DescriptionIt"));
+            Assert.That(translations[2].Source, Is.Null);
+        }
+
+        pictureRepository.Received(1).Update(Arg.Is(picture), Arg.Any<Picture>());
     }
 
     [Test]
@@ -254,43 +266,44 @@ internal class PictureServiceTests
     }
 
     [Test]
-    public async Task UpdateCanHandleOnlyTextUpdates()
+    public async Task Update_WithOnlyTextChanges_UpdatesPicture()
     {
         Picture pictureToUpdate = null;
-        pictureRepositoryMock.Update(Arg.Any<Picture>(), Arg.Do<Picture>(x => pictureToUpdate = x));
+        pictureRepository.Update(Arg.Any<Picture>(), Arg.Do<Picture>(x => pictureToUpdate = x));
 
         dto.SourceDe = null;
         var updated = await pictureService.Update(dto);
 
-        Assert.That(updated, Is.Not.Null);
-
-        pictureRepositoryMock.Received(1).Update(Arg.Is(picture), Arg.Any<Picture>());
         Assert.That(pictureToUpdate, Is.Not.Null);
-
-        Assert.That(pictureToUpdate.EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(pictureToUpdate.ContentType, Is.EqualTo(picture.ContentType));
-        Assert.That(pictureToUpdate.FileExtension, Is.EqualTo(picture.FileExtension));
         Assert.That(pictureToUpdate.File, Is.Not.Null);
-        Assert.That(pictureToUpdate.File.EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(pictureToUpdate.File.Value, Is.EqualTo(picture.File.Value));
-
         var translations = pictureToUpdate.Translations.ToList();
-        Assert.That(translations.Count, Is.EqualTo(3));
+        Assert.That(translations, Has.Count.EqualTo(3));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(updated, Is.Not.Null);
+            Assert.That(pictureToUpdate.EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(pictureToUpdate.ContentType, Is.EqualTo(picture.ContentType));
+            Assert.That(pictureToUpdate.FileExtension, Is.EqualTo(picture.FileExtension));
+            Assert.That(pictureToUpdate.File.EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(pictureToUpdate.File.Value, Is.EqualTo(picture.File.Value));
 
-        Assert.That(translations[0].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[0].LanguageId, Is.EqualTo(1));
-        Assert.That(translations[0].Description, Is.EqualTo("DescriptionDe"));
-        Assert.That(translations[0].Source, Is.EqualTo(null));
+            Assert.That(translations[0].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[0].LanguageId, Is.EqualTo(1));
+            Assert.That(translations[0].Description, Is.EqualTo("DescriptionDe"));
+            Assert.That(translations[0].Source, Is.Null);
 
-        Assert.That(translations[1].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[1].LanguageId, Is.EqualTo(2));
-        Assert.That(translations[1].Description, Is.Null);
-        Assert.That(translations[1].Source, Is.EqualTo("SourceEn"));
+            Assert.That(translations[1].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[1].LanguageId, Is.EqualTo(2));
+            Assert.That(translations[1].Description, Is.Null);
+            Assert.That(translations[1].Source, Is.EqualTo("SourceEn"));
 
-        Assert.That(translations[2].EntryId, Is.EqualTo(dto.EntryId));
-        Assert.That(translations[2].LanguageId, Is.EqualTo(4));
-        Assert.That(translations[2].Description, Is.EqualTo("DescriptionIt"));
-        Assert.That(translations[2].Source, Is.Null);
+            Assert.That(translations[2].EntryId, Is.EqualTo(dto.EntryId));
+            Assert.That(translations[2].LanguageId, Is.EqualTo(4));
+            Assert.That(translations[2].Description, Is.EqualTo("DescriptionIt"));
+            Assert.That(translations[2].Source, Is.Null);
+        }
+
+        pictureRepository.Received(1).Update(Arg.Is(picture), Arg.Any<Picture>());
     }
 
     [Test]

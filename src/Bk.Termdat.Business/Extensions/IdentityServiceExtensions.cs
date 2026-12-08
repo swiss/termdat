@@ -15,7 +15,7 @@ public static class IdentityServiceExtensions
             Email = identityService.GetCurrentEmail(),
             LastName = identityService.GetCurrentLastName(),
             FirstName = identityService.GetCurrentFirstName(),
-            Role = identityService.GetCurrentRole()
+            Role = identityService.GetCurrentRole()!
         };
     }
 }

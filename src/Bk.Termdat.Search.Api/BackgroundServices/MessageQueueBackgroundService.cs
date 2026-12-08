@@ -43,25 +43,25 @@ public class MessageQueueBackgroundService : BackgroundService
             if (routingKey == "search.index.add")
             {
                 var data = JsonSerializer.Deserialize<SearchIndexEntryAddEvent>(message);
-                await consumerService.Consume(data);
+                await consumerService.Consume(data!);
             }
 
             if (routingKey == "search.index.update")
             {
                 var data = JsonSerializer.Deserialize<SearchIndexEntryUpdateEvent>(message);
-                await consumerService.Consume(data);
+                await consumerService.Consume(data!);
             }
 
             if (routingKey == "search.index.update.byids")
             {
                 var data = JsonSerializer.Deserialize<SearchIndexEntryUpdateByEntryIdsEvent>(message);
-                await consumerService.Consume(data);
+                await consumerService.Consume(data!);
             }
 
             if (routingKey == "search.index.delete")
             {
                 var data = JsonSerializer.Deserialize<SearchIndexEntryDeleteEvent>(message);
-                await consumerService.Consume(data);
+                await consumerService.Consume(data!);
             }
 
             await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, stoppingToken);

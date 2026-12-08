@@ -6,9 +6,9 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 
 public interface IEntryService
 {
-    Task<EntryModificationDetail> Create(EntryCreate entryCreate, string processingUser = null);
-    Task<EntryModificationDetail> Update(EntryUpdate entryUpdate, string processingUser = null);
-    Task<EntryDetail> GetDetail(int entryId, IEnumerable<int> sourceLanguageIds = null, IEnumerable<int> targetLanguageIds = null);
+    Task<EntryModificationDetail> Create(EntryCreate entryCreate, string? processingUser = null);
+    Task<EntryModificationDetail> Update(EntryUpdate entryUpdate, string? processingUser = null);
+    Task<EntryDetail> GetDetail(int entryId, IEnumerable<int>? sourceLanguageIds = null, IEnumerable<int>? targetLanguageIds = null);
     Task<EntryModificationDetail> GetModificationDetail(int entryId);
     Task<EntryReferenceDetail> GetReferenceDetail(int entryId);
     Task<IEnumerable<EntryMultipleUpdateInfo>> DeleteMultiple(int[] ids, bool soft = true);

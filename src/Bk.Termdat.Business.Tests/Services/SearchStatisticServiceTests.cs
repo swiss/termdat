@@ -20,10 +20,10 @@ internal class SearchStatisticServiceTests
 {
     private SearchStatisticService searchStatisticService;
 
-    private IStatisticService statisticServiceMock;
-    private ILanguageRepository languageRepositoryMock;
-    private readonly PrivateOptions optionsMock = new();
-    private readonly IOptions<PrivateOptions> privateOptionsMock = Substitute.For<IOptions<PrivateOptions>>();
+    private IStatisticService statisticService;
+    private ILanguageRepository languageRepository;
+    private readonly PrivateOptions privateOptions = new() { ConceptUriFormat = "https://example.com/{0}" };
+    private readonly IOptions<PrivateOptions> privateOptionsAccessor = Substitute.For<IOptions<PrivateOptions>>();
     private IEnumerable<Language> languages;
 
     private SearchFilterParameter normalSearch;
@@ -34,11 +34,11 @@ internal class SearchStatisticServiceTests
     [SetUp]
     public void SetUp()
     {
-        statisticServiceMock = Substitute.For<IStatisticService>();
-        languageRepositoryMock = Substitute.For<ILanguageRepository>();
+        statisticService = Substitute.For<IStatisticService>();
+        languageRepository = Substitute.For<ILanguageRepository>();
 
-        optionsMock.AchOfficeId = 1;
-        privateOptionsMock.Value.Returns(optionsMock);
+        privateOptions.AchOfficeId = 1;
+        privateOptionsAccessor.Value.Returns(privateOptions);
 
         languages = new List<Language>
         {
@@ -135,17 +135,17 @@ internal class SearchStatisticServiceTests
             Source = true,
         };
 
-        languageRepositoryMock.GetAll().Returns(languages);
+        languageRepository.GetAll().Returns(languages);
 
-        searchStatisticService = new SearchStatisticService(statisticServiceMock, languageRepositoryMock, privateOptionsMock);
+        searchStatisticService = new SearchStatisticService(statisticService, languageRepository, privateOptionsAccessor);
     }
 
     [TearDown]
     public void TearDown()
     {
-        statisticServiceMock.ClearSubstitute();
-        languageRepositoryMock.ClearSubstitute();
-        privateOptionsMock.ClearSubstitute();
+        statisticService.ClearSubstitute();
+        languageRepository.ClearSubstitute();
+        privateOptionsAccessor.ClearSubstitute();
     }
 
     [Test]
@@ -153,33 +153,36 @@ internal class SearchStatisticServiceTests
     {
         var summary = await searchStatisticService.LogUnsuccessfulSearch(normalSearch, validFields);
 
-        await statisticServiceMock.Received(1).CreateOrUpdateStatistic(summary);
+        await statisticService.Received(1).CreateOrUpdateStatistic(summary);
 
-        Assert.That(summary.SearchText, Is.EqualTo("NormalSearchIsLogged"));
-        Assert.That(summary.Languages, Is.EqualTo("DE, EN, FR"));
-        Assert.That(summary.SearchFields, Is.EqualTo("AB, Na, Md, PH, VE"));
-        Assert.That(summary.NumberOfSearches, Is.EqualTo(0));
-        Assert.That(summary.DateLastSearch, Is.Not.EqualTo(new DateTime()));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(summary.SearchText, Is.EqualTo("NormalSearchIsLogged"));
+            Assert.That(summary.Languages, Is.EqualTo("DE, EN, FR"));
+            Assert.That(summary.SearchFields, Is.EqualTo("AB, Na, Md, PH, VE"));
+            Assert.That(summary.NumberOfSearches, Is.EqualTo(0));
+            Assert.That(summary.DateLastSearch, Is.Not.EqualTo(new DateTime()));
+        }
     }
 
-    [Test]
-    public async Task LogUnsuccessfulSearch_WhenCalledWithExtendedSearch_ShouldNotCallStatisticService()
-    {
-        var summary = await searchStatisticService.LogUnsuccessfulSearch(extendedSearch, validFields);
+    private static readonly TestCaseData[] unloggedSearchCases =
+    [
+        new TestCaseData(true, true).SetArgDisplayNames("ExtendedSearch"),
+        new TestCaseData(false, false).SetArgDisplayNames("InvalidFields"),
+    ];
 
-        await statisticServiceMock.Received(0).CreateOrUpdateStatistic(summary);
+    [TestCaseSource(nameof(unloggedSearchCases))]
+    public async Task LogUnsuccessfulSearch_WhenSearchIsNotLoggable_ShouldNotCallStatisticService(
+        bool useExtendedSearch,
+        bool useValidFields)
+    {
+        var search = useExtendedSearch ? extendedSearch : normalSearch;
+        var fields = useValidFields ? validFields : invalidFields;
+
+        var summary = await searchStatisticService.LogUnsuccessfulSearch(search, fields);
 
         Assert.That(summary, Is.Null);
-    }
-
-    [Test]
-    public async Task LogUnsuccessfulSearch_WhenCalledWithInvalidFields_ShouldNotCallStatisticService()
-    {
-        var summary = await searchStatisticService.LogUnsuccessfulSearch(normalSearch, invalidFields);
-
-        await statisticServiceMock.Received(0).CreateOrUpdateStatistic(summary);
-
-        Assert.That(summary, Is.Null);
+        await statisticService.DidNotReceive().CreateOrUpdateStatistic(Arg.Any<StatisticSummary>());
     }
 
     [Test]
@@ -195,12 +198,15 @@ internal class SearchStatisticServiceTests
 
         var summary = await searchStatisticService.LogUnsuccessfulSearch(normalSearch, validFields);
 
-        await statisticServiceMock.Received(1).CreateOrUpdateStatistic(summary);
+        await statisticService.Received(1).CreateOrUpdateStatistic(summary);
 
-        Assert.That(summary.SearchText, Is.EqualTo("NormalSearchIsLogged"));
-        Assert.That(summary.Languages, Is.EqualTo("EN, IT"));
-        Assert.That(summary.SearchFields, Is.EqualTo("PH"));
-        Assert.That(summary.NumberOfSearches, Is.EqualTo(0));
-        Assert.That(summary.DateLastSearch, Is.Not.EqualTo(new DateTime()));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(summary.SearchText, Is.EqualTo("NormalSearchIsLogged"));
+            Assert.That(summary.Languages, Is.EqualTo("EN, IT"));
+            Assert.That(summary.SearchFields, Is.EqualTo("PH"));
+            Assert.That(summary.NumberOfSearches, Is.EqualTo(0));
+            Assert.That(summary.DateLastSearch, Is.Not.EqualTo(new DateTime()));
+        }
     }
 }

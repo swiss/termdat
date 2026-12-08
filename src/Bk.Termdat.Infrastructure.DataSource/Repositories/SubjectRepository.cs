@@ -58,7 +58,7 @@ public class SubjectRepository : ISubjectRepository
             .ToListAsync();
     }
 
-    public async Task<Subject> GetById(int id)
+    public async Task<Subject?> GetById(int id)
     {
         return await context.Subjects
             .Include(s => s.Translations)

@@ -30,7 +30,7 @@ public class PictureService : IPictureService
         this.pictureTranslationMapper = pictureTranslationMapper;
     }
 
-    public async Task<DomainModels.Picture> GetPicture(int entryId)
+    public async Task<DomainModels.Picture?> GetPicture(int entryId)
     {
         var picture = await pictureRepository.GetById(entryId);
 
@@ -58,11 +58,11 @@ public class PictureService : IPictureService
         return picture;
     }
 
-    public async Task<DomainModels.Picture> Update(ResourceModels.PictureDetail dto, IFormFile file = null)
+    public async Task<DomainModels.Picture> Update(ResourceModels.PictureDetail dto, IFormFile? file = null)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        var existingPicture = await pictureRepository.GetByIdForUpdate(dto.EntryId.Value);
+        var existingPicture = await pictureRepository.GetByIdForUpdate(dto.EntryId!.Value);
         if (existingPicture == null)
         {
             throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryNotFound, dto.EntryId.Value));
@@ -89,11 +89,11 @@ public class PictureService : IPictureService
         return pictureRepository.Delete(entryId);
     }
 
-    private async Task<DomainModels.Picture> MapPicture(ResourceModels.PictureDetail dto, IFormFile file)
+    private async Task<DomainModels.Picture> MapPicture(ResourceModels.PictureDetail dto, IFormFile? file)
     {
         var picture = new DomainModels.Picture
         {
-            EntryId = dto.EntryId.Value,
+            EntryId = dto.EntryId!.Value,
             Translations = await MapPictureTranslations(dto)
         };
 

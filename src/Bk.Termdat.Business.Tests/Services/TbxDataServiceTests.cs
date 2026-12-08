@@ -26,8 +26,47 @@ namespace Bk.Termdat.Business.Tests.Services;
 [TestFixture]
 internal class TbxDataServiceTests
 {
-    private readonly IOptions<FileImportOptions> optionsMock = Substitute.For<IOptions<FileImportOptions>>();
-    private readonly IOptions<EmailOptions> emailOptionsMock = Substitute.For<IOptions<EmailOptions>>();
+    private const string SenderAddress = "test_sender_email";
+    private const string ProcessingUserEmail = "configured-processing-user";
+
+    private IOptions<FileImportOptions> options;
+    private IOptions<EmailOptions> emailOptionsAccessor;
+    private ILanguageRepository languageRepository;
+    private IEntryRepository entryRepository;
+    private IEntryService entryService;
+    private IEmailService emailService;
+    private TbxDataService sut;
+
+    [SetUp]
+    public void SetUp()
+    {
+        options = Substitute.For<IOptions<FileImportOptions>>();
+        options.Value.Returns(new FileImportOptions { Email = ProcessingUserEmail });
+        emailOptionsAccessor = Substitute.For<IOptions<EmailOptions>>();
+        emailOptionsAccessor.Value.Returns(new EmailOptions { SenderAddress = SenderAddress });
+        languageRepository = Substitute.For<ILanguageRepository>();
+        languageRepository.GetAll()
+            .Returns(new List<Language>
+            {
+                new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "DE" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "FR" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 7, IsoCode = "IT" },
+                new() { CreatedBy = null, ModifiedBy = null, Id = 8, IsoCode = "RM" }
+            });
+        entryRepository = Substitute.For<IEntryRepository>();
+        entryService = Substitute.For<IEntryService>();
+        emailService = Substitute.For<IEmailService>();
+
+        sut = new TbxDataService(
+            options,
+            new NullLogger<TbxDataService>(),
+            languageRepository,
+            entryRepository,
+            entryService,
+            emailService,
+            emailOptionsAccessor);
+    }
 
     [Test]
     public void AdjustLinkStructure_WithStructuredLinkContentOnly_ShouldAdjustToLinkStructure()
@@ -102,117 +141,63 @@ internal class TbxDataServiceTests
     }
 
     [Test]
-    public async Task ImportDocument_WitValidData_ShouldImportDataSuccessful()
+    public async Task ImportDocument_WithValidData_ShouldImportDataSuccessful()
     {
         var currentUserEmail = "a@b.c";
         var importJobLabel = "Tbx-Import-666";
-        var languageRepositoryMock = Substitute.For<ILanguageRepository>();
-        var entryRepositoryMock = Substitute.For<IEntryRepository>();
-        var entryServiceMock = Substitute.For<IEntryService>();
-        var emailServiceMock = Substitute.For<IEmailService>();
         Email emailToSend = null;
-        emailServiceMock.Send(Arg.Do<Email>(v => emailToSend = v)).Returns(Task.CompletedTask);
-        var emailOptions = new EmailOptions { SenderAddress = "test_sender_email" };
-        emailOptionsMock.Value.Returns(emailOptions);
-        optionsMock.Value.Returns(new FileImportOptions { Email = "configured-processing-user" });
-        languageRepositoryMock.GetAll()
-            .Returns(new List<Language>
-            {
-                new() { Id = 2, IsoCode = "DE" },
-                new() { Id = 3, IsoCode = "EN" },
-                new() { Id = 6, IsoCode = "FR" },
-                new() { Id = 7, IsoCode = "IT" },
-                new() { Id = 8, IsoCode = "RM" }
-            });
-        // Note: This entry should be skipped
-        entryRepositoryMock.GetByExternalSystemId("00cb09aa-ffc2-4008-833a-bba336aec164").Returns(new Entry
-        {
-            ExternalSystemId = "00cb09aa-ffc2-4008-833a-bba336aec164",
-            Modified = DateTime.Parse("2024-02-15T10:09:10Z", CultureInfo.InvariantCulture).ToUniversalTime()
-        });
-        // Note: This entry should be updated because it is one second older than the entry in the file
-        entryRepositoryMock.GetByExternalSystemId("aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9").Returns(new Entry
-        {
-            ExternalSystemId = "aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9",
-            Modified = DateTime.Parse("2024-02-19T09:14:20Z", CultureInfo.InvariantCulture).ToUniversalTime().AddSeconds(-1),
-            ConcurrencyToken = 666,
-            Id = 42
-        });
-        using var testDataReader = new StreamReader(Assembly.GetExecutingAssembly()
-            .GetManifestResourceStream("Bk.Termdat.Business.Tests.Assets.Tbx.Testdata.tbx"));
-        var xDocument = XDocument.Load(testDataReader, LoadOptions.SetLineInfo);
-        var sut = new TbxDataService(optionsMock, new NullLogger<TbxDataService>(), languageRepositoryMock,
-            entryRepositoryMock, entryServiceMock, emailServiceMock, emailOptionsMock);
+        emailService.Send(Arg.Do<Email>(v => emailToSend = v)).Returns(Task.CompletedTask);
+        ArrangeExistingEntries();
+        var xDocument = LoadTestDocument();
 
         await sut.ImportDocument(xDocument, importJobLabel, currentUserEmail, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
-            new List<AdminInfoSummary> { new AdminInfoDetail { Code = "A" } }, "B");
+            new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "A" } }, "B");
 
-        await entryServiceMock.Received(3).Create(Arg.Any<EntryCreate>(), "configured-processing-user");
-        await entryServiceMock.Received(1).Update(Arg.Any<EntryUpdate>(), "configured-processing-user");
-        await emailServiceMock.Received(1).Send(Arg.Is(emailToSend));
-
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(emailToSend.From.Name, Is.EqualTo(emailOptions.SenderAddress));
-            Assert.That(emailToSend.From.Address, Is.EqualTo(emailOptions.SenderAddress));
-            Assert.That(emailToSend.To.First().Address, Is.EqualTo(currentUserEmail));
+            Assert.That(emailToSend.From.Name, Is.EqualTo(SenderAddress));
+            Assert.That(emailToSend.From.Address, Is.EqualTo(SenderAddress));
             Assert.That(emailToSend.To.First().Address, Is.EqualTo(currentUserEmail));
             Assert.That(emailToSend.Subject, Is.EqualTo(importJobLabel));
-        });
+        }
+
+        await entryService.Received(3).Create(Arg.Any<EntryCreate>(), ProcessingUserEmail);
+        await entryService.Received(1).Update(Arg.Any<EntryUpdate>(), ProcessingUserEmail);
+        await emailService.Received(1).Send(Arg.Any<Email>());
     }
 
     [Test]
     public async Task ComposeEntryModificationItems_WithValidData_ShouldMapToCreateAndUpdateEntries()
     {
-        var languageRepositoryMock = Substitute.For<ILanguageRepository>();
-        var entryRepositoryMock = Substitute.For<IEntryRepository>();
-        languageRepositoryMock.GetAll()
-            .Returns(new List<Language>
-            {
-                new() { Id = 2, IsoCode = "DE" },
-                new() { Id = 3, IsoCode = "EN" },
-                new() { Id = 6, IsoCode = "FR" },
-                new() { Id = 7, IsoCode = "IT" },
-                new() { Id = 8, IsoCode = "RM" }
-            });
+        ArrangeExistingEntries();
+        var xDocument = LoadTestDocument();
+        var testableSut = new TestableTbxDataService(
+            options,
+            languageRepository,
+            entryRepository,
+            entryService,
+            emailService,
+            emailOptionsAccessor);
 
-        // Note: This entry should be skipped
-        entryRepositoryMock.GetByExternalSystemId("00cb09aa-ffc2-4008-833a-bba336aec164").Returns(new Entry
-        {
-            ExternalSystemId = "00cb09aa-ffc2-4008-833a-bba336aec164",
-            Modified = DateTime.Parse("2024-02-15T10:09:10Z", CultureInfo.InvariantCulture).ToUniversalTime()
-        });
-
-        // Note: This entry should be updated because it is one second older than the entry in the file
-        entryRepositoryMock.GetByExternalSystemId("aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9").Returns(new Entry
-        {
-            ExternalSystemId = "aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9",
-            Modified = DateTime.Parse("2024-02-19T09:14:20Z", CultureInfo.InvariantCulture).ToUniversalTime().AddSeconds(-1),
-            ConcurrencyToken = 666,
-            Id = 42
-        });
-
-        using var testDataReader = new StreamReader(Assembly.GetExecutingAssembly()
-            .GetManifestResourceStream("Bk.Termdat.Business.Tests.Assets.Tbx.Testdata.tbx"));
-        var xDocument = XDocument.Load(testDataReader, LoadOptions.SetLineInfo);
-        var sut = new TestableTbxDataService(optionsMock, languageRepositoryMock, entryRepositoryMock, null, null,
-            emailOptionsMock);
-
-        var actual = await sut.ComposeEntryModificationItemsAccessor(xDocument, 1, 2,
+        var actual = await testableSut.ComposeEntryModificationItemsAccessor(xDocument, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
-            new List<AdminInfoSummary> { new AdminInfoDetail { Code = "A" } }, "B");
+            new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "A" } }, "B");
 
         // Note: The import-file actually contains 5 elements
-        Assert.That(actual.Count, Is.EqualTo(4));
+        Assert.That(actual, Has.Count.EqualTo(4));
         var entryCreateItem = actual.Single(item => item is EntryCreate
         {
             ExternalSystemId: "e0fe45f6-61c9-40d3-b965-78b016151550"
         });
-        Assert.That(entryCreateItem, Is.Not.Null);
-        Assert.Multiple(() =>
+        var entryUpdateItem = actual.OfType<EntryUpdate>().Single();
+        var firstLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails.First();
+        var secondLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails[1];
+        var thirdLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails[2];
+        var fourthLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails[3];
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(entryCreateItem.Comment, Is.EqualTo("B"));
             Assert.That(entryCreateItem.OfficeId, Is.EqualTo(1));
@@ -220,10 +205,6 @@ internal class TbxDataServiceTests
             Assert.That(entryCreateItem.SubjectIds, Is.EquivalentTo(new List<int> { 3, 4 }));
             Assert.That(entryCreateItem.DomainIds, Is.EquivalentTo(new List<int> { 5, 6 }));
             Assert.That(entryCreateItem.AdminInfos.First().Code, Is.EqualTo("A"));
-        });
-        var firstLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails.First();
-        Assert.Multiple(() =>
-        {
             Assert.That(firstLanguageDetailOfFirstItem.LanguageId, Is.EqualTo(2));
             Assert.That(firstLanguageDetailOfFirstItem.ExternalSystemId,
                 Is.EqualTo("603e7387-000a-4849-82ad-0e8a1b5428b2"));
@@ -236,31 +217,47 @@ internal class TbxDataServiceTests
             Assert.That(firstLanguageDetailOfFirstItem.Definition, Is.EqualTo("Definition (Ebene Terminus Benennung)"));
             Assert.That(firstLanguageDetailOfFirstItem.DefinitionSource,
                 Is.EqualTo("Quelle Definition (Ebene Terminus Benennung)"));
-        });
-        var secondLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails[1];
-        Assert.Multiple(() =>
-        {
             Assert.That(secondLanguageDetailOfFirstItem.Abbreviation, Is.EqualTo("Abkürzung"));
             Assert.That(secondLanguageDetailOfFirstItem.AbbreviationSource, Is.EqualTo("Quelle Abkürzung"));
             Assert.That(secondLanguageDetailOfFirstItem.Terminus, Is.Null);
             Assert.That(secondLanguageDetailOfFirstItem.TerminusSource, Is.Null);
-        });
-        var thirdLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails[2];
-        Assert.Multiple(() =>
-        {
             Assert.That(thirdLanguageDetailOfFirstItem.Terminus, Is.EqualTo("Terminus Synonym"));
             Assert.That(thirdLanguageDetailOfFirstItem.TerminusSource, Is.EqualTo("Quelle Terminus Synonym"));
-        });
-        var fourthLanguageDetailOfFirstItem = entryCreateItem.LanguageDetails[3];
-        Assert.Multiple(() =>
-        {
             Assert.That(fourthLanguageDetailOfFirstItem.Terminus, Is.EqualTo("Terminus + USG: zu vermeiden"));
             Assert.That(fourthLanguageDetailOfFirstItem.TerminusSource, Is.EqualTo("Quelle Terminus (zu vermeiden)"));
             Assert.That(fourthLanguageDetailOfFirstItem.Note, Is.EqualTo("USG: zu vermeiden"));
+            Assert.That(entryUpdateItem.Id, Is.EqualTo(42));
+            Assert.That(entryUpdateItem.ConcurrencyToken, Is.EqualTo(666));
+        }
+    }
+
+    private static XDocument LoadTestDocument()
+    {
+        using var testDataReader = new StreamReader(Assembly.GetExecutingAssembly()
+            .GetManifestResourceStream("Bk.Termdat.Business.Tests.Assets.Tbx.Testdata.tbx"));
+        return XDocument.Load(testDataReader, LoadOptions.SetLineInfo);
+    }
+
+    private void ArrangeExistingEntries()
+    {
+        // Note: This entry should be skipped
+        entryRepository.GetByExternalSystemId("00cb09aa-ffc2-4008-833a-bba336aec164").Returns(new Entry
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            ExternalSystemId = "00cb09aa-ffc2-4008-833a-bba336aec164",
+            Modified = DateTime.Parse("2024-02-15T10:09:10Z", CultureInfo.InvariantCulture).ToUniversalTime()
         });
-        var entryUpdateItem = actual.Single(item => item is EntryUpdate) as EntryUpdate;
-        Assert.That(entryUpdateItem, Is.Not.Null);
-        Assert.That(entryUpdateItem.Id, Is.EqualTo(42));
-        Assert.That(entryUpdateItem.ConcurrencyToken, Is.EqualTo(666));
+
+        // Note: This entry should be updated because it is one second older than the entry in the file
+        entryRepository.GetByExternalSystemId("aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9").Returns(new Entry
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            ExternalSystemId = "aa44b3eb-07d6-47ca-a9e4-d44c2cb5aaf9",
+            Modified = DateTime.Parse("2024-02-19T09:14:20Z", CultureInfo.InvariantCulture).ToUniversalTime().AddSeconds(-1),
+            ConcurrencyToken = 666,
+            Id = 42
+        });
     }
 }

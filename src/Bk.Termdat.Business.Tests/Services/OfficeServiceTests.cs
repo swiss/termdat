@@ -22,12 +22,12 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class OfficeServiceTests
 {
     private OfficeService officeService;
-    private IOfficeRepository officeRepositoryMock;
-    private IMapper mapperMock;
+    private IOfficeRepository officeRepository;
+    private IMapper mapper;
     private IEnumerable<DomainModels.Office> offices;
-    private IIdentityService identityServiceMock;
-    private IUnitOfWork unitOfWorkMock;
-    private ILanguageDescriptionMapper languageDescriptionMapperMock;
+    private IIdentityService identityService;
+    private IUnitOfWork unitOfWork;
+    private ILanguageDescriptionMapper languageDescriptionMapper;
     private OfficeCreate officeCreate;
     private OfficeDetail officeDetail;
     private OfficeUpdate officeUpdate;
@@ -37,24 +37,28 @@ internal class OfficeServiceTests
     [SetUp]
     public void SetUp()
     {
-        mapperMock = Substitute.For<IMapper>();
-        officeRepositoryMock = Substitute.For<IOfficeRepository>();
-        identityServiceMock = Substitute.For<IIdentityService>();
-        unitOfWorkMock = Substitute.For<IUnitOfWork>();
-        languageDescriptionMapperMock = Substitute.For<ILanguageDescriptionMapper>();
-        officeService = new OfficeService(mapperMock, officeRepositoryMock, identityServiceMock, unitOfWorkMock,
-             languageDescriptionMapperMock);
+        mapper = Substitute.For<IMapper>();
+        officeRepository = Substitute.For<IOfficeRepository>();
+        identityService = Substitute.For<IIdentityService>();
+        unitOfWork = Substitute.For<IUnitOfWork>();
+        languageDescriptionMapper = Substitute.For<ILanguageDescriptionMapper>();
+        officeService = new OfficeService(mapper, officeRepository, identityService, unitOfWork,
+             languageDescriptionMapper);
 
         offices = new List<DomainModels.Office>
         {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 1,
                 Code = "ABC123",
                 Entries = new List<DomainModels.Entry>()
             },
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Id = 2,
                 Code = "DEF456",
             }
@@ -93,133 +97,139 @@ internal class OfficeServiceTests
             EntryCount = o.Id == 1 ? 12 : 0
         });
 
-        identityServiceMock.GetCurrentEmail().Returns(currentEmail);
+        identityService.GetCurrentEmail().Returns(currentEmail);
 
-        officeRepositoryMock.GetById(1).Returns(offices.First());
-        officeRepositoryMock.GetAllDetails().Returns(officesWithEntryCount);
+        officeRepository.GetById(1).Returns(offices.First());
+        officeRepository.GetAllDetails().Returns(officesWithEntryCount);
 
-        mapperMock.Map<DomainModels.Office>(officeCreate).Returns(offices.First());
-        mapperMock.Map<OfficeDetail>(offices.First()).Returns(officeDetail);
+        mapper.Map<DomainModels.Office>(officeCreate).Returns(offices.First());
+        mapper.Map<OfficeDetail>(offices.First()).Returns(officeDetail);
     }
 
     [TearDown]
     public void TearDown()
     {
-        mapperMock.ClearSubstitute();
-        officeRepositoryMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
+        mapper.ClearSubstitute();
+        officeRepository.ClearSubstitute();
+        identityService.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
     }
 
     [Test]
-    public async Task CreateShouldReturnOfficeDetail()
+    public async Task Create_WithValidOffice_ReturnsOfficeDetail()
     {
         var result = await officeService.Create(officeCreate);
-        await officeRepositoryMock.Received().Create(offices.First());
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        await officeRepository.Received().Create(offices.First());
+        await unitOfWork.Received().SaveChangesAsync();
         Assert.That(result, Is.EqualTo(officeDetail));
     }
 
     [Test]
-    public async Task GetAllCallsRepository()
+    public async Task GetAll_WhenCalled_ReturnsMappedOffices()
     {
-        officeRepositoryMock.GetAll().Returns(offices);
+        officeRepository.GetAll().Returns(offices);
         var mappedOffices = new List<OfficeSummary>();
-        mapperMock.Map<IEnumerable<OfficeSummary>>(offices).Returns(mappedOffices);
+        mapper.Map<IEnumerable<OfficeSummary>>(offices).Returns(mappedOffices);
 
         var result = await officeService.GetAll();
 
-        Assert.That(result, Is.EqualTo(mappedOffices));
+        Assert.That(result, Is.SameAs(mappedOffices));
     }
 
     [Test]
-    public async Task GetDetailsShouldReturnOfficeUpdate()
+    public async Task GetDetails_ForExistingId_ReturnsOfficeUpdate()
     {
-        mapperMock.Map<OfficeUpdate>(offices.First()).Returns(officeUpdate);
+        mapper.Map<OfficeUpdate>(offices.First()).Returns(officeUpdate);
 
         var result = await officeService.GetDetails(1);
         Assert.That(result, Is.EqualTo(officeUpdate));
     }
 
     [Test]
-    public async Task GetDetailsShouldThrowEntityNotFoundException()
+    public async Task GetDetails_WhenNotFound_ThrowsEntityNotFoundException()
     {
-        officeRepositoryMock.GetById(0).Returns(Task.FromResult<DomainModels.Office>(null));
+        officeRepository.GetById(0).Returns(Task.FromResult<DomainModels.Office>(null));
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await officeService.GetDetails(0));
 
-        await officeRepositoryMock.Received().GetById(0);
+        await officeRepository.Received().GetById(0);
     }
 
     [Test]
-    public async Task GetAllDetailsShouldReturnCollectionDetails()
+    public async Task GetAllDetails_WhenCalled_ReturnsOfficeDetails()
     {
         var officeDetails = new List<OfficeDetail> {
             new()
             {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = offices.First().Code,
                 EntryCount = 12
             },
              new()
              {
+                CreatedBy = null,
+                ModifiedBy = null,
                 Code = offices.Last().Code,
                 EntryCount = 0
             }
         };
-        mapperMock.Map<IEnumerable<OfficeDetail>>(officesWithEntryCount).Returns(officeDetails);
+        mapper.Map<IEnumerable<OfficeDetail>>(officesWithEntryCount).Returns(officeDetails);
 
         var result = (await officeService.GetAllDetails()).ToList();
         Assert.That(result, Is.EqualTo(officeDetails));
     }
 
     [Test]
-    public async Task DeleteWhenOfficeHasNoEntries()
+    public async Task Delete_WhenOfficeHasNoEntries_DeletesOffice()
     {
         await officeService.Delete(1);
 
-        await officeRepositoryMock.Received(1).GetById(Arg.Is(1));
-        officeRepositoryMock.GetEntryCountById(1).Returns(0);
-        officeRepositoryMock.Received(1).Delete(Arg.Any<DomainModels.Office>());
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await officeRepository.Received(1).GetById(Arg.Is(1));
+        officeRepository.GetEntryCountById(1).Returns(0);
+        officeRepository.Received(1).Delete(Arg.Any<DomainModels.Office>());
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
-    public async Task DeleteThrowsWhenOfficeHasEntries()
+    public async Task Delete_WhenOfficeHasEntries_ThrowsBusinessValidationException()
     {
-        officeRepositoryMock.GetById(1).Returns(new DomainModels.Office
+        officeRepository.GetById(1).Returns(new DomainModels.Office
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = 1,
             Code = "OFFICE1",
             Entries = new List<DomainModels.Entry>
             {
-                new()
+                new() { CreatedBy = null, ModifiedBy = null }
             }
         });
-        officeRepositoryMock.GetEntryCountById(1).Returns(1);
+        officeRepository.GetEntryCountById(1).Returns(1);
 
         async Task Act() => await officeService.Delete(1);
 
         Assert.ThrowsAsync<BusinessValidationException>(Act, BackendTexts.EntryOfficeDeleteFailedHasEntries);
-        await officeRepositoryMock.Received(1).GetById(1);
-        officeRepositoryMock.DidNotReceiveWithAnyArgs().Delete(Arg.Any<DomainModels.Office>());
+        await officeRepository.Received(1).GetById(1);
+        officeRepository.DidNotReceiveWithAnyArgs().Delete(Arg.Any<DomainModels.Office>());
     }
 
     [Test]
-    public async Task UpdateShouldThrowEntityNotFoundException()
+    public async Task Update_WhenNotFound_ThrowsEntityNotFoundException()
     {
         officeUpdate.Id = 0;
-        officeRepositoryMock.GetById(0).Returns(Task.FromResult<DomainModels.Office>(null));
+        officeRepository.GetById(0).Returns(Task.FromResult<DomainModels.Office>(null));
 
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await officeService.Update(officeUpdate));
-        await officeRepositoryMock.Received().GetById(0);
+        await officeRepository.Received().GetById(0);
     }
 
     [Test]
-    public async Task UpdateShouldReturnOfficeDetail()
+    public async Task Update_WithValidOffice_ReturnsOfficeDetail()
     {
         var office = offices.First();
-        mapperMock.Map<DomainModels.Office>(officeUpdate).Returns(office);
-        mapperMock.Map<OfficeDetail>(office).Returns(officeDetail);
-        officeRepositoryMock.Update(office, office);
+        mapper.Map<DomainModels.Office>(officeUpdate).Returns(office);
+        mapper.Map<OfficeDetail>(office).Returns(officeDetail);
+        officeRepository.Update(office, office);
 
         var result = await officeService.Update(officeUpdate);
         Assert.That(result, Is.EqualTo(officeDetail));

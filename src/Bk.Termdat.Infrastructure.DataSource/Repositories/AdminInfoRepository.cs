@@ -26,13 +26,13 @@ public class AdminInfoRepository : IAdminInfoRepository
             .ToListAsync();
     }
 
-    public async Task<AdminInfo> GetById(int id)
+    public async Task<AdminInfo?> GetById(int id)
     {
         return await context.AdminInfos
             .SingleOrDefaultAsync(d => d.Id == id);
     }
 
-    public async Task<AdminInfo> GetByCode(string code)
+    public async Task<AdminInfo?> GetByCode(string code)
     {
         var allAdminInfos = await GetAll();
 

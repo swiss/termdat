@@ -12,9 +12,9 @@ public class ClassificationSummary
     /// <summary>
     /// Language independent code of the classification.
     /// </summary>
-    public string Code { get; set; }
+    public required string Code { get; set; }
     /// <summary>
     /// Language specific text of the classification.
     /// </summary>
-    public string Text { get; set; }
+    public required string Text { get; set; }
 }

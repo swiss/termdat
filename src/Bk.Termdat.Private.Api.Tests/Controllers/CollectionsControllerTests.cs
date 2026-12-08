@@ -16,8 +16,8 @@ internal class CollectionsControllerTests
 {
     private CollectionsController collectionController;
 
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
-    private ICollectionService collectionServiceMock;
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
+    private ICollectionService collectionService;
     private IEnumerable<CollectionSummary> collections;
     private IEnumerable<CollectionDetail> collectionDetails;
     private CollectionDetail collectionDetail;
@@ -36,136 +36,140 @@ internal class CollectionsControllerTests
         collectionCreate = new Faker<CollectionCreate>().RuleFor(x => x.Code, f => f.Random.String(1, 10)).Generate();
         collectionUpdate = new Faker<CollectionUpdate>().RuleFor(x => x.Code, f => f.Random.String(1, 10)).Generate();
 
-        collectionServiceMock = Substitute.For<ICollectionService>();
-        collectionServiceMock.GetAll().ReturnsForAnyArgs(collections);
-        collectionServiceMock.GetAllForCurrentUser().ReturnsForAnyArgs(collections);
-        collectionServiceMock.GetAllActive().ReturnsForAnyArgs(collections);
-        collectionServiceMock.GetAllDetails().ReturnsForAnyArgs(collectionDetails);
-        collectionServiceMock.GetAllForModification().ReturnsForAnyArgs(collections);
-        collectionServiceMock.GetDetail(0).ReturnsForAnyArgs(collectionUpdate);
-        collectionServiceMock.GetById(Arg.Any<int>()).ReturnsForAnyArgs(collectionDetails.First());
+        collectionService = Substitute.For<ICollectionService>();
+        collectionService.GetAll().ReturnsForAnyArgs(collections);
+        collectionService.GetAllForCurrentUser().ReturnsForAnyArgs(collections);
+        collectionService.GetAllActive().ReturnsForAnyArgs(collections);
+        collectionService.GetAllDetails().ReturnsForAnyArgs(collectionDetails);
+        collectionService.GetAllForModification().ReturnsForAnyArgs(collections);
+        collectionService.GetDetail(0).ReturnsForAnyArgs(collectionUpdate);
+        collectionService.GetById(Arg.Any<int>()).ReturnsForAnyArgs(collectionDetails.First());
 
-        authorizationServiceMock.IsAdmin().Returns(false);
+        authorizationService.IsAdmin().Returns(false);
 
-        collectionController = new CollectionsController(collectionServiceMock, authorizationServiceMock);
+        collectionController = new CollectionsController(collectionService, authorizationService);
     }
 
     [Test]
-    public async Task GetAllActiveShouldCallClassificationService()
+    public async Task GetAllActive_WhenCalled_ShouldCallCollectionService()
     {
         var result = await collectionController.GetAllActive();
 
-        await collectionServiceMock.Received().GetAllActive();
+        await collectionService.Received().GetAllActive();
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collections));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collections));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
     public async Task GetAll_WithoutAdminOrWriterOrSuperReaderRole_ShouldCallCollectionServiceAndReturnActiveCollections()
     {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperReader().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
+        authorizationService.IsAdmin().Returns(false);
+        authorizationService.IsSuperReader().Returns(false);
+        authorizationService.IsWriter().Returns(false);
         var result = await collectionController.GetAll();
 
-        await collectionServiceMock.Received().GetAllActive();
+        await collectionService.Received().GetAllActive();
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collections));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collections));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task GetAllShouldCallCollectionServiceGetAllAsAdmin()
+    public async Task GetAll_AsAdmin_ShouldCallCollectionServiceGetAll()
     {
-        authorizationServiceMock.IsAdmin().Returns(true);
+        authorizationService.IsAdmin().Returns(true);
         var result = await collectionController.GetAll();
 
-        await collectionServiceMock.Received().GetAll();
+        await collectionService.Received().GetAll();
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collections));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collections));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
-    [Test]
-    public async Task GetAll_AsSuperReader_ShouldCallCollectionService()
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task GetAll_AsSuperReaderOrWriter_ShouldCallCollectionServiceGetAllForCurrentUser(bool isSuperReader, bool isWriter)
     {
-        authorizationServiceMock.IsSuperReader().Returns(true);
+        authorizationService.IsSuperReader().Returns(isSuperReader);
+        authorizationService.IsWriter().Returns(isWriter);
         var result = await collectionController.GetAll();
 
-        await collectionServiceMock.Received().GetAllForCurrentUser();
+        await collectionService.Received().GetAllForCurrentUser();
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collections));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collections));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task GetAll_AsWriter_ShouldCallCollectionService()
-    {
-        authorizationServiceMock.IsWriter().Returns(true);
-        var result = await collectionController.GetAll();
-
-        await collectionServiceMock.Received().GetAllForCurrentUser();
-
-        Assert.That(result, Is.Not.Null);
-        var response = result as OkObjectResult;
-        Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collections));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
-    }
-
-    [Test]
-    public async Task GetAllDetailsShouldCallCollectionService()
+    public async Task GetAllDetails_WhenCalled_ShouldCallCollectionService()
     {
         var result = await collectionController.GetAllDetails();
 
-        await collectionServiceMock.Received().GetAllDetails();
+        await collectionService.Received().GetAllDetails();
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collectionDetails));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collectionDetails));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task GetDetailShouldReturnCollectionUpdate()
+    public async Task GetDetail_WhenCalled_ShouldReturnCollectionUpdate()
     {
         var result = await collectionController.GetDetail(1);
 
-        await collectionServiceMock.Received().GetDetail(1);
+        await collectionService.Received().GetDetail(1);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collectionUpdate));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collectionUpdate));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task CreateShouldReturnBadRequest()
+    public async Task Create_WithNullModel_ShouldReturnBadRequest()
     {
-        var result = await collectionController.Create(null);
+        var result = await collectionController.Create(null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -175,24 +179,27 @@ internal class CollectionsControllerTests
     }
 
     [Test]
-    public async Task CreateShouldCallCollectionService()
+    public async Task Create_WithValidModel_ShouldCallCollectionService()
     {
-        collectionServiceMock.Create(collectionCreate).Returns(collectionDetail);
+        collectionService.Create(collectionCreate).Returns(collectionDetail);
 
         var result = await collectionController.Create(collectionCreate);
-        await collectionServiceMock.Received().Create(collectionCreate);
+        await collectionService.Received().Create(collectionCreate);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collectionDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(collectionDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task UpdateShouldReturnBadRequestForEmptyForm()
+    public async Task Update_WithEmptyForm_ShouldReturnBadRequest()
     {
-        var result = await collectionController.Update(1, null);
+        var result = await collectionController.Update(1, null!);
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -215,54 +222,51 @@ internal class CollectionsControllerTests
     }
 
     [Test]
-    public async Task UpdateShouldCallCollectionService()
+    public async Task Update_WithMatchingId_ShouldCallCollectionService()
     {
-        collectionServiceMock.Update(collectionUpdate).Returns(collectionDetail);
+        collectionService.Update(collectionUpdate).Returns(collectionDetail);
         collectionUpdate.Id = 1;
         var result = await collectionController.Update(1, collectionUpdate);
 
-        await collectionServiceMock.Received().Update(collectionUpdate);
+        await collectionService.Received().Update(collectionUpdate);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collectionDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(collectionDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
-    [Test]
-    public async Task CanSoftDelete()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Delete_WithSoftFlag_ShouldDeleteCollectionWithSoftFlag(bool soft)
     {
-        var result = await collectionController.Delete(1, soft: true);
+        var result = await collectionController.Delete(1, soft);
 
-        await collectionServiceMock.Received(1).Delete(Arg.Is(1), Arg.Is(true));
+        await collectionService.Received(1).Delete(Arg.Is(1), Arg.Is(soft));
 
         Assert.That(result, Is.InstanceOf<OkResult>());
     }
 
     [Test]
-    public async Task CanDelete()
-    {
-        var result = await collectionController.Delete(1, soft: false);
-
-        await collectionServiceMock.Received(1).Delete(Arg.Is(1), Arg.Is(false));
-
-        Assert.That(result, Is.InstanceOf<OkResult>());
-    }
-
-    [Test]
-    public async Task CanRestore()
+    public async Task Restore_WhenCalled_ShouldReturnRestoredCollection()
     {
         var result = await collectionController.Restore(1);
 
-        await collectionServiceMock.Received(1).Restore(Arg.Is(1));
-        await collectionServiceMock.Received(1).GetById(Arg.Is(1));
+        await collectionService.Received(1).Restore(Arg.Is(1));
+        await collectionService.Received(1).GetById(Arg.Is(1));
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collectionDetails.First()));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collectionDetails.First()));
+        }
     }
 
     [Test]
@@ -270,13 +274,16 @@ internal class CollectionsControllerTests
     {
         var result = await collectionController.GetCollectionsForModification();
 
-        await collectionServiceMock.Received(1).GetAllForModification();
+        await collectionService.Received(1).GetAllForModification();
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collections));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collections));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 }

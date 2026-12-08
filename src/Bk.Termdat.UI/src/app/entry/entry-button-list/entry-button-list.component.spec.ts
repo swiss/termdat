@@ -28,6 +28,7 @@ describe('EntryButtonListComponent', () => {
         glossaries: [],
         hasFullAccess: false,
         isWriter: true,
+        isSuperReader: false,
         collections: [],
         hasRole: false,
     };
@@ -146,6 +147,7 @@ describe('EntryButtonListComponent', () => {
             glossaries: [],
             hasFullAccess: false,
             isWriter: true,
+            isSuperReader: false,
             collections: [],
             hasRole: false,
         });
@@ -164,6 +166,7 @@ describe('EntryButtonListComponent', () => {
             glossaries: [],
             hasFullAccess: false,
             isWriter: false,
+            isSuperReader: false,
             collections: [],
             hasRole: false,
         });
@@ -182,6 +185,7 @@ describe('EntryButtonListComponent', () => {
             glossaries: [],
             hasFullAccess: false,
             isWriter: true,
+            isSuperReader: false,
             collections: [{code: 'code1', deleted: false, id: 1, isObsolete: false, name: 'col1', active: false, activeApi: false, exportLindas: false}],
             hasRole: false,
         });

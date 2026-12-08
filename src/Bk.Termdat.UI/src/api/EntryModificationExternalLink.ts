@@ -2,6 +2,6 @@ import {ExternalLinkType} from 'api/ExternalLinkType';
 
 export interface EntryModificationExternalLink {
     id?: number;
-    url: number;
+    url: string;
     type: ExternalLinkType;
 }

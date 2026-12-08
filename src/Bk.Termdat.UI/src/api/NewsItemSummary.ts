@@ -4,6 +4,7 @@ export interface NewsItemSummary {
     title: string;
     validFrom: Date;
     validTo: Date;
+    sortIndex: number;
     text: string;
     canMoveUp: boolean;
     canMoveDown: boolean;

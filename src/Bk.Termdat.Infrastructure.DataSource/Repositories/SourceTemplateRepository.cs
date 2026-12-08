@@ -27,7 +27,7 @@ public class SourceTemplateRepository : ISourceTemplateRepository
             .ToListAsync();
     }
 
-    public async Task<SourceTemplate> GetById(int id)
+    public async Task<SourceTemplate?> GetById(int id)
     {
         return await context.SourceTemplates
             .Include(s => s.User)

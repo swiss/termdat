@@ -16,10 +16,10 @@ public class PictureTranslationMapper : IPictureTranslationMapper
 
         return usedLanguages
             .Select(l => Map(pictureDto, l))
-            .Where(l => l != null);
+            .Where(l => l is not null)!;
     }
 
-    public PictureTranslation Map(ResourceModels.PictureDetail pictureDto, Language language)
+    public PictureTranslation? Map(ResourceModels.PictureDetail pictureDto, Language language)
     {
         ArgumentNullException.ThrowIfNull(pictureDto);
         ArgumentNullException.ThrowIfNull(language);

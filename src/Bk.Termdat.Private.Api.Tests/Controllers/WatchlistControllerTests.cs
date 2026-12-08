@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Services.Interfaces;
@@ -16,106 +15,105 @@ namespace Bk.Termdat.Private.Api.Tests.Controllers;
 internal class WatchlistControllerTests
 {
     private WatchlistController watchlistController;
-    private List<WatchlistEntry> entries;
+    private IWatchlistService watchlistService;
+    private IExcelDataService excelDataService;
 
-    private readonly ILogger<WatchlistController> loggerMock = Substitute.For<ILogger<WatchlistController>>();
-    private readonly IWatchlistService watchlistServiceMock = Substitute.For<IWatchlistService>();
-    private readonly IExcelDataService excelDataServiceMock = Substitute.For<IExcelDataService>();
-
-    [OneTimeSetUp]
-    public void OneTimeSetUp()
+    [SetUp]
+    public void SetUp()
     {
-        entries = [new WatchlistEntry()];
-        watchlistServiceMock.GetEntries(Arg.Any<IEnumerable<int>>()).ReturnsForAnyArgs(entries);
-        watchlistServiceMock.CreateExportPdf(Arg.Any<IEnumerable<int>>());
+        watchlistService = Substitute.For<IWatchlistService>();
+        excelDataService = Substitute.For<IExcelDataService>();
 
-        watchlistController = new WatchlistController(watchlistServiceMock, excelDataServiceMock, loggerMock);
+        watchlistController = new WatchlistController(
+            watchlistService,
+            excelDataService,
+            Substitute.For<ILogger<WatchlistController>>());
     }
 
     [Test]
     public async Task GetEntries_WithNullQuery_ShouldReturnBadRequest()
     {
-        var result = await watchlistController.GetEntries(null);
+        var result = await watchlistController.GetEntries(null!);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        }
     }
 
     [Test]
     public async Task GetEntries_WithValidData_ShouldGetWatchlistEntries()
     {
+        List<WatchlistEntry> entries = [new WatchlistEntry { AdminInfos = null!, Collection = null!, Glossaries = null! }];
+        IEnumerable<int>? capturedEntryIds = null;
+        watchlistService.GetEntries(Arg.Do<IEnumerable<int>>(ids => capturedEntryIds = ids)).Returns(entries);
+
         var result = await watchlistController.GetEntries(new WatchlistQuery { EntryIds = new[] { 1, 2, 3, 4 } });
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(entries));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(entries));
+            Assert.That(capturedEntryIds, Is.EqualTo(new[] { 1, 2, 3, 4 }));
+        }
 
-        await watchlistServiceMock.Received(1).GetEntries(Arg.Is<IEnumerable<int>>(entryIds => entryIds.All(e => e == 1 || e == 2 || e == 3 || e == 4)));
+        await watchlistService.Received(1).GetEntries(Arg.Any<IEnumerable<int>>());
     }
 
-    [Test]
-    public async Task ExportPdf_WithNullQuery_ShouldReturnBadRequestResult()
+    private static readonly TestCaseData[] invalidExportQueries =
+    [
+        new TestCaseData((WatchlistQuery?)null).SetArgDisplayNames("NullQuery"),
+        new TestCaseData(new WatchlistQuery { EntryIds = [] }).SetArgDisplayNames("EmptyEntryIds"),
+    ];
+
+    [TestCaseSource(nameof(invalidExportQueries))]
+    public async Task ExportPdf_WithInvalidQuery_ShouldReturnBadRequest(WatchlistQuery? query)
     {
-        var result = await watchlistController.ExportPdf(null);
+        var result = await watchlistController.ExportPdf(query!);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        }
 
-        await watchlistServiceMock.DidNotReceive().CreateExportPdf(Arg.Any<IEnumerable<int>>());
-    }
-
-    [Test]
-    public async Task ExportPdf_WithoutEntryIds_ShouldReturnBadRequest()
-    {
-        var result = await watchlistController.ExportPdf(new WatchlistQuery { EntryIds = System.Array.Empty<int>() });
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
-        var response = result as BadRequestResult;
-        Assert.That(response, Is.Not.Null);
-
-        await watchlistServiceMock.DidNotReceive().CreateExportPdf(Arg.Any<IEnumerable<int>>());
+        await watchlistService.DidNotReceive().CreateExportPdf(Arg.Any<IEnumerable<int>>());
     }
 
     [Test]
     public async Task ExportPdf_WithValidData_ShouldTriggerExportAndReturnFileResult()
     {
-        watchlistServiceMock.CreateExportPdf(Arg.Any<IEnumerable<int>>()).Returns(new MemoryStream());
+        IEnumerable<int>? capturedEntryIds = null;
+        watchlistService.CreateExportPdf(Arg.Do<IEnumerable<int>>(ids => capturedEntryIds = ids))
+            .Returns(new MemoryStream());
 
         var result = await watchlistController.ExportPdf(new WatchlistQuery { EntryIds = [42, 666] });
 
-        Assert.That(result, Is.Not.Null);
-        var response = result as FileResult;
-        Assert.That(response, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<FileResult>());
+            Assert.That(capturedEntryIds, Is.EqualTo(new[] { 42, 666 }));
+        }
 
-        await watchlistServiceMock.Received(1)
-            .CreateExportPdf(Arg.Is<IEnumerable<int>>(entryIds => entryIds.All(e => e == 42 || e == 666)));
+        await watchlistService.Received(1).CreateExportPdf(Arg.Any<IEnumerable<int>>());
     }
 
-    [Test]
-    public async Task ExportXlsx_WithNullQuery_ShouldReturnBadRequest()
+    [TestCaseSource(nameof(invalidExportQueries))]
+    public async Task ExportXlsx_WithInvalidQuery_ShouldReturnBadRequest(WatchlistQuery? query)
     {
-        var result = await watchlistController.ExportXlsx(null);
+        var result = await watchlistController.ExportXlsx(query!);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
-        await excelDataServiceMock.DidNotReceive().CreateExport(Arg.Any<IReadOnlyList<int>>());
-    }
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        }
 
-    [Test]
-    public async Task ExportXlsx_WithEmptyEntryIds_ShouldReturnBadRequest()
-    {
-        var result = await watchlistController.ExportXlsx(new WatchlistQuery { EntryIds = [] });
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
-        await excelDataServiceMock.DidNotReceive().CreateExport(Arg.Any<IReadOnlyList<int>>());
+        await excelDataService.DidNotReceive().CreateExport(Arg.Any<IReadOnlyList<int>>());
     }
 
     [Test]
@@ -123,7 +121,9 @@ internal class WatchlistControllerTests
     {
         const string expectedFileName = "Export-20251111-111100.xlsx";
         var expectedStream = new MemoryStream();
-        excelDataServiceMock.CreateExport(Arg.Any<IReadOnlyList<int>>()).Returns((expectedFileName, expectedStream));
+        IReadOnlyList<int>? capturedEntryIds = null;
+        excelDataService.CreateExport(Arg.Do<IReadOnlyList<int>>(ids => capturedEntryIds = ids))
+            .Returns((expectedFileName, expectedStream));
 
         var result = await watchlistController.ExportXlsx(new WatchlistQuery { EntryIds = [42, 666] });
 
@@ -135,9 +135,9 @@ internal class WatchlistControllerTests
             Assert.That(fileResult.FileDownloadName, Is.EqualTo(expectedFileName));
             Assert.That(fileResult.ContentType, Is.EqualTo("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
             Assert.That(fileResult.FileStream, Is.EqualTo(expectedStream));
+            Assert.That(capturedEntryIds, Is.EqualTo(new[] { 42, 666 }));
         }
 
-        await excelDataServiceMock.Received(1).CreateExport(Arg.Is<IReadOnlyList<int>>(entryIds =>
-            entryIds.Count == 2 && entryIds[0] == 42 && entryIds[1] == 666));
+        await excelDataService.Received(1).CreateExport(Arg.Any<IReadOnlyList<int>>());
     }
 }

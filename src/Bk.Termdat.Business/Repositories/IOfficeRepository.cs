@@ -7,7 +7,7 @@ namespace Bk.Termdat.Business.Repositories;
 
 public interface IOfficeRepository
 {
-    Task<Office> GetById(int id);
+    Task<Office?> GetById(int id);
     Task<IEnumerable<Office>> GetAll();
     Task<IEnumerable<OfficeWithEntryCount>> GetAllDetails();
     void Update(Office existing, Office update);

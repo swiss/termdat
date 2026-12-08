@@ -23,12 +23,12 @@ internal class LanguagesControllerTests
     private LanguageCreate languageCreate;
     private LanguageUpdate languageUpdate;
 
-    private ILanguageService languageServiceMock;
+    private ILanguageService languageService;
 
     [OneTimeSetUp]
     public void OneTimeSetup()
     {
-        languageServiceMock = Substitute.For<ILanguageService>();
+        languageService = Substitute.For<ILanguageService>();
 
         var random = new Randomizer();
         var faker = new Faker<LanguageSummary>().RuleFor(t => t.Name, _ => random.Word());
@@ -41,12 +41,12 @@ internal class LanguagesControllerTests
         languageCreate = new Faker<LanguageCreate>().RuleFor(x => x.IsoCode, f => f.Random.String(1, 10)).Generate();
         languageUpdate = new Faker<LanguageUpdate>().RuleFor(x => x.IsoCode, f => f.Random.String(1, 10)).Generate();
 
-        languageServiceMock.GetTranslationByIsoCode(null).ReturnsForAnyArgs(translations);
-        languageServiceMock.GetAllDetails().ReturnsForAnyArgs(languageDetails);
+        languageService.GetTranslationByIsoCode(null!).ReturnsForAnyArgs(translations);
+        languageService.GetAllDetails().ReturnsForAnyArgs(languageDetails);
 
-        languageServiceMock.GetDetail(0).ReturnsForAnyArgs(languageUpdate);
+        languageService.GetDetail(0).ReturnsForAnyArgs(languageUpdate);
 
-        languageController = new LanguagesController(languageServiceMock);
+        languageController = new LanguagesController(languageService);
     }
 
     [Test]
@@ -58,70 +58,88 @@ internal class LanguagesControllerTests
     }
 
     [Test]
-    public async Task GetLanguageTranslationsWithoutAnIsoCodeReturnsBadRequest()
+    public async Task GetByIsoCode_WithoutIsoCode_ReturnsBadRequest()
     {
-        var result = await languageController.GetByIsoCode(null);
+        var result = await languageController.GetByIsoCode(null!);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.GetType().IsAssignableFrom(typeof(BadRequestObjectResult)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.AssignableFrom<BadRequestObjectResult>());
+        }
 
         var badRequest = result as BadRequestObjectResult;
 
         Assert.That(badRequest, Is.Not.Null);
-        Assert.That(badRequest.StatusCode, Is.EqualTo((int)HttpStatusCode.BadRequest));
-        Assert.That(badRequest.Value, Is.Not.Null);
-        Assert.That(badRequest.Value.GetType().IsAssignableFrom(typeof(ArgumentNullException)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(badRequest.StatusCode, Is.EqualTo((int)HttpStatusCode.BadRequest));
+            Assert.That(badRequest.Value, Is.Not.Null);
+            Assert.That(badRequest.Value, Is.AssignableFrom<ArgumentNullException>());
+        }
     }
 
     [Test]
-    public async Task GetAllDetailsShouldCallLanguageService()
+    public async Task GetAllDetails_WhenCalled_CallsLanguageService()
     {
         var result = await languageController.GetAllDetails();
 
-        await languageServiceMock.Received().GetAllDetails();
+        await languageService.Received().GetAllDetails();
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(languageDetails));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(languageDetails));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task CreateShouldReturnBadRequest()
+    public async Task Create_WithNullRequest_ReturnsBadRequest()
     {
-        var result = await languageController.Create(null);
+        var result = await languageController.Create(null!);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        }
         var response = result as BadRequestResult;
         Assert.That(response, Is.Not.Null);
         Assert.That(response.StatusCode, Is.EqualTo(400));
     }
 
     [Test]
-    public async Task CreateShouldCallCollectionService()
+    public async Task Create_WithValidRequest_CallsLanguageService()
     {
-        languageServiceMock.Create(languageCreate).Returns(languageDetail);
+        languageService.Create(languageCreate).Returns(languageDetail);
 
         var result = await languageController.Create(languageCreate);
-        await languageServiceMock.Received().Create(languageCreate);
+        await languageService.Received().Create(languageCreate);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(languageDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(languageDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task UpdateShouldReturnBadRequestForEmptyForm()
+    public async Task Update_WithNullRequest_ReturnsBadRequest()
     {
-        var result = await languageController.Update(1, null);
+        var result = await languageController.Update(1, null!);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        }
         var response = result as BadRequestResult;
         Assert.That(response, Is.Not.Null);
         Assert.That(response.StatusCode, Is.EqualTo(400));
@@ -141,18 +159,21 @@ internal class LanguagesControllerTests
     }
 
     [Test]
-    public async Task UpdateShouldCallCollectionService()
+    public async Task Update_WithValidRequest_CallsLanguageService()
     {
-        languageServiceMock.Update(languageUpdate).Returns(languageDetail);
+        languageService.Update(languageUpdate).Returns(languageDetail);
         languageUpdate.Id = 1;
         var result = await languageController.Update(1, languageUpdate);
 
-        await languageServiceMock.Received().Update(languageUpdate);
+        await languageService.Received().Update(languageUpdate);
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(languageDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(languageDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 }

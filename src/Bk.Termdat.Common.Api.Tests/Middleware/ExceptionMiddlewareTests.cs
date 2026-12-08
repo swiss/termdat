@@ -27,11 +27,11 @@ namespace Bk.Termdat.Common.Api.Tests.Middleware;
 [SetCulture("de")]
 internal class ExceptionMiddlewareTests
 {
-    private ExceptionMiddleware middleware;
+    private ExceptionMiddleware middleware = null!;
 
     private RequestDelegate next;
-    private readonly ILogger<ExceptionMiddleware> loggerMock = Substitute.For<ILogger<ExceptionMiddleware>>();
-    private readonly HttpContext contextMock = Substitute.For<HttpContext>();
+    private readonly ILogger<ExceptionMiddleware> logger = Substitute.For<ILogger<ExceptionMiddleware>>();
+    private readonly HttpContext httpContext = Substitute.For<HttpContext>();
 
     [SetUp]
     public void SetUp()
@@ -42,88 +42,98 @@ internal class ExceptionMiddlewareTests
     [TearDown]
     public void TearDown()
     {
-        contextMock.ClearSubstitute();
-        loggerMock.ClearSubstitute();
+        httpContext.ClearSubstitute();
+        logger.ClearSubstitute();
     }
 
     [Test]
-    public async Task InvokeOnlyModifiesContextOnException()
+    public async Task InvokeAsync_WithoutException_DoesNotLog()
     {
         middleware = new ExceptionMiddleware(next, false);
-        await middleware.InvokeAsync(contextMock, loggerMock);
+        await middleware.InvokeAsync(httpContext, logger);
 
-        loggerMock.Received(0).Log(
+        logger.DidNotReceiveWithAnyArgs().Log(
             Arg.Any<LogLevel>(),
             Arg.Any<EventId>(),
-            Arg.Any<object>(),
-            null,
-            Arg.Any<Func<object, Exception, string>>());
+            Arg.Any<Arg.AnyType>(),
+            Arg.Any<Exception?>(),
+            Arg.Any<Func<Arg.AnyType, Exception?, string>>());
     }
 
     [Test]
-    public async Task InvokeCatchesForbiddenException()
+    public async Task InvokeAsync_WithForbiddenException_CatchesExceptionAndForbids()
     {
-        var authenticationServiceMock = Substitute.For<IAuthenticationService>();
-        authenticationServiceMock.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
+        var authenticationService = Substitute.For<IAuthenticationService>();
+        authenticationService.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
             .Returns(Task.CompletedTask);
 
         var serviceProvider = Substitute.For<IServiceProvider>();
-        serviceProvider.GetService(typeof(IAuthenticationService)).Returns(authenticationServiceMock);
+        serviceProvider.GetService(typeof(IAuthenticationService)).Returns(authenticationService);
         serviceProvider.GetService(typeof(ILoggerFactory)).Returns(Substitute.For<ILoggerFactory>());
 
-        contextMock.RequestServices.Returns(serviceProvider);
+        httpContext.RequestServices.Returns(serviceProvider);
 
         next = _ => Task.FromException(new ForbiddenException("SHOULD BE CATCHED"));
         middleware = new ExceptionMiddleware(next, false);
 
         Assert.DoesNotThrowAsync(async () =>
         {
-            await middleware.InvokeAsync(contextMock, loggerMock);
+            await middleware.InvokeAsync(httpContext, logger);
         });
 
-        await authenticationServiceMock.Received(1)
-            .ForbidAsync(Arg.Is(contextMock), Arg.Any<string>(), Arg.Any<AuthenticationProperties>());
+        await authenticationService.Received(1)
+            .ForbidAsync(Arg.Is(httpContext), Arg.Any<string>(), Arg.Any<AuthenticationProperties>());
     }
 
-    [Test]
-    public void InvokeCatchesEntityNotFoundException()
-    {
-        var authenticationServiceMock = Substitute.For<IAuthenticationService>();
-        authenticationServiceMock.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
-            .Returns(Task.CompletedTask);
+    private static readonly TestCaseData[] objectResultExceptions =
+    [
+        new TestCaseData(new EntityNotFoundException("SHOULD BE CATCHED"), HttpStatusCode.NotFound)
+            .SetArgDisplayNames(nameof(EntityNotFoundException), nameof(HttpStatusCode.NotFound)),
+        new TestCaseData(new SearchTimeoutException("SHOULD BE CATCHED"), HttpStatusCode.GatewayTimeout)
+            .SetArgDisplayNames(nameof(SearchTimeoutException), nameof(HttpStatusCode.GatewayTimeout)),
+    ];
 
-        var actionResultExecutorMock = Substitute.For<IActionResultExecutor<ObjectResult>>();
-        actionResultExecutorMock.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
+    [TestCaseSource(nameof(objectResultExceptions))]
+    public async Task InvokeAsync_WithNotFoundOrSearchTimeoutException_CatchesExceptionAndReturnsStatusCode(
+        Exception exception,
+        HttpStatusCode expectedStatusCode)
+    {
+        var actionResultExecutor = Substitute.For<IActionResultExecutor<ObjectResult>>();
+        actionResultExecutor.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
             .ReturnsForAnyArgs(Task.CompletedTask);
 
         var context = new DefaultHttpContext
         {
             RequestServices = new ServiceCollection()
                 .AddLogging()
-                .AddSingleton(_ => authenticationServiceMock)
-                .AddSingleton(actionResultExecutorMock)
+                .AddSingleton(actionResultExecutor)
                 .BuildServiceProvider()
         };
 
-        next = _ => Task.FromException(new EntityNotFoundException("SHOULD BE CATCHED"));
+        next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
         Assert.DoesNotThrowAsync(async () =>
         {
-            await middleware.InvokeAsync(context, loggerMock);
+            await middleware.InvokeAsync(context, logger);
         });
+        await actionResultExecutor.Received(1).ExecuteAsync(
+            Arg.Any<ActionContext>(),
+            Arg.Is<ObjectResult>(x => x.StatusCode == (int)expectedStatusCode));
     }
 
-    [Test]
-    public void InvokeCatchesSearchException()
-    {
-        var authenticationServiceMock = Substitute.For<IAuthenticationService>();
-        authenticationServiceMock.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
-            .Returns(Task.CompletedTask);
+    private static readonly TestCaseData[] badRequestExceptions =
+    [
+        new TestCaseData(new SearchException("SHOULD BE CATCHED")).SetArgDisplayNames(nameof(SearchException)),
+        new TestCaseData(new BusinessValidationException(string.Empty, "SHOULD BE CATCHED")).SetArgDisplayNames(nameof(BusinessValidationException)),
+    ];
 
+    [TestCaseSource(nameof(badRequestExceptions))]
+    public void InvokeAsync_WithBadRequestException_CatchesExceptionAndInvokesInvalidModelStateResponseFactory(Exception exception)
+    {
         var invalidModelStateResponseFactoryCalled = false;
-        var apiBehaviorOptionsMock = Substitute.For<IOptions<ApiBehaviorOptions>>();
-        apiBehaviorOptionsMock.Value.Returns(new ApiBehaviorOptions
+        var apiBehaviorOptions = Substitute.For<IOptions<ApiBehaviorOptions>>();
+        apiBehaviorOptions.Value.Returns(new ApiBehaviorOptions
         {
             InvalidModelStateResponseFactory = _ =>
             {
@@ -136,98 +146,27 @@ internal class ExceptionMiddlewareTests
         {
             RequestServices = new ServiceCollection()
                 .AddLogging()
-                .AddSingleton(_ => apiBehaviorOptionsMock)
-                .AddSingleton(_ => authenticationServiceMock)
+                .AddSingleton(_ => apiBehaviorOptions)
                 .BuildServiceProvider()
         };
 
-        next = _ => Task.FromException(new SearchException("SHOULD BE CATCHED"));
+        next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
         Assert.DoesNotThrowAsync(async () =>
         {
-            await middleware.InvokeAsync(context, loggerMock);
+            await middleware.InvokeAsync(context, logger);
         });
         Assert.That(invalidModelStateResponseFactoryCalled, Is.True);
     }
 
     [Test]
-    public void InvokeCatchesSearchTimeoutException()
+    public void InvokeAsync_WithDbUpdateExceptionForUniqueViolation_CatchesException()
     {
-        var authenticationServiceMock = Substitute.For<IAuthenticationService>();
-        authenticationServiceMock.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
-            .Returns(Task.CompletedTask);
-
-        var actionResultExecutorMock = Substitute.For<IActionResultExecutor<ObjectResult>>();
-        actionResultExecutorMock.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
-
-        var context = new DefaultHttpContext
-        {
-            RequestServices = new ServiceCollection()
-                .AddLogging()
-                .AddSingleton(_ => authenticationServiceMock)
-                .AddSingleton(actionResultExecutorMock)
-                .BuildServiceProvider()
-        };
-
-        next = _ => Task.FromException(new SearchTimeoutException("SHOULD BE CATCHED"));
-        middleware = new ExceptionMiddleware(next, false);
-
-        Assert.DoesNotThrowAsync(async () =>
-        {
-            await middleware.InvokeAsync(context, loggerMock);
-        });
-    }
-
-    [Test]
-    public void InvokeCatchesBusinessValidationException()
-    {
-        var authenticationServiceMock = Substitute.For<IAuthenticationService>();
-        authenticationServiceMock.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
-            .Returns(Task.CompletedTask);
-
-        var invalidModelStateResponseFactoryCalled = false;
-        var apiBehaviorOptionsMock = Substitute.For<IOptions<ApiBehaviorOptions>>();
-        apiBehaviorOptionsMock.Value.Returns(new ApiBehaviorOptions
-        {
-            InvalidModelStateResponseFactory = _ =>
-            {
-                invalidModelStateResponseFactoryCalled = true;
-                return new NoContentResult();
-            }
-        });
-
-        var context = new DefaultHttpContext
-        {
-            RequestServices = new ServiceCollection()
-                .AddLogging()
-                .AddSingleton(_ => apiBehaviorOptionsMock)
-                .AddSingleton(_ => authenticationServiceMock)
-                .BuildServiceProvider()
-        };
-
-        next = _ => Task.FromException(new BusinessValidationException(string.Empty, "SHOULD BE CATCHED"));
-        middleware = new ExceptionMiddleware(next, false);
-
-        Assert.DoesNotThrowAsync(async () =>
-        {
-            await middleware.InvokeAsync(context, loggerMock);
-        });
-        Assert.That(invalidModelStateResponseFactoryCalled, Is.True);
-    }
-
-    [Test]
-    public void InvokeCatchesDbUpdateExceptionForUniqueViolation()
-    {
-        var authenticationServiceMock = Substitute.For<IAuthenticationService>();
-        authenticationServiceMock.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
-            .Returns(Task.CompletedTask);
-
         var invalidModelStateResponseFactoryCalled = false;
         var invalidModelStateError = string.Empty;
-        var apiBehaviorOptionsMock = Substitute.For<IOptions<ApiBehaviorOptions>>();
-        apiBehaviorOptionsMock.Value.Returns(new ApiBehaviorOptions
+        var apiBehaviorOptions = Substitute.For<IOptions<ApiBehaviorOptions>>();
+        apiBehaviorOptions.Value.Returns(new ApiBehaviorOptions
         {
             InvalidModelStateResponseFactory = actionContext =>
             {
@@ -241,8 +180,7 @@ internal class ExceptionMiddlewareTests
         {
             RequestServices = new ServiceCollection()
                 .AddLogging()
-                .AddSingleton(_ => apiBehaviorOptionsMock)
-                .AddSingleton(_ => authenticationServiceMock)
+                .AddSingleton(_ => apiBehaviorOptions)
                 .BuildServiceProvider(),
         };
         context.Response.Body = new MemoryStream();
@@ -253,205 +191,171 @@ internal class ExceptionMiddlewareTests
 
         Assert.DoesNotThrowAsync(async () =>
         {
-            await middleware.InvokeAsync(context, loggerMock);
+            await middleware.InvokeAsync(context, logger);
         });
-        Assert.That(invalidModelStateResponseFactoryCalled, Is.True);
-        Assert.That(invalidModelStateError, Is.EqualTo(BackendTexts.UniqueConstraintViolation));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(invalidModelStateResponseFactoryCalled, Is.True);
+            Assert.That(invalidModelStateError, Is.EqualTo(BackendTexts.UniqueConstraintViolation));
+        }
     }
 
-    [TestCase(PostgresErrorCodes.ActiveSqlTransaction)]
-    [TestCase(PostgresErrorCodes.CannotConnectNow)]
-    [TestCase(PostgresErrorCodes.ConnectionFailure)]
-    [TestCase(PostgresErrorCodes.DiskFull)]
-    [TestCase(PostgresErrorCodes.DivisionByZero)]
-    public async Task InvokeCatchesDbUpdateExceptionForOtherErrors(string errorCode)
+    private static readonly TestCaseData[] internalServerErrorExceptions =
+    [
+        CreateDbUpdateExceptionCase(PostgresErrorCodes.ActiveSqlTransaction, nameof(PostgresErrorCodes.ActiveSqlTransaction)),
+        CreateDbUpdateExceptionCase(PostgresErrorCodes.CannotConnectNow, nameof(PostgresErrorCodes.CannotConnectNow)),
+        CreateDbUpdateExceptionCase(PostgresErrorCodes.ConnectionFailure, nameof(PostgresErrorCodes.ConnectionFailure)),
+        CreateDbUpdateExceptionCase(PostgresErrorCodes.DiskFull, nameof(PostgresErrorCodes.DiskFull)),
+        CreateDbUpdateExceptionCase(PostgresErrorCodes.DivisionByZero, nameof(PostgresErrorCodes.DivisionByZero)),
+        new TestCaseData(new ArgumentException("SHOULD CATCH THIS")).SetArgDisplayNames(nameof(ArgumentException)),
+    ];
+
+    private static TestCaseData CreateDbUpdateExceptionCase(string errorCode, string errorCodeName)
     {
-        var actionResultExecutorMock = Substitute.For<IActionResultExecutor<ObjectResult>>();
-        actionResultExecutorMock.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
-
-        var details = Substitute.For<ProblemDetails>();
-
-        var problemDetailsFactory = Substitute.For<ProblemDetailsFactory>();
-        problemDetailsFactory.CreateProblemDetails(Arg.Any<HttpContext>(), Arg.Any<int?>(), Arg.Any<string>(),
-                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
-            .ReturnsForAnyArgs(details);
-
-        var serviceProvider = Substitute.For<IServiceProvider>();
-        serviceProvider.GetService(typeof(IActionResultExecutor<ObjectResult>)).Returns(actionResultExecutorMock);
-        serviceProvider.GetService(typeof(ProblemDetailsFactory)).Returns(problemDetailsFactory);
-
-        contextMock.RequestServices.Returns(serviceProvider);
-        contextMock.Request.RouteValues = new RouteValueDictionary { { "test", "test" } };
-
-        next = _ =>
-        {
-            var npgsqlException = new PostgresException("PostgresSql Exception", "hups", "really?", errorCode);
-            var dbUpdateException = new DbUpdateException("SHOULD BE CATCHED", npgsqlException);
-            return Task.FromException(dbUpdateException);
-        };
-        middleware = new ExceptionMiddleware(next, false);
-
-        Assert.DoesNotThrowAsync(async () =>
-        {
-            await middleware.InvokeAsync(contextMock, loggerMock);
-        });
-
-        problemDetailsFactory.Received(1).CreateProblemDetails(
-            Arg.Is(contextMock),
-            Arg.Is((int)HttpStatusCode.InternalServerError)
-        );
-        await actionResultExecutorMock.Received(1).ExecuteAsync(
-            Arg.Is<ActionContext>(x => x.HttpContext == contextMock),
-            Arg.Is<ObjectResult>(x => x.StatusCode == (int)HttpStatusCode.InternalServerError && x.Value == details)
-        );
+        var npgsqlException = new PostgresException("PostgresSql Exception", "hups", "really?", errorCode);
+        return new TestCaseData(new DbUpdateException("SHOULD BE CATCHED", npgsqlException))
+            .SetArgDisplayNames($"{nameof(DbUpdateException)}.{errorCodeName}");
     }
 
-    [Test]
-    public void InvokeCatchesDbUpdateConcurrencyException()
+    [TestCaseSource(nameof(internalServerErrorExceptions))]
+    public async Task InvokeAsync_WithUnhandledException_CatchesExceptionAndReturnsInternalServerError(Exception exception)
     {
-        var actionResultExecutorMock1 = Substitute.For<IActionResultExecutor<ConflictObjectResult>>();
-        actionResultExecutorMock1.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ConflictObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
-        var actionResultExecutorMock2 = Substitute.For<IActionResultExecutor<ObjectResult>>();
-        actionResultExecutorMock2.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
-
-        var authenticationService = Substitute.For<IAuthenticationService>();
-        authenticationService.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
-            .Returns(Task.CompletedTask);
-
-        var serviceProvider = Substitute.For<IServiceProvider>();
-        serviceProvider.GetService(typeof(IActionResultExecutor<ConflictObjectResult>)).Returns(actionResultExecutorMock1);
-        serviceProvider.GetService(typeof(IActionResultExecutor<ObjectResult>)).Returns(actionResultExecutorMock2);
-
-        contextMock.RequestServices.Returns(serviceProvider);
-        contextMock.Request.RouteValues = new RouteValueDictionary { { "test", "test" } };
-
-        var entryMock = Substitute.For<IUpdateEntry>();
-        var entriesMock = new List<IUpdateEntry> { entryMock };
-        var exception = new DbUpdateConcurrencyException(string.Empty, entriesMock);
+        var problemArrangement = ArrangeProblemDetailsServices();
 
         next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
         Assert.DoesNotThrowAsync(async () =>
         {
-            await middleware.InvokeAsync(contextMock, loggerMock);
+            await middleware.InvokeAsync(httpContext, logger);
         });
+
+        await AssertInternalServerErrorExecutedAsync(problemArrangement);
+
+        problemArrangement.ProblemDetailsFactory.Received(1).CreateProblemDetails(
+            Arg.Is(httpContext),
+            Arg.Is((int)HttpStatusCode.InternalServerError)
+        );
     }
 
-    [Test]
-    public void InvokeCatchesConcurrencyException()
-    {
-        var actionResultExecutorMock1 = Substitute.For<IActionResultExecutor<ConflictObjectResult>>();
-        actionResultExecutorMock1.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ConflictObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
-        var actionResultExecutorMock2 = Substitute.For<IActionResultExecutor<ObjectResult>>();
-        actionResultExecutorMock2.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
+    private static readonly TestCaseData[] concurrencyExceptions =
+    [
+        new TestCaseData(new DbUpdateConcurrencyException(string.Empty, new List<IUpdateEntry> { Substitute.For<IUpdateEntry>() }))
+            .SetArgDisplayNames(nameof(DbUpdateConcurrencyException)),
+        new TestCaseData(new ConcurrencyException(new { }, new { })).SetArgDisplayNames(nameof(ConcurrencyException)),
+    ];
 
-        var authenticationService = Substitute.For<IAuthenticationService>();
-        authenticationService.ForbidAsync(Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<AuthenticationProperties>())
+    [TestCaseSource(nameof(concurrencyExceptions))]
+    public async Task InvokeAsync_WithConcurrencyException_ReturnsConflict(Exception exception)
+    {
+        ObjectResult? executedResult = null;
+        var objectResultExecutor = Substitute.For<IActionResultExecutor<ObjectResult>>();
+        objectResultExecutor.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Do<ObjectResult>(x => executedResult = x))
             .Returns(Task.CompletedTask);
 
         var serviceProvider = Substitute.For<IServiceProvider>();
-        serviceProvider.GetService(typeof(IActionResultExecutor<ConflictObjectResult>)).Returns(actionResultExecutorMock1);
-        serviceProvider.GetService(typeof(IActionResultExecutor<ObjectResult>)).Returns(actionResultExecutorMock2);
+        serviceProvider.GetService(typeof(IActionResultExecutor<ObjectResult>)).Returns(objectResultExecutor);
 
-        contextMock.RequestServices.Returns(serviceProvider);
-        contextMock.Request.RouteValues = new RouteValueDictionary { { "test", "test" } };
-
-        var exception = new ConcurrencyException(new { }, new { });
+        httpContext.RequestServices.Returns(serviceProvider);
+        httpContext.Request.RouteValues = new RouteValueDictionary { { "test", "test" } };
 
         next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
         Assert.DoesNotThrowAsync(async () =>
         {
-            await middleware.InvokeAsync(contextMock, loggerMock);
+            await middleware.InvokeAsync(httpContext, logger);
         });
-    }
 
-    [Test]
-    public async Task InvokeCatchesGeneralExceptions()
-    {
-        var actionResultExecutorMock = Substitute.For<IActionResultExecutor<ObjectResult>>();
-        actionResultExecutorMock.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
-
-        var details = Substitute.For<ProblemDetails>();
-
-        var problemDetailsFactory = Substitute.For<ProblemDetailsFactory>();
-        problemDetailsFactory.CreateProblemDetails(Arg.Any<HttpContext>(), Arg.Any<int?>(), Arg.Any<string>(),
-                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
-            .ReturnsForAnyArgs(details);
-
-        var serviceProvider = Substitute.For<IServiceProvider>();
-        serviceProvider.GetService(typeof(IActionResultExecutor<ObjectResult>)).Returns(actionResultExecutorMock);
-        serviceProvider.GetService(typeof(ProblemDetailsFactory)).Returns(problemDetailsFactory);
-
-        contextMock.RequestServices.Returns(serviceProvider);
-        contextMock.Request.RouteValues = new RouteValueDictionary { { "test", "test" } };
-
-        next = _ => Task.FromException(new ArgumentException("SHOULD CATCH THIS"));
-        middleware = new ExceptionMiddleware(next, false);
-
-        Assert.DoesNotThrowAsync(async () =>
+        using (Assert.EnterMultipleScope())
         {
-            await middleware.InvokeAsync(contextMock, loggerMock);
-        });
+            Assert.That(executedResult, Is.TypeOf<ConflictObjectResult>());
+            Assert.That(executedResult?.StatusCode, Is.EqualTo((int)HttpStatusCode.Conflict));
+        }
 
-        problemDetailsFactory.Received(1).CreateProblemDetails(
-            Arg.Is(contextMock),
-            Arg.Is((int)HttpStatusCode.InternalServerError)
-        );
-        await actionResultExecutorMock.Received(1).ExecuteAsync(
-            Arg.Is<ActionContext>(x => x.HttpContext == contextMock),
-            Arg.Is<ObjectResult>(x => x.StatusCode == (int)HttpStatusCode.InternalServerError && x.Value == details)
-        );
+        await objectResultExecutor.Received(1).ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>());
     }
 
     [Test]
-    public async Task ShowDetailsControlsErrorInformationCorrectly()
+    public async Task InvokeAsync_WithShowDetailsEnabled_IncludesErrorDetails()
     {
-        var actionResultExecutorMock = Substitute.For<IActionResultExecutor<ObjectResult>>();
-        actionResultExecutorMock.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
-            .ReturnsForAnyArgs(Task.CompletedTask);
-
-        var details = Substitute.For<ProblemDetails>();
-
-        var problemDetailsFactory = Substitute.For<ProblemDetailsFactory>();
-        problemDetailsFactory.CreateProblemDetails(Arg.Any<HttpContext>(), Arg.Any<int?>(), Arg.Any<string>(),
-                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
-            .ReturnsForAnyArgs(details);
-
-        var serviceProvider = Substitute.For<IServiceProvider>();
-        serviceProvider.GetService(typeof(IActionResultExecutor<ObjectResult>)).Returns(actionResultExecutorMock);
-        serviceProvider.GetService(typeof(ProblemDetailsFactory)).Returns(problemDetailsFactory);
-
-        contextMock.RequestServices.Returns(serviceProvider);
-        contextMock.Request.RouteValues = new RouteValueDictionary { { "test", "test" } };
+        var problemArrangement = ArrangeProblemDetailsServices();
 
         next = _ => Task.FromException(new ArgumentException("SHOULD CATCH THIS WITH DETAILS"));
         middleware = new ExceptionMiddleware(next, true);
 
         Assert.DoesNotThrowAsync(async () =>
         {
-            await middleware.InvokeAsync(contextMock, loggerMock);
+            await middleware.InvokeAsync(httpContext, logger);
         });
 
-        problemDetailsFactory.Received(1).CreateProblemDetails(
-            Arg.Is(contextMock),
+        await AssertInternalServerErrorExecutedAsync(problemArrangement);
+
+        problemArrangement.ProblemDetailsFactory.Received(1).CreateProblemDetails(
+            Arg.Is(httpContext),
             Arg.Is((int)HttpStatusCode.InternalServerError),
             Arg.Is("SHOULD CATCH THIS WITH DETAILS"),
             Arg.Any<string>(),
             Arg.Any<string>(),
             Arg.Any<string>()
         );
-        await actionResultExecutorMock.Received(1).ExecuteAsync(
-            Arg.Is<ActionContext>(x => x.HttpContext == contextMock),
-            Arg.Is<ObjectResult>(x => x.StatusCode == (int)HttpStatusCode.InternalServerError && x.Value == details)
+    }
+
+    private ProblemDetailsArrangement ArrangeProblemDetailsServices()
+    {
+        var problemArrangement = new ProblemDetailsArrangement
+        {
+            Details = Substitute.For<ProblemDetails>(),
+            ProblemDetailsFactory = Substitute.For<ProblemDetailsFactory>(),
+            ActionResultExecutor = Substitute.For<IActionResultExecutor<ObjectResult>>(),
+        };
+        problemArrangement.ActionResultExecutor
+            .ExecuteAsync(Arg.Any<ActionContext>(), Arg.Do<ObjectResult>(x => problemArrangement.ExecutedResult = x))
+            .Returns(Task.CompletedTask);
+        problemArrangement.ProblemDetailsFactory
+            .CreateProblemDetails(
+                Arg.Any<HttpContext>(),
+                Arg.Any<int?>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>())
+            .ReturnsForAnyArgs(problemArrangement.Details);
+
+        var serviceProvider = Substitute.For<IServiceProvider>();
+        serviceProvider.GetService(typeof(IActionResultExecutor<ObjectResult>)).Returns(problemArrangement.ActionResultExecutor);
+        serviceProvider.GetService(typeof(ProblemDetailsFactory)).Returns(problemArrangement.ProblemDetailsFactory);
+
+        httpContext.RequestServices.Returns(serviceProvider);
+        httpContext.Request.RouteValues = new RouteValueDictionary { { "test", "test" } };
+
+        return problemArrangement;
+    }
+
+    private async Task AssertInternalServerErrorExecutedAsync(ProblemDetailsArrangement problemArrangement)
+    {
+        var executedResult = problemArrangement.ExecutedResult;
+        Assert.That(executedResult, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(executedResult.StatusCode, Is.EqualTo((int)HttpStatusCode.InternalServerError));
+            Assert.That(executedResult.Value, Is.SameAs(problemArrangement.Details));
+        }
+
+        await problemArrangement.ActionResultExecutor.Received(1).ExecuteAsync(
+            Arg.Is<ActionContext>(x => x.HttpContext == httpContext),
+            Arg.Any<ObjectResult>()
         );
+    }
+
+    private sealed class ProblemDetailsArrangement
+    {
+        public required ProblemDetails Details { get; init; }
+
+        public required ProblemDetailsFactory ProblemDetailsFactory { get; init; }
+
+        public required IActionResultExecutor<ObjectResult> ActionResultExecutor { get; init; }
+
+        public ObjectResult? ExecutedResult { get; set; }
     }
 }

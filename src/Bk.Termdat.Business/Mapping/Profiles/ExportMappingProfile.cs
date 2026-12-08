@@ -38,7 +38,7 @@ public class ExportMappingProfile : Profile
             .ForMember(dest => dest.AdminInfosKey, opt => opt.MapFrom(_ => BackendTexts.EntryAdminInfo))
             .ForMember(dest => dest.AdminInfos, opt => opt.MapFrom(src => string.Join(", ", src.AdminInfos.Select(item => item.Code))))
             .ForMember(dest => dest.ConceptPositionKey, opt => opt.MapFrom(_ => BackendTexts.EntryConceptSystemPosition))
-            .ForMember(dest => dest.ConceptPosition, opt => opt.MapFrom(src => src.ConceptSystemPosition.Value))
+            .ForMember(dest => dest.ConceptPosition, opt => opt.MapFrom(src => src.ConceptSystemPosition!.Value))
             .ForMember(dest => dest.CommentKey, opt => opt.MapFrom(src => BackendTexts.EntryComment))
             .ForMember(dest => dest.Comment, opt => opt.MapFrom(src => src.Comment))
             .ForMember(dest => dest.StatusId, opt => opt.MapFrom(src => (int)src.Status))
@@ -48,7 +48,7 @@ public class ExportMappingProfile : Profile
             .AfterMap<ExportWatchlistEntryLanguageItemAction>();
     }
 
-    private static string PictureToBase64String(Picture picture)
+    private static string? PictureToBase64String(Picture? picture)
     {
         if (picture?.File is null)
         {

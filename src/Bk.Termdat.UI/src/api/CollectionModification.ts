@@ -7,6 +7,8 @@ export interface CollectionModification extends LanguageDescription {
     activeApi: boolean;
     exportLindas: boolean;
     code: string;
+    classificationId?: number;
+    isObsolete?: boolean;
     conceptSystem?: ConceptSystemSummary;
     description?: string;
     documentation?: string;

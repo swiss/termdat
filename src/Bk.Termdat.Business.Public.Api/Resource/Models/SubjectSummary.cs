@@ -15,7 +15,7 @@ public class SubjectSummary
     /// <summary>
     /// Language specific text of the classification.
     /// </summary>
-    public string Text { get; set; }
+    public required string Text { get; set; }
 
-    public IList<DomainSummary> Domains { get; set; }
+    public required IList<DomainSummary> Domains { get; set; }
 }

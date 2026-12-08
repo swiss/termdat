@@ -23,11 +23,11 @@ public class LanguageDescriptionMapper : ILanguageDescriptionMapper
     {
         ArgumentNullException.ThrowIfNull(dest);
 
-        dest.DescriptionDe = translations.FirstOrDefault(t => IsoCode.De.IsEqualTo(t.Language.IsoCode))?.Name;
-        dest.DescriptionFr = translations.FirstOrDefault(t => IsoCode.Fr.IsEqualTo(t.Language.IsoCode))?.Name;
-        dest.DescriptionIt = translations.FirstOrDefault(t => IsoCode.It.IsEqualTo(t.Language.IsoCode))?.Name;
-        dest.DescriptionRm = translations.FirstOrDefault(t => IsoCode.Rm.IsEqualTo(t.Language.IsoCode))?.Name;
-        dest.DescriptionEn = translations.FirstOrDefault(t => IsoCode.En.IsEqualTo(t.Language.IsoCode))?.Name;
+        dest.DescriptionDe = translations.FirstOrDefault(t => IsoCode.De.IsEqualTo(t.Language.IsoCode))?.Name!;
+        dest.DescriptionFr = translations.FirstOrDefault(t => IsoCode.Fr.IsEqualTo(t.Language.IsoCode))?.Name!;
+        dest.DescriptionIt = translations.FirstOrDefault(t => IsoCode.It.IsEqualTo(t.Language.IsoCode))?.Name!;
+        dest.DescriptionRm = translations.FirstOrDefault(t => IsoCode.Rm.IsEqualTo(t.Language.IsoCode))?.Name!;
+        dest.DescriptionEn = translations.FirstOrDefault(t => IsoCode.En.IsEqualTo(t.Language.IsoCode))?.Name!;
     }
 
     public async Task<IEnumerable<T>> Map<T>(ILanguageDescription languageDescription) where T : class, IEntityNameTranslation, new()
@@ -37,10 +37,10 @@ public class LanguageDescriptionMapper : ILanguageDescriptionMapper
         var usedLanguages = languages.Where(l => IsoCode.De.IsEqualTo(l.IsoCode) || IsoCode.Fr.IsEqualTo(l.IsoCode)
             || IsoCode.It.IsEqualTo(l.IsoCode) || IsoCode.Rm.IsEqualTo(l.IsoCode) || IsoCode.En.IsEqualTo(l.IsoCode));
 
-        return usedLanguages.Select(l => MapLanguageDescriptionToTranslation<T>(languageDescription, l)).Where(l => l != null);
+        return usedLanguages.Select(l => MapLanguageDescriptionToTranslation<T>(languageDescription, l)).Where(l => l is not null)!;
     }
 
-    private static T MapLanguageDescriptionToTranslation<T>(ILanguageDescription languageDescription, Language language)
+    private static T? MapLanguageDescriptionToTranslation<T>(ILanguageDescription languageDescription, Language language)
         where T : IEntityNameTranslation, new()
     {
         var name = language.IsoCode switch

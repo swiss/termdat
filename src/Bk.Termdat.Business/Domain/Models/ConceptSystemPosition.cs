@@ -8,6 +8,6 @@ public class ConceptSystemPosition : Entity
     public int SortIndex { get; set; }
     public int ConceptSystemId { get; set; }
 
-    public ICollection<Entry> Entries { get; set; }
-    public ConceptSystem ConceptSystem { get; set; }
+    public ICollection<Entry> Entries { get; set; } = null!;
+    public ConceptSystem ConceptSystem { get; set; } = null!;
 }

@@ -7,7 +7,7 @@ public class EntryTemplateUpdate : IEntryModification
     public int Id { get; set; }
     public Status Status { get; set; }
     public Reliability Reliability { get; set; }
-    public string Comment { get; set; }
+    public string? Comment { get; set; }
     public int? Identification { get; set; }
 
     public int OfficeId { get; set; }

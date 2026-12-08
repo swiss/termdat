@@ -8,11 +8,11 @@ public interface IEntryDetail
     int Id { get; set; }
     Status Status { get; set; }
     Reliability Reliability { get; set; }
-    string Comment { get; set; }
+    string? Comment { get; set; }
     int? Identification { get; set; }
     OfficeSummary Office { get; set; }
     CollectionSummary Collection { get; set; }
-    ConceptSystemPositionSummary ConceptSystemPosition { get; set; }
+    ConceptSystemPositionSummary? ConceptSystemPosition { get; set; }
     PictureDetail Picture { get; set; }
     IList<LenochClassificationSummary> LenochClassifications { get; set; }
     IList<SubjectSummary> Subjects { get; set; }
@@ -28,7 +28,7 @@ public interface IEntryDetail
     bool CanDelete { get; set; }
     bool CanRestore { get; set; }
     DateTime? Locked { get; set; }
-    string LockedBy { get; set; }
+    string? LockedBy { get; set; }
 }
 
 public interface IEntryDetail<T> : IEntryDetail

@@ -16,20 +16,21 @@ internal class SearchRefreshBackgroundServiceTests
 {
     private SearchRefreshBackgroundService backgroundService;
 
-    private readonly ILogger<SearchRefreshBackgroundService> loggerMock = Substitute.For<ILogger<SearchRefreshBackgroundService>>();
+    private readonly ILogger<SearchRefreshBackgroundService> logger = Substitute.For<ILogger<SearchRefreshBackgroundService>>();
 #pragma warning disable NUnit1032
-    private readonly ISearchGateway searchGatewayMock = Substitute.For<ISearchGateway>();
+    private readonly ISearchGateway searchGateway = Substitute.For<ISearchGateway>();
 #pragma warning restore NUnit1032
-    private readonly IOptions<SearchOptions> searchOptionsMock = Substitute.For<IOptions<SearchOptions>>();
+    private readonly IOptions<SearchOptions> searchOptions = Substitute.For<IOptions<SearchOptions>>();
 
     [OneTimeSetUp]
     public void OneTimeSetup()
     {
-        searchOptionsMock.Value.Returns(new SearchOptions
+        searchOptions.Value.Returns(new SearchOptions
         {
+            PreferredEntrySequenceId = "1",
             RefreshDelay = 5.0f
         });
-        backgroundService = new SearchRefreshBackgroundService(loggerMock, searchGatewayMock, searchOptionsMock);
+        backgroundService = new SearchRefreshBackgroundService(logger, searchGateway, searchOptions);
     }
 
     [OneTimeTearDown]
@@ -39,10 +40,10 @@ internal class SearchRefreshBackgroundServiceTests
     }
 
     [Test]
-    public async Task ExecuteAsync_ShouldMaybeRefresh()
+    public async Task ExecuteAsync_WhenStarted_ShouldMaybeRefreshSearcherManager()
     {
         var maybeRefreshCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        searchGatewayMock
+        searchGateway
             .When(x => x.MaybeRefreshSearcherManager())
             .Do(_ => maybeRefreshCalled.TrySetResult());
 
@@ -50,6 +51,6 @@ internal class SearchRefreshBackgroundServiceTests
         await backgroundService.StartAsync(token);
         await maybeRefreshCalled.Task.WaitAsync(TimeSpan.FromSeconds(1), token);
 
-        searchGatewayMock.Received().MaybeRefreshSearcherManager();
+        searchGateway.Received().MaybeRefreshSearcherManager();
     }
 }

@@ -9,8 +9,8 @@ public interface IConceptSystemRepository
 {
     Task<IEnumerable<ConceptSystem>> GetAll();
     Task<IEnumerable<ConceptSystemWithEntryCount>> GetAllDetails();
-    Task<ConceptSystem> GetById(int id);
-    Task<ConceptSystem> GetByIdForEdit(int id);
+    Task<ConceptSystem?> GetById(int id);
+    Task<ConceptSystem?> GetByIdForEdit(int id);
     Task Create(ConceptSystem conceptSystem);
     void Update(ConceptSystem existing, ConceptSystem update);
     void Delete(ConceptSystem conceptSystem);

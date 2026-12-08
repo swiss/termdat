@@ -18,9 +18,19 @@ internal class GlossaryUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_ForEmptyModel_ShouldHaveErrors()
     {
-        var model = new GlossaryUpdate();
+        var model = new GlossaryUpdate
+        {
+            Code = null,
+            CreatedBy = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            ModifiedBy = null
+        };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Id);
@@ -33,11 +43,18 @@ internal class GlossaryUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenCodeExceedsMaxLength()
+    public void Validate_WhenCodeExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new GlossaryUpdate
         {
+            CreatedBy = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            ModifiedBy = null,
             Code = faker.Random.String(11)
         };
 
@@ -46,11 +63,13 @@ internal class GlossaryUpdateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new GlossaryUpdate
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Code = faker.Random.String(1, 5),
             DescriptionDe = faker.Random.String(1001, 1002),
             DescriptionFr = faker.Random.String(1001, 1002),
@@ -72,11 +91,13 @@ internal class GlossaryUpdateValidatorTests
 
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new GlossaryUpdate
         {
+            CreatedBy = null,
+            ModifiedBy = null,
             Id = faker.Random.Int(1),
             Code = faker.Random.String(1, 10),
             DescriptionDe = faker.Random.String(1, 200),

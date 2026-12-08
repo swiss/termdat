@@ -5,5 +5,5 @@ namespace Bk.Termdat.Business.Services.Interfaces;
 
 public interface ISearchStatisticService
 {
-    Task<StatisticSummary> LogUnsuccessfulSearch(SearchFilterParameter searchFilterParameter, SearchFields searchFields);
+    Task<StatisticSummary?> LogUnsuccessfulSearch(SearchFilterParameter searchFilterParameter, SearchFields searchFields);
 }
