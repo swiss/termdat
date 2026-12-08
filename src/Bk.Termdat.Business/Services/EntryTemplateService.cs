@@ -80,8 +80,10 @@ public class EntryTemplateService : IEntryTemplateService
         }
 
         var entry = JsonSerializer.Deserialize<Entry>(entryTemplate.Template, jsonSerializerOptions)!;
-        entry.Office = (await officeRepository.GetById(entry.OfficeId))!;
-        entry.Collection = (await collectionRepository.GetById(entry.CollectionId))!;
+        entry.Office = await officeRepository.GetById(entry.OfficeId)
+            ?? throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryOfficeNotFound, entry.OfficeId));
+        entry.Collection = await collectionRepository.GetById(entry.CollectionId)
+            ?? throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.CollectionNotFound, entry.CollectionId));
 
         var entryModificationDetail = mapper.Map<EntryModificationDetail>(entry);
 

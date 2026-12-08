@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -158,6 +159,30 @@ internal class LanguageNewsTranslationMapperTests
             Assert.That(result[0].Title, Is.EqualTo("Titel"));
             Assert.That(result[0].Text, Is.EqualTo("Text"));
         }
+    }
+
+    [TestCase("Titel", null)]
+    [TestCase(null, "Text")]
+    public void Map_WhenOnlyTitleOrTextIsSet_ThrowsArgumentException(string title, string text)
+    {
+        var source = new NewsItemCreate
+        {
+            TitleDe = title,
+            TextDe = text,
+            TitleFr = null,
+            TextFr = null,
+            TitleIt = null,
+            TextIt = null,
+            TitleEn = null,
+            TextEn = null,
+            TitleRm = null,
+            TextRm = null,
+        };
+
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+        {
+            _ = (await mapper.Map(source)).ToList();
+        });
     }
 
     [Test]

@@ -154,7 +154,7 @@ public class EntryService : IEntryService
         clientEntry.ExternalSystemId = databaseEntry.ExternalSystemId;
 
         var clientPicture = await HandlePicture(entryUpdate, entryUpdate.Image, databaseEntry);
-        clientEntry.Picture = (await entryValidationService.ValidatePicture(clientPicture))!;
+        clientEntry.Picture = await entryValidationService.ValidatePicture(clientPicture);
 
         if (clientEntry.ConcurrencyToken != databaseEntry.ConcurrencyToken)
         {

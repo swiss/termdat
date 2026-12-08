@@ -91,12 +91,17 @@ public class LanguageNewsTranslationMapper : ILanguageNewsTranslationMapper
             return null;
         }
 
+        if (title is null || text is null)
+        {
+            throw new ArgumentException($"News title and text for language '{language.IsoCode}' must be set together.", nameof(source));
+        }
+
         return new NewsItemTranslation
         {
             Language = language,
             LanguageId = language.Id,
-            Title = title!,
-            Text = text!
+            Title = title,
+            Text = text
         };
     }
 }

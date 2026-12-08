@@ -22,7 +22,7 @@ public class Entry : EntityChangeTracking, IMultiLingualEntity<EntryLanguage>
 
     public Collection Collection { get; set; } = null!;
     public Office Office { get; set; } = null!;
-    public Picture Picture { get; set; } = null!;
+    public Picture? Picture { get; set; }
     public ConceptSystemPosition? ConceptSystemPosition { get; set; }
     public ICollection<Subject> Subjects { get; set; } = null!;
     public ICollection<Domain> Domains { get; set; } = null!;

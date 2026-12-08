@@ -174,7 +174,7 @@ internal class EntryTemplateServiceTests
         repository.GetById(333).Returns(entryTemplates[0]);
 
         officeRepository.GetById(1).Returns(office);
-        collectionRepository.GetById(1).Returns(collection);
+        collectionRepository.GetById(123).Returns(collection);
         identityService.GetCurrentEmail().Returns("test@test.ch");
 
         entryValidationService.ValidateRelatedCollections(Arg.Any<IEntryModification>()).Returns(new List<Collection>
@@ -372,6 +372,22 @@ internal class EntryTemplateServiceTests
         repository.GetById(Arg.Is(999)).Returns((EntryTemplate)null);
 
         Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(999));
+    }
+
+    [Test]
+    public void GetTemplateById_WhenOfficeDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        officeRepository.GetById(1).Returns((Office)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(333));
+    }
+
+    [Test]
+    public void GetTemplateById_WhenCollectionDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        collectionRepository.GetById(123).Returns((Collection)null);
+
+        Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(333));
     }
 
     private static string GetTestEntryJson()
