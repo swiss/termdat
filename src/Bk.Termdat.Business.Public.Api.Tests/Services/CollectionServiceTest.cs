@@ -18,9 +18,9 @@ namespace Bk.Termdat.Business.Public.Api.Tests.Services;
 internal class CollectionServiceTest
 {
     private CollectionService collectionService;
-    private ICollectionRepository collectionRepositoryMock;
-    private ILanguageValidationService languageValidationServiceMock;
-    private IMapper mapperMock;
+    private ICollectionRepository collectionRepository;
+    private ILanguageValidationService languageValidationService;
+    private IMapper mapper;
     private Fixture fixture;
 
     [SetUp]
@@ -30,39 +30,45 @@ internal class CollectionServiceTest
         fixture.Behaviors.OfType<ThrowingRecursionBehavior>().ToList()
             .ForEach(b => fixture.Behaviors.Remove(b));
         fixture.Behaviors.Add(new OmitOnRecursionBehavior());
-        collectionRepositoryMock = Substitute.For<ICollectionRepository>();
-        languageValidationServiceMock = Substitute.For<ILanguageValidationService>();
-        mapperMock = Substitute.For<IMapper>();
-        collectionService = new CollectionService(collectionRepositoryMock, languageValidationServiceMock, mapperMock);
+        collectionRepository = Substitute.For<ICollectionRepository>();
+        languageValidationService = Substitute.For<ILanguageValidationService>();
+        mapper = Substitute.For<IMapper>();
+        collectionService = new CollectionService(collectionRepository, languageValidationService, mapper);
     }
 
     [Test]
-    public async Task GetAllActiveShouldReturnActiveCollections()
+    public async Task GetAllActiveApi_WithActiveCollections_ShouldReturnCollectionSummaries()
     {
-        var collections = Enumerable.Range(1, 3).Select(id => new Collection { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id });
-        collectionRepositoryMock.GetAllActiveApi().Returns(collections);
+        var collections = Enumerable.Range(1, 3).Select(id => new Collection
+        {
+            Code = null!,
+            CreatedBy = null!,
+            ModifiedBy = null!,
+            Id = id
+        });
+        collectionRepository.GetAllActiveApi().Returns(collections);
 
         var isoCode = fixture.Create<string>();
         var languageId = fixture.Create<int>();
-        languageValidationServiceMock.ValidateLanguageIsoCode(isoCode).Returns(languageId);
+        languageValidationService.ValidateLanguageIsoCode(isoCode).Returns(languageId);
 
         var collectionSummaries = fixture.CreateMany<CollectionSummary>();
-        mapperMock.Map(collections, Arg.Any<Action<IMappingOperationOptions<object, IEnumerable<CollectionSummary>>>>())
+        mapper.Map(collections, Arg.Any<Action<IMappingOperationOptions<object, IEnumerable<CollectionSummary>>>>())
             .Returns(collectionSummaries);
 
         var result = await collectionService.GetAllActiveApi(isoCode);
 
-        await collectionRepositoryMock.Received(1).GetAllActiveApi();
+        await collectionRepository.Received(1).GetAllActiveApi();
         Assert.That(result, Is.EqualTo(collectionSummaries));
     }
 
     [Test]
-    public async Task GetAllActiveShouldThrow()
+    public async Task GetAllActiveApi_WithInvalidIsoCode_ShouldThrowBusinessValidationException()
     {
         var isoCode = fixture.Create<string>();
-        languageValidationServiceMock.When(x => x.ValidateLanguageIsoCode(isoCode)).Do(_ => throw new BusinessValidationException(string.Empty, string.Empty));
+        languageValidationService.When(x => x.ValidateLanguageIsoCode(isoCode)).Do(_ => throw new BusinessValidationException(string.Empty, string.Empty));
 
         Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.GetAllActiveApi(isoCode));
-        await collectionRepositoryMock.DidNotReceive().GetAllActiveApi();
+        await collectionRepository.DidNotReceive().GetAllActiveApi();
     }
 }

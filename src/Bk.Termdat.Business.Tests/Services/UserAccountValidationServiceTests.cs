@@ -18,8 +18,8 @@ internal class UserAccountValidationServiceTests
 {
     private UserAccountValidationService service;
 
-    private readonly ICollectionRepository collectionRepositoryMock = Substitute.For<ICollectionRepository>();
-    private readonly IGlossaryRepository glossaryRepositoryMock = Substitute.For<IGlossaryRepository>();
+    private readonly ICollectionRepository collectionRepository = Substitute.For<ICollectionRepository>();
+    private readonly IGlossaryRepository glossaryRepository = Substitute.For<IGlossaryRepository>();
 
     private UserAccount userAccount;
     private UserAccountModification userAccountModification;
@@ -76,33 +76,39 @@ internal class UserAccountValidationServiceTests
         };
 
         service = new UserAccountValidationService(
-            collectionRepositoryMock,
-            glossaryRepositoryMock
+            collectionRepository,
+            glossaryRepository
         );
     }
 
     [TearDown]
     public void TearDown()
     {
-        collectionRepositoryMock.ClearSubstitute();
-        glossaryRepositoryMock.ClearSubstitute();
+        collectionRepository.ClearSubstitute();
+        glossaryRepository.ClearSubstitute();
     }
 
     #region collections
 
     [Test]
-    public void ValidateCollections_WithNoneExistingCollection_ThrowsBusinessValidationException()
+    public void ValidateCollections_WithNonExistingCollection_ThrowsBusinessValidationException()
     {
-        collectionRepositoryMock.GetById(101).ReturnsNull();
+        collectionRepository.GetById(101).ReturnsNull();
         Assert.That(() => service.ValidateCollections(userAccountModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
     public void ValidateCollections_WithInvalidCollection_ThrowsBusinessValidationException()
     {
-        var collections = userAccount.AuthorizedCollections.Select(collection => new Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = collection.Id + 10 }).ToList();
+        var collections = userAccount.AuthorizedCollections.Select(collection => new Collection
+        {
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = collection.Id + 10
+        }).ToList();
         userAccount.AuthorizedCollections = collections;
-        collectionRepositoryMock.GetByIds(userAccount.AuthorizedCollections.Select(y => y.Id)).Returns(collections);
+        collectionRepository.GetByIds(userAccount.AuthorizedCollections.Select(y => y.Id)).Returns(collections);
 
         Assert.That(() => service.ValidateCollections(userAccountModification), Throws.InstanceOf<BusinessValidationException>());
     }
@@ -115,12 +121,12 @@ internal class UserAccountValidationServiceTests
         var collections = collectionIds.Select(id => new Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = id }).ToList();
         userAccount.AuthorizedCollections = collections;
 
-        collectionRepositoryMock.GetByIds(collectionIds).Returns(collections);
+        collectionRepository.GetByIds(collectionIds).Returns(collections);
 
         var actual = await service.ValidateCollections(userAccountModification);
 
         Assert.That(actual, Is.EqualTo(collections));
-        await collectionRepositoryMock.Received()
+        await collectionRepository.Received()
             .GetByIds(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(collectionIds)));
     }
 
@@ -140,18 +146,24 @@ internal class UserAccountValidationServiceTests
     #region glossaries
 
     [Test]
-    public void ValidateGlossaries_WithNoneExistingCollection_ThrowsBusinessValidationException()
+    public void ValidateGlossaries_WithNonExistingGlossary_ThrowsBusinessValidationException()
     {
-        glossaryRepositoryMock.GetById(101).ReturnsNull();
+        glossaryRepository.GetById(101).ReturnsNull();
         Assert.That(() => service.ValidateGlossaries(userAccountModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
     public void ValidateGlossaries_WithInvalidGlossary_ThrowsBusinessValidationException()
     {
-        var glossaries = userAccount.AuthorizedGlossaries.Select(glossary => new Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = glossary.Id + 10 }).ToList();
+        var glossaries = userAccount.AuthorizedGlossaries.Select(glossary => new Glossary
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
+            Id = glossary.Id + 10
+        }).ToList();
         userAccount.AuthorizedGlossaries = glossaries;
-        glossaryRepositoryMock.GetByIds(userAccount.AuthorizedGlossaries.Select(y => y.Id)).Returns(glossaries);
+        glossaryRepository.GetByIds(userAccount.AuthorizedGlossaries.Select(y => y.Id)).Returns(glossaries);
 
         Assert.That(() => service.ValidateGlossaries(userAccountModification), Throws.InstanceOf<BusinessValidationException>());
     }
@@ -164,12 +176,12 @@ internal class UserAccountValidationServiceTests
         var glossaries = glossaryIds.Select(id => new Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = id }).ToList();
         userAccount.AuthorizedGlossaries = glossaries;
 
-        glossaryRepositoryMock.GetByIds(glossaryIds).Returns(glossaries);
+        glossaryRepository.GetByIds(glossaryIds).Returns(glossaries);
 
         var actual = await service.ValidateGlossaries(userAccountModification);
 
         Assert.That(actual, Is.EqualTo(glossaries));
-        await glossaryRepositoryMock.Received()
+        await glossaryRepository.Received()
             .GetByIds(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(glossaryIds)));
     }
 

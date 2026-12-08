@@ -18,7 +18,7 @@ internal class OfficeUpdateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveErrorsForEmptyModel()
+    public void Validate_WithEmptyModel_HasValidationErrors()
     {
         var model = new OfficeUpdate
         {
@@ -41,7 +41,7 @@ internal class OfficeUpdateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveErrorsWhenCodeExceedsMaxLength()
+    public void Validate_WhenCodeExceedsMaxLength_HasValidationError()
     {
         var faker = new Faker();
         var model = new OfficeUpdate

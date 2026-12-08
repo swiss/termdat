@@ -23,8 +23,8 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 internal class ExportMappingProfileTests
 {
     private IMapper mapper;
-    private ITermdatUrlService termdatUrlServiceMock;
-    private readonly ICultureService cultureServiceMock = Substitute.For<ICultureService>();
+    private ITermdatUrlService termdatUrlService;
+    private readonly ICultureService cultureService = Substitute.For<ICultureService>();
     private DomainModels.Entry entry;
     private DomainModels.Entry referencedEntry1;
     private DomainModels.Entry referencedEntry2;
@@ -34,20 +34,20 @@ internal class ExportMappingProfileTests
     [SetUp]
     public void SetUp()
     {
-        termdatUrlServiceMock = Substitute.For<ITermdatUrlService>();
-        termdatUrlServiceMock.GetTermdatUrl(default).ReturnsForAnyArgs("https://localhost/test");
+        termdatUrlService = Substitute.For<ITermdatUrlService>();
+        termdatUrlService.GetTermdatUrl(default).ReturnsForAnyArgs("https://localhost/test");
 
-        cultureServiceMock.ClearSubstitute();
-        cultureServiceMock.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
+        cultureService.ClearSubstitute();
+        cultureService.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
         {
             var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
-        cultureServiceMock.GetCurrentIsoCode().ReturnsForAnyArgs("current");
+        cultureService.GetCurrentIsoCode().ReturnsForAnyArgs("current");
 
         var services = new ServiceCollection();
-        services.AddScoped(_ => cultureServiceMock);
-        services.AddScoped(_ => termdatUrlServiceMock);
+        services.AddScoped(_ => cultureService);
+        services.AddScoped(_ => termdatUrlService);
         services.AddTransient<WatchlistExportEntryValueResolver>();
         services.AddTransient<OfficeDisplayNameResolver>();
         services.AddTransient<CollectionDisplayNameResolver>();

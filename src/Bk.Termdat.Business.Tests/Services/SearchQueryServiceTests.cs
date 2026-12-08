@@ -21,12 +21,12 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class SearchQueryServiceTests
 {
     private SearchQueryService searchService;
-    private readonly ISearchApiClient searchApiClientMock = Substitute.For<ISearchApiClient>();
-    private readonly IEntryRepository entryRepositoryMock = Substitute.For<IEntryRepository>();
-    private readonly ISearchStatisticService searchStatisticServiceMock = Substitute.For<ISearchStatisticService>();
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
-    private readonly IEntryNotePatternService entryNotePatternServiceMock = Substitute.For<IEntryNotePatternService>();
-    private readonly IMapper mapperMock = Substitute.For<IMapper>();
+    private readonly ISearchApiClient searchApiClient = Substitute.For<ISearchApiClient>();
+    private readonly IEntryRepository entryRepository = Substitute.For<IEntryRepository>();
+    private readonly ISearchStatisticService searchStatisticService = Substitute.For<ISearchStatisticService>();
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
+    private readonly IEntryNotePatternService entryNotePatternService = Substitute.For<IEntryNotePatternService>();
+    private readonly IMapper mapper = Substitute.For<IMapper>();
     private SearchResult searchResult;
     private SearchResult emptySearchResult;
     private SearchFilterParameter searchFilterParameter;
@@ -34,10 +34,10 @@ internal class SearchQueryServiceTests
     [SetUp]
     public void SetUp()
     {
-        searchApiClientMock.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        mapperMock.ClearSubstitute();
-        authorizationServiceMock.ClearSubstitute();
+        searchApiClient.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        mapper.ClearSubstitute();
+        authorizationService.ClearSubstitute();
 
         searchResult = new SearchResult
         {
@@ -56,21 +56,33 @@ internal class SearchQueryServiceTests
             Phrase = "Search"
         };
 
-        searchApiClientMock.Search(null, null).ReturnsForAnyArgs(searchResult);
-        mapperMock.Map<SearchFilterParameter>(Arg.Any<SearchQuery>()).Returns(searchFilterParameter);
+        searchApiClient.Search(null, null).ReturnsForAnyArgs(searchResult);
+        mapper.Map<SearchFilterParameter>(Arg.Any<SearchQuery>()).Returns(searchFilterParameter);
 
-        searchService = new SearchQueryService(searchApiClientMock, entryRepositoryMock, mapperMock, searchStatisticServiceMock, authorizationServiceMock, entryNotePatternServiceMock);
+        searchService = new SearchQueryService(searchApiClient, entryRepository, mapper, searchStatisticService, authorizationService, entryNotePatternService);
     }
 
     [TestCase("test", null, null, 0, 10)]
     [TestCase("test", new[] { 6 }, null, 10, 10)]
     [TestCase("test", new[] { 6 }, new[] { 7 }, 10, 10)]
-    public async Task Search_CallsRepositoryFunctions(string searchPhrase, int[] languageIds = null, int[] targetLanguageIds = null, int pageIndex = 0, int pageSize = 100)
+    public async Task Search_WithQuery_CallsRepositoryFunctions(
+        string searchPhrase,
+        int[] languageIds = null,
+        int[] targetLanguageIds = null,
+        int pageIndex = 0,
+        int pageSize = 100)
     {
-        var query = new SearchQuery { Phrase = searchPhrase, SourceLanguageIds = languageIds, TargetLanguageIds = targetLanguageIds, PageIndex = pageIndex, PageSize = pageSize };
+        var query = new SearchQuery
+        {
+            Phrase = searchPhrase,
+            SourceLanguageIds = languageIds,
+            TargetLanguageIds = targetLanguageIds,
+            PageIndex = pageIndex,
+            PageSize = pageSize
+        };
 
         await searchService.Search(query);
-        await entryRepositoryMock.Received().GetByIdsForSearchResults(searchResult.EntryIds);
+        await entryRepository.Received().GetByIdsForSearchResults(searchResult.EntryIds);
     }
 
     [Test]
@@ -82,11 +94,11 @@ internal class SearchQueryServiceTests
 
         searchFilterParameter.EntryIds = allIdsAsNumbers;
 
-        mapperMock.Map<SearchFilterParameter>(Arg.Any<SearchQuery>()).Returns(searchFilterParameter);
+        mapper.Map<SearchFilterParameter>(Arg.Any<SearchQuery>()).Returns(searchFilterParameter);
 
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(true);
+        authorizationService.IsAdmin().Returns(false);
+        authorizationService.IsSuperUser().Returns(false);
+        authorizationService.IsWriter().Returns(true);
 
         var query = new SearchQuery { EntryIds = entryIds };
 
@@ -102,107 +114,80 @@ internal class SearchQueryServiceTests
 
         searchFilterParameter.EntryIds = allIdsAsNumbers;
 
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(true);
-        authorizationServiceMock.IsWriter().Returns(false);
+        authorizationService.IsAdmin().Returns(false);
+        authorizationService.IsSuperUser().Returns(true);
+        authorizationService.IsWriter().Returns(false);
 
         var query = new SearchQuery { EntryIds = entryIds };
 
         await searchService.Search(query);
-        await entryRepositoryMock.Received().GetByIdsForSearchResults(Arg.Any<int[]>());
+        await entryRepository.Received().GetByIdsForSearchResults(Arg.Any<int[]>());
     }
 
-    [Test]
-    public async Task Search_CallsRepositoryFunctionsAsAdmin()
+    private static readonly TestCaseData[] adminOrWriterOrSuperReaderRoles =
+    [
+        new TestCaseData((Action<IAuthorizationService>)(service => service.IsAdmin().Returns(true))).SetArgDisplayNames("Admin"),
+        new TestCaseData((Action<IAuthorizationService>)(service => service.IsWriter().Returns(true))).SetArgDisplayNames("Writer"),
+        new TestCaseData((Action<IAuthorizationService>)(service => service.IsSuperReader().Returns(true))).SetArgDisplayNames("SuperReader"),
+    ];
+
+    [TestCaseSource(nameof(adminOrWriterOrSuperReaderRoles))]
+    public async Task Search_AsAdminOrWriterOrSuperReader_CallsRepositoryFunctions(Action<IAuthorizationService> grantRole)
     {
-        authorizationServiceMock.IsAdmin().Returns(true);
+        grantRole(authorizationService);
 
         var query = GenerateSearchQuery();
         await searchService.Search(query);
-        await entryRepositoryMock.Received().GetByIdsForSearchResultsAdminOrWriterOrSuperReader(searchResult.EntryIds);
+        await entryRepository.Received().GetByIdsForSearchResultsAdminOrWriterOrSuperReader(searchResult.EntryIds);
     }
 
     [Test]
-    public async Task Search_CallsRepositoryFunctionsAsWriter()
+    public async Task Search_AsUnauthenticatedWithUnauthenticatedQuery_CallsRepositoryFunctions()
     {
-        authorizationServiceMock.IsWriter().Returns(true);
-
-        var query = GenerateSearchQuery();
-        await searchService.Search(query);
-        await entryRepositoryMock.Received().GetByIdsForSearchResultsAdminOrWriterOrSuperReader(searchResult.EntryIds);
-    }
-
-    [Test]
-    public async Task Search_CallsRepositoryFunctionsAsSuperReader()
-    {
-        authorizationServiceMock.IsSuperReader().Returns(true);
-
-        var query = GenerateSearchQuery();
-        await searchService.Search(query);
-        await entryRepositoryMock.Received().GetByIdsForSearchResultsAdminOrWriterOrSuperReader(searchResult.EntryIds);
-    }
-
-    [Test]
-    public async Task Search_CallsRepositoryFunctionsAsUnauthenticatedWithUnauthenticatedSearchQuery()
-    {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
+        authorizationService.IsAdmin().Returns(false);
+        authorizationService.IsSuperUser().Returns(false);
+        authorizationService.IsWriter().Returns(false);
 
         var query = GenerateSearchQueryForUnauthenticated();
-        searchApiClientMock.Search(null, null).ReturnsForAnyArgs(searchResult);
+        searchApiClient.Search(null, null).ReturnsForAnyArgs(searchResult);
 
         await searchService.Search(query);
-        await entryRepositoryMock.Received().GetByIdsForSearchResults(searchResult.EntryIds);
+        await entryRepository.Received().GetByIdsForSearchResults(searchResult.EntryIds);
     }
 
     [TestCase("test", null)]
     [TestCase("test", new[] { 6 })]
-    public async Task Recommend_CallsRepositoryFunctions(string searchPhrase, int[] languageIds = null)
+    public async Task Recommend_WithPhrase_CallsRepositoryFunctions(string searchPhrase, int[] languageIds = null)
     {
         await searchService.Recommend(searchPhrase, languageIds);
-        await searchApiClientMock.Received().Recommend(searchPhrase, languageIds);
+        await searchApiClient.Received().Recommend(searchPhrase, languageIds);
     }
 
-    [Test]
-    public async Task Search_WithoutHits_ShouldCallSearchStatisticService()
+    [TestCase("test", 1)]
+    [TestCase("", 0)]
+    public async Task Search_WithoutHits_LogsUnsuccessfulSearchOnlyWithPhrase(string phrase, int expectedCalls)
     {
         var query = new SearchQuery
         {
-            Phrase = "test"
+            Phrase = phrase
         };
 
-        searchApiClientMock.Search(null, null).ReturnsForAnyArgs(emptySearchResult);
+        searchApiClient.Search(null, null).ReturnsForAnyArgs(emptySearchResult);
 
         await searchService.Search(query);
 
-        await searchStatisticServiceMock.Received().LogUnsuccessfulSearch(searchFilterParameter, null);
-    }
-
-    [Test]
-    public async Task Search_WithoutHitsAndWithoutPhrase_ShouldNotCallSearchStatisticService()
-    {
-        var query = new SearchQuery
-        {
-            Phrase = ""
-        };
-
-        searchApiClientMock.Search(null, null).ReturnsForAnyArgs(emptySearchResult);
-
-        await searchService.Search(query);
-
-        await searchStatisticServiceMock.Received(0).LogUnsuccessfulSearch(searchFilterParameter, null);
+        await searchStatisticService.Received(expectedCalls).LogUnsuccessfulSearch(searchFilterParameter, null);
     }
 
     [Test]
     public async Task Search_WithValidData_DeterminesEntryNotePatterns()
     {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
+        authorizationService.IsAdmin().Returns(false);
+        authorizationService.IsWriter().Returns(false);
+        authorizationService.IsSuperUser().Returns(false);
         var query = new SearchQuery { Phrase = "A" };
-        searchApiClientMock.Search(null, null).ReturnsForAnyArgs(searchResult);
-        entryRepositoryMock.GetByIdsForSearchResults(searchResult.EntryIds).Returns(new List<Entry>
+        searchApiClient.Search(null, null).ReturnsForAnyArgs(searchResult);
+        entryRepository.GetByIdsForSearchResults(searchResult.EntryIds).Returns(new List<Entry>
         {
             new()
             {
@@ -210,20 +195,31 @@ internal class SearchQueryServiceTests
                 ModifiedBy = null,
                 Translations = new List<EntryLanguage>
                 {
-                    new() { Note = "X", Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1 }, Sequence = 1 }
+                    new()
+                    {
+                        Note = "X",
+                        Language = new Language
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = null,
+                            SortIndex = 1
+                        },
+                        Sequence = 1
+                    }
                 }
             }
         });
 
         await searchService.Search(query);
 
-        entryNotePatternServiceMock.Received(1).DetermineEntryNotePatterns("X");
+        entryNotePatternService.Received(1).DetermineEntryNotePatterns("X");
     }
 
     [Test]
     public async Task Search_AsNonAdmin_ResetsExcludeFilters()
     {
-        authorizationServiceMock.IsAdmin().Returns(false);
+        authorizationService.IsAdmin().Returns(false);
         var query = new SearchQuery
         {
             AdminInfosExclude = true,

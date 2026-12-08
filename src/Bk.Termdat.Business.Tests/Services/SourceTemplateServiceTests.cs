@@ -237,8 +237,11 @@ internal class SourceTemplateServiceTests
         await unitOfWork.Received(1).SaveChangesAsync();
 
         Assert.That(createdTemplate, Is.Not.Null);
-        Assert.That(createdTemplate.Created, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
-        Assert.That(createdTemplate.CreatedBy, Is.EqualTo(sourceTemplate1.CreatedBy));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(createdTemplate.Created, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+            Assert.That(createdTemplate.CreatedBy, Is.EqualTo(sourceTemplate1.CreatedBy));
+        }
     }
 
     [Test]
@@ -259,10 +262,13 @@ internal class SourceTemplateServiceTests
         await unitOfWork.Received(1).SaveChangesAsync();
 
         Assert.That(updatedTemplate, Is.Not.Null);
-        Assert.That(updatedTemplate.Created, Is.EqualTo(sourceTemplate1.Created));
-        Assert.That(updatedTemplate.CreatedBy, Is.EqualTo(sourceTemplate1.CreatedBy));
-        Assert.That(updatedTemplate.Modified, Is.EqualTo(sourceTemplate2.Modified));
-        Assert.That(updatedTemplate.ModifiedBy, Is.EqualTo(sourceTemplate2.ModifiedBy));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(updatedTemplate.Created, Is.EqualTo(sourceTemplate1.Created));
+            Assert.That(updatedTemplate.CreatedBy, Is.EqualTo(sourceTemplate1.CreatedBy));
+            Assert.That(updatedTemplate.Modified, Is.EqualTo(sourceTemplate2.Modified));
+            Assert.That(updatedTemplate.ModifiedBy, Is.EqualTo(sourceTemplate2.ModifiedBy));
+        }
     }
 
     [Test]
@@ -303,24 +309,36 @@ internal class SourceTemplateServiceTests
         await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
 
-    private static readonly TestCaseData[] userDependentCalls =
-    [
-        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.GetAllForCurrentUser())).SetArgDisplayNames(nameof(SourceTemplateService.GetAllForCurrentUser)),
-        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.GetAllForCurrentUserAsText("de"))).SetArgDisplayNames(nameof(SourceTemplateService.GetAllForCurrentUserAsText)),
-        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.Create(new SourceTemplateModification()))).SetArgDisplayNames(nameof(SourceTemplateService.Create)),
-        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.Update(1, new SourceTemplateModification()))).SetArgDisplayNames(nameof(SourceTemplateService.Update)),
-    ];
-
-    [TestCaseSource(nameof(userDependentCalls))]
-    public async Task UserDependentCall_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException(Func<SourceTemplateService, Task> call)
+    [Test]
+    public Task GetAllForCurrentUser_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
     {
-        userAccountRepository.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
+        ArrangeMissingCurrentUser();
 
-        var exception = Assert.ThrowsAsync<EntityNotFoundException>(() => call(service));
+        return AssertThrowsCurrentUserNotFound(() => service.GetAllForCurrentUser());
+    }
 
-        Assert.That(exception.Message, Is.EqualTo(BackendTexts.CurrentUserAccountNotFound));
-        await sourceTemplateRepository.DidNotReceive().Create(Arg.Any<SourceTemplate>());
-        await unitOfWork.DidNotReceive().SaveChangesAsync();
+    [Test]
+    public Task GetAllForCurrentUserAsText_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        ArrangeMissingCurrentUser();
+
+        return AssertThrowsCurrentUserNotFound(() => service.GetAllForCurrentUserAsText("de"));
+    }
+
+    [Test]
+    public Task Create_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        ArrangeMissingCurrentUser();
+
+        return AssertThrowsCurrentUserNotFound(() => service.Create(sourceTemplateCreate));
+    }
+
+    [Test]
+    public Task Update_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    {
+        ArrangeMissingCurrentUser();
+
+        return AssertThrowsCurrentUserNotFound(() => service.Update(1, sourceTemplateUpdate));
     }
 
     [Test]
@@ -345,8 +363,26 @@ internal class SourceTemplateServiceTests
         await sourceTemplateRepository.Received(1).GetAll(user.Id);
 
         Assert.That(sourceTemplates, Is.Not.Null);
-        Assert.That(sourceTemplates.ToList(), Has.Count.EqualTo(2));
-        Assert.That(sourceTemplates.First(), Is.EqualTo("Text De1"));
-        Assert.That(sourceTemplates.Last(), Is.EqualTo("Text De2"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sourceTemplates.ToList(), Has.Count.EqualTo(2));
+            Assert.That(sourceTemplates.First(), Is.EqualTo("Text De1"));
+            Assert.That(sourceTemplates.Last(), Is.EqualTo("Text De2"));
+        }
+    }
+
+    private void ArrangeMissingCurrentUser()
+    {
+        userAccountRepository.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
+    }
+
+    private async Task AssertThrowsCurrentUserNotFound(Func<Task> call)
+    {
+        var exception = Assert.ThrowsAsync<EntityNotFoundException>(() => call());
+
+        Assert.That(exception.Message, Is.EqualTo(BackendTexts.CurrentUserAccountNotFound));
+        await sourceTemplateRepository.DidNotReceive().Create(Arg.Any<SourceTemplate>());
+        sourceTemplateRepository.DidNotReceive().Update(Arg.Any<SourceTemplate>(), Arg.Any<SourceTemplate>());
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
 }

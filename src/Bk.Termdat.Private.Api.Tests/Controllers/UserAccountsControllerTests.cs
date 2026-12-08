@@ -16,7 +16,7 @@ internal class UserAccountsControllerTests
 {
     private UserAccountsController userAccountController;
 
-    private readonly IUserAccountService userAccountServiceMock = Substitute.For<IUserAccountService>();
+    private readonly IUserAccountService userAccountService = Substitute.For<IUserAccountService>();
     private IEnumerable<UserAccountSummary> userAccounts;
     private IEnumerable<UserAccountDetail> detailedUserAccounts;
     private UserAccountDetail detailedUserAccount;
@@ -32,11 +32,11 @@ internal class UserAccountsControllerTests
         detailedUserAccount = detailFaker.Generate();
         detailedUserAccounts = Enumerable.Range(1, 8).Select(_ => detailFaker.Generate());
 
-        userAccountServiceMock.GetAll().ReturnsForAnyArgs(userAccounts);
-        userAccountServiceMock.GetAllDetails().ReturnsForAnyArgs(detailedUserAccounts);
-        userAccountServiceMock.CreateOrUpdate().ReturnsForAnyArgs(detailedUserAccount);
+        userAccountService.GetAll().ReturnsForAnyArgs(userAccounts);
+        userAccountService.GetAllDetails().ReturnsForAnyArgs(detailedUserAccounts);
+        userAccountService.CreateOrUpdate().ReturnsForAnyArgs(detailedUserAccount);
 
-        userAccountController = new UserAccountsController(userAccountServiceMock);
+        userAccountController = new UserAccountsController(userAccountService);
     }
 
     [Test]
@@ -44,15 +44,18 @@ internal class UserAccountsControllerTests
     {
         var result = await userAccountController.GetAll();
 
-        await userAccountServiceMock.Received(1).GetAll();
+        await userAccountService.Received(1).GetAll();
 
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(userAccounts));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(userAccounts));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
@@ -60,14 +63,17 @@ internal class UserAccountsControllerTests
     {
         var result = await userAccountController.CreateOrUpdate();
 
-        await userAccountServiceMock.Received(1).CreateOrUpdate();
+        await userAccountService.Received(1).CreateOrUpdate();
 
         Assert.That(result, Is.InstanceOf<OkObjectResult>());
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(detailedUserAccount));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(detailedUserAccount));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
@@ -76,10 +82,13 @@ internal class UserAccountsControllerTests
         var dto = new UserAccountModification { AuthorizedCollectionIds = null!, AuthorizedGlossaryIds = null! };
         var result = await userAccountController.Update(dto);
 
-        await userAccountServiceMock.Received(1).Update(dto);
+        await userAccountService.Received(1).Update(dto);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.InstanceOf<OkResult>());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.InstanceOf<OkResult>());
+        }
     }
 
     [Test]
@@ -87,14 +96,17 @@ internal class UserAccountsControllerTests
     {
         var result = await userAccountController.GetAllDetails();
 
-        await userAccountServiceMock.Received(1).GetAllDetails();
+        await userAccountService.Received(1).GetAllDetails();
 
         Assert.That(result, Is.Not.Null);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(detailedUserAccounts));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(detailedUserAccounts));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 }

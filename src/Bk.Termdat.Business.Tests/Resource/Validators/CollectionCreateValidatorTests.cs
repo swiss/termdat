@@ -18,7 +18,7 @@ internal class CollectionCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_WithEmptyModel_HasValidationErrors()
     {
         var model = new CollectionCreate
         {
@@ -44,7 +44,7 @@ internal class CollectionCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenCodeExceedsMaxLength()
+    public void Validate_WhenCodeExceedsMaxLength_HasValidationError()
     {
         var faker = new Faker();
         var model = new CollectionCreate

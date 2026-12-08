@@ -157,60 +157,116 @@ internal class UserAccountRepositoryTests
     }
 
     [Test]
-    public async Task UpdateShouldUpdateUserAccount()
+    public async Task Update_ValidData_ShouldUpdateUserAccount()
     {
-        var databaseUserAccount = await userAccountRepository.GetByEmail("anna.genie@test.it");
-        var updatedUserAccount = new UserAccount
+        var newUserAccount = await CreateDedicatedUserAccount("update.me@test.ch");
+        try
         {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Id = databaseUserAccount.Id,
-            Email = "updated@participant.ch",
-            FirstName = "Updated",
-            LastName = "Participant",
-        };
+            var databaseUserAccount = await userAccountRepository.GetByEmail("update.me@test.ch");
+            var updatedUserAccount = new UserAccount
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = databaseUserAccount.Id,
+                Email = "updated@participant.ch",
+                FirstName = "Updated",
+                LastName = "Participant",
+            };
 
-        userAccountRepository.Update(databaseUserAccount, updatedUserAccount);
+            userAccountRepository.Update(databaseUserAccount, updatedUserAccount);
 
-        await context.SaveChangesAsync();
+            await context.SaveChangesAsync();
 
-        var updatedDatabaseUserAccount = await userAccountRepository.GetByEmail("updated@participant.ch");
-        Assert.That(updatedDatabaseUserAccount.Email, Is.EqualTo(updatedUserAccount.Email));
-        Assert.That(updatedDatabaseUserAccount.FirstName, Is.EqualTo(updatedUserAccount.FirstName));
-        Assert.That(updatedDatabaseUserAccount.LastName, Is.EqualTo(updatedUserAccount.LastName));
+            var updatedDatabaseUserAccount = await userAccountRepository.GetByEmail("updated@participant.ch");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(updatedDatabaseUserAccount.Email, Is.EqualTo(updatedUserAccount.Email));
+                Assert.That(updatedDatabaseUserAccount.FirstName, Is.EqualTo(updatedUserAccount.FirstName));
+                Assert.That(updatedDatabaseUserAccount.LastName, Is.EqualTo(updatedUserAccount.LastName));
+            }
+        }
+        finally
+        {
+            await RemoveDedicatedUserAccount(newUserAccount);
+        }
     }
 
     [Test]
     public async Task UpdateWithRelations_ValidData_ShouldUpdateUserAccount()
     {
-        var databaseUserAccount = await userAccountRepository.GetDetailByIdForUpdate(1);
-
-        var updatedUserAccount = new UserAccount
+        var authorizedCollections = await context.Collections.Where(c => c.Id == 1 || c.Id == 2).ToListAsync();
+        var authorizedGlossaries = await context.Glossaries.Where(g => g.Id == 1 || g.Id == 2).ToListAsync();
+        var newUserAccount = await CreateDedicatedUserAccount(
+            "update.relations@test.ch",
+            userAccount =>
+            {
+                userAccount.AuthorizedCollections = authorizedCollections;
+                userAccount.AuthorizedGlossaries = authorizedGlossaries;
+            });
+        try
         {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Id = databaseUserAccount.Id,
-            Email = "updated@participant.ch",
-            FirstName = "Updated",
-            LastName = "Participant",
-            AuthorizedCollections = collections,
-            AuthorizedGlossaries = glossaries,
+            var databaseUserAccount = await userAccountRepository.GetDetailByIdForUpdate(newUserAccount.Id);
+
+            var updatedUserAccount = new UserAccount
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = databaseUserAccount.Id,
+                Email = "updated.relations@participant.ch",
+                FirstName = "Updated",
+                LastName = "Participant",
+                AuthorizedCollections = collections,
+                AuthorizedGlossaries = glossaries,
+            };
+
+            userAccountRepository.UpdateWithRelations(databaseUserAccount, updatedUserAccount);
+
+            await context.SaveChangesAsync();
+
+            var updatedDatabaseUserAccount = await userAccountRepository.GetByEmail("updated.relations@participant.ch");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(updatedDatabaseUserAccount.Email, Is.EqualTo(updatedUserAccount.Email));
+                Assert.That(updatedDatabaseUserAccount.FirstName, Is.EqualTo(updatedUserAccount.FirstName));
+                Assert.That(updatedDatabaseUserAccount.LastName, Is.EqualTo(updatedUserAccount.LastName));
+                Assert.That(updatedDatabaseUserAccount.AuthorizedCollections.Count, Is.EqualTo(2));
+                Assert.That(updatedDatabaseUserAccount.AuthorizedGlossaries.Count, Is.EqualTo(2));
+                Assert.That(updatedDatabaseUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 1), Is.Not.Null);
+                Assert.That(updatedDatabaseUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 36), Is.Not.Null);
+                Assert.That(updatedDatabaseUserAccount.AuthorizedGlossaries.FirstOrDefault(y => y.Id == 1), Is.Not.Null);
+                Assert.That(updatedDatabaseUserAccount.AuthorizedGlossaries.FirstOrDefault(y => y.Id == 3), Is.Not.Null);
+            }
+        }
+        finally
+        {
+            await RemoveDedicatedUserAccount(newUserAccount);
+        }
+    }
+
+    private async Task<UserAccount> CreateDedicatedUserAccount(string email, Action<UserAccount> configure = null)
+    {
+        var userAccount = new UserAccount
+        {
+            Email = email,
+            FirstName = "Update",
+            LastName = "Me",
+            Created = DateTime.UtcNow.AddDays(-10),
+            CreatedBy = "test1@test.ch",
+            Modified = DateTime.UtcNow.AddDays(-5),
+            ModifiedBy = "test2@test.ch",
         };
+        configure?.Invoke(userAccount);
 
-        userAccountRepository.UpdateWithRelations(databaseUserAccount, updatedUserAccount);
-
+        await userAccountRepository.Create(userAccount);
         await context.SaveChangesAsync();
 
-        var updatedDatabaseUserAccount = await userAccountRepository.GetByEmail("updated@participant.ch");
-        Assert.That(updatedDatabaseUserAccount.Email, Is.EqualTo(updatedUserAccount.Email));
-        Assert.That(updatedDatabaseUserAccount.FirstName, Is.EqualTo(updatedUserAccount.FirstName));
-        Assert.That(updatedDatabaseUserAccount.LastName, Is.EqualTo(updatedUserAccount.LastName));
-        Assert.That(updatedDatabaseUserAccount.AuthorizedCollections.Count, Is.EqualTo(2));
-        Assert.That(updatedDatabaseUserAccount.AuthorizedGlossaries.Count, Is.EqualTo(2));
-        Assert.That(updatedDatabaseUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 1), Is.Not.Null);
-        Assert.That(updatedDatabaseUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 36), Is.Not.Null);
-        Assert.That(updatedDatabaseUserAccount.AuthorizedGlossaries.FirstOrDefault(y => y.Id == 1), Is.Not.Null);
-        Assert.That(updatedDatabaseUserAccount.AuthorizedGlossaries.FirstOrDefault(y => y.Id == 3), Is.Not.Null);
+        return userAccount;
+    }
+
+    private async Task RemoveDedicatedUserAccount(UserAccount userAccount)
+    {
+        context.UserAccounts.Remove(userAccount);
+        await context.SaveChangesAsync();
     }
 
     [TestCase]

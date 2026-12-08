@@ -29,28 +29,17 @@ internal class RabbitMqHealthCheckTests
         channelFactory.ClearSubstitute();
     }
 
-    [Test]
-    public async Task CheckHealthAsync_WithHealthyStatus_ReturnsHealthy()
+    [TestCase(true, HealthStatus.Healthy)]
+    [TestCase(false, HealthStatus.Unhealthy)]
+    public async Task CheckHealthAsync_WithChannelOpenState_ReturnsExpectedStatus(bool isOpen, HealthStatus expectedStatus)
     {
         var channel = Substitute.For<IChannel>();
-        channel.IsOpen.Returns(true);
+        channel.IsOpen.Returns(isOpen);
         channelFactory.CreateChannel().Returns(channel);
 
         var result = await healthCheck.CheckHealthAsync(null!);
 
-        Assert.That(result.Status, Is.EqualTo(HealthStatus.Healthy));
-    }
-
-    [Test]
-    public async Task CheckHealthAsync_WithUnhealthyStatus_ReturnsUnhealthy()
-    {
-        var channel = Substitute.For<IChannel>();
-        channel.IsOpen.Returns(false);
-        channelFactory.CreateChannel().Returns(channel);
-
-        var result = await healthCheck.CheckHealthAsync(null!);
-
-        Assert.That(result.Status, Is.EqualTo(HealthStatus.Unhealthy));
+        Assert.That(result.Status, Is.EqualTo(expectedStatus));
     }
 
     [Test]

@@ -18,7 +18,7 @@ internal class GlossaryCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_WithEmptyModel_HasValidationErrors()
     {
         var model = new GlossaryCreate
         {
@@ -40,7 +40,7 @@ internal class GlossaryCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenCodeExceedsMaxLength()
+    public void Validate_WithCodeExceedingMaxLength_HasValidationError()
     {
         var faker = new Faker();
         var model = new GlossaryCreate

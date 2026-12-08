@@ -13,13 +13,13 @@ internal class RequiredMemberJsonModifierTests
     };
 
     [Test]
-    public void Deserialize_WithoutModifier_ThrowsForMissingRequiredMember()
+    public void IgnoreRequiredMembers_NotRegistered_DeserializeThrowsForMissingRequiredMember()
     {
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Model>("""{"Count":1}"""));
     }
 
     [Test]
-    public void Deserialize_WithModifier_LeavesMissingRequiredReferenceMemberNull()
+    public void IgnoreRequiredMembers_MissingReferenceMember_LeavesNull()
     {
         var model = JsonSerializer.Deserialize<Model>("""{"Count":1}""", Options);
 
@@ -28,13 +28,13 @@ internal class RequiredMemberJsonModifierTests
     }
 
     [Test]
-    public void Deserialize_WithModifier_ThrowsForMissingRequiredValueMember()
+    public void IgnoreRequiredMembers_MissingValueMember_KeepsRequiredAndThrows()
     {
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Model>("""{"Name":"x"}""", Options));
     }
 
     [Test]
-    public void Deserialize_WithModifier_ReadsPresentRequiredMembers()
+    public void IgnoreRequiredMembers_PresentMembers_ReadsValues()
     {
         var json = JsonSerializer.Serialize(new Model { Name = "x", Count = 2 }, Options);
 

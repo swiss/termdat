@@ -26,16 +26,129 @@ internal class EntryHeaderUpdateServiceTests
 {
     private EntryHeaderUpdateService service;
 
-    private readonly IEntryValidationService entryValidationServiceMock = Substitute.For<IEntryValidationService>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
-    private readonly IUserAccountService userAccountServiceMock = Substitute.For<IUserAccountService>();
-    private readonly IAdminInfoService adminInfoServiceMock = Substitute.For<IAdminInfoService>();
-    private readonly IEntryRepository entryRepositoryMock = Substitute.For<IEntryRepository>();
-    private readonly ISearchQueueClient searchQueueClientMock = Substitute.For<ISearchQueueClient>();
+    private readonly IEntryValidationService entryValidationService = Substitute.For<IEntryValidationService>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
+    private readonly IUserAccountService userAccountService = Substitute.For<IUserAccountService>();
+    private readonly IAdminInfoService adminInfoService = Substitute.For<IAdminInfoService>();
+    private readonly IEntryRepository entryRepository = Substitute.For<IEntryRepository>();
+    private readonly ISearchQueueClient searchQueueClient = Substitute.For<ISearchQueueClient>();
     private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
-    private readonly IUnitOfWork unitOfWorkMock = Substitute.For<IUnitOfWork>();
-    private readonly IMapper mapperMock = Substitute.For<IMapper>();
+    private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IMapper mapper = Substitute.For<IMapper>();
     private const string TestEmail = "unit@test.ch";
+
+    // The chip field updates report DataWasChanged only when SaveChangesAsync affects more than Ids.Count() + 1 rows.
+    // With Ids = { 1 }, two rows are the entry and the user account; a third row is a changed relation row.
+    private static readonly (string Name, int AffectedRows, bool ExpectedDataWasChanged)[] affectedRowCounts =
+    [
+        ("OnlyEntryRowsSaved", 2, false),
+        ("RelationRowsSaved", 3, true)
+    ];
+
+    private static readonly TestCaseData[] adminInfoActionCases =
+    [
+        .. WithAffectedRows("Add", MultiEditAction.Add, new[] { "Code1", "Code2" }),
+        .. WithAffectedRows("Set", MultiEditAction.Set, new[] { "Code1", "Code2" }),
+        .. WithAffectedRows("Remove", MultiEditAction.Remove, null)
+    ];
+
+    private static readonly TestCaseData[] glossaryActionCases =
+    [
+        .. WithAffectedRows("Add", MultiEditAction.Add, new[] { "1", "2" }, new[] { 1, 2 }),
+        .. WithAffectedRows("Set", MultiEditAction.Set, new[] { "2" }, new[] { 2 }),
+        .. WithAffectedRows("Remove", MultiEditAction.Remove, null, Array.Empty<int>())
+    ];
+
+    private static readonly TestCaseData[] relatedCollectionActionCases =
+    [
+        .. WithAffectedRows("Add", MultiEditAction.Add, new[] { "3", "4" }, new[] { 1, 2, 3, 4 }),
+        .. WithAffectedRows("Set", MultiEditAction.Set, new[] { "3", "4" }, new[] { 3, 4 }),
+        .. WithAffectedRows("Remove", MultiEditAction.Remove, null, Array.Empty<int>())
+    ];
+
+    private static readonly TestCaseData[] subjectAndDomainCases =
+    [
+        new TestCaseData(true, new[] { 2 }, new[] { 4 }).SetArgDisplayNames("Replace"),
+        new TestCaseData(false, new[] { 1, 2 }, new[] { 11, 4 }).SetArgDisplayNames("Add")
+    ];
+
+    private static readonly TestCaseData[] headerUpdateWithoutFieldCases =
+    [
+        HeaderUpdateCase("WithoutCollection", update => update.CollectionId = null),
+        HeaderUpdateCase("WithoutStatus", update => update.Status = null),
+        HeaderUpdateCase("WithoutOffice", update => update.OfficeId = null),
+        HeaderUpdateCase("WithoutReliability", update => update.Reliability = null)
+    ];
+
+    private static readonly TestCaseData[] commentChangeCases =
+    [
+        new TestCaseData(MultiEditAction.Add, "Add comment", "comment" + Environment.NewLine + "Add comment").SetArgDisplayNames("Add"),
+        new TestCaseData(MultiEditAction.Set, "Test comment", "Test comment").SetArgDisplayNames("Set")
+    ];
+
+    private static readonly TestCaseData[] commentWithoutChangeCases =
+    [
+        new TestCaseData(MultiEditAction.Remove, string.Empty, null, null).SetArgDisplayNames("RemoveEmptyComment"),
+        new TestCaseData(MultiEditAction.Set, "Set comment", "Set comment", "Set comment").SetArgDisplayNames("SetSameComment")
+    ];
+
+    private static readonly TestCaseData[] updateSourceInvalidRequestCases =
+    [
+        new TestCaseData(MultiEditAction.Remove, "newsource").SetArgDisplayNames("RemoveAction"),
+        new TestCaseData(MultiEditAction.Set, " ").SetArgDisplayNames("EmptySource")
+    ];
+
+    private static readonly string[] allSourceFields =
+    [
+        EntrySearchAndReplaceUpdate.DefinitionSource,
+        EntrySearchAndReplaceUpdate.NoteSource,
+        EntrySearchAndReplaceUpdate.ContextSource,
+        EntrySearchAndReplaceUpdate.AbbreviationSource,
+        EntrySearchAndReplaceUpdate.TerminusSource,
+        EntrySearchAndReplaceUpdate.NameSource,
+        EntrySearchAndReplaceUpdate.MetadataSource,
+        EntrySearchAndReplaceUpdate.PhraseologySource
+    ];
+
+    private static readonly TestCaseData[] setTerminusSourceCases =
+    [
+        new TestCaseData(new[] { 1 }, new[] { 1, 2, 3 }).SetArgDisplayNames("CommonLanguage"),
+        // Only entries 2 and 3 have a translation in language 3.
+        new TestCaseData(new[] { 3 }, new[] { 2, 3 }).SetArgDisplayNames("RareLanguage")
+    ];
+
+    private static readonly TestCaseData[] addSourceWhenAllDestinationValuesAreFilledCases =
+    [
+        new TestCaseData(new[] { 1, 2, 3 }, allSourceFields, new[] { 2, 3 }).SetArgDisplayNames("AllSourceFields"),
+        new TestCaseData(
+            new[] { 1, 2 },
+            new[] { EntrySearchAndReplaceUpdate.MetadataSource, EntrySearchAndReplaceUpdate.PhraseologySource },
+            new[] { 1 }).SetArgDisplayNames("MetadataAndPhraseologySource")
+    ];
+
+    private static readonly TestCaseData[] moveContentInvalidRequestCases =
+    [
+        new TestCaseData(new[] { 1 }, "", "terminus").SetArgDisplayNames("EmptySourceField"),
+        new TestCaseData(Array.Empty<int>(), "source", "terminus").SetArgDisplayNames("EmptyLanguageIds"),
+        new TestCaseData(new[] { 1 }, "terminus", "").SetArgDisplayNames("EmptyDestinationField"),
+        new TestCaseData(new[] { 1 }, "terminus", "terminus").SetArgDisplayNames("SameSourceAndDestinationField")
+    ];
+
+    private static readonly TestCaseData[] moveContentPrerequisiteNotMetCases =
+    [
+        // Entry 1, language 1: every Note is filled.
+        new TestCaseData(1, EntrySearchAndReplaceUpdate.Abbreviation, EntrySearchAndReplaceUpdate.Note).SetArgDisplayNames("NotAllDestinationFieldsAreEmpty"),
+        // Entry 4, language 1: Name, Abbreviation and Phraseology are empty, so no mandatory field would remain.
+        new TestCaseData(4, EntrySearchAndReplaceUpdate.Terminus, EntrySearchAndReplaceUpdate.Note).SetArgDisplayNames("AllBaseFieldsAreEmpty")
+    ];
+
+    private static readonly TestCaseData[] moveOnlyFirstSynonymCases =
+    [
+        // Entries 1 and 2: only entry 1, language 1 has a second synonym, and its Definition is empty.
+        new TestCaseData(new[] { 1, 2 }, new[] { 1, 2, 3 }, false).SetArgDisplayNames("OtherSynonymsWithoutDefinition"),
+        // Entry 3, language 1: the second and third synonyms already have a Definition.
+        new TestCaseData(new[] { 3 }, new[] { 1 }, true).SetArgDisplayNames("OtherSynonymsWithDefinition")
+    ];
 
     private Entry entry;
     private Entry entry1;
@@ -59,22 +172,22 @@ internal class EntryHeaderUpdateServiceTests
             ReplaceSubjects = false
         };
 
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<Entry> { entry });
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(new List<int> { 1 }))).Returns(new List<Entry> { entry });
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<Entry> { entry });
+        entryRepository.GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(new List<int> { 1 }))).Returns(new List<Entry> { entry });
 
         entry1 = CreateTestEntry(1);
         entry1.ConceptSystemPositionId = 1;
         entry2 = CreateTestEntry(2);
         entry2.ConceptSystemPositionId = 1;
 
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(new List<int> { 1, 2 }))).Returns(new List<Entry> { entry1, entry2 });
+        entryRepository.GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(new List<int> { 1, 2 }))).Returns(new List<Entry> { entry1, entry2 });
 
-        identityServiceMock.GetCurrentEmail().Returns(TestEmail);
-        entryValidationServiceMock.ValidateSubjects(Arg.Any<IEntryModification>()).Returns(new List<Subject>
+        identityService.GetCurrentEmail().Returns(TestEmail);
+        entryValidationService.ValidateSubjects(Arg.Any<IEntryModification>()).Returns(new List<Subject>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 2 }
         });
-        entryValidationServiceMock.ValidateDomains(Arg.Any<IEntryModification>()).Returns(new List<Domain.Models.Domain>
+        entryValidationService.ValidateDomains(Arg.Any<IEntryModification>()).Returns(new List<Domain.Models.Domain>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 4 }
         });
@@ -651,28 +764,28 @@ internal class EntryHeaderUpdateServiceTests
 
         authorizationService.CanEdit(Arg.Any<Entry>()).Returns(true);
         authorizationService.IsAdmin().Returns(true);
-        service = new EntryHeaderUpdateService(entryValidationServiceMock,
-            userAccountServiceMock,
-            identityServiceMock,
-            adminInfoServiceMock,
-            unitOfWorkMock,
-            entryRepositoryMock,
-            searchQueueClientMock,
+        service = new EntryHeaderUpdateService(entryValidationService,
+            userAccountService,
+            identityService,
+            adminInfoService,
+            unitOfWork,
+            entryRepository,
+            searchQueueClient,
             authorizationService,
-            mapperMock,
+            mapper,
             new NullLogger<EntryHeaderUpdateService>());
     }
 
     [TearDown]
     public void TearDown()
     {
-        entryValidationServiceMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
-        searchQueueClientMock.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        mapperMock.ClearSubstitute();
-        userAccountServiceMock.ClearSubstitute();
+        entryValidationService.ClearSubstitute();
+        identityService.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
+        searchQueueClient.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        mapper.ClearSubstitute();
+        userAccountService.ClearSubstitute();
         authorizationService.ClearSubstitute();
     }
 
@@ -680,9 +793,18 @@ internal class EntryHeaderUpdateServiceTests
     public void UpdateMandatoryHeaderFields_ForEntryWithoutPermission_ShouldThrowForbiddenException()
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(false);
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = false }]);
+        entryRepository.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns(
+        [
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 1,
+                Deleted = false
+            }
+        ]);
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(new Entry { CreatedBy = null, ModifiedBy = null });
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(new Entry { CreatedBy = null, ModifiedBy = null });
 
         Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
     }
@@ -690,19 +812,31 @@ internal class EntryHeaderUpdateServiceTests
     [Test]
     public void UpdateMandatoryHeaderFields_ForEntryWithDeletedFlag_ShouldThrowCanNotBeChangedException()
     {
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }]);
+        entryRepository.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns(
+        [
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 1,
+                Deleted = true
+            }
+        ]);
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(new Entry { CreatedBy = null, ModifiedBy = null });
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(new Entry { CreatedBy = null, ModifiedBy = null });
 
         Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
     }
 
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_ReplaceSubjectAndDomainReplace_CallsDependencies()
+    [TestCaseSource(nameof(subjectAndDomainCases))]
+    public async Task UpdateMandatoryHeaderFields_AddOrReplaceSubjectAndDomain_CallsDependencies(
+        bool replaceSubjects,
+        int[] expectedSubjectIds,
+        int[] expectedDomainIds)
     {
         entryHeaderUpdate.SubjectIds = [2];
         entryHeaderUpdate.DomainIds = [4];
-        entryHeaderUpdate.ReplaceSubjects = true;
+        entryHeaderUpdate.ReplaceSubjects = replaceSubjects;
 
         var mappedUpdateEntry = new Entry()
         {
@@ -712,63 +846,30 @@ internal class EntryHeaderUpdateServiceTests
             Subjects = new List<Subject>() { new() { CreatedBy = null, ModifiedBy = null, Id = 2 } },
             Domains = new List<Domain.Models.Domain>() { new() { CreatedBy = null, ModifiedBy = null, Id = 4 } },
         };
+        EntryUpdate mappedEntryUpdate = null;
+        Entry updatedEntry = null;
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedUpdateEntry);
+        mapper.Map<Entry>(Arg.Do<EntryUpdate>(x => mappedEntryUpdate = x)).Returns(mappedUpdateEntry);
+        entryRepository.UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
 
-        Assert.That(mappedUpdateEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedUpdateEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(entryHeaderUpdate.Ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.SubjectIds.Equals(entryHeaderUpdate.SubjectIds) &&
-            arg.DomainIds.Equals(entryHeaderUpdate.DomainIds)));
-        entryRepositoryMock.Received(1).UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Is<Entry>(x =>
-            x.Subjects.Count == 1 &&
-            x.Domains.Count == 1 &&
-            x.Subjects.First().Id == 2 &&
-            x.Domains.First().Id == 4));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_AddSubjectAndDomain_CallsDependencies()
-    {
-        entryHeaderUpdate.SubjectIds = [2];
-        entryHeaderUpdate.DomainIds = [4];
-        entryHeaderUpdate.ReplaceSubjects = false;
-
-        var mappedUpdateEntry = new Entry()
+        using (Assert.EnterMultipleScope())
         {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Id = entry.Id,
-            Subjects = new List<Subject>() { new() { CreatedBy = null, ModifiedBy = null, Id = 2 } },
-            Domains = new List<Domain.Models.Domain>() { new() { CreatedBy = null, ModifiedBy = null, Id = 4 } },
-        };
+            Assert.That(mappedUpdateEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedUpdateEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.True);
+            Assert.That(mappedEntryUpdate.SubjectIds, Is.SameAs(entryHeaderUpdate.SubjectIds));
+            Assert.That(mappedEntryUpdate.DomainIds, Is.SameAs(entryHeaderUpdate.DomainIds));
+            Assert.That(updatedEntry.Subjects.Select(s => s.Id), Is.EqualTo(expectedSubjectIds));
+            Assert.That(updatedEntry.Domains.Select(d => d.Id), Is.EqualTo(expectedDomainIds));
+        }
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedUpdateEntry);
-
-        var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
-
-        Assert.That(mappedUpdateEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedUpdateEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(entryHeaderUpdate.Ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.SubjectIds.Equals(entryHeaderUpdate.SubjectIds) &&
-            arg.DomainIds.Equals(entryHeaderUpdate.DomainIds)));
-        entryRepositoryMock.Received(1).UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Is<Entry>(x =>
-            x.Subjects.Count == 2 &&
-            x.Domains.Count == 2 &&
-            x.Subjects.First().Id == 1 &&
-            x.Domains.First().Id == 11 &&
-            x.Subjects.Last().Id == 2 &&
-            x.Domains.Last().Id == 4));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(entryHeaderUpdate.Ids)));
+        mapper.Received(1).Map<Entry>(Arg.Any<EntryUpdate>());
+        entryRepository.Received(1).UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -790,41 +891,36 @@ internal class EntryHeaderUpdateServiceTests
             Subjects = new List<Subject>() { new() { CreatedBy = null, ModifiedBy = null, Id = 2 } },
             Domains = new List<Domain.Models.Domain>() { new() { CreatedBy = null, ModifiedBy = null, Id = 4 } },
         };
+        EntryUpdate mappedEntryUpdate = null;
+        Entry updatedEntry = null;
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        mapper.Map<Entry>(Arg.Do<EntryUpdate>(x => mappedEntryUpdate = x)).Returns(mappedEntry);
+        entryRepository.UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(entryHeaderUpdate.Ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.Id == entryHeaderUpdate.Ids[0] &&
-            arg.OfficeId == entryHeaderUpdate.OfficeId &&
-            arg.CollectionId == entryHeaderUpdate.CollectionId &&
-            arg.Reliability == entryHeaderUpdate.Reliability &&
-            arg.Status.Equals(entryHeaderUpdate.Status) &&
-            arg.SubjectIds.Equals(entryHeaderUpdate.SubjectIds) &&
-            arg.DomainIds.Equals(entryHeaderUpdate.DomainIds)));
-        await entryValidationServiceMock.Received(1).ValidateCollection(Arg.Is<EntryUpdate>(u => u.CollectionId == entryHeaderUpdate.CollectionId));
-        await entryValidationServiceMock.Received(1).ValidateOffice(Arg.Is<EntryUpdate>(u => u.OfficeId == entryHeaderUpdate.OfficeId));
-        entryRepositoryMock.Received(1).UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Is<Entry>(x =>
-        x.ConcurrencyToken == entry.ConcurrencyToken &&
-        x.Identification == entry.Identification &&
-        x.AdminInfo == entry.AdminInfo &&
-        x.Deleted == entry.Deleted &&
-        x.Comment == entry.Comment &&
-        x.ConceptSystemPosition.Id == entry.ConceptSystemPosition.Id &&
-        x.ConceptSystemPositionId == entry.ConceptSystemPositionId &&
-        x.Status == Domain.Models.Status.InProgress &&
-        x.Reliability == Domain.Models.Reliability.Tentative &&
-        x.CollectionId == 2 &&
-        x.OfficeId == 2 &&
-        x.Subjects.First().Id == 2 &&
-        x.Domains.First().Id == 4));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.True);
+            AssertMappedHeaderFields(mappedEntryUpdate);
+            AssertHasOriginalNonHeaderValues(updatedEntry);
+            Assert.That(updatedEntry.Status, Is.EqualTo(Domain.Models.Status.InProgress));
+            Assert.That(updatedEntry.Reliability, Is.EqualTo(Domain.Models.Reliability.Tentative));
+            Assert.That(updatedEntry.CollectionId, Is.EqualTo(2));
+            Assert.That(updatedEntry.OfficeId, Is.EqualTo(2));
+            Assert.That(updatedEntry.Subjects.First().Id, Is.EqualTo(2));
+            Assert.That(updatedEntry.Domains.First().Id, Is.EqualTo(4));
+        }
+
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(entryHeaderUpdate.Ids)));
+        mapper.Received(1).Map<Entry>(Arg.Any<EntryUpdate>());
+        await entryValidationService.Received(1).ValidateCollection(Arg.Is<EntryUpdate>(u => u.CollectionId == entryHeaderUpdate.CollectionId));
+        await entryValidationService.Received(1).ValidateOffice(Arg.Is<EntryUpdate>(u => u.OfficeId == entryHeaderUpdate.OfficeId));
+        entryRepository.Received(1).UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -849,128 +945,54 @@ internal class EntryHeaderUpdateServiceTests
             Subjects = new List<Subject>() { new() { CreatedBy = null, ModifiedBy = null, Id = 1 } },
             Domains = new List<Domain.Models.Domain>() { new() { CreatedBy = null, ModifiedBy = null, Id = 11 } },
         };
+        EntryUpdate mappedEntryUpdate = null;
+        Entry updatedEntry = null;
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        mapper.Map<Entry>(Arg.Do<EntryUpdate>(x => mappedEntryUpdate = x)).Returns(mappedEntry);
+        entryRepository.UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.False);
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(entryHeaderUpdate.Ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.Id == entryHeaderUpdate.Ids[0] &&
-            arg.OfficeId == entryHeaderUpdate.OfficeId &&
-            arg.CollectionId == entryHeaderUpdate.CollectionId &&
-            arg.Reliability == entryHeaderUpdate.Reliability &&
-            arg.Status.Equals(entryHeaderUpdate.Status) &&
-            arg.SubjectIds.Equals(entryHeaderUpdate.SubjectIds) &&
-            arg.DomainIds.Equals(entryHeaderUpdate.DomainIds)));
-        await entryValidationServiceMock.Received(1).ValidateCollection(Arg.Is<EntryUpdate>(u => u.CollectionId == entryHeaderUpdate.CollectionId));
-        await entryValidationServiceMock.Received(1).ValidateOffice(Arg.Is<EntryUpdate>(u => u.OfficeId == entryHeaderUpdate.OfficeId));
-        entryRepositoryMock.Received(1).UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.False);
+            AssertMappedHeaderFields(mappedEntryUpdate);
+            AssertHasOriginalValues(updatedEntry);
+        }
+
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(entryHeaderUpdate.Ids)));
+        mapper.Received(1).Map<Entry>(Arg.Any<EntryUpdate>());
+        await entryValidationService.Received(1).ValidateCollection(Arg.Is<EntryUpdate>(u => u.CollectionId == entryHeaderUpdate.CollectionId));
+        await entryValidationService.Received(1).ValidateOffice(Arg.Is<EntryUpdate>(u => u.OfficeId == entryHeaderUpdate.OfficeId));
+        entryRepository.Received(1).UpdateMandatoryHeaderFields(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_WithEmptyCollection_ShouldSetModified()
+    [TestCaseSource(nameof(headerUpdateWithoutFieldCases))]
+    public async Task UpdateMandatoryHeaderFields_WithoutOneHeaderField_ShouldSetModified(Action<EntryHeaderUpdate> removeField)
     {
-        entryHeaderUpdate.CollectionId = null;
+        removeField(entryHeaderUpdate);
 
         var mappedEntry = new Entry()
         {
             CreatedBy = null,
             ModifiedBy = null,
-            Id = entry.Id,
-            OfficeId = 2,
-            CollectionId = entry.CollectionId,
-            Reliability = Domain.Models.Reliability.Tentative,
-            Status = Domain.Models.Status.InProgress,
+            Id = entry.Id
         };
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
 
         var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
-    }
-
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_WithoutStatus_ShouldSetModified()
-    {
-        entryHeaderUpdate.Status = null;
-
-        var mappedEntry = new Entry()
+        using (Assert.EnterMultipleScope())
         {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Id = entry.Id,
-            OfficeId = 2,
-            CollectionId = 2,
-            Reliability = Domain.Models.Reliability.Verified,
-            Status = Domain.Models.Status.InProgress,
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
-    }
-
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_WithoutOffice_ShouldSetModified()
-    {
-        entryHeaderUpdate.OfficeId = null;
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Id = entry.Id,
-            OfficeId = entry.OfficeId,
-            CollectionId = 2,
-            Reliability = Domain.Models.Reliability.Tentative,
-            Status = Domain.Models.Status.Validated,
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
-    }
-
-    [Test]
-    public async Task UpdateMandatoryHeaderFields_WithoutReliability_ShouldSetModified()
-    {
-        entryHeaderUpdate.Reliability = null;
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Id = entry.Id,
-            OfficeId = entry.OfficeId,
-            CollectionId = entry.CollectionId,
-            Reliability = Domain.Models.Reliability.Verified,
-            Status = Domain.Models.Status.InProgress,
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateMandatoryHeaderFields(entryHeaderUpdate);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.True);
+        }
     }
 
     [Test]
@@ -978,7 +1000,16 @@ internal class EntryHeaderUpdateServiceTests
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(true);
         authorizationService.IsAdmin().Returns(false);
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = false }]);
+        entryRepository.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns(
+        [
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 1,
+                Deleted = false
+            }
+        ]);
         authorizationService.GetAuthorizedCollectionIds().Returns([4]);
 
         Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
@@ -989,7 +1020,16 @@ internal class EntryHeaderUpdateServiceTests
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(false);
         var ids = new List<int> { 1 };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = false }]);
+        entryRepository.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns(
+        [
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 1,
+                Deleted = false
+            }
+        ]);
 
         var dto = new EntryChipFieldUpdate
         {
@@ -1004,7 +1044,7 @@ internal class EntryHeaderUpdateServiceTests
     public void UpdateGlossaries_ForEntryWithDeletedFlag_ShouldThrowCanNotBeChangedException()
     {
         var ids = new List<int> { 1 };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }]);
+        entryRepository.GetByIdsForUpdate(Arg.Is(ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }]);
 
         var dto = new EntryChipFieldUpdate
         {
@@ -1013,35 +1053,6 @@ internal class EntryHeaderUpdateServiceTests
         };
 
         Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateGlossaries(dto));
-    }
-
-    [Test]
-    public async Task UpdateGlossaries_WithValidData_ShouldSetModified()
-    {
-        var dto = new EntryChipFieldUpdate
-        {
-            Action = MultiEditAction.Add,
-            Codes = new List<string> { "1", "2" },
-            Ids = new List<int> { 1 }
-        };
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Glossaries = new List<Glossary>
-            {
-                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 },
-                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }
-            },
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        await service.UpdateGlossaries(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
     }
 
     [Test]
@@ -1086,134 +1097,60 @@ internal class EntryHeaderUpdateServiceTests
         Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateGlossaries(dto));
     }
 
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateGlossaries_WithAdd_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
+    [TestCaseSource(nameof(glossaryActionCases))]
+    public async Task UpdateGlossaries_ForAction_ShouldCallServicesAndReturnDataWasChangedCorrectly(
+        MultiEditAction action,
+        string[] codes,
+        int[] glossaryIds,
+        int affectedRows,
+        bool expectedDataWasChanged)
     {
         var ids = new List<int> { 1 };
-
         var dto = new EntryChipFieldUpdate
         {
-            Action = MultiEditAction.Add,
-            Codes = new List<string> { "1", "2" },
+            Action = action,
+            Codes = codes,
             Ids = ids
         };
-        var glossaryIds = new List<int> { 1, 2 };
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
 
-        var mappedEntry = new Entry()
+        unitOfWork.SaveChangesAsync().Returns(affectedRows);
+
+        var mappedEntry = new Entry { CreatedBy = null, ModifiedBy = null };
+        var validatedGlossaries = glossaryIds.Select(id => new Glossary
         {
             CreatedBy = null,
             ModifiedBy = null,
-            Glossaries = new List<Glossary>
-            {
-                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 },
-                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }
-            },
-        };
+            Code = null,
+            Id = id
+        }).ToList();
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        Entry updatedEntry = null;
 
-        var updateResult = await service.UpdateGlossaries(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.GlossaryIds.SequenceEqual(glossaryIds)));
-        await entryValidationServiceMock.Received(1).ValidateGlossaries(Arg.Is<EntryUpdate>(arg =>
-            arg.GlossaryIds.SequenceEqual(glossaryIds)));
-        entryRepositoryMock.Received(1).UpdateGlossaries(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.Glossaries == mappedEntry.Glossaries));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateGlossaries_WithSet_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
-    {
-        var ids = new List<int> { 1 };
-        var dto = new EntryChipFieldUpdate
-        {
-            Action = MultiEditAction.Set,
-            Codes = new List<string> { "2" },
-            Ids = ids
-        };
-        var glossaryIds = new List<int> { 2 };
-
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Glossaries = new List<Glossary>
-            {
-                new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }
-            },
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        entryValidationService.ValidateGlossaries(Arg.Any<IEntryModification>()).Returns(validatedGlossaries);
+        entryRepository.UpdateGlossaries(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateGlossaries(dto);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.GlossaryIds.SequenceEqual(glossaryIds)));
-        await entryValidationServiceMock.Received(1).ValidateGlossaries(Arg.Is<EntryUpdate>(arg =>
-            arg.GlossaryIds.SequenceEqual(glossaryIds)));
-        entryRepositoryMock.Received(1).UpdateGlossaries(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.Glossaries == mappedEntry.Glossaries));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateGlossaries_WithRemove_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
-    {
-        var ids = new List<int> { 1 };
-        var dto = new EntryChipFieldUpdate
+        using (Assert.EnterMultipleScope())
         {
-            Codes = null,
-            Action = MultiEditAction.Remove,
-            Ids = ids
-        };
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
+            AssertHasOriginalValues(updatedEntry);
+            Assert.That(updatedEntry.Glossaries, Is.SameAs(validatedGlossaries));
+        }
 
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
-
-        var mappedEntry = new Entry { CreatedBy = null, ModifiedBy = null, Glossaries = new List<Glossary>() };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateGlossaries(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.GlossaryIds.SequenceEqual(new List<int>())));
-        await entryValidationServiceMock.Received(1).ValidateGlossaries(Arg.Is<EntryUpdate>(arg =>
-            arg.GlossaryIds.SequenceEqual(new List<int>())));
-        entryRepositoryMock.Received(1).UpdateGlossaries(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.Glossaries == mappedEntry.Glossaries));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        mapper.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
+            arg.GlossaryIds.SequenceEqual(glossaryIds)));
+        await entryValidationService.Received(1).ValidateGlossaries(Arg.Is<EntryUpdate>(arg =>
+            arg.GlossaryIds.SequenceEqual(glossaryIds)));
+        entryRepository.Received(1).UpdateGlossaries(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1250,14 +1187,17 @@ internal class EntryHeaderUpdateServiceTests
         Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateAdminInfos(dto));
     }
 
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateAdminInfos_WithAdd_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
+    [TestCaseSource(nameof(adminInfoActionCases))]
+    public async Task UpdateAdminInfos_ForAction_ShouldCallServicesAndReturnDataWasChangedCorrectly(
+        MultiEditAction action,
+        string[] expectedAdminInfoCodes,
+        int affectedRows,
+        bool expectedDataWasChanged)
     {
         var ids = new List<int> { 1 };
         var dto = new EntryChipFieldInputUpdate
         {
-            Action = MultiEditAction.Add,
+            Action = action,
             Ids = ids,
             Codes = new List<AdminInfoSummary> {
                 new() { Id = 1, Code = "Code1" },
@@ -1265,125 +1205,42 @@ internal class EntryHeaderUpdateServiceTests
             },
         };
 
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
+        unitOfWork.SaveChangesAsync().Returns(affectedRows);
 
-        var mappedEntry = new Entry()
+        var mappedEntry = new Entry { CreatedBy = null, ModifiedBy = null };
+        var validatedAdminInfos = (expectedAdminInfoCodes ?? []).Select(code => new AdminInfo
         {
+            Code = code,
             CreatedBy = null,
-            ModifiedBy = null,
-            AdminInfos = new List<AdminInfo>
-            {
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 },
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 2 }
-            },
-        };
+            ModifiedBy = null
+        }).ToList();
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        Entry updatedEntry = null;
+        EntryUpdate mappedUpdate = null;
+
+        mapper.Map<Entry>(Arg.Do<EntryUpdate>(x => mappedUpdate = x)).Returns(mappedEntry);
+        entryValidationService.ValidateAdminInfos(Arg.Any<IEntryModification>()).Returns(validatedAdminInfos);
+        entryRepository.UpdateAdminInfos(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateAdminInfos(dto);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        entryRepositoryMock.Received(1).UpdateAdminInfos(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.AdminInfos == mappedEntry.AdminInfos));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateAdminInfos_WithSet_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
-    {
-        var ids = new List<int> { 1 };
-        var dto = new EntryChipFieldInputUpdate
+        using (Assert.EnterMultipleScope())
         {
-            Action = MultiEditAction.Set,
-            Ids = ids,
-            Codes = new List<AdminInfoSummary> {
-                new() { Id = 1, Code = "Code1" },
-                new() { Id = 2, Code = "Code2" },
-            },
-        };
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
+            AssertHasOriginalValues(updatedEntry);
+            Assert.That(updatedEntry.AdminInfos, Is.SameAs(validatedAdminInfos));
+            Assert.That(mappedUpdate.AdminInfos?.Select(adminInfo => adminInfo.Code), Is.EqualTo(expectedAdminInfoCodes));
+        }
 
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            AdminInfos = new List<AdminInfo>
-            {
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 },
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 2 }
-            },
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateAdminInfos(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        entryRepositoryMock.Received(1).UpdateAdminInfos(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.AdminInfos == mappedEntry.AdminInfos));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateAdminInfos_WithRemove_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
-    {
-        var ids = new List<int> { 1 };
-        var dto = new EntryChipFieldInputUpdate
-        {
-            Action = MultiEditAction.Remove,
-            Ids = ids,
-            Codes = new List<AdminInfoSummary> {
-                new() { Id = 1, Code = "Code1" },
-                new() { Id = 2, Code = "Code2" },
-            },
-        };
-
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            AdminInfos = new List<AdminInfo>
-            {
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 },
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 2 }
-            },
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateAdminInfos(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg => arg.AdminInfos == null));
-        entryRepositoryMock.Received(1).UpdateAdminInfos(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.AdminInfos == mappedEntry.AdminInfos));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        mapper.Received(1).Map<Entry>(Arg.Any<EntryUpdate>());
+        entryRepository.Received(1).UpdateAdminInfos(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1429,140 +1286,61 @@ internal class EntryHeaderUpdateServiceTests
         Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateRelatedCollections(dto));
     }
 
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateRelatedCollections_WithAdd_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
+    [TestCaseSource(nameof(relatedCollectionActionCases))]
+    public async Task UpdateRelatedCollections_ForAction_ShouldCallServicesAndReturnDataWasChangedCorrectly(
+        MultiEditAction action,
+        string[] codes,
+        int[] collectionIds,
+        int affectedRows,
+        bool expectedDataWasChanged)
     {
         var ids = new List<int> { 1 };
-        var collectionIds = new List<int> { 1, 2, 3, 4, };
         var dto = new EntryChipFieldUpdate
         {
-            Action = MultiEditAction.Add,
+            Action = action,
             Ids = ids,
-            Codes = new List<string> { "3", "4" }
+            Codes = codes
         };
 
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
+        unitOfWork.SaveChangesAsync().Returns(affectedRows);
 
-        var mappedEntry = new Entry()
+        var mappedEntry = new Entry { CreatedBy = null, ModifiedBy = null };
+        var validatedCollections = collectionIds.Select(id => new Collection
         {
+            Code = null,
             CreatedBy = null,
             ModifiedBy = null,
-            RelatedCollections = new List<Collection>
-            {
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 },
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 2 },
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 3 },
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 4 }
-            },
-        };
+            Id = id
+        }).ToList();
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        Entry updatedEntry = null;
+
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        entryValidationService.ValidateRelatedCollections(Arg.Any<IEntryModification>()).Returns(validatedCollections);
+        entryRepository.UpdateRelatedCollections(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateRelatedCollections(dto);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
+            AssertHasOriginalValues(updatedEntry);
+            Assert.That(updatedEntry.RelatedCollections, Is.SameAs(validatedCollections));
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        mapper.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
             arg.RelatedCollectionIds.SequenceEqual(collectionIds)));
-        await entryValidationServiceMock.Received(1)
+        await entryValidationService.Received(1)
             .ValidateRelatedCollections(Arg.Is<EntryUpdate>(arg =>
                 arg.RelatedCollectionIds.SequenceEqual(collectionIds)));
-        entryRepositoryMock.Received(1).UpdateRelatedCollections(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.RelatedCollections == mappedEntry.RelatedCollections));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateRelatedCollections_WithSet_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
-    {
-        var ids = new List<int> { 1 };
-        var collectionIds = new List<int> { 3, 4, };
-        var dto = new EntryChipFieldUpdate
-        {
-            Action = MultiEditAction.Set,
-            Ids = ids,
-            Codes = new List<string> { "3", "4" }
-        };
-
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            RelatedCollections = new List<Collection>
-            {
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 3 },
-                new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 4 }
-            },
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateRelatedCollections(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.RelatedCollectionIds.SequenceEqual(collectionIds)));
-        await entryValidationServiceMock.Received(1)
-            .ValidateRelatedCollections(Arg.Is<EntryUpdate>(arg =>
-                arg.RelatedCollectionIds.SequenceEqual(collectionIds)));
-        entryRepositoryMock.Received(1).UpdateRelatedCollections(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.RelatedCollections == mappedEntry.RelatedCollections));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [TestCase(2, false)]
-    [TestCase(3, true)]
-    public async Task UpdateRelatedCollections_WithRemove_ShouldCallServicesAndReturnDataWasChangedCorrectly(int affectedRows, bool expectedDataWasChanged)
-    {
-        var ids = new List<int> { 1 };
-        var dto = new EntryChipFieldUpdate
-        {
-            Codes = null,
-            Action = MultiEditAction.Remove,
-            Ids = ids,
-        };
-
-        unitOfWorkMock.SaveChangesAsync().Returns(affectedRows);
-
-        var mappedEntry = new Entry { CreatedBy = null, ModifiedBy = null, RelatedCollections = new List<Collection>() };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateRelatedCollections(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            arg.RelatedCollectionIds.SequenceEqual(new List<int>())));
-        await entryValidationServiceMock.Received(1)
-            .ValidateRelatedCollections(Arg.Is<EntryUpdate>(arg =>
-                arg.RelatedCollectionIds.SequenceEqual(new List<int>())));
-        entryRepositoryMock.Received(1).UpdateRelatedCollections(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x) &&
-            x.RelatedCollections == mappedEntry.RelatedCollections));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        entryRepository.Received(1).UpdateRelatedCollections(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1590,57 +1368,55 @@ internal class EntryHeaderUpdateServiceTests
             Ids = ids,
             Comment = "Add comment"
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }]);
+        entryRepository.GetByIdsForUpdate(Arg.Is(ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }]);
 
         Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateComment(dto));
     }
 
-    [Test]
-    public async Task UpdateComment_WithAdd_ShouldCallServices()
+    [TestCaseSource(nameof(commentChangeCases))]
+    public async Task UpdateComment_WithAddOrSet_ShouldCallServicesAndUpdateComment(
+        MultiEditAction action,
+        string comment,
+        string expectedComment)
     {
         var ids = new List<int> { 1 };
         var dto = new EntryCommentUpdate
         {
-            Action = MultiEditAction.Add,
+            Action = action,
             Ids = ids,
-            Comment = "Add comment"
+            Comment = comment
         };
 
         var mappedEntry = new Entry()
         {
             CreatedBy = null,
             ModifiedBy = null,
-            Comment = "comment" + Environment.NewLine + "Add comment"
+            Comment = expectedComment
         };
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        Entry updatedEntry = null;
+
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        entryRepository.UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateComment(dto);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.True);
+            AssertHasOriginalValuesAndNavigationsExceptComment(updatedEntry);
+            Assert.That(updatedEntry.Comment, Is.EqualTo(expectedComment));
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg => string.Equals(arg.Comment, "comment" + Environment.NewLine + "Add comment", StringComparison.Ordinal)));
-        entryRepositoryMock.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Is<Entry>(x =>
-        x.ConcurrencyToken == entry.ConcurrencyToken &&
-        x.Status == entry.Status &&
-        x.Reliability == entry.Reliability &&
-        x.Identification == entry.Identification &&
-        x.AdminInfo == entry.AdminInfo &&
-        x.Deleted == entry.Deleted &&
-        x.Office.Id == entry.Office.Id &&
-        x.OfficeId == entry.OfficeId &&
-        x.Collection.Id == entry.Collection.Id &&
-        x.CollectionId == entry.CollectionId &&
-        x.ConceptSystemPosition.Id == entry.ConceptSystemPosition.Id &&
-        x.ConceptSystemPositionId == entry.ConceptSystemPositionId &&
-        x.Comment == "comment" + Environment.NewLine + "Add comment"));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        mapper.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg => string.Equals(arg.Comment, expectedComment, StringComparison.Ordinal)));
+        entryRepository.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1656,94 +1432,45 @@ internal class EntryHeaderUpdateServiceTests
 
         var mappedEntry = new Entry { CreatedBy = null, ModifiedBy = null };
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        Entry updatedEntry = null;
+
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        entryRepository.UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateComment(dto);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.True);
+            AssertHasOriginalValuesAndNavigationsExceptComment(updatedEntry);
+            Assert.That(updatedEntry.Comment, Is.Null.Or.Empty);
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        mapper.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
             string.IsNullOrEmpty(arg.Comment)));
-        entryRepositoryMock.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Is<Entry>(x =>
-        x.ConcurrencyToken == entry.ConcurrencyToken &&
-        x.Status == entry.Status &&
-        x.Reliability == entry.Reliability &&
-        x.Identification == entry.Identification &&
-        x.AdminInfo == entry.AdminInfo &&
-        x.Deleted == entry.Deleted &&
-        x.Office.Id == entry.Office.Id &&
-        x.OfficeId == entry.OfficeId &&
-        x.Collection.Id == entry.Collection.Id &&
-        x.CollectionId == entry.CollectionId &&
-        x.ConceptSystemPosition.Id == entry.ConceptSystemPosition.Id &&
-        x.ConceptSystemPositionId == entry.ConceptSystemPositionId &&
-        string.IsNullOrEmpty(x.Comment)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        entryRepository.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
-    [Test]
-    public async Task UpdateComment_WithSet_ShouldCallServices()
+    [TestCaseSource(nameof(commentWithoutChangeCases))]
+    public async Task UpdateComment_RemoveOrSetWithoutChange_ShouldCallServicesAndReturnNoDataChange(
+        MultiEditAction action,
+        string existingComment,
+        string comment,
+        string expectedComment)
     {
         var ids = new List<int> { 1 };
+        entry.Comment = existingComment;
         var dto = new EntryCommentUpdate
         {
-            Action = MultiEditAction.Set,
-            Ids = ids,
-            Comment = "Test comment"
-        };
-
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Comment = "Test comment"
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateComment(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.True);
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg => string.Equals(arg.Comment, "Test comment", StringComparison.Ordinal)));
-        entryRepositoryMock.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Is<Entry>(x =>
-        x.ConcurrencyToken == entry.ConcurrencyToken &&
-        x.Status == entry.Status &&
-        x.Reliability == entry.Reliability &&
-        x.Identification == entry.Identification &&
-        x.AdminInfo == entry.AdminInfo &&
-        x.Deleted == entry.Deleted &&
-        x.Office.Id == entry.Office.Id &&
-        x.OfficeId == entry.OfficeId &&
-        x.Collection.Id == entry.Collection.Id &&
-        x.CollectionId == entry.CollectionId &&
-        x.ConceptSystemPosition.Id == entry.ConceptSystemPosition.Id &&
-        x.ConceptSystemPositionId == entry.ConceptSystemPositionId &&
-        x.Comment == "Test comment"));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task UpdateComment_RemoveWithoutChange_ShouldCallServicesAndReturnNoDataChange()
-    {
-        var ids = new List<int> { 1 };
-        entry.Comment = string.Empty;
-        var dto = new EntryCommentUpdate
-        {
-            Comment = null,
-            Action = MultiEditAction.Remove,
+            Comment = comment,
+            Action = action,
             Ids = ids,
         };
 
@@ -1751,61 +1478,31 @@ internal class EntryHeaderUpdateServiceTests
         {
             CreatedBy = null,
             ModifiedBy = null,
-            Comment = string.Empty
+            Comment = existingComment
         };
 
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        Entry updatedEntry = null;
+
+        mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
+        entryRepository.UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Do<Entry>(x => updatedEntry = x));
 
         var updateResult = await service.UpdateComment(dto);
 
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.False);
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg =>
-            string.IsNullOrEmpty(arg.Comment)));
-        entryRepositoryMock.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task UpdateComment_SetWithoutChange_ShouldCallServicesAndReturnNoDataChange()
-    {
-        var ids = new List<int> { 1 };
-        entry.Comment = "Set comment";
-        var dto = new EntryCommentUpdate
+        using (Assert.EnterMultipleScope())
         {
-            Action = MultiEditAction.Set,
-            Ids = ids,
-            Comment = "Set comment"
-        };
+            Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(updateResult.DataWasChanged, Is.False);
+            AssertHasOriginalValues(updatedEntry);
+        }
 
-        var mappedEntry = new Entry()
-        {
-            CreatedBy = null,
-            ModifiedBy = null,
-            Comment = "Set comment"
-        };
-
-        mapperMock.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(mappedEntry);
-
-        var updateResult = await service.UpdateComment(dto);
-
-        Assert.That(mappedEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(mappedEntry.Modified, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(updateResult.DataWasChanged, Is.False);
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        mapperMock.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg => string.Equals(arg.Comment, "Set comment", StringComparison.Ordinal)));
-        entryRepositoryMock.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Is<Entry>(x => EntryHasOriginalValues(x)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        mapper.Received(1).Map<Entry>(Arg.Is<EntryUpdate>(arg => string.Equals(arg.Comment, expectedComment, StringComparison.Ordinal)));
+        entryRepository.Received(1).UpdateWithoutRelations(Arg.Any<Entry>(), Arg.Any<Entry>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is(dto.Ids));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1823,11 +1520,11 @@ internal class EntryHeaderUpdateServiceTests
 
         Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateConceptSystemPosition(dto));
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1840,18 +1537,18 @@ internal class EntryHeaderUpdateServiceTests
             Ids = ids,
             ConceptSystemPositionId = 5
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(ids)).Returns(new List<Entry>
+        entryRepository.GetByIdsForUpdate(Arg.Is(ids)).Returns(new List<Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false }
         });
         Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateConceptSystemPosition(dto));
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1867,11 +1564,11 @@ internal class EntryHeaderUpdateServiceTests
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateConceptSystemPosition(dto));
 
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
     [TestCase(5, true)]
@@ -1887,26 +1584,29 @@ internal class EntryHeaderUpdateServiceTests
         };
         List<int> updatedIndexIds = null;
 
-        await entryRepositoryMock.GetByIdsForIndex(Arg.Do<IEnumerable<int>>(x =>
+        await entryRepository.GetByIdsForIndex(Arg.Do<IEnumerable<int>>(x =>
         {
             updatedIndexIds = x.ToList();
         }));
         var updateResult = await service.UpdateConceptSystemPosition(dto);
 
-        Assert.That(entry1.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(entry1.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
-        Assert.That(entry1.ConceptSystemPositionId, Is.EqualTo(conceptSystemPositionId));
-        Assert.That(entry2.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(entry2.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
-        Assert.That(entry2.ConceptSystemPositionId, Is.EqualTo(conceptSystemPositionId));
-        Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
-        Assert.That(updatedIndexIds, Is.EqualTo(ids));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry1.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(entry1.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
+            Assert.That(entry1.ConceptSystemPositionId, Is.EqualTo(conceptSystemPositionId));
+            Assert.That(entry2.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(entry2.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
+            Assert.That(entry2.ConceptSystemPositionId, Is.EqualTo(conceptSystemPositionId));
+            Assert.That(updateResult.DataWasChanged, Is.EqualTo(expectedDataWasChanged));
+            Assert.That(updatedIndexIds, Is.EqualTo(ids));
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.Received(1).SaveChangesAsync();
 
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1922,27 +1622,30 @@ internal class EntryHeaderUpdateServiceTests
 
         List<int> updatedIndexIds = null;
 
-        await entryRepositoryMock.GetByIdsForIndex(Arg.Do<IEnumerable<int>>(x =>
+        await entryRepository.GetByIdsForIndex(Arg.Do<IEnumerable<int>>(x =>
         {
             updatedIndexIds = x.ToList();
         }));
 
         var updateResult = await service.UpdateConceptSystemPosition(dto);
 
-        Assert.That(entry1.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(entry1.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
-        Assert.That(entry1.ConceptSystemPositionId, Is.Null);
-        Assert.That(entry2.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(entry2.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
-        Assert.That(entry2.ConceptSystemPositionId, Is.Null);
-        Assert.That(updateResult.DataWasChanged, Is.True);
-        Assert.That(updatedIndexIds, Is.EqualTo(ids));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry1.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(entry1.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
+            Assert.That(entry1.ConceptSystemPositionId, Is.Null);
+            Assert.That(entry2.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(entry2.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
+            Assert.That(entry2.ConceptSystemPositionId, Is.Null);
+            Assert.That(updateResult.DataWasChanged, Is.True);
+            Assert.That(updatedIndexIds, Is.EqualTo(ids));
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.Received(1).SaveChangesAsync();
 
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1955,7 +1658,7 @@ internal class EntryHeaderUpdateServiceTests
         dbEntryLocked.Modified = new DateTime(2025, 2, 1);
         dbEntryLocked.Locked = DateTime.Now.AddHours(-1);
 
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(new List<int> { 1, 2 }))).Returns(new List<Entry> { dbEntry, dbEntryLocked });
+        entryRepository.GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(new List<int> { 1, 2 }))).Returns(new List<Entry> { dbEntry, dbEntryLocked });
 
         var ids = new List<int> { 1, 2 };
         var dto = new EntryConceptSystemPositionUpdate
@@ -1967,28 +1670,31 @@ internal class EntryHeaderUpdateServiceTests
 
         List<int> updatedIndexIds = null;
 
-        await entryRepositoryMock.GetByIdsForIndex(Arg.Do<IEnumerable<int>>(x =>
+        await entryRepository.GetByIdsForIndex(Arg.Do<IEnumerable<int>>(x =>
         {
             updatedIndexIds = x.ToList();
         }));
 
         var updateResult = await service.UpdateConceptSystemPosition(dto);
 
-        Assert.That(dbEntry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(dbEntry.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
-        Assert.That(dbEntry.ConceptSystemPositionId, Is.EqualTo(5));
-        Assert.That(dbEntryLocked.ModifiedBy, Is.Not.EqualTo(TestEmail));
-        Assert.That(dbEntryLocked.Modified, Is.EqualTo(new DateTime(2025, 2, 1)));
-        Assert.That(dbEntryLocked.ConceptSystemPositionId, Is.EqualTo(1));
-        Assert.That(updatedIndexIds, Is.EqualTo([1]));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(dbEntry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(dbEntry.Modified, Is.GreaterThan(DateTime.UtcNow.AddSeconds(-5)));
+            Assert.That(dbEntry.ConceptSystemPositionId, Is.EqualTo(5));
+            Assert.That(dbEntryLocked.ModifiedBy, Is.Not.EqualTo(TestEmail));
+            Assert.That(dbEntryLocked.Modified, Is.EqualTo(new DateTime(2025, 2, 1)));
+            Assert.That(dbEntryLocked.ConceptSystemPositionId, Is.EqualTo(1));
+            Assert.That(updatedIndexIds, Is.EqualTo([1]));
 
-        Assert.That(updateResult.DataWasChanged, Is.True);
-        Assert.That(updateResult.LockInfos.ToList(), Has.Count.EqualTo(1));
+            Assert.That(updateResult.DataWasChanged, Is.True);
+            Assert.That(updateResult.LockInfos.ToList(), Has.Count.EqualTo(1));
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -2008,11 +1714,11 @@ internal class EntryHeaderUpdateServiceTests
 
         Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateSource(dto));
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -2027,62 +1733,40 @@ internal class EntryHeaderUpdateServiceTests
             TargetFields = [EntrySearchAndReplaceUpdate.TerminusSource, EntrySearchAndReplaceUpdate.DefinitionSource],
             LanguageIds = [1]
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(ids)).Returns(new List<Entry>
+        entryRepository.GetByIdsForUpdate(Arg.Is(ids)).Returns(new List<Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false }
         });
         Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateSource(dto));
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
-    [Test]
-    public async Task UpdateSource_WithRemove_ShouldThrowBusinessValidationException()
+    [TestCaseSource(nameof(updateSourceInvalidRequestCases))]
+    public async Task UpdateSource_WithInvalidRequest_ShouldThrowBusinessValidationException(MultiEditAction action, string updateValue)
     {
         var ids = new List<int> { 1, 2 };
         var dto = new EntrySourceUpdate
         {
-            Action = MultiEditAction.Remove,
+            Action = action,
             Ids = ids,
-            UpdateValue = "newsource",
+            UpdateValue = updateValue,
             TargetFields = [EntrySearchAndReplaceUpdate.TerminusSource, EntrySearchAndReplaceUpdate.DefinitionSource],
             LanguageIds = [1]
         };
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateSource(dto));
 
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task UpdateSource_WithEmptySource_ShouldThrowBusinessValidationException()
-    {
-        var ids = new List<int> { 1, 2 };
-        var dto = new EntrySourceUpdate
-        {
-            Action = MultiEditAction.Set,
-            Ids = ids,
-            UpdateValue = " ",
-            TargetFields = [EntrySearchAndReplaceUpdate.TerminusSource, EntrySearchAndReplaceUpdate.DefinitionSource],
-            LanguageIds = [1]
-        };
-
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateSource(dto));
-
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
     [TestCase(EntrySearchAndReplaceUpdate.Abbreviation)]
@@ -2106,234 +1790,223 @@ internal class EntryHeaderUpdateServiceTests
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateSource(dto));
 
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
-    [Test]
-    public async Task UpdateSource_SetTerminusSource_ShouldUpdateSource()
+    [TestCaseSource(nameof(setTerminusSourceCases))]
+    public async Task UpdateSource_SetTerminusSource_ShouldUpdateSource(int[] languageIds, int[] expectedChangedEntryIds)
     {
-        var ids = new List<int> { 1, 2, 3 };
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Set,
-            Ids = ids,
+            Ids = [1, 2, 3],
             UpdateValue = "newTerminusSource",
             TargetFields = [EntrySearchAndReplaceUpdate.TerminusSource],
-            LanguageIds = [1]
+            LanguageIds = languageIds
         };
 
-        var resultDto = await TestSourceUpdate(dto, [1, 2, 3]);
+        var result = await UpdateSourceOfEntries(dto);
+        var updatedTranslations = SelectSourceUpdateTranslations(dto.Ids, dto.LanguageIds);
+        Assert.That(updatedTranslations, Is.Not.Empty);
 
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.Empty);
-        Assert.That(entriesForSourceUpdate.Where(e => ids.Contains(e.Id)).SelectMany(e => e.Translations).Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == dto.UpdateValue));
-    }
-
-    [Test]
-    public async Task UpdateSource_SetTerminusSourceForRareLanguage_ShouldUpdateSource()
-    {
-        var ids = new List<int> { 1, 2, 3 };
-        var dto = new EntrySourceUpdate
+        using (Assert.EnterMultipleScope())
         {
-            Action = MultiEditAction.Set,
-            Ids = ids,
-            UpdateValue = "newTerminusSource",
-            TargetFields = [EntrySearchAndReplaceUpdate.TerminusSource],
-            LanguageIds = [3]
-        };
+            AssertSourceUpdateResult(result, expectedChangedEntryIds);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.Empty);
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == dto.UpdateValue));
+        }
 
-        var resultDto = await TestSourceUpdate(dto, [2, 3]);
-
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.Empty);
-        Assert.That(entriesForSourceUpdate.Where(e => ids.Contains(e.Id)).SelectMany(e => e.Translations).Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == dto.UpdateValue));
+        await AssertSourceUpdateCalls(dto, expectedChangedEntryIds);
     }
 
     [Test]
     public async Task UpdateSource_SetAllSources_ShouldUpdateAllSources()
     {
-        var ids = new List<int> { 1, 2, 3 };
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Set,
-            Ids = ids,
+            Ids = [1, 2, 3],
             UpdateValue = "newSource",
-            TargetFields = [EntrySearchAndReplaceUpdate.DefinitionSource,
-                EntrySearchAndReplaceUpdate.NoteSource,
-                EntrySearchAndReplaceUpdate.ContextSource,
-                EntrySearchAndReplaceUpdate.AbbreviationSource,
-                EntrySearchAndReplaceUpdate.TerminusSource,
-                EntrySearchAndReplaceUpdate.NameSource,
-                EntrySearchAndReplaceUpdate.MetadataSource,
-                EntrySearchAndReplaceUpdate.PhraseologySource],
+            TargetFields = allSourceFields,
             LanguageIds = [1, 2, 3]
         };
 
-        var resultDto = await TestSourceUpdate(dto, [1, 2, 3]);
-        var allAffectedTranslations = entriesForSourceUpdate.Take(3).SelectMany(e => e.Translations).ToList();
+        var result = await UpdateSourceOfEntries(dto);
+        var updatedTranslations = SelectSourceUpdateTranslations(dto.Ids, dto.LanguageIds);
+        Assert.That(updatedTranslations, Is.Not.Empty);
 
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.Empty);
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == dto.UpdateValue));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == dto.UpdateValue));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.MetadataSource == dto.UpdateValue));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.NoteSource == dto.UpdateValue));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.NameSource == dto.UpdateValue));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.PhraseologySource == dto.UpdateValue));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.AbbreviationSource == dto.UpdateValue));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.ContextSource == dto.UpdateValue));
+        using (Assert.EnterMultipleScope())
+        {
+            AssertSourceUpdateResult(result, [1, 2, 3]);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.Empty);
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.DefinitionSource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.MetadataSource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.NoteSource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.NameSource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.PhraseologySource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.AbbreviationSource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.ContextSource == dto.UpdateValue));
+        }
+
+        await AssertSourceUpdateCalls(dto, [1, 2, 3]);
     }
 
-    [Test]
-    public async Task UpdateSource_AddForAllSourcesWhenDataIsNotEmpty_ShouldNotUpdateSource()
+    [TestCaseSource(nameof(addSourceWhenAllDestinationValuesAreFilledCases))]
+    public async Task UpdateSource_AddSourceWhenAllDestinationValuesAreFilled_ShouldNotUpdateSource(
+        int[] ids,
+        string[] targetFields,
+        int[] languageIds)
     {
-        var ids = new List<int> { 1, 2, 3 };
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Add,
             Ids = ids,
-            UpdateValue = "newTerminusSource",
-            TargetFields = [EntrySearchAndReplaceUpdate.DefinitionSource,
-                EntrySearchAndReplaceUpdate.NoteSource,
-                EntrySearchAndReplaceUpdate.ContextSource,
-                EntrySearchAndReplaceUpdate.AbbreviationSource,
-                EntrySearchAndReplaceUpdate.TerminusSource,
-                EntrySearchAndReplaceUpdate.NameSource,
-                EntrySearchAndReplaceUpdate.MetadataSource,
-                EntrySearchAndReplaceUpdate.PhraseologySource],
-            LanguageIds = [2, 3]
+            UpdateValue = "newSource",
+            TargetFields = targetFields,
+            LanguageIds = languageIds
         };
 
-        var resultDto = await TestSourceUpdate(dto, []);
-        var allAffectedTranslations = entriesForSourceUpdate.Take(3).SelectMany(e => e.Translations).ToList();
+        var result = await UpdateSourceOfEntries(dto);
+        var unchangedTranslations = SelectSourceUpdateTranslations(dto.Ids, dto.LanguageIds);
+        Assert.That(unchangedTranslations, Is.Not.Empty);
 
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.EqualTo([1, 2, 3]));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.NoteSource == "NoteSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.ContextSource == "ContextSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.AbbreviationSource == "AbbreviationSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.NameSource == "NameSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.MetadataSource == "MetadataSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.PhraseologySource == "PhraseologySource " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            AssertSourceUpdateResult(result, []);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.EqualTo(ids));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.NoteSource == "NoteSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.ContextSource == "ContextSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.AbbreviationSource == "AbbreviationSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.NameSource == "NameSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.MetadataSource == "MetadataSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.PhraseologySource == "PhraseologySource " + t.LanguageId));
+        }
+
+        await AssertSourceUpdateCalls(dto, []);
     }
 
     [Test]
     public async Task UpdateSource_AddSource_ShouldUpdateEmptyValuesOnly()
     {
-        var ids = new List<int> { 1, 2, 3 };
-        var dto = new EntrySourceUpdate
-        {
-            Action = MultiEditAction.Add,
-            Ids = ids,
-            UpdateValue = "newSource",
-            TargetFields = [EntrySearchAndReplaceUpdate.MetadataSource,
-                EntrySearchAndReplaceUpdate.PhraseologySource],
-            LanguageIds = [1]
-        };
-
         const int expectedChangedEntryId = 3;
-
-        var resultDto = await TestSourceUpdate(dto, [expectedChangedEntryId]);
-        var allAffectedTranslations = entriesForSourceUpdate.Where(e => e.Id == expectedChangedEntryId).SelectMany(e => e.Translations).ToList();
-        var allNonAffectedTranslations = entriesForSourceUpdate.Where(e => ids.Contains(e.Id) && e.Id != expectedChangedEntryId).SelectMany(e => e.Translations).ToList();
-
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.EqualTo([1, 2]));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.MetadataSource == "newSource"));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.PhraseologySource == "newSource"));
-        Assert.That(allNonAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.MetadataSource == "MetadataSource " + t.LanguageId));
-        Assert.That(allNonAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.PhraseologySource == "PhraseologySource " + t.LanguageId));
-    }
-
-    [Test]
-    public async Task UpdateSource_AddSourceWhenThereAreOnlyNonEmptyDestinationValues_ShouldDoNothing()
-    {
-        var ids = new List<int> { 1, 2 };
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Add,
-            Ids = ids,
+            Ids = [1, 2, expectedChangedEntryId],
             UpdateValue = "newSource",
-            TargetFields = [EntrySearchAndReplaceUpdate.MetadataSource,
-                EntrySearchAndReplaceUpdate.PhraseologySource],
+            TargetFields = [EntrySearchAndReplaceUpdate.MetadataSource, EntrySearchAndReplaceUpdate.PhraseologySource],
             LanguageIds = [1]
         };
 
-        var resultDto = await TestSourceUpdate(dto, []);
-        var allAffectedTranslations = entriesForSourceUpdate.Where(e => ids.Contains(e.Id)).SelectMany(e => e.Translations).ToList();
+        var result = await UpdateSourceOfEntries(dto);
+        var updatedTranslations = SelectSourceUpdateTranslations([expectedChangedEntryId], dto.LanguageIds);
+        var unchangedTranslations = SelectSourceUpdateTranslations(dto.Ids.Where(id => id != expectedChangedEntryId), dto.LanguageIds);
+        Assert.That(updatedTranslations, Is.Not.Empty);
+        Assert.That(unchangedTranslations, Is.Not.Empty);
 
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.EqualTo([1, 2]));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.MetadataSource == "MetadataSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.PhraseologySource == "PhraseologySource " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            AssertSourceUpdateResult(result, [expectedChangedEntryId]);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.EqualTo([1, 2]));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.MetadataSource == dto.UpdateValue));
+            Assert.That(updatedTranslations, Has.All.Matches<EntryLanguage>(t => t.PhraseologySource == dto.UpdateValue));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.MetadataSource == "MetadataSource " + t.LanguageId));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => t.PhraseologySource == "PhraseologySource " + t.LanguageId));
+        }
+
+        await AssertSourceUpdateCalls(dto, [expectedChangedEntryId]);
     }
 
     [Test]
-    public async Task UpdateSource_AddSourceWhenThereArSomeNonEmptyDestinationValues_ShouldIgnoreNonEmptyFields()
+    public async Task UpdateSource_AddSourceWhenThereAreSomeNonEmptyDestinationValues_ShouldIgnoreNonEmptyFields()
     {
-        var ids = new List<int> { 3 };
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Add,
-            Ids = ids,
+            Ids = [3],
             UpdateValue = "newSource",
-            TargetFields = [EntrySearchAndReplaceUpdate.MetadataSource,
-                EntrySearchAndReplaceUpdate.DefinitionSource],
+            TargetFields = [EntrySearchAndReplaceUpdate.MetadataSource, EntrySearchAndReplaceUpdate.DefinitionSource],
             LanguageIds = [1]
         };
 
-        var resultDto = await TestSourceUpdate(dto, [3]);
-        var allAffectedTranslations = entriesForSourceUpdate.Where(e => ids.Contains(e.Id)).SelectMany(e => e.Translations).ToList();
+        var result = await UpdateSourceOfEntries(dto);
+        var selectedTranslations = SelectSourceUpdateTranslations(dto.Ids, dto.LanguageIds);
+        Assert.That(selectedTranslations, Is.Not.Empty);
 
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.EqualTo([3]));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.MetadataSource == "newSource"));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            AssertSourceUpdateResult(result, [3]);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.EqualTo([3]));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => t.MetadataSource == dto.UpdateValue));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
+        }
+
+        await AssertSourceUpdateCalls(dto, [3]);
     }
 
     [Test]
-    public async Task UpdateSource_AddSourceWhenThereAreOnlyMissingFields_ShouldDoNothing()
+    public async Task UpdateSource_AddSourceWhenAllBaseFieldsAreMissing_ShouldDoNothing()
     {
-        var ids = new List<int> { 4 };
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Add,
-            Ids = ids,
+            Ids = [4],
             UpdateValue = "newSource",
             TargetFields = [EntrySearchAndReplaceUpdate.AbbreviationSource],
             LanguageIds = [1, 2]
         };
 
-        var resultDto = await TestSourceUpdate(dto, []);
-        var allAffectedTranslations = entriesForSourceUpdate.Where(e => ids.Contains(e.Id)).SelectMany(e => e.Translations);
+        var result = await UpdateSourceOfEntries(dto);
+        var unchangedTranslations = SelectSourceUpdateTranslations(dto.Ids, dto.LanguageIds);
+        Assert.That(unchangedTranslations, Is.Not.Empty);
 
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.EqualTo([4]));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.AbbreviationSource)));
+        using (Assert.EnterMultipleScope())
+        {
+            AssertSourceUpdateResult(result, []);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.EqualTo([4]));
+            Assert.That(unchangedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.AbbreviationSource)));
+        }
+
+        await AssertSourceUpdateCalls(dto, []);
     }
 
     [Test]
-    public async Task UpdateSource_SetSourceWhenSomeBaseFieldsAreMissing_ShouldUpdateEmptyValuesOnlyIfBaseFieldExists()
+    public async Task UpdateSource_SetSourceWhenSomeBaseFieldsAreMissing_ShouldUpdateOnlySourcesWithBaseField()
     {
-        var ids = new List<int> { 4 };
+        const int expectedChangedEntryId = 4;
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Set,
-            Ids = ids,
+            Ids = [expectedChangedEntryId],
             UpdateValue = "newSource",
-            TargetFields = [EntrySearchAndReplaceUpdate.TerminusSource,
-                EntrySearchAndReplaceUpdate.AbbreviationSource],
+            TargetFields = [EntrySearchAndReplaceUpdate.TerminusSource, EntrySearchAndReplaceUpdate.AbbreviationSource],
             LanguageIds = [1]
         };
 
-        const int expectedChangedEntryId = 4;
+        var result = await UpdateSourceOfEntries(dto);
+        var entryTranslations = entriesForSourceUpdate.Single(e => e.Id == expectedChangedEntryId).Translations.ToList();
+        var selectedTranslations = SelectSourceUpdateTranslations(dto.Ids, dto.LanguageIds);
+        var otherLanguageTranslations = entryTranslations.Where(t => !dto.LanguageIds.Contains(t.LanguageId)).ToList();
+        Assert.That(selectedTranslations, Is.Not.Empty);
+        Assert.That(otherLanguageTranslations, Is.Not.Empty);
 
-        var resultDto = await TestSourceUpdate(dto, [expectedChangedEntryId]);
-        var allAffectedTranslations = entriesForSourceUpdate.Where(e => e.Id == expectedChangedEntryId).SelectMany(e => e.Translations).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            AssertSourceUpdateResult(result, [expectedChangedEntryId]);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.EqualTo([expectedChangedEntryId]));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == dto.UpdateValue));
+            Assert.That(otherLanguageTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.TerminusSource)));
+            Assert.That(entryTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.AbbreviationSource)));
+        }
 
-        Assert.That(resultDto.DataWasChanged, Is.True);
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.EqualTo([4]));
-        Assert.That(allAffectedTranslations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == "newSource"));
-        Assert.That(allAffectedTranslations.Where(t => !dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.TerminusSource)));
-        Assert.That(allAffectedTranslations.All(t => string.IsNullOrEmpty(t.AbbreviationSource)));
+        await AssertSourceUpdateCalls(dto, [expectedChangedEntryId]);
     }
 
     [TestCase(EntrySearchAndReplaceUpdate.AbbreviationSource)]
@@ -2344,22 +2017,25 @@ internal class EntryHeaderUpdateServiceTests
     [TestCase(EntrySearchAndReplaceUpdate.PhraseologySource)]
     public async Task UpdateSource_SetSourceWhenSomeBaseFieldsAreMissing_ShouldIgnoreSourcesWithoutBaseField(string searchField)
     {
-        var ids = new List<int> { 3, 4 };
+        const int expectedChangedEntryId = 3;
         var dto = new EntrySourceUpdate
         {
             Action = MultiEditAction.Set,
-            Ids = ids,
+            Ids = [expectedChangedEntryId, 4],
             UpdateValue = "newSource",
             TargetFields = [searchField],
             LanguageIds = [1, 2]
         };
 
-        const int expectedChangedEntryId = 3;
+        var result = await UpdateSourceOfEntries(dto);
 
-        var resultDto = await TestSourceUpdate(dto, [expectedChangedEntryId]);
+        using (Assert.EnterMultipleScope())
+        {
+            AssertSourceUpdateResult(result, [expectedChangedEntryId]);
+            Assert.That(result.NotFullyUpdatedEntryIds, Is.EqualTo([4]));
+        }
 
-        Assert.That(resultDto.NotFullyUpdatedEntryIds, Is.EqualTo([4]));
-        Assert.That(resultDto.DataWasChanged, Is.True);
+        await AssertSourceUpdateCalls(dto, [expectedChangedEntryId]);
     }
 
     [Test]
@@ -2379,11 +2055,11 @@ internal class EntryHeaderUpdateServiceTests
 
         Assert.ThrowsAsync<ForbiddenException>(() => service.MoveContent(dto));
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -2398,174 +2074,94 @@ internal class EntryHeaderUpdateServiceTests
             DestinationField = "terminus",
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Is(ids)).Returns(new List<Entry>
+        entryRepository.GetByIdsForUpdate(Arg.Is(ids)).Returns(new List<Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false }
         });
         Assert.ThrowsAsync<CanNotBeChangedException>(() => service.MoveContent(dto));
 
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
-    [Test]
-    public async Task MoveContent_WithEmptySourceField_ShouldThrowBusinessValidationException()
+    [TestCaseSource(nameof(moveContentInvalidRequestCases))]
+    public async Task MoveContent_WithInvalidRequest_ShouldThrowBusinessValidationExceptionWithoutLoadingEntries(
+        int[] languageIds,
+        string sourceField,
+        string destinationField)
+    {
+        var ids = new List<int> { 1, 2 };
+        var dto = new EntryContentMove
+        {
+            LanguageIds = languageIds,
+            Ids = ids,
+            SourceField = sourceField,
+            DestinationField = destinationField,
+            ForAllSynonyms = true
+        };
+
+        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
+
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Any<IEnumerable<int>>());
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+    }
+
+    [TestCase("terminuss", "note")]
+    [TestCase("terminus", "notes")]
+    public async Task MoveContent_WithUnknownField_ShouldThrowBusinessValidationException(string sourceField, string destinationField)
     {
         var ids = new List<int> { 1, 2 };
         var dto = new EntryContentMove
         {
             LanguageIds = [1],
             Ids = ids,
-            SourceField = "",
-            DestinationField = "terminus",
+            SourceField = sourceField,
+            DestinationField = destinationField,
             ForAllSynonyms = true
         };
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove);
 
         Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
 
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task MoveContent_WithEmptyLanguageId_ShouldThrowBusinessValidationException()
-    {
-        var ids = new List<int> { 1, 2 };
-        var dto = new EntryContentMove
-        {
-            LanguageIds = [],
-            Ids = ids,
-            SourceField = "source",
-            DestinationField = "terminus",
-            ForAllSynonyms = true
-        };
-
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
-
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task MoveContent_WithEmptyDestinationField_ShouldThrowBusinessValidationException()
-    {
-        var ids = new List<int> { 1, 2 };
-        var dto = new EntryContentMove
-        {
-            LanguageIds = [1],
-            Ids = ids,
-            SourceField = "terminus",
-            DestinationField = "",
-            ForAllSynonyms = true
-        };
-
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
-
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task MoveContent_WithInvalidSourceField_ShouldThrowBusinessValidationException()
-    {
-        var ids = new List<int> { 1, 2 };
-        var dto = new EntryContentMove
-        {
-            LanguageIds = [1],
-            Ids = ids,
-            SourceField = "terminuss",
-            DestinationField = "note",
-            ForAllSynonyms = true
-        };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove);
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task MoveContent_WithInvalidDestinationField_ShouldThrowBusinessValidationException()
-    {
-        var ids = new List<int> { 1, 2 };
-        var dto = new EntryContentMove
-        {
-            LanguageIds = [1],
-            Ids = ids,
-            SourceField = "terminus",
-            DestinationField = "notes",
-            ForAllSynonyms = true
-        };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove);
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
-
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
-    }
-
-    [Test]
-    public async Task MoveContent_WithSameSourceAndDestinationFields_ShouldThrowBusinessValidationException()
-    {
-        var ids = new List<int> { 1, 2 };
-        var dto = new EntryContentMove
-        {
-            LanguageIds = [1],
-            Ids = ids,
-            SourceField = "terminus",
-            DestinationField = "terminus",
-            ForAllSynonyms = true
-        };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove);
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
-
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
-        await unitOfWorkMock.DidNotReceiveWithAnyArgs().SaveChangesAsync();
-        await entryRepositoryMock.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+        await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.DidNotReceiveWithAnyArgs().QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.DidNotReceiveWithAnyArgs().UpdateLastAction(TestEmail);
     }
 
     [Test]
     public async Task MoveContent_MoveAllValues_ShouldUpdateAllValues()
     {
-        var ids = new List<int> { 1, 2, 3 };
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = [1, 2, 3],
             SourceField = EntrySearchAndReplaceUpdate.Context,
             DestinationField = EntrySearchAndReplaceUpdate.Phraseology,
             LanguageIds = [1, 2, 3],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(3));
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(3));
         var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove.Take(3).SelectMany(e => e.Translations).ToList();
+        var movedTranslations = SelectTranslations(entriesForContentMove.Take(3), dto.LanguageIds);
+        Assert.That(movedTranslations, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.True);
-        Assert.That(result.NonAffectedEntryIds, Is.Empty);
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.ContextSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.PhraseologySource == "ContextSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Context)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Phraseology == "Context " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.DataWasChanged, Is.True);
+            Assert.That(result.NonAffectedEntryIds, Is.Empty);
+            Assert.That(movedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.ContextSource)));
+            Assert.That(movedTranslations, Has.All.Matches<EntryLanguage>(t => t.PhraseologySource == "ContextSource " + t.LanguageId));
+            Assert.That(movedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.Context)));
+            Assert.That(movedTranslations, Has.All.Matches<EntryLanguage>(t => t.Phraseology == "Context " + t.LanguageId));
+        }
     }
 
     [Test]
@@ -2575,289 +2171,353 @@ internal class EntryHeaderUpdateServiceTests
         dbEntryLocked.Modified = new DateTime(2025, 2, 1);
         dbEntryLocked.Locked = DateTime.Now.AddHours(-1);
 
-        var ids = new List<int> { 1, 2, 3 };
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = [1, 2, 3],
             SourceField = EntrySearchAndReplaceUpdate.Terminus,
             DestinationField = EntrySearchAndReplaceUpdate.Definition,
             LanguageIds = [1, 2, 3],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(3).Concat([dbEntryLocked]));
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(3).Concat([dbEntryLocked]));
         var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove.Take(2).SelectMany(e => e.Translations).ToList();
+        var movedTranslations = SelectTranslations(entriesForContentMove.Take(2), dto.LanguageIds);
+        Assert.That(movedTranslations, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.True);
-        Assert.That(result.NonAffectedEntryIds, Is.EqualTo([3]));
-        Assert.That(result.LockInfos.ToList(), Has.Count.EqualTo(1));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.TerminusSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Terminus)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Definition == "Terminus " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.DataWasChanged, Is.True);
+            Assert.That(result.NonAffectedEntryIds, Is.EqualTo([3]));
+            Assert.That(result.LockInfos.ToList(), Has.Count.EqualTo(1));
+            AssertTerminusMovedToDefinition(movedTranslations);
+        }
     }
 
     [Test]
     public async Task MoveContent_MoveAllButOnlyForOneLanguage_ShouldNotUpdateOtherLanguages()
     {
-        var ids = new List<int> { 1, 2, 3 };
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = [1, 2, 3],
             SourceField = EntrySearchAndReplaceUpdate.Terminus,
             DestinationField = EntrySearchAndReplaceUpdate.Definition,
             LanguageIds = [1],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(3));
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(3));
         var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove.Take(2).SelectMany(e => e.Translations).ToList();
+        var affectedEntries = entriesForContentMove.Take(2).ToList();
+        var movedTranslations = SelectTranslations(affectedEntries, dto.LanguageIds);
+        var otherLanguageTranslations = affectedEntries
+            .SelectMany(e => e.Translations)
+            .Where(t => !dto.LanguageIds.Contains(t.LanguageId))
+            .ToList();
+        Assert.That(movedTranslations, Is.Not.Empty);
+        Assert.That(otherLanguageTranslations, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.True);
-        Assert.That(result.NonAffectedEntryIds, Is.EqualTo([3]));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.TerminusSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Terminus)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Definition == "Terminus " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && !dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && !dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.DefinitionSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && !dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Terminus == "Terminus " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && !dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Definition)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.DataWasChanged, Is.True);
+            Assert.That(result.NonAffectedEntryIds, Is.EqualTo([3]));
+            AssertTerminusMovedToDefinition(movedTranslations);
+            Assert.That(otherLanguageTranslations, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
+            Assert.That(otherLanguageTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.DefinitionSource)));
+            Assert.That(otherLanguageTranslations, Has.All.Matches<EntryLanguage>(t => t.Terminus == "Terminus " + t.LanguageId));
+            Assert.That(otherLanguageTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.Definition)));
+        }
     }
 
-    [Test]
-    public async Task MoveContent_NotAllDestinationFieldsAreEmpty_ShouldNotUpdateEntries()
+    [TestCaseSource(nameof(moveContentPrerequisiteNotMetCases))]
+    public async Task MoveContent_PrerequisiteNotMet_ShouldNotUpdateEntry(int entryId, string sourceField, string destinationField)
     {
-        var ids = new List<int> { 1 };
+        var databaseEntry = entriesForContentMove.Single(e => e.Id == entryId);
         var dto = new EntryContentMove
         {
-            Ids = ids,
-            SourceField = EntrySearchAndReplaceUpdate.Abbreviation,
-            DestinationField = EntrySearchAndReplaceUpdate.Note,
+            Ids = [entryId],
+            SourceField = sourceField,
+            DestinationField = destinationField,
             LanguageIds = [1],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(1));
+        var relevantTranslations = databaseEntry.Translations.Where(t => dto.LanguageIds.Contains(t.LanguageId)).ToList();
+        var originalTextFields = relevantTranslations.Select(GetTextFields).ToList();
+        Assert.That(relevantTranslations, Is.Not.Empty);
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([databaseEntry]);
+
         var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove.Take(1).SelectMany(e => e.Translations).ToList();
 
-        Assert.That(result.DataWasChanged, Is.False);
-        Assert.That(result.NonAffectedEntryIds, Is.EqualTo([1]));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Abbreviation == "Abbreviation " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.AbbreviationSource == "AbbreviationSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.NoteSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Note == "Note " + t.LanguageId));
-    }
-
-    [Test]
-    public async Task MoveContent_AllBaseFieldsAreEmpty_ShouldNotUpdateEntry()
-    {
-        var ids = new List<int> { 4 };
-        var dto = new EntryContentMove
+        using (Assert.EnterMultipleScope())
         {
-            Ids = ids,
-            SourceField = EntrySearchAndReplaceUpdate.Terminus,
-            DestinationField = EntrySearchAndReplaceUpdate.Note,
-            LanguageIds = [1],
-            ForAllSynonyms = true
-        };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[3]]);
-        var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove.Take(1).SelectMany(e => e.Translations).ToList();
-
-        Assert.That(result.DataWasChanged, Is.False);
-        Assert.That(result.NonAffectedEntryIds, Is.EqualTo([4]));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Abbreviation == "Abbreviation " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.AbbreviationSource == "AbbreviationSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.NoteSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Note == "Note " + t.LanguageId));
+            Assert.That(result.DataWasChanged, Is.False);
+            Assert.That(result.NonAffectedEntryIds, Is.EqualTo([entryId]));
+            Assert.That(relevantTranslations.Select(GetTextFields), Is.EqualTo(originalTextFields));
+        }
     }
 
     [Test]
     public async Task MoveContent_EmptySourceValueExists_ShouldNotUpdateEntries()
     {
-        var ids = new List<int> { 1 };
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = [1],
             SourceField = EntrySearchAndReplaceUpdate.Name,
             DestinationField = EntrySearchAndReplaceUpdate.Phraseology,
             LanguageIds = [1],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(1));
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(1));
         var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove.Take(1).SelectMany(e => e.Translations).ToList();
+        var selectedTranslations = SelectTranslations(entriesForContentMove.Take(1), dto.LanguageIds);
+        var (firstSynonyms, otherSynonyms) = SplitFirstSynonyms(selectedTranslations);
+        Assert.That(firstSynonyms, Is.Not.Empty);
+        Assert.That(otherSynonyms, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.False);
-        Assert.That(result.NonAffectedEntryIds, Is.EqualTo([1]));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Phraseology)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.PhraseologySource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Name)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Name == "Name " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.DataWasChanged, Is.False);
+            Assert.That(result.NonAffectedEntryIds, Is.EqualTo([1]));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.Phraseology)));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.PhraseologySource)));
+            Assert.That(otherSynonyms, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.Name)));
+            Assert.That(firstSynonyms, Has.All.Matches<EntryLanguage>(t => t.Name == "Name " + t.LanguageId));
+        }
     }
 
-    [Test]
-    public async Task MoveContent_MoveOnlyFirstSynonym_ShouldMoveFirstEntriesOnly()
+    [TestCaseSource(nameof(moveOnlyFirstSynonymCases))]
+    public async Task MoveContent_MoveOnlyFirstSynonym_ShouldMoveFirstSynonymsOnly(
+        int[] entryIds,
+        int[] languageIds,
+        bool otherSynonymsHaveDefinition)
     {
-        var ids = new List<int> { 1, 2 };
+        var affectedEntries = entriesForContentMove.Where(e => entryIds.Contains(e.Id)).ToList();
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = entryIds,
             SourceField = EntrySearchAndReplaceUpdate.Terminus,
             DestinationField = EntrySearchAndReplaceUpdate.Definition,
-            LanguageIds = [1, 2, 3],
+            LanguageIds = languageIds,
             ForAllSynonyms = false
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove.Take(2));
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(affectedEntries);
         var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove.Take(2).SelectMany(e => e.Translations).ToList();
+        var (firstSynonyms, otherSynonyms) = SplitFirstSynonyms(SelectTranslations(affectedEntries, languageIds));
+        Assert.That(firstSynonyms, Is.Not.Empty);
+        Assert.That(otherSynonyms, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.True);
-        Assert.That(result.NonAffectedEntryIds, Is.Empty);
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.TerminusSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Terminus)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Definition == "Terminus " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Terminus == "Terminus " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Definition)));
-    }
-
-    [Test]
-    public async Task MoveContent_MoveOnlyFirstSynonymWithOtherNonEmptySynonyms_ShouldMoveFirstEntryOnly()
-    {
-        var ids = new List<int> { 3 };
-        var dto = new EntryContentMove
+        using (Assert.EnterMultipleScope())
         {
-            Ids = ids,
-            SourceField = EntrySearchAndReplaceUpdate.Terminus,
-            DestinationField = EntrySearchAndReplaceUpdate.Definition,
-            LanguageIds = [1],
-            ForAllSynonyms = false
-        };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[2]]);
-        var result = await service.MoveContent(dto);
-        var allAffectedTranslations = entriesForContentMove[2].Translations;
-
-        Assert.That(result.DataWasChanged, Is.True);
-        Assert.That(result.NonAffectedEntryIds, Is.Empty);
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.TerminusSource)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Terminus)));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Definition == "Terminus " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Terminus == "Terminus " + t.LanguageId));
-        Assert.That(allAffectedTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Definition == "Definition " + t.LanguageId));
+            Assert.That(result.DataWasChanged, Is.True);
+            Assert.That(result.NonAffectedEntryIds, Is.Empty);
+            AssertTerminusMovedToDefinition(firstSynonyms);
+            Assert.That(otherSynonyms, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
+            Assert.That(otherSynonyms, Has.All.Matches<EntryLanguage>(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
+            Assert.That(otherSynonyms, Has.All.Matches<EntryLanguage>(t => t.Terminus == "Terminus " + t.LanguageId));
+            Assert.That(otherSynonyms, Has.All.Matches<EntryLanguage>(t => otherSynonymsHaveDefinition
+                ? t.Definition == "Definition " + t.LanguageId
+                : string.IsNullOrEmpty(t.Definition)));
+        }
     }
 
     [Test]
     public async Task MoveContent_MoveFieldWhenNotSupportedForMandatoryFields_ShouldNotChangeData()
     {
-        var ids = new List<int> { 4 };
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = [4],
             SourceField = EntrySearchAndReplaceUpdate.Terminus,
             DestinationField = EntrySearchAndReplaceUpdate.Definition,
             LanguageIds = [1],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[3]]);
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[3]]);
         var result = await service.MoveContent(dto);
-        var allTranslations = entriesForContentMove[3].Translations;
+        var selectedTranslations = SelectTranslations([entriesForContentMove[3]], dto.LanguageIds);
+        Assert.That(selectedTranslations, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.False);
-        Assert.That(result.NonAffectedEntryIds, Is.EqualTo([4]));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Terminus == "Terminus " + t.LanguageId));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.DefinitionSource)));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Definition)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.DataWasChanged, Is.False);
+            Assert.That(result.NonAffectedEntryIds, Is.EqualTo([4]));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => t.Terminus == "Terminus " + t.LanguageId));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.DefinitionSource)));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.Definition)));
+        }
     }
 
     [Test]
     public async Task MoveContent_MoveFieldWhenSupportedForMandatoryFields_ShouldChangeData()
     {
-        var ids = new List<int> { 4 };
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = [4],
             SourceField = EntrySearchAndReplaceUpdate.Terminus,
             DestinationField = EntrySearchAndReplaceUpdate.Name,
             LanguageIds = [2],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[3]]);
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[3]]);
         var result = await service.MoveContent(dto);
-        var allTranslations = entriesForContentMove[3].Translations;
+        var movedTranslations = SelectTranslations([entriesForContentMove[3]], dto.LanguageIds);
+        Assert.That(movedTranslations, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.True);
-        Assert.That(result.NonAffectedEntryIds, Is.Empty);
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.TerminusSource)));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.NameSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Name == "Terminus " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.DataWasChanged, Is.True);
+            Assert.That(result.NonAffectedEntryIds, Is.Empty);
+            Assert.That(movedTranslations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.TerminusSource)));
+            Assert.That(movedTranslations, Has.All.Matches<EntryLanguage>(t => t.NameSource == "TerminusSource " + t.LanguageId));
+            Assert.That(movedTranslations, Has.All.Matches<EntryLanguage>(t => t.Name == "Terminus " + t.LanguageId));
+        }
     }
 
     [Test]
     public async Task MoveContent_MoveAllButOneFieldIsNotEmpty_ShouldNotChangeData()
     {
-        var ids = new List<int> { 3 };
         var dto = new EntryContentMove
         {
-            Ids = ids,
+            Ids = [3],
             SourceField = EntrySearchAndReplaceUpdate.Terminus,
             DestinationField = EntrySearchAndReplaceUpdate.Definition,
             LanguageIds = [1],
             ForAllSynonyms = true
         };
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[2]]);
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns([entriesForContentMove[2]]);
         var result = await service.MoveContent(dto);
-        var allTranslations = entriesForContentMove[2].Translations;
+        var selectedTranslations = SelectTranslations([entriesForContentMove[2]], dto.LanguageIds);
+        var (firstSynonyms, otherSynonyms) = SplitFirstSynonyms(selectedTranslations);
+        Assert.That(firstSynonyms, Is.Not.Empty);
+        Assert.That(otherSynonyms, Is.Not.Empty);
 
-        Assert.That(result.DataWasChanged, Is.False);
-        Assert.That(result.NonAffectedEntryIds, Is.EqualTo([3]));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Terminus == "Terminus " + t.LanguageId));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.DefinitionSource)));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence == 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => string.IsNullOrEmpty(t.Definition)));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
-        Assert.That(allTranslations.Where(t => ids.Contains(t.EntryId) && t.Sequence != 1 && dto.LanguageIds.Contains(t.LanguageId)).All(t => t.Definition == "Definition " + t.LanguageId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.DataWasChanged, Is.False);
+            Assert.That(result.NonAffectedEntryIds, Is.EqualTo([3]));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => t.Terminus == "Terminus " + t.LanguageId));
+            Assert.That(selectedTranslations, Has.All.Matches<EntryLanguage>(t => t.TerminusSource == "TerminusSource " + t.LanguageId));
+            Assert.That(firstSynonyms, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.DefinitionSource)));
+            Assert.That(firstSynonyms, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.Definition)));
+            Assert.That(otherSynonyms, Has.All.Matches<EntryLanguage>(t => t.DefinitionSource == "DefinitionSource " + t.LanguageId));
+            Assert.That(otherSynonyms, Has.All.Matches<EntryLanguage>(t => t.Definition == "Definition " + t.LanguageId));
+        }
     }
 
-    private async Task<EntrySourceUpdateResult> TestSourceUpdate(EntrySourceUpdate dto, IEnumerable<int> expectedIdsForIndexUpdate)
+    private Task<EntrySourceUpdateResult> UpdateSourceOfEntries(EntrySourceUpdate dto)
     {
-        entryRepositoryMock.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForSourceUpdate.Where(y => dto.Ids.Contains(y.Id)));
-        var resultDto = await service.UpdateSource(dto);
-
-        Assert.That(resultDto.DataWasChanged, Is.EqualTo(expectedIdsForIndexUpdate.Any()));
-        Assert.That(entriesForSourceUpdate.Where(e => expectedIdsForIndexUpdate.Contains(e.Id)).All(e => e.ModifiedBy == TestEmail));
-        Assert.That(entriesForSourceUpdate.Where(e => !expectedIdsForIndexUpdate.Contains(e.Id)).All(e => e.ModifiedBy != TestEmail));
-        await entryRepositoryMock.Received(1).GetByIdsForUpdate(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(dto.Ids)));
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(expectedIdsForIndexUpdate)));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
-        identityServiceMock.Received(1).GetCurrentEmail();
-        await unitOfWorkMock.Received().SaveChangesAsync();
-
-        return resultDto;
+        entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForSourceUpdate.Where(y => dto.Ids.Contains(y.Id)));
+        return service.UpdateSource(dto);
     }
 
-    private bool EntryHasOriginalValues(Entry x)
+    private List<EntryLanguage> SelectSourceUpdateTranslations(IEnumerable<int> entryIds, IEnumerable<int> languageIds) =>
+        SelectTranslations(entriesForSourceUpdate.Where(e => entryIds.Contains(e.Id)), languageIds);
+
+    private void AssertSourceUpdateResult(EntrySourceUpdateResult result, IEnumerable<int> expectedChangedEntryIds)
     {
-        return
-        x.ConcurrencyToken == entry.ConcurrencyToken &&
-        x.Identification == entry.Identification &&
-        x.AdminInfo == entry.AdminInfo &&
-        x.Deleted == entry.Deleted &&
-        x.Comment == entry.Comment &&
-        x.ConceptSystemPosition.Id == entry.ConceptSystemPosition.Id &&
-        x.ConceptSystemPositionId == entry.ConceptSystemPositionId &&
-        x.Status == entry.Status &&
-        x.Reliability == entry.Reliability &&
-        x.CollectionId == entry.CollectionId &&
-        x.OfficeId == entry.OfficeId;
+        Assert.That(result.DataWasChanged, Is.EqualTo(expectedChangedEntryIds.Any()));
+        Assert.That(entriesForSourceUpdate.Where(e => e.ModifiedBy == TestEmail).Select(e => e.Id), Is.EquivalentTo(expectedChangedEntryIds));
+    }
+
+    private async Task AssertSourceUpdateCalls(EntrySourceUpdate dto, IEnumerable<int> expectedChangedEntryIds)
+    {
+        await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(dto.Ids)));
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(expectedChangedEntryIds)));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
+        identityService.Received(1).GetCurrentEmail();
+        await unitOfWork.Received().SaveChangesAsync();
+    }
+
+    private static IEnumerable<TestCaseData> WithAffectedRows(string name, params object[] arguments) =>
+        affectedRowCounts.Select(rows =>
+            new TestCaseData(args: [.. arguments, rows.AffectedRows, rows.ExpectedDataWasChanged]).SetArgDisplayNames(name, rows.Name));
+
+    private static TestCaseData HeaderUpdateCase(string name, Action<EntryHeaderUpdate> removeField) =>
+        new TestCaseData(removeField).SetArgDisplayNames(name);
+
+    private static List<EntryLanguage> SelectTranslations(IEnumerable<Entry> entries, IEnumerable<int> languageIds)
+    {
+        var languageIdSet = languageIds.ToHashSet();
+        return entries.SelectMany(e => e.Translations).Where(t => languageIdSet.Contains(t.LanguageId)).ToList();
+    }
+
+    private static (List<EntryLanguage> FirstSynonyms, List<EntryLanguage> OtherSynonyms) SplitFirstSynonyms(List<EntryLanguage> translations) =>
+        (translations.Where(t => t.Sequence == 1).ToList(), translations.Where(t => t.Sequence != 1).ToList());
+
+    private static void AssertTerminusMovedToDefinition(List<EntryLanguage> translations)
+    {
+        Assert.That(translations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.TerminusSource)));
+        Assert.That(translations, Has.All.Matches<EntryLanguage>(t => t.DefinitionSource == "TerminusSource " + t.LanguageId));
+        Assert.That(translations, Has.All.Matches<EntryLanguage>(t => string.IsNullOrEmpty(t.Terminus)));
+        Assert.That(translations, Has.All.Matches<EntryLanguage>(t => t.Definition == "Terminus " + t.LanguageId));
+    }
+
+    private static string[] GetTextFields(EntryLanguage translation) =>
+    [
+        translation.Terminus,
+        translation.TerminusSource,
+        translation.Abbreviation,
+        translation.AbbreviationSource,
+        translation.Name,
+        translation.NameSource,
+        translation.Context,
+        translation.ContextSource,
+        translation.Definition,
+        translation.DefinitionSource,
+        translation.Note,
+        translation.NoteSource,
+        translation.Metadata,
+        translation.MetadataSource,
+        translation.Phraseology,
+        translation.PhraseologySource
+    ];
+
+    private void AssertHasOriginalValues(Entry actual)
+    {
+        AssertHasOriginalNonHeaderValues(actual);
+        AssertHasOriginalHeaderValues(actual);
+    }
+
+    private void AssertHasOriginalValuesAndNavigationsExceptComment(Entry actual)
+    {
+        AssertHasOriginalNonHeaderValuesExceptComment(actual);
+        AssertHasOriginalHeaderValues(actual);
+        Assert.That(actual.Office.Id, Is.EqualTo(entry.Office.Id));
+        Assert.That(actual.Collection.Id, Is.EqualTo(entry.Collection.Id));
+    }
+
+    private void AssertHasOriginalNonHeaderValues(Entry actual)
+    {
+        AssertHasOriginalNonHeaderValuesExceptComment(actual);
+        Assert.That(actual.Comment, Is.EqualTo(entry.Comment));
+    }
+
+    private void AssertHasOriginalNonHeaderValuesExceptComment(Entry actual)
+    {
+        Assert.That(actual.ConcurrencyToken, Is.EqualTo(entry.ConcurrencyToken));
+        Assert.That(actual.Identification, Is.EqualTo(entry.Identification));
+        Assert.That(actual.AdminInfo, Is.EqualTo(entry.AdminInfo));
+        Assert.That(actual.Deleted, Is.EqualTo(entry.Deleted));
+        Assert.That(actual.ConceptSystemPosition.Id, Is.EqualTo(entry.ConceptSystemPosition.Id));
+        Assert.That(actual.ConceptSystemPositionId, Is.EqualTo(entry.ConceptSystemPositionId));
+    }
+
+    private void AssertHasOriginalHeaderValues(Entry actual)
+    {
+        Assert.That(actual.Status, Is.EqualTo(entry.Status));
+        Assert.That(actual.Reliability, Is.EqualTo(entry.Reliability));
+        Assert.That(actual.CollectionId, Is.EqualTo(entry.CollectionId));
+        Assert.That(actual.OfficeId, Is.EqualTo(entry.OfficeId));
+    }
+
+    private void AssertMappedHeaderFields(EntryUpdate actual)
+    {
+        Assert.That(actual.Id, Is.EqualTo(entryHeaderUpdate.Ids[0]));
+        Assert.That(actual.OfficeId, Is.EqualTo(entryHeaderUpdate.OfficeId));
+        Assert.That(actual.CollectionId, Is.EqualTo(entryHeaderUpdate.CollectionId));
+        Assert.That(actual.Reliability, Is.EqualTo(entryHeaderUpdate.Reliability));
+        Assert.That(actual.Status, Is.EqualTo(entryHeaderUpdate.Status));
+        Assert.That(actual.SubjectIds, Is.SameAs(entryHeaderUpdate.SubjectIds));
+        Assert.That(actual.DomainIds, Is.SameAs(entryHeaderUpdate.DomainIds));
     }
 
     private static Entry CreateTestEntry(int id = 1)
@@ -2872,10 +2532,58 @@ internal class EntryHeaderUpdateServiceTests
             ModifiedBy = "evil@kanevil.com",
             Translations = new List<EntryLanguage>
             {
-                new() { Id = 1, Sequence = 1, LanguageId = 1, Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1 } },
-                new() { Id = 1, Sequence = 1, LanguageId = 2, Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1 } },
-                new() { Id = 1, Sequence = 1, LanguageId = 3, Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1 } },
-                new() { Id = 1, Sequence = 1, LanguageId = 4, Language = new Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1 } },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 1,
+                    Language = new Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 2,
+                    Language = new Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 3,
+                    Language = new Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 4,
+                    Language = new Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
             },
             Collection = new Collection
             {

@@ -18,18 +18,18 @@ namespace Bk.Termdat.Business.Public.Api.Tests.Services;
 internal class ClassificationServiceTests
 {
     private ClassificationService classificationService;
-    private IMapper mapperMock;
-    private IClassificationRepository classificationRepositoryMock;
-    private ILanguageValidationService languageValidationServiceMock;
+    private IMapper mapper;
+    private IClassificationRepository classificationRepository;
+    private ILanguageValidationService languageValidationService;
     private Fixture fixture;
 
     [SetUp]
     public void SetUp()
     {
-        classificationRepositoryMock = Substitute.For<IClassificationRepository>();
-        languageValidationServiceMock = Substitute.For<ILanguageValidationService>();
-        mapperMock = Substitute.For<IMapper>();
-        classificationService = new ClassificationService(classificationRepositoryMock, languageValidationServiceMock, mapperMock);
+        classificationRepository = Substitute.For<IClassificationRepository>();
+        languageValidationService = Substitute.For<ILanguageValidationService>();
+        mapper = Substitute.For<IMapper>();
+        classificationService = new ClassificationService(classificationRepository, languageValidationService, mapper);
 
         fixture = new();
         fixture.Behaviors.OfType<ThrowingRecursionBehavior>().ToList()
@@ -38,33 +38,39 @@ internal class ClassificationServiceTests
     }
 
     [Test]
-    public async Task GetAllReturnsClassificationSummaries()
+    public async Task GetAll_WithValidLanguage_ReturnsClassificationSummaries()
     {
-        var classifications = Enumerable.Range(1, 3).Select(id => new Classification { Code = null!, CreatedBy = null!, ModifiedBy = null!, Id = id });
-        classificationRepositoryMock.GetAll().Returns(classifications);
+        var classifications = Enumerable.Range(1, 3).Select(id => new Classification
+        {
+            Code = null!,
+            CreatedBy = null!,
+            ModifiedBy = null!,
+            Id = id
+        });
+        classificationRepository.GetAll().Returns(classifications);
 
         var isoCode = fixture.Create<string>();
         var languageId = fixture.Create<int>();
-        languageValidationServiceMock.ValidateLanguageIsoCode(isoCode).Returns(languageId);
+        languageValidationService.ValidateLanguageIsoCode(isoCode).Returns(languageId);
 
         var classificationSummaries = fixture.CreateMany<ClassificationSummary>();
-        mapperMock.Map(classifications, Arg.Any<Action<IMappingOperationOptions<object, IEnumerable<ClassificationSummary>>>>())
+        mapper.Map(classifications, Arg.Any<Action<IMappingOperationOptions<object, IEnumerable<ClassificationSummary>>>>())
             .Returns(classificationSummaries);
 
         var result = await classificationService.GetAll(isoCode);
 
-        await classificationRepositoryMock.Received(1).GetAll();
+        await classificationRepository.Received(1).GetAll();
         Assert.That(result, Is.EqualTo(classificationSummaries));
     }
 
     [Test]
-    public async Task GetAllThrowsWithInvalidLanguage()
+    public async Task GetAll_WithInvalidLanguage_ThrowsBusinessValidationException()
     {
         var isoCode = fixture.Create<string>();
-        languageValidationServiceMock.When(x => x.ValidateLanguageIsoCode(isoCode)).Do(_ => throw new BusinessValidationException(string.Empty, string.Empty));
+        languageValidationService.When(x => x.ValidateLanguageIsoCode(isoCode)).Do(_ => throw new BusinessValidationException(string.Empty, string.Empty));
 
         Assert.ThrowsAsync<BusinessValidationException>(() => classificationService.GetAll(isoCode));
-        await classificationRepositoryMock.DidNotReceive().GetAll();
+        await classificationRepository.DidNotReceive().GetAll();
     }
 
 }

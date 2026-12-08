@@ -32,135 +32,130 @@ internal class SourceTemplateRepositoryTests
     {
         var data = (await sourceTemplateRepository.GetAll(1)).ToList();
 
-        Assert.Multiple(() =>
+        Assert.That(data, Has.Count.EqualTo(2));
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(data, Is.Not.Empty);
-            Assert.That(data, Has.Count.EqualTo(2));
-
-            Assert.That(data.First().Id, Is.EqualTo(1));
-            Assert.That(data.First().TextDe, Is.EqualTo("Text De1"));
-
-            Assert.That(data.Last().Id, Is.EqualTo(2));
-            Assert.That(data.Last().TextDe, Is.EqualTo("Text De2"));
-        });
+            Assert.That(data[0].Id, Is.EqualTo(1));
+            Assert.That(data[0].TextDe, Is.EqualTo("Text De1"));
+            Assert.That(data[1].Id, Is.EqualTo(2));
+            Assert.That(data[1].TextDe, Is.EqualTo("Text De2"));
+        }
     }
 
     [Test]
     public async Task Create_WhenCalled_ShouldAddSourceTemplate()
     {
-        var builder = new DbContextOptionsBuilder<DataContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"));
-
-        using var createContext = new DataContext(builder.Options);
-        var repository = new SourceTemplateRepository(createContext);
-
-        var newSourceTemplate = new SourceTemplate()
+        var newSourceTemplate = NewSourceTemplate("Create");
+        try
         {
-            TextDe = "Text De4",
-            TextFr = "Text Fr4",
-            TextIt = "Text It4",
-            TextEn = "Text En4",
-            TextRm = "Text Rm4",
-            UserId = 1,
-            Created = DateTime.UtcNow.AddDays(-10),
-            CreatedBy = "test@test.ch",
-            Modified = DateTime.UtcNow.AddDays(-5),
-            ModifiedBy = "test@test.ch",
-            User = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null }
-        };
+            await sourceTemplateRepository.Create(newSourceTemplate);
 
-        await repository.Create(newSourceTemplate);
+            await context.SaveChangesAsync();
 
-        await context.SaveChangesAsync();
-
-        Assert.That(newSourceTemplate.Id, Is.Not.EqualTo(default(int)));
+            Assert.That(newSourceTemplate.Id, Is.Not.Default);
+            var persistedSourceTemplate = await context.SourceTemplates
+                .AsNoTracking()
+                .SingleOrDefaultAsync(s => s.Id == newSourceTemplate.Id);
+            Assert.That(persistedSourceTemplate, Is.Not.Null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(persistedSourceTemplate.TextDe, Is.EqualTo("Text De Create"));
+                Assert.That(persistedSourceTemplate.TextFr, Is.EqualTo("Text Fr Create"));
+                Assert.That(persistedSourceTemplate.TextIt, Is.EqualTo("Text It Create"));
+                Assert.That(persistedSourceTemplate.TextEn, Is.EqualTo("Text En Create"));
+                Assert.That(persistedSourceTemplate.TextRm, Is.EqualTo("Text Rm Create"));
+                Assert.That(persistedSourceTemplate.UserId, Is.EqualTo(1));
+            }
+        }
+        finally
+        {
+            await RemoveSourceTemplate(newSourceTemplate);
+        }
     }
 
     [Test]
-    public void Update_WhenCalled_ShouldUpdateSourceTemplate()
+    public async Task Update_WhenCalled_ShouldUpdateSourceTemplate()
     {
-        var builder = new DbContextOptionsBuilder<DataContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"));
-
-        using var createContext = new DataContext(builder.Options);
-        var repository = new SourceTemplateRepository(createContext);
-
-        var oldSourceTemplate = new SourceTemplate()
+        var existingSourceTemplate = NewSourceTemplate("Update");
+        await context.SourceTemplates.AddAsync(existingSourceTemplate);
+        await context.SaveChangesAsync();
+        try
         {
-            TextDe = "Text De4",
-            TextFr = "Text Fr4",
-            TextIt = "Text It4",
-            TextEn = "Text En4",
-            TextRm = "Text Rm4",
-            UserId = 1,
-            Created = DateTime.UtcNow.AddDays(-10),
-            CreatedBy = "test@test.ch",
-            Modified = DateTime.UtcNow.AddDays(-5),
-            ModifiedBy = "test@test.ch",
-            User = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null }
-        };
+            var updateSourceTemplate = NewSourceTemplate("Updated");
+            updateSourceTemplate.Id = existingSourceTemplate.Id;
 
-        var updateSourceTemplate = new SourceTemplate()
+            sourceTemplateRepository.Update(existingSourceTemplate, updateSourceTemplate);
+
+            await context.SaveChangesAsync();
+
+            var persistedSourceTemplate = await context.SourceTemplates
+                .AsNoTracking()
+                .SingleOrDefaultAsync(s => s.Id == existingSourceTemplate.Id);
+            Assert.That(persistedSourceTemplate, Is.Not.Null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(persistedSourceTemplate.TextDe, Is.EqualTo("Text De Updated"));
+                Assert.That(persistedSourceTemplate.TextFr, Is.EqualTo("Text Fr Updated"));
+                Assert.That(persistedSourceTemplate.TextIt, Is.EqualTo("Text It Updated"));
+                Assert.That(persistedSourceTemplate.TextEn, Is.EqualTo("Text En Updated"));
+                Assert.That(persistedSourceTemplate.TextRm, Is.EqualTo("Text Rm Updated"));
+            }
+        }
+        finally
         {
-            TextDe = "Text De5",
-            TextFr = "Text Fr5",
-            TextIt = "Text It5",
-            TextEn = "Text En5",
-            TextRm = "Text Rm5",
-            UserId = 1,
-            Created = DateTime.UtcNow.AddDays(-10),
-            CreatedBy = "test@test.ch",
-            Modified = DateTime.UtcNow.AddDays(-5),
-            ModifiedBy = "test@test.ch",
-            User = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null }
-        };
-
-        repository.Update(oldSourceTemplate, updateSourceTemplate);
-
-        context.SaveChangesAsync();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(oldSourceTemplate.TextDe, Is.EqualTo("Text De5"));
-            Assert.That(oldSourceTemplate.TextFr, Is.EqualTo("Text Fr5"));
-            Assert.That(oldSourceTemplate.TextIt, Is.EqualTo("Text It5"));
-            Assert.That(oldSourceTemplate.TextEn, Is.EqualTo("Text En5"));
-            Assert.That(oldSourceTemplate.TextRm, Is.EqualTo("Text Rm5"));
-        });
+            await RemoveSourceTemplate(existingSourceTemplate);
+        }
     }
 
     [Test]
     public async Task Delete_WhenCalled_ShouldRemoveSourceTemplate()
     {
-        await context.SourceTemplates.AddAsync(
-            new SourceTemplate()
-            {
-                Id = 6,
-                TextDe = "Text De6",
-                TextFr = "Text Fr6",
-                TextIt = "Text It6",
-                TextEn = "Text En6",
-                TextRm = "Text Rm6",
-                UserId = 1,
-                Created = DateTime.UtcNow.AddDays(-10),
-                CreatedBy = "test@test.ch",
-                Modified = DateTime.UtcNow.AddDays(-5),
-                ModifiedBy = "test@test.ch"
-            });
-
+        var existingSourceTemplate = NewSourceTemplate("Delete");
+        await context.SourceTemplates.AddAsync(existingSourceTemplate);
         await context.SaveChangesAsync();
+        try
+        {
+            sourceTemplateRepository.Delete(existingSourceTemplate);
 
-        var sourceTemplate = await context.SourceTemplates.SingleOrDefaultAsync(e => e.Id == 6);
-        Assert.That(sourceTemplate, Is.Not.Null);
+            var sourceTemplateBeforeSave = await context.SourceTemplates.SingleOrDefaultAsync(s => s.Id == existingSourceTemplate.Id);
+            Assert.That(sourceTemplateBeforeSave, Is.Not.Null);
 
-        sourceTemplateRepository.Delete(sourceTemplate);
+            await context.SaveChangesAsync();
 
-        sourceTemplate = await context.SourceTemplates.SingleOrDefaultAsync(e => e.Id == 6);
-        Assert.That(sourceTemplate, Is.Not.Null);
+            var sourceTemplateAfterSave = await context.SourceTemplates.SingleOrDefaultAsync(s => s.Id == existingSourceTemplate.Id);
+            Assert.That(sourceTemplateAfterSave, Is.Null);
+        }
+        finally
+        {
+            await RemoveSourceTemplate(existingSourceTemplate);
+        }
+    }
 
+    private static SourceTemplate NewSourceTemplate(string textSuffix)
+    {
+        return new SourceTemplate
+        {
+            TextDe = $"Text De {textSuffix}",
+            TextFr = $"Text Fr {textSuffix}",
+            TextIt = $"Text It {textSuffix}",
+            TextEn = $"Text En {textSuffix}",
+            TextRm = $"Text Rm {textSuffix}",
+            UserId = 1,
+            Created = DateTime.UtcNow.AddDays(-10),
+            CreatedBy = "test@test.ch",
+            Modified = DateTime.UtcNow.AddDays(-5),
+            ModifiedBy = "test@test.ch",
+        };
+    }
+
+    private async Task RemoveSourceTemplate(SourceTemplate sourceTemplate)
+    {
+        if (context.Entry(sourceTemplate).State is EntityState.Detached)
+        {
+            return;
+        }
+
+        context.SourceTemplates.Remove(sourceTemplate);
         await context.SaveChangesAsync();
-
-        sourceTemplate = await context.SourceTemplates.SingleOrDefaultAsync(e => e.Id == 6);
-        Assert.That(sourceTemplate, Is.Null);
     }
 }

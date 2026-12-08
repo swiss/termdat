@@ -21,12 +21,12 @@ internal class LanguageServiceTests
 {
     private LanguageService languageService;
 
-    private readonly ILanguageRepository languageRepositoryMock = Substitute.For<ILanguageRepository>();
-    private readonly IMapper mapperMock = Substitute.For<IMapper>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
-    private readonly IUnitOfWork unitOfWorkMock = Substitute.For<IUnitOfWork>();
+    private readonly ILanguageRepository languageRepository = Substitute.For<ILanguageRepository>();
+    private readonly IMapper mapper = Substitute.For<IMapper>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
+    private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
-    private ILanguageTranslationMapper languageTranslationMapperMock;
+    private ILanguageTranslationMapper languageTranslationMapper;
     private IEnumerable<Language> languages;
     private Language language;
     private LanguageCreate languageCreate;
@@ -38,8 +38,8 @@ internal class LanguageServiceTests
     {
         var email = "test@tester.ch";
 
-        languageTranslationMapperMock = Substitute.For<ILanguageTranslationMapper>();
-        languageService = new LanguageService(mapperMock, languageRepositoryMock, identityServiceMock, unitOfWorkMock, languageTranslationMapperMock);
+        languageTranslationMapper = Substitute.For<ILanguageTranslationMapper>();
+        languageService = new LanguageService(mapper, languageRepository, identityService, unitOfWork, languageTranslationMapper);
 
         languages = new List<Language>
         {
@@ -140,26 +140,26 @@ internal class LanguageServiceTests
             Name = null
         };
 
-        languageRepositoryMock.GetById(1).Returns(languages.First());
+        languageRepository.GetById(1).Returns(languages.First());
 
-        mapperMock.Map<Language>(languageCreate).Returns(languages.First());
-        mapperMock.Map<LanguageDetail>(languages.First()).Returns(languageDetail);
+        mapper.Map<Language>(languageCreate).Returns(languages.First());
+        mapper.Map<LanguageDetail>(languages.First()).Returns(languageDetail);
 
     }
 
     [TearDown]
     public void TearDown()
     {
-        mapperMock.ClearSubstitute();
-        languageRepositoryMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
+        mapper.ClearSubstitute();
+        languageRepository.ClearSubstitute();
+        identityService.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
     }
 
     [Test]
-    public async Task GetAllDetailsShouldReturnLanguageDetails()
+    public async Task GetAllDetails_WhenCalled_ShouldReturnLanguageDetails()
     {
-        languageRepositoryMock.GetAllDetails().Returns(languages);
+        languageRepository.GetAllDetails().Returns(languages);
 
         var languageDetails = new List<LanguageDetail> {
             new()
@@ -183,35 +183,35 @@ internal class LanguageServiceTests
                 Created = languages.Last().Created,
             }
         };
-        mapperMock.Map<IEnumerable<LanguageDetail>>(languages).Returns(languageDetails);
+        mapper.Map<IEnumerable<LanguageDetail>>(languages).Returns(languageDetails);
 
         var result = (await languageService.GetAllDetails()).ToList();
         Assert.That(result, Is.EqualTo(languageDetails));
     }
 
     [Test]
-    public async Task CreateShouldReturnLanguageDetail()
+    public async Task Create_WithValidLanguage_ShouldReturnLanguageDetail()
     {
         var result = await languageService.Create(languageCreate);
-        await languageRepositoryMock.Received().Create(languages.First());
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        await languageRepository.Received().Create(languages.First());
+        await unitOfWork.Received().SaveChangesAsync();
         Assert.That(result, Is.EqualTo(languageDetail));
     }
 
     [Test]
-    public async Task UpdateShouldThrowEntityNotFoundException()
+    public async Task Update_WhenLanguageNotFound_ShouldThrowEntityNotFoundException()
     {
-        languageRepositoryMock.GetById(languageUpdate.Id).Returns(Task.FromResult<Language>(null));
-        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+        languageRepository.GetById(languageUpdate.Id).Returns(Task.FromResult<Language>(null));
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await languageService.Update(languageUpdate));
     }
 
     [Test]
-    public async Task UpdateShouldReturnLanguageDetail()
+    public async Task Update_WithExistingLanguage_ShouldReturnLanguageDetail()
     {
         var currLanguage = languages.First();
-        mapperMock.Map<Language>(languageUpdate).Returns(currLanguage);
-        mapperMock.Map<LanguageDetail>(currLanguage).Returns(languageDetail);
+        mapper.Map<Language>(languageUpdate).Returns(currLanguage);
+        mapper.Map<LanguageDetail>(currLanguage).Returns(languageDetail);
 
         var result = await languageService.Update(languageUpdate);
         Assert.That(result, Is.EqualTo(languageDetail));

@@ -51,11 +51,14 @@ internal class SearchIndexEntryEventConsumerTests
         await searchIndexEntryEventConsumer.Consume(new SearchIndexEntryAddEvent { IndexEntries = indexEntries });
 
         Assert.That(actualIndexEntries, Is.Not.Null);
-        foreach (var actualIndexEntry in actualIndexEntries)
+        using (Assert.EnterMultipleScope())
         {
-            var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
+            foreach (var actualIndexEntry in actualIndexEntries)
+            {
+                var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
 
-            Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+                Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+            }
         }
     }
 
@@ -82,11 +85,14 @@ internal class SearchIndexEntryEventConsumerTests
         await searchIndexEntryEventConsumer.Consume(new SearchIndexEntryUpdateEvent { IndexEntries = indexEntries });
 
         Assert.That(actualIndexEntries, Is.Not.Null);
-        foreach (var actualIndexEntry in actualIndexEntries)
+        using (Assert.EnterMultipleScope())
         {
-            var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
+            foreach (var actualIndexEntry in actualIndexEntries)
+            {
+                var indexEntry = indexEntries.Single(e => e.EntryId == actualIndexEntry.EntryId);
 
-            Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+                Assert.That(actualIndexEntry, Is.EqualTo(indexEntry).Using(IndexEntryComparer));
+            }
         }
     }
 

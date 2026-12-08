@@ -18,7 +18,7 @@ internal class GlossaryUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_ForEmptyModel_ShouldHaveErrors()
     {
         var model = new GlossaryUpdate
         {
@@ -43,7 +43,7 @@ internal class GlossaryUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenCodeExceedsMaxLength()
+    public void Validate_WhenCodeExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new GlossaryUpdate
@@ -63,7 +63,7 @@ internal class GlossaryUpdateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new GlossaryUpdate
@@ -91,7 +91,7 @@ internal class GlossaryUpdateValidatorTests
 
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new GlossaryUpdate

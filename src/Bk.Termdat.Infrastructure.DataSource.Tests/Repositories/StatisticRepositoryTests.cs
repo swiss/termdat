@@ -28,29 +28,31 @@ internal class StatisticRepositoryTests
         context.Dispose();
     }
 
-    [TestCase]
+    [Test]
     public async Task GetById_WhenCalled_ShouldReturnStatistic()
     {
         var data = await statisticRepository.GetById(2);
 
         Assert.That(data, Is.Not.Null);
-        Assert.That(data.SearchText.Equals("Gargamel"));
-        Assert.That(data.CreatedBy.Equals("test@test.ch"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(data.SearchText, Is.EqualTo("Gargamel"));
+            Assert.That(data.CreatedBy, Is.EqualTo("test@test.ch"));
+        }
     }
 
-    [TestCase]
+    [Test]
     public async Task GetAll_WhenCalled_ShouldReturnDataWithMinimumFiveSearches()
     {
         var data = (await statisticRepository.GetAll()).ToList();
-        var statistic = data.First();
 
-        Assert.That(data, Is.Not.Null);
-        Assert.That(statistic.SearchText, Is.Not.Empty);
-
-        statistic = data.Last();
-
-        Assert.That(data, Is.Not.Null);
-        Assert.That(statistic.SearchText, Is.Not.Empty);
+        Assert.That(data, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(data, Has.All.Property(nameof(Statistic.NumberOfSearches)).GreaterThanOrEqualTo(5));
+            Assert.That(data, Has.All.Property(nameof(Statistic.SearchText)).Not.Empty);
+            Assert.That(data, Is.Ordered.Descending.By(nameof(Statistic.DateLastSearch)));
+        }
     }
 
     [Test]
@@ -84,37 +86,66 @@ internal class StatisticRepositoryTests
     [Test]
     public async Task Update_WhenCalled_ShouldUpdateStatistic()
     {
-        var databaseStatistic = await statisticRepository.GetById(5);
-        var updatedStatistic = new Statistic
+        var newStatistic = new Statistic
         {
-            CreatedBy = null,
-            Id = databaseStatistic.Id,
-            SearchText = "Friedenspanzer2",
-            SearchFields = "AB, Na",
-            Languages = "DE, FR",
-            NumberOfSearches = 19,
+            SearchText = "Friedenspanzer",
+            SearchFields = "AB, Na, Md",
+            Languages = "DE, FR, IT",
+            NumberOfSearches = 18,
+            DateLastSearch = DateTime.UtcNow.AddDays(-2),
+            Created = DateTime.UtcNow,
+            CreatedBy = "test@test.ch",
             Modified = DateTime.UtcNow,
-            ModifiedBy = "me@me.kong",
+            ModifiedBy = "test@test.ch",
         };
-
-        statisticRepository.Update(databaseStatistic, updatedStatistic);
-
+        await statisticRepository.Create(newStatistic);
         await context.SaveChangesAsync();
 
-        var result = await statisticRepository.GetById(5);
-        Assert.That(result.SearchText, Is.EqualTo(updatedStatistic.SearchText));
-        Assert.That(result.SearchFields, Is.EqualTo(updatedStatistic.SearchFields));
-        Assert.That(result.Languages, Is.EqualTo(updatedStatistic.Languages));
-        Assert.That(result.NumberOfSearches, Is.EqualTo(updatedStatistic.NumberOfSearches));
-        Assert.That(result.Created, Is.EqualTo(updatedStatistic.Created));
-        Assert.That(result.CreatedBy, Is.EqualTo(updatedStatistic.CreatedBy));
-        Assert.That(result.Id, Is.EqualTo(updatedStatistic.Id));
-        Assert.That(result.Modified, Is.EqualTo(updatedStatistic.Modified));
-        Assert.That(result.ModifiedBy, Is.EqualTo(updatedStatistic.ModifiedBy));
+        try
+        {
+            var databaseStatistic = await statisticRepository.GetById(newStatistic.Id);
+            var updatedStatistic = new Statistic
+            {
+                CreatedBy = null,
+                Id = databaseStatistic.Id,
+                SearchText = "Friedenspanzer2",
+                SearchFields = "AB, Na",
+                Languages = "DE, FR",
+                NumberOfSearches = 19,
+                Modified = DateTime.UtcNow,
+                ModifiedBy = "me@me.kong",
+            };
+
+            statisticRepository.Update(databaseStatistic, updatedStatistic);
+
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+
+            var result = await statisticRepository.GetById(newStatistic.Id);
+            Assert.That(result, Is.Not.Null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.SearchText, Is.EqualTo(updatedStatistic.SearchText));
+                Assert.That(result.SearchFields, Is.EqualTo(updatedStatistic.SearchFields));
+                Assert.That(result.Languages, Is.EqualTo(updatedStatistic.Languages));
+                Assert.That(result.NumberOfSearches, Is.EqualTo(updatedStatistic.NumberOfSearches));
+                Assert.That(result.Created, Is.EqualTo(updatedStatistic.Created));
+                Assert.That(result.CreatedBy, Is.EqualTo(updatedStatistic.CreatedBy));
+                Assert.That(result.Id, Is.EqualTo(updatedStatistic.Id));
+                Assert.That(result.Modified, Is.EqualTo(updatedStatistic.Modified));
+                Assert.That(result.ModifiedBy, Is.EqualTo(updatedStatistic.ModifiedBy));
+            }
+        }
+        finally
+        {
+            context.ChangeTracker.Clear();
+            statisticRepository.Delete(newStatistic);
+            await context.SaveChangesAsync();
+        }
     }
 
     [Test]
-    public async Task Delete_WhenCalled_ShouldRemoveStatisic()
+    public async Task Delete_WhenCalled_ShouldRemoveStatistic()
     {
         var newStatistic = new Statistic
         {
@@ -140,19 +171,19 @@ internal class StatisticRepositoryTests
 
         var statisticCountNew = await context.Statistics.CountAsync();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(statisticCountNew, Is.EqualTo(statisticCount - 1));
-            Assert.That(context.Statistics, Is.Not.Contains(newStatistic));
-        });
+            Assert.That(context.Statistics, Does.Not.Contain(newStatistic));
+        }
     }
 
     [Test]
-    public async Task DeleteStatistics_WhenCalled_ShouldRemoveStatisics()
+    public async Task DeleteStatistics_WhenCalled_ShouldRemoveStatistics()
     {
         var newStatistic = new Statistic
         {
-            Id = 98,
+            Id = 97,
             SearchText = "UralteSuche",
             SearchFields = "AB, Na, Md",
             Languages = "DE, FR, IT",
@@ -168,7 +199,7 @@ internal class StatisticRepositoryTests
 
         var anotherStatistic = new Statistic
         {
-            Id = 99,
+            Id = 98,
             SearchText = "UralteSuche",
             SearchFields = "AB, Na, Md",
             Languages = "DE, FR, IT",
@@ -192,12 +223,12 @@ internal class StatisticRepositoryTests
 
         var statisticCountNew = await context.Statistics.CountAsync();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(statisticCountNew, Is.EqualTo(statisticCount - 2));
-            Assert.That(context.Statistics, Is.Not.Contains(newStatistic));
-            Assert.That(context.Statistics, Is.Not.Contains(anotherStatistic));
-        });
+            Assert.That(context.Statistics, Does.Not.Contain(newStatistic));
+            Assert.That(context.Statistics, Does.Not.Contain(anotherStatistic));
+        }
     }
 
     [Test]
@@ -275,7 +306,7 @@ internal class StatisticRepositoryTests
     }
 
     [Test]
-    public async Task GetObsoleteStatistic_WhenCalled_ShouldReturnData()
+    public async Task GetObsoleteStatistics_WhenCalled_ShouldReturnObsoleteStatistics()
     {
         var veryOldSearch = new Statistic
         {
@@ -308,20 +339,18 @@ internal class StatisticRepositoryTests
         };
 
         await statisticRepository.Create(oldSearch);
-
         await context.SaveChangesAsync();
 
-        var statistics = await statisticRepository.GetObsoleteStatistics();
+        try
+        {
+            var statistics = await statisticRepository.GetObsoleteStatistics();
 
-        Assert.That(statistics.Count, Is.EqualTo(2));
-
-        var currentStatistic = statistics.First();
-        Assert.That(currentStatistic.Id, Is.EqualTo(7));
-
-        currentStatistic = statistics.Last();
-        Assert.That(currentStatistic.Id, Is.EqualTo(6));
-
-        statisticRepository.Delete(veryOldSearch);
-        statisticRepository.Delete(oldSearch);
+            Assert.That(statistics.Select(s => s.Id), Is.EquivalentTo(new[] { 6, 7 }));
+        }
+        finally
+        {
+            statisticRepository.DeleteStatistics([veryOldSearch, oldSearch]);
+            await context.SaveChangesAsync();
+        }
     }
 }

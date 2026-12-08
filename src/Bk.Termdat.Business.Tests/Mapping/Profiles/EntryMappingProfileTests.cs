@@ -26,6 +26,10 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 [TestFixture]
 internal class EntryMappingProfileTests
 {
+    private static readonly UserRole[] adminAndSuperUserRoles = [UserRole.Admin, UserRole.SuperUser];
+
+    private static readonly UserRole[] editorRoles = [.. adminAndSuperUserRoles, UserRole.Writer];
+
     private IMapper mapper;
     private Entry entry;
     private Entry referencedEntry1;
@@ -34,32 +38,30 @@ internal class EntryMappingProfileTests
     private Entry referencedEntry4;
     private EntryLanguage entryLanguage;
     private EntryTemplate entryTemplate;
-    private readonly PrivateOptions optionsMock = new() { ConceptUriFormat = "https://example.com/{0}" };
-    private readonly IOptions<PrivateOptions> privateOptionsMock = Substitute.For<IOptions<PrivateOptions>>();
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
+    private readonly PrivateOptions options = new() { ConceptUriFormat = "https://example.com/{0}" };
+    private readonly IOptions<PrivateOptions> privateOptions = Substitute.For<IOptions<PrivateOptions>>();
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
     private readonly INoteSubCodeTranslationService noteSubCodeTranslationService = Substitute.For<INoteSubCodeTranslationService>();
-    private readonly ICultureService cultureServiceMock = Substitute.For<ICultureService>();
+    private readonly ICultureService cultureService = Substitute.For<ICultureService>();
 
     [SetUp]
     public void SetUp()
     {
-        privateOptionsMock.ClearSubstitute();
-        authorizationServiceMock.ClearSubstitute();
-        cultureServiceMock.ClearSubstitute();
+        privateOptions.ClearSubstitute();
+        authorizationService.ClearSubstitute();
+        cultureService.ClearSubstitute();
 
-        cultureServiceMock.GetTranslation(Arg.Any<IEnumerable<IEntityNameTranslation>>()).Returns(x =>
+        cultureService.GetTranslation(Arg.Any<IEnumerable<IEntityNameTranslation>>()).Returns(x =>
         {
             var translations = x.Arg<IEnumerable<IEntityNameTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
-        cultureServiceMock.GetCurrentIsoCode().ReturnsForAnyArgs("current");
+        cultureService.GetCurrentIsoCode().ReturnsForAnyArgs("current");
 
-        optionsMock.AchOfficeId = 10;
-        privateOptionsMock.Value.Returns(optionsMock);
+        options.AchOfficeId = 10;
+        privateOptions.Value.Returns(options);
 
-        authorizationServiceMock.IsAdmin().Returns(true);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
+        ArrangeRole(UserRole.Admin);
 
         noteSubCodeTranslationService.GetTooltips(Arg.Any<string>())
             .Returns(new List<NoteSubCodeTooltip>
@@ -72,9 +74,9 @@ internal class EntryMappingProfileTests
         var config = new MapperConfiguration(c =>
         {
             var services = new ServiceCollection();
-            services.AddScoped(_ => cultureServiceMock);
-            services.AddScoped(_ => privateOptionsMock);
-            services.AddScoped(_ => authorizationServiceMock);
+            services.AddScoped(_ => cultureService);
+            services.AddScoped(_ => privateOptions);
+            services.AddScoped(_ => authorizationService);
             services.AddScoped(_ => noteSubCodeTranslationService);
             services.AddTransient<EntryWatchlistValueResolver>();
             services.AddTransient(typeof(TranslationResolver<,>));
@@ -344,18 +346,106 @@ internal class EntryMappingProfileTests
                 FileExtension = "FileExtension",
                 Translations = new List<PictureTranslation>
                 {
-                    new() { Id = 10001, Description = "Description DE", Source = "Source DE", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.De.ToString() }},
-                    new() { Id = 10002, Description = "Description FR", Source = "Source FR", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.Fr.ToString() }},
-                    new() { Id = 10003, Description = "Description IT", Source = "Source IT", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.It.ToString() }},
-                    new() { Id = 10004, Description = "Description RM", Source = "Source RM", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.Rm.ToString() }},
-                    new() { Id = 10005, Description = "Description EN", Source = "Source EN", Language = new() { CreatedBy = null, ModifiedBy = null, IsoCode = IsoCode.En.ToString() }},
+                    new()
+                    {
+                        Id = 10001,
+                        Description = "Description DE",
+                        Source = "Source DE",
+                        Language = new()
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = IsoCode.De.ToString()
+                        }
+                    },
+                    new()
+                    {
+                        Id = 10002,
+                        Description = "Description FR",
+                        Source = "Source FR",
+                        Language = new()
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = IsoCode.Fr.ToString()
+                        }
+                    },
+                    new()
+                    {
+                        Id = 10003,
+                        Description = "Description IT",
+                        Source = "Source IT",
+                        Language = new()
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = IsoCode.It.ToString()
+                        }
+                    },
+                    new()
+                    {
+                        Id = 10004,
+                        Description = "Description RM",
+                        Source = "Source RM",
+                        Language = new()
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = IsoCode.Rm.ToString()
+                        }
+                    },
+                    new()
+                    {
+                        Id = 10005,
+                        Description = "Description EN",
+                        Source = "Source EN",
+                        Language = new()
+                        {
+                            CreatedBy = null,
+                            ModifiedBy = null,
+                            IsoCode = IsoCode.En.ToString()
+                        }
+                    },
                 }
             },
             Translations = new List<EntryLanguage>
             {
-                new() { Id = 1, EntryId = 1, LanguageId = 1, Sequence = 1, Abbreviation = "kg", Definition = "Masseinheit, die gleich der Masse des Internationalen Kilogrammprototyps ist.", Name = "Kilogramm", Phraseology = null, Terminus = "Einheit der Masse"},
-                new() { Id = 2, EntryId = 1, LanguageId = 2, Sequence = 1, Abbreviation = "kg", Definition = "Unité de mesure égale à la masse du prototype international du kilogramme. ", Name = "kilogramme", Phraseology = null, Terminus = "unité de masse"},
-                new() { Id = 3, EntryId = 1, LanguageId = 3, Sequence = 1, Abbreviation = "kg", Definition = "Unità di misura pari alla massa del prototipo internazionale del chilogrammo.", Name = "chilogrammo", Phraseology = null, Terminus = "unità di massa"},
+                new()
+                {
+                    Id = 1,
+                    EntryId = 1,
+                    LanguageId = 1,
+                    Sequence = 1,
+                    Abbreviation = "kg",
+                    Definition = "Masseinheit, die gleich der Masse des Internationalen Kilogrammprototyps ist.",
+                    Name = "Kilogramm",
+                    Phraseology = null,
+                    Terminus = "Einheit der Masse"
+                },
+                new()
+                {
+                    Id = 2,
+                    EntryId = 1,
+                    LanguageId = 2,
+                    Sequence = 1,
+                    Abbreviation = "kg",
+                    Definition = "Unité de mesure égale à la masse du prototype international du kilogramme. ",
+                    Name = "kilogramme",
+                    Phraseology = null,
+                    Terminus = "unité de masse"
+                },
+                new()
+                {
+                    Id = 3,
+                    EntryId = 1,
+                    LanguageId = 3,
+                    Sequence = 1,
+                    Abbreviation = "kg",
+                    Definition = "Unità di misura pari alla massa del prototipo internazionale del chilogrammo.",
+                    Name = "chilogrammo",
+                    Phraseology = null,
+                    Terminus = "unità di massa"
+                },
             },
             ConceptSystemPosition = new()
             {
@@ -364,14 +454,49 @@ internal class EntryMappingProfileTests
             },
             References = new List<EntryReference>
             {
-                new() { Id = 1, EntryId = 1, ReferencedEntryId = 2, Type = DomainModels.ReferenceType.General, ReferencedEntry = referencedEntry1 },
-                new() { Id = 2, EntryId = 1, ReferencedEntryId = 3, Type = DomainModels.ReferenceType.None, ReferencedEntry = referencedEntry2 },
-                new() { Id = 3, EntryId = 1, ReferencedEntryId = 4, Type = DomainModels.ReferenceType.Antonym, ReferencedEntry = referencedEntry3 },
+                new()
+                {
+                    Id = 1,
+                    EntryId = 1,
+                    ReferencedEntryId = 2,
+                    Type = DomainModels.ReferenceType.General,
+                    ReferencedEntry = referencedEntry1
+                },
+                new()
+                {
+                    Id = 2,
+                    EntryId = 1,
+                    ReferencedEntryId = 3,
+                    Type = DomainModels.ReferenceType.None,
+                    ReferencedEntry = referencedEntry2
+                },
+                new()
+                {
+                    Id = 3,
+                    EntryId = 1,
+                    ReferencedEntryId = 4,
+                    Type = DomainModels.ReferenceType.Antonym,
+                    ReferencedEntry = referencedEntry3
+                },
             },
             ReferencedByEntries = new List<EntryReference>
             {
-                new() { Id = 4, ReferencedEntryId = 1, EntryId = 4, Type = DomainModels.ReferenceType.Antonym, Entry = referencedEntry3 },
-                new() { Id = 5, ReferencedEntryId = 1, EntryId = 5, Type = DomainModels.ReferenceType.Specific, Entry = referencedEntry4 }
+                new()
+                {
+                    Id = 4,
+                    ReferencedEntryId = 1,
+                    EntryId = 4,
+                    Type = DomainModels.ReferenceType.Antonym,
+                    Entry = referencedEntry3
+                },
+                new()
+                {
+                    Id = 5,
+                    ReferencedEntryId = 1,
+                    EntryId = 5,
+                    Type = DomainModels.ReferenceType.Specific,
+                    Entry = referencedEntry4
+                }
             }
         };
 
@@ -434,101 +559,78 @@ internal class EntryMappingProfileTests
         mapperConfig.AssertConfigurationIsValid();
     }
 
-    [Test]
-    public void ShouldMapEntryDetailForAdmin()
+    [TestCaseSource(nameof(adminAndSuperUserRoles))]
+    public void Map_EntryDetailForAdminOrSuperUser_ShouldMapRestrictedFields(UserRole role)
     {
-        authorizationServiceMock.IsAdmin().Returns(true);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
-        authorizationServiceMock.CanEdit(Arg.Any<Entry>()).Returns(true);
+        ArrangeRole(role);
+        authorizationService.CanEdit(Arg.Any<Entry>()).Returns(true);
 
         var result = mapper.Map<EntryDetail>(entry);
 
         AssertGeneralEntryDetail(entry, result);
 
-        Assert.That(result.CreatedBy, Is.EqualTo(entry.CreatedBy));
-        Assert.That(result.ModifiedBy, Is.EqualTo(entry.ModifiedBy));
-        Assert.That(result.Comment, Is.EqualTo(entry.Comment));
-        Assert.That(result.Identification, Is.EqualTo(entry.Identification));
-
-        Assert.That(result.Locked, Is.EqualTo(entry.Locked));
-        Assert.That(result.LockedBy, Is.EqualTo(entry.LockedBy));
-
-        Assert.That(result.AdminInfos, Has.Count.EqualTo(2));
         Assert.That(result.RelatedCollections, Is.Not.Null);
-        Assert.That(result.RelatedCollections.Count, Is.EqualTo(1));
-        Assert.That(result.RelatedCollections.All(rc => rc.Id == 101));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.CreatedBy, Is.EqualTo(entry.CreatedBy));
+            Assert.That(result.ModifiedBy, Is.EqualTo(entry.ModifiedBy));
+            Assert.That(result.Comment, Is.EqualTo(entry.Comment));
+            Assert.That(result.Identification, Is.EqualTo(entry.Identification));
+
+            Assert.That(result.Locked, Is.EqualTo(entry.Locked));
+            Assert.That(result.LockedBy, Is.EqualTo(entry.LockedBy));
+
+            Assert.That(result.AdminInfos, Has.Count.EqualTo(2));
+            Assert.That(result.RelatedCollections, Has.Count.EqualTo(1));
+            Assert.That(result.RelatedCollections, Has.All.Matches<CollectionSummary>(rc => rc.Id == 101));
+        }
     }
 
     [Test]
-    public void ShouldMapEntryDetailForSuperUser()
+    public void Map_EntryDetailForWriter_ShouldMap()
     {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(true);
-        authorizationServiceMock.IsWriter().Returns(false);
-        authorizationServiceMock.CanEdit(Arg.Any<Entry>()).Returns(true);
+        ArrangeRole(UserRole.Writer);
+        authorizationService.CanEdit(Arg.Any<Entry>()).Returns(true);
 
         var result = mapper.Map<EntryDetail>(entry);
 
         AssertGeneralEntryDetail(entry, result);
 
-        Assert.That(result.CreatedBy, Is.EqualTo(entry.CreatedBy));
-        Assert.That(result.ModifiedBy, Is.EqualTo(entry.ModifiedBy));
-        Assert.That(result.Comment, Is.EqualTo(entry.Comment));
-        Assert.That(result.Identification, Is.EqualTo(entry.Identification));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.CreatedBy, Is.EqualTo(entry.CreatedBy));
+            Assert.That(result.ModifiedBy, Is.EqualTo(entry.ModifiedBy));
+            Assert.That(result.Comment, Is.EqualTo(entry.Comment));
+            Assert.That(result.RelatedCollections, Is.Empty);
+            Assert.That(result.Identification, Is.Null);
 
-        Assert.That(result.Locked, Is.EqualTo(entry.Locked));
-        Assert.That(result.LockedBy, Is.EqualTo(entry.LockedBy));
-
-        Assert.That(result.RelatedCollections, Is.Not.Null);
-        Assert.That(result.RelatedCollections.Count, Is.EqualTo(1));
-        Assert.That(result.RelatedCollections.All(rc => rc.Id == 101));
-    }
-
-    [Test]
-    public void ShouldMapEntryDetailForWriter()
-    {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(true);
-        authorizationServiceMock.CanEdit(Arg.Any<Entry>()).Returns(true);
-
-        var result = mapper.Map<EntryDetail>(entry);
-
-        AssertGeneralEntryDetail(entry, result);
-
-        Assert.That(result.CreatedBy, Is.EqualTo(entry.CreatedBy));
-        Assert.That(result.ModifiedBy, Is.EqualTo(entry.ModifiedBy));
-        Assert.That(result.Comment, Is.EqualTo(entry.Comment));
-        Assert.That(result.RelatedCollections, Is.Empty);
-        Assert.That(result.Identification, Is.Null);
-
-        Assert.That(result.Locked, Is.EqualTo(entry.Locked));
-        Assert.That(result.LockedBy, Is.EqualTo(entry.LockedBy));
+            Assert.That(result.Locked, Is.EqualTo(entry.Locked));
+            Assert.That(result.LockedBy, Is.EqualTo(entry.LockedBy));
+        }
     }
 
     [Test]
     public void Map_EntryDetailForSuperReader_ShouldMap()
     {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
-        authorizationServiceMock.IsSuperReader().Returns(true);
-        authorizationServiceMock.CanEdit(Arg.Any<Entry>()).Returns(false);
+        ArrangeRole(UserRole.SuperReader);
+        authorizationService.CanEdit(Arg.Any<Entry>()).Returns(false);
 
         var result = mapper.Map<EntryDetail>(entry);
 
         AssertGeneralEntryDetail(entry, result);
 
-        Assert.That(result.CreatedBy, Is.Null);
-        Assert.That(result.ModifiedBy, Is.Null);
-        Assert.That(result.Comment, Is.EqualTo(entry.Comment));
-        Assert.That(result.AdminInfos, Has.Count.EqualTo(2));
-        Assert.That(result.RelatedCollections, Is.Empty);
-        Assert.That(result.Identification, Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.CreatedBy, Is.Null);
+            Assert.That(result.ModifiedBy, Is.Null);
+            Assert.That(result.Comment, Is.EqualTo(entry.Comment));
+            Assert.That(result.AdminInfos, Has.Count.EqualTo(2));
+            Assert.That(result.RelatedCollections, Is.Empty);
+            Assert.That(result.Identification, Is.Null);
 
-        Assert.That(result.Locked, Is.Null);
-        Assert.That(result.LockedBy, Is.Null);
+            Assert.That(result.Locked, Is.Null);
+            Assert.That(result.LockedBy, Is.Null);
+        }
     }
 
     [Test]
@@ -558,27 +660,24 @@ internal class EntryMappingProfileTests
     [Test]
     public void Map_ForUnauthorized_ShouldNotMapLockInfos()
     {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
-        authorizationServiceMock.CanEdit(Arg.Any<Entry>()).Returns(false);
+        ArrangeRole(UserRole.None);
+        authorizationService.CanEdit(Arg.Any<Entry>()).Returns(false);
 
         var result = mapper.Map<EntryDetail>(entry);
 
         AssertGeneralEntryDetail(entry, result);
 
-        Assert.That(result.Locked, Is.Null);
-        Assert.That(result.LockedBy, Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Locked, Is.Null);
+            Assert.That(result.LockedBy, Is.Null);
+        }
     }
 
-    [TestCase(true, false, false)]
-    [TestCase(false, true, false)]
-    [TestCase(false, false, true)]
-    public void ShouldMapEntryModificationDetail(bool isAdmin, bool isSuperUser, bool isWriter)
+    [TestCaseSource(nameof(editorRoles))]
+    public void Map_EntryModificationDetail_ShouldMap(UserRole role)
     {
-        authorizationServiceMock.IsAdmin().Returns(isAdmin);
-        authorizationServiceMock.IsSuperUser().Returns(isSuperUser);
-        authorizationServiceMock.IsWriter().Returns(isWriter);
+        ArrangeRole(role);
 
         var result = mapper.Map<EntryModificationDetail>(entry);
 
@@ -586,7 +685,7 @@ internal class EntryMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapEntryIsMainOffice()
+    public void Map_EntryOfMainOffice_ShouldSetIsMainOffice()
     {
         var result = mapper.Map<EntryDetail>(entry);
         Assert.That(result.IsMainOffice, Is.True);
@@ -594,7 +693,7 @@ internal class EntryMappingProfileTests
         var resultSummary = mapper.Map<EntrySummary>(entry);
         Assert.That(resultSummary.IsMainOffice, Is.True);
 
-        optionsMock.AchOfficeId = 11;
+        options.AchOfficeId = 11;
 
         var result2 = mapper.Map<EntryDetail>(entry);
         Assert.That(result2.IsMainOffice, Is.False);
@@ -623,60 +722,34 @@ internal class EntryMappingProfileTests
         Assert.That(result.Picture.SourceRm, Is.EqualTo("Source RM"));
     }
 
-    [Test]
-    public void ShouldMapEntryLanguageDetailForAdmin()
+    [TestCaseSource(nameof(editorRoles))]
+    public void Map_EntryLanguageDetailForRole_ShouldMap(UserRole role)
     {
-        authorizationServiceMock.IsAdmin().Returns(true);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
+        ArrangeRole(role);
 
         var result = mapper.Map<EntryLanguageDetail>(entryLanguage);
 
         AssertGenerateEntryLanguageDetail(entryLanguage, result);
-        Assert.That(result.Metadata, Is.EqualTo(entryLanguage.Metadata));
-        Assert.That(result.MetadataSource, Is.EqualTo(entryLanguage.MetadataSource));
-    }
-
-    [Test]
-    public void ShouldMapEntryLanguageDetailForSuperUser()
-    {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(true);
-        authorizationServiceMock.IsWriter().Returns(false);
-
-        var result = mapper.Map<EntryLanguageDetail>(entryLanguage);
-
-        AssertGenerateEntryLanguageDetail(entryLanguage, result);
-        Assert.That(result.Metadata, Is.EqualTo(entryLanguage.Metadata));
-        Assert.That(result.MetadataSource, Is.EqualTo(entryLanguage.MetadataSource));
-    }
-
-    [Test]
-    public void ShouldMapEntryLanguageDetailForWriter()
-    {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(true);
-
-        var result = mapper.Map<EntryLanguageDetail>(entryLanguage);
-
-        AssertGenerateEntryLanguageDetail(entryLanguage, result);
-        Assert.That(result.Metadata, Is.EqualTo(entryLanguage.Metadata));
-        Assert.That(result.MetadataSource, Is.EqualTo(entryLanguage.MetadataSource));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Metadata, Is.EqualTo(entryLanguage.Metadata));
+            Assert.That(result.MetadataSource, Is.EqualTo(entryLanguage.MetadataSource));
+        }
     }
 
     [Test]
     public void Map_ToEntryLanguageDetail_ShouldMapNoteSubCodeTooltips()
     {
-        authorizationServiceMock.IsAdmin().Returns(false);
-        authorizationServiceMock.IsSuperUser().Returns(false);
-        authorizationServiceMock.IsWriter().Returns(false);
+        ArrangeRole(UserRole.None);
 
         var result = mapper.Map<EntryLanguageDetail>(entryLanguage);
 
         Assert.That(result.NoteTooltips, Has.Count.EqualTo(2));
-        Assert.That(result.NoteTooltips.First().Code, Is.EqualTo("USG"));
-        Assert.That(result.NoteTooltips.Last().Code, Is.EqualTo("EXP"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.NoteTooltips.First().Code, Is.EqualTo("USG"));
+            Assert.That(result.NoteTooltips.Last().Code, Is.EqualTo("EXP"));
+        }
     }
 
     [Test]
@@ -704,7 +777,7 @@ internal class EntryMappingProfileTests
     }
 
     [Test]
-    public void Map_ShouldMapToWatchlistEntry()
+    public void Map_EntryToWatchlistEntry_ShouldMap()
     {
         entry.ConceptSystemPosition = new()
         {
@@ -734,17 +807,20 @@ internal class EntryMappingProfileTests
         var result = mapper.Map<WatchlistEntry>(entry);
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryId, Is.EqualTo(entry.Id));
-        Assert.That(result.Identification, Is.EqualTo(entry.Identification));
-        Assert.That(result.Status, Is.EqualTo((ResourceModels.Status)entry.Status));
-        Assert.That(result.Deleted, Is.EqualTo(entry.Deleted));
-        Assert.That(result.Collection, Is.Not.Null);
-        Assert.That(result.Collection, Is.InstanceOf<CollectionSummary>());
-        Assert.That(result.ConceptSystemPosition, Is.Not.Null);
-        Assert.That(result.ConceptSystemPosition, Is.InstanceOf<ConceptSystemPositionSummary>());
-        Assert.That(result.Value, Is.EqualTo("Einheit der Masse"));
-        Assert.That(result.Glossaries, Is.EqualTo("Glo1"));
-        Assert.That(result.AdminInfos, Is.EqualTo("adminInfo1, adminInfo2"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.EntryId, Is.EqualTo(entry.Id));
+            Assert.That(result.Identification, Is.EqualTo(entry.Identification));
+            Assert.That(result.Status, Is.EqualTo((ResourceModels.Status)entry.Status));
+            Assert.That(result.Deleted, Is.EqualTo(entry.Deleted));
+            Assert.That(result.Collection, Is.Not.Null);
+            Assert.That(result.Collection, Is.InstanceOf<CollectionSummary>());
+            Assert.That(result.ConceptSystemPosition, Is.Not.Null);
+            Assert.That(result.ConceptSystemPosition, Is.InstanceOf<ConceptSystemPositionSummary>());
+            Assert.That(result.Value, Is.EqualTo("Einheit der Masse"));
+            Assert.That(result.Glossaries, Is.EqualTo("Glo1"));
+            Assert.That(result.AdminInfos, Is.EqualTo("adminInfo1, adminInfo2"));
+        }
 
         translations[0].Terminus = null;
         var resultName = mapper.Map<WatchlistEntry>(entry);
@@ -881,47 +957,42 @@ internal class EntryMappingProfileTests
     [TestCase(false, false, true, true, false, false, true, true)]
     [TestCase(false, false, false, true, false, false, false, true)]
     [TestCase(false, false, false, false, false, false, false, false)]
-    public void Map_WithAuthorizationConfiguration_ReturnsActionsCorrectly(bool canEdit, bool canEditCollection, bool canDelete, bool canRestore, bool expectedEdit, bool expectedCanEditCollection, bool expectedDelete, bool expectedRestore)
+    public void Map_WithAuthorizationConfiguration_ReturnsActionsCorrectly(
+        bool canEdit,
+        bool canEditCollection,
+        bool canDelete,
+        bool canRestore,
+        bool expectedEdit,
+        bool expectedCanEditCollection,
+        bool expectedDelete,
+        bool expectedRestore)
     {
-        authorizationServiceMock.CanEdit(Arg.Any<Entry>()).Returns(canEdit);
-        authorizationServiceMock.HasAccessToCollection(Arg.Any<int>()).Returns(canEditCollection);
-        authorizationServiceMock.CanDelete(Arg.Any<Entry>()).Returns(canDelete);
-        authorizationServiceMock.CanRestore(Arg.Any<Entry>()).Returns(canRestore);
+        authorizationService.CanEdit(Arg.Any<Entry>()).Returns(canEdit);
+        authorizationService.HasAccessToCollection(Arg.Any<int>()).Returns(canEditCollection);
+        authorizationService.CanDelete(Arg.Any<Entry>()).Returns(canDelete);
+        authorizationService.CanRestore(Arg.Any<Entry>()).Returns(canRestore);
 
         var result = mapper.Map<EntryDetail>(entry);
 
-        Assert.That(result.CanEdit, Is.EqualTo(expectedEdit));
-        Assert.That(result.CanEditCollection, Is.EqualTo(expectedCanEditCollection));
-        Assert.That(result.CanDelete, Is.EqualTo(expectedDelete));
-        Assert.That(result.CanRestore, Is.EqualTo(expectedRestore));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.CanEdit, Is.EqualTo(expectedEdit));
+            Assert.That(result.CanEditCollection, Is.EqualTo(expectedCanEditCollection));
+            Assert.That(result.CanDelete, Is.EqualTo(expectedDelete));
+            Assert.That(result.CanRestore, Is.EqualTo(expectedRestore));
+        }
     }
 
-    [Test]
-    public void Map_ToEntrySummary_ReturnedSummaryCanBeAddedToWatchList()
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Map_ToEntrySummary_ShouldMapCanBeAddedToWatchList(bool canAddToWatchList)
     {
-        authorizationServiceMock.CanAddToWatchList(entry).Returns(true);
+        authorizationService.CanAddToWatchList(entry).Returns(canAddToWatchList);
 
         var mappedSummary = mapper.Map<EntrySummary>(entry);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(mappedSummary, Is.Not.Null);
-            Assert.That(mappedSummary.CanBeAddedToWatchList, Is.True);
-        });
-    }
-
-    [Test]
-    public void Map_ToEntrySummary_ReturnedSummaryCannotBeAddedToWatchList()
-    {
-        authorizationServiceMock.CanEdit(entry).Returns(false);
-
-        var mappedSummary = mapper.Map<EntrySummary>(entry);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(mappedSummary, Is.Not.Null);
-            Assert.That(mappedSummary.CanBeAddedToWatchList, Is.False);
-        });
+        Assert.That(mappedSummary, Is.Not.Null);
+        Assert.That(mappedSummary.CanBeAddedToWatchList, Is.EqualTo(canAddToWatchList));
     }
 
     [Test]
@@ -1094,5 +1165,22 @@ internal class EntryMappingProfileTests
             Sequence = 1,
             Name = $"Referenced Entry {entryId} Language {languageId}"
         };
+    }
+
+    private void ArrangeRole(UserRole role)
+    {
+        authorizationService.IsAdmin().Returns(role is UserRole.Admin);
+        authorizationService.IsSuperUser().Returns(role is UserRole.SuperUser);
+        authorizationService.IsSuperReader().Returns(role is UserRole.SuperReader);
+        authorizationService.IsWriter().Returns(role is UserRole.Writer);
+    }
+
+    internal enum UserRole
+    {
+        None,
+        Admin,
+        SuperUser,
+        SuperReader,
+        Writer
     }
 }

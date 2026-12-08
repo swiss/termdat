@@ -17,7 +17,24 @@ internal class LindasMapperTests
         AdminInfos =
             new List<AdminInfo>
             {
-                new() { CreatedBy = null!, ModifiedBy = null!, Code = "AdminInfoA" }, new() { CreatedBy = null!, ModifiedBy = null!, Code = "AdminInfoB" }, new() { CreatedBy = null!, ModifiedBy = null!, Code = "AdminInfoC" }
+                new()
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    Code = "AdminInfoA"
+                },
+                new()
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    Code = "AdminInfoB"
+                },
+                new()
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    Code = "AdminInfoC"
+                }
             },
         Status = Status.Validated,
         Office = new Office
@@ -30,7 +47,16 @@ internal class LindasMapperTests
                 {
                     new() { Name = "A-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
                     new() { Name = "A-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
-                    new() { Name = "A-Name-NotSupported", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "XY" } }
+                    new()
+                    {
+                        Name = "A-Name-NotSupported",
+                        Language = new Language
+                        {
+                            CreatedBy = null!,
+                            ModifiedBy = null!,
+                            IsoCode = "XY"
+                        }
+                    }
                 }
         },
         Glossaries = new List<Glossary>
@@ -45,7 +71,16 @@ internal class LindasMapperTests
                     {
                         new() { Name = "B-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
                         new() { Name = "B-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
-                        new() { Name = "B-Name-NotSupported", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "XY" } }
+                        new()
+                        {
+                            Name = "B-Name-NotSupported",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "XY"
+                            }
+                        }
                     }
             },
             new()
@@ -57,7 +92,16 @@ internal class LindasMapperTests
                 {
                     new() { Name = "C-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
                     new() { Name = "C-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
-                    new() { Name = "C-Name-NotSupported", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "XY" } }
+                    new()
+                    {
+                        Name = "C-Name-NotSupported",
+                        Language = new Language
+                        {
+                            CreatedBy = null!,
+                            ModifiedBy = null!,
+                            IsoCode = "XY"
+                        }
+                    }
                 }
             }
         },
@@ -72,9 +116,36 @@ internal class LindasMapperTests
                 Translations =
                     new List<SubjectTranslation>
                     {
-                        new() { Name = "42-Subject-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
-                        new() { Name = "42-Subject-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
-                        new() { Name = "42-Subject-Name-NotSupported", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "XY" } }
+                        new()
+                        {
+                            Name = "42-Subject-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "42-Subject-Name-FR",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "FR"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "42-Subject-Name-NotSupported",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "XY"
+                            }
+                        }
                     }
             },
             new()
@@ -85,8 +156,26 @@ internal class LindasMapperTests
                 Translations =
                     new List<SubjectTranslation>
                     {
-                        new() { Name = "666-Subject-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
-                        new() { Name = "666-Subject-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } }
+                        new()
+                        {
+                            Name = "666-Subject-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "666-Subject-Name-FR",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "FR"
+                            }
+                        }
                     }
             }
         },
@@ -101,9 +190,36 @@ internal class LindasMapperTests
                 Translations =
                     new List<DomainTranslation>
                     {
-                        new() { Name = "11-Domain-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } },
-                        new() { Name = "11-Domain-Name-FR", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" } },
-                        new() { Name = "11-Domain-Name-NotSupported", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "XY" } }
+                        new()
+                        {
+                            Name = "11-Domain-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "11-Domain-Name-FR",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "FR"
+                            }
+                        },
+                        new()
+                        {
+                            Name = "11-Domain-Name-NotSupported",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "XY"
+                            }
+                        }
                     }
             },
             new()
@@ -115,7 +231,16 @@ internal class LindasMapperTests
                 Translations =
                     new List<DomainTranslation>
                     {
-                        new() { Name = "22-Domain-Name-DE", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "DE" } }
+                        new()
+                        {
+                            Name = "22-Domain-Name-DE",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "DE"
+                            }
+                        }
                     }
             },
             new()
@@ -127,7 +252,16 @@ internal class LindasMapperTests
                 Translations =
                     new List<DomainTranslation>
                     {
-                        new() { Name = "6-Domain-Name-EN", Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "EN" } }
+                        new()
+                        {
+                            Name = "6-Domain-Name-EN",
+                            Language = new Language
+                            {
+                                CreatedBy = null!,
+                                ModifiedBy = null!,
+                                IsoCode = "EN"
+                            }
+                        }
                     }
             }
         },
@@ -173,7 +307,17 @@ internal class LindasMapperTests
                 Definition = "test_entry_definition_2",
                 IsObsolete = true
             },
-            new() { Sequence = 3, Language = new Language { CreatedBy = null!, ModifiedBy = null!, IsoCode = "FR" }, Context = "should_not_be_mapped" }
+            new()
+            {
+                Sequence = 3,
+                Language = new Language
+                {
+                    CreatedBy = null!,
+                    ModifiedBy = null!,
+                    IsoCode = "FR"
+                },
+                Context = "should_not_be_mapped"
+            }
         }
     };
 

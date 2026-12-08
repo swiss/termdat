@@ -22,22 +22,6 @@ internal class NoteSubCodeTranslationServiceTests
         noteSubCodeRepository = Substitute.For<INoteSubCodeRepository>();
         cultureService = Substitute.For<ICultureService>();
         cultureService.GetCurrentIsoCode().Returns("DE");
-        noteSubCodeRepository.GetTranslations().Returns([
-            new NoteSubCodeTranslation
-            {
-                Name = "German tooltip",
-                LanguageId = 1,
-                Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
-                NoteSubCode = new NoteSubCode { CreatedBy = null, ModifiedBy = null, Code = "ABC" }
-            },
-            new NoteSubCodeTranslation
-            {
-                Name = "English tooltip",
-                LanguageId = 3,
-                Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "en" },
-                NoteSubCode = new NoteSubCode { CreatedBy = null, ModifiedBy = null, Code = "ABC" }
-            }
-        ]);
 
         service = new NoteSubCodeTranslationService(
             noteSubCodeRepository,
@@ -59,39 +43,10 @@ internal class NoteSubCodeTranslationServiceTests
         Assert.That(result, Is.Empty);
     }
 
-    [Test]
-    public void GetTooltips_WhenTranslationExists_ShouldReturnTranslatedTooltip()
-    {
-        noteSubCodeRepository
-            .GetTranslations()
-            .Returns([
-                new NoteSubCodeTranslation
-                {
-                    Name = "German tooltip",
-                    LanguageId = 1,
-                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
-                    NoteSubCode = new NoteSubCode
-                    {
-                        CreatedBy = null,
-                        ModifiedBy = null,
-                        Code = "ABC",
-                    }
-                }]);
-
-        cultureService.GetCurrentIsoCode().Returns("DE");
-
-        var result = service.GetTooltips("ABC: apple");
-
-        Assert.That(result, Has.Count.EqualTo(1));
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result[0].Code, Is.EqualTo("ABC"));
-            Assert.That(result[0].Tooltip, Is.EqualTo("German tooltip"));
-        }
-    }
-
-    [Test]
-    public void GetTooltips_WhenLanguageMissing_ShouldFallbackToEnglish()
+    [TestCase("FR")]
+    [TestCase("ZZ")]
+    [TestCase("de-CH")]
+    public void GetTooltips_WhenNoTranslationForCurrentLanguage_ShouldFallbackToEnglish(string currentIsoCode)
     {
         noteSubCodeRepository
             .GetTranslations()
@@ -109,7 +64,7 @@ internal class NoteSubCodeTranslationServiceTests
                     }
                 }]);
 
-        cultureService.GetCurrentIsoCode().Returns("FR");
+        cultureService.GetCurrentIsoCode().Returns(currentIsoCode);
 
         var result = service.GetTooltips("ABC: apple");
 
@@ -155,59 +110,7 @@ internal class NoteSubCodeTranslationServiceTests
     }
 
     [Test]
-    public void GetTooltips_WhenLanguageIdIsZero_ShouldStillUseEnglishFallback()
-    {
-        noteSubCodeRepository
-            .GetTranslations()
-            .Returns([
-                new NoteSubCodeTranslation
-                {
-                    Name = "English tooltip",
-                    LanguageId = 3,
-                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
-                    NoteSubCode = new NoteSubCode
-                    {
-                        CreatedBy = null,
-                        ModifiedBy = null,
-                        Code = "ABC",
-                    }
-                }]);
-
-        cultureService.GetCurrentIsoCode().Returns("ZZ");
-
-        var result = service.GetTooltips("ABC: apple");
-
-        Assert.That(result[0].Tooltip, Is.EqualTo("English tooltip"));
-    }
-
-    [Test]
-    public void GetTooltips_WhenLanguageIdLookupMisses_ShouldNotThrowAndUseEnglishFallback()
-    {
-        noteSubCodeRepository
-            .GetTranslations()
-            .Returns([
-                new NoteSubCodeTranslation
-                {
-                    Name = "English tooltip",
-                    LanguageId = 3,
-                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "EN" },
-                    NoteSubCode = new NoteSubCode
-                    {
-                        CreatedBy = null,
-                        ModifiedBy = null,
-                        Code = "ABC",
-                    }
-                }]);
-
-        cultureService.GetCurrentIsoCode().Returns("de-CH");
-
-        var result = service.GetTooltips("ABC: apple");
-
-        Assert.That(result[0].Tooltip, Is.EqualTo("English tooltip"));
-    }
-
-    [Test]
-    public void GetTooltips_ShouldReturnMultipleCodes()
+    public void GetTooltips_WhenMultipleCodes_ShouldReturnTooltipForEachCode()
     {
         noteSubCodeRepository
             .GetTranslations()
@@ -251,15 +154,23 @@ internal class NoteSubCodeTranslationServiceTests
         }
     }
 
-    [Test]
-    public void GetTooltips_ShouldIgnoreInvalidPatterns()
+    private static readonly TestCaseData[] singleValidCodeNotes =
+    [
+        new TestCaseData("ABC: apple").SetArgDisplayNames("ValidCode"),
+        new TestCaseData("ABC: text KORTE: value").SetArgDisplayNames("IgnoresInvalidPattern"),
+        new TestCaseData(" abc : apple ").SetArgDisplayNames("NormalizesCode"),
+    ];
+
+    [TestCaseSource(nameof(singleValidCodeNotes))]
+    public void GetTooltips_WithSingleValidCode_ShouldReturnItsTooltip(string note)
     {
+        const string tooltip = "German tooltip";
         noteSubCodeRepository
             .GetTranslations()
             .Returns([
                 new NoteSubCodeTranslation
                 {
-                    Name = "English tooltip",
+                    Name = tooltip,
                     LanguageId = 1,
                     Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
                     NoteSubCode = new NoteSubCode
@@ -270,42 +181,13 @@ internal class NoteSubCodeTranslationServiceTests
                     }
                 }]);
 
-        var result = service.GetTooltips("ABC: text KORTE: value");
+        var result = service.GetTooltips(note);
 
         Assert.That(result, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result[0].Code, Is.EqualTo("ABC"));
-            Assert.That(result[0].Tooltip, Is.EqualTo("English tooltip"));
-        }
-    }
-
-    [Test]
-    public void GetTooltips_ShouldNormalizeCodeToUppercase()
-    {
-        noteSubCodeRepository
-           .GetTranslations()
-           .Returns([
-                new NoteSubCodeTranslation
-                {
-                    Name = "Deutsch tooltip",
-                    LanguageId = 1,
-                    Language = new Language { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "DE" },
-                    NoteSubCode = new NoteSubCode
-                    {
-                        CreatedBy = null,
-                        ModifiedBy = null,
-                        Code = "ABC",
-                    }
-                }]);
-
-        var result = service.GetTooltips(" abc : apple ");
-
-        Assert.That(result, Has.Count.EqualTo(1));
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result[0].Code, Is.EqualTo("ABC"));
-            Assert.That(result[0].Tooltip, Is.EqualTo("Deutsch tooltip"));
+            Assert.That(result[0].Tooltip, Is.EqualTo(tooltip));
         }
     }
 

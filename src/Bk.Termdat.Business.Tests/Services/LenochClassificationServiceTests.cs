@@ -17,18 +17,18 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class LenochClassificationServiceTests
 {
     private LenochClassificationService lenochClassificationService;
-    private ILenochClassificationRepository lenochClassificationRepositoryMock;
-    private ILenochClassificationSubjectDomainMappingRepository lenochClassificationSubjectDomainMappingRepositoryMock;
-    private IMapper mapperMock;
+    private ILenochClassificationRepository lenochClassificationRepository;
+    private ILenochClassificationSubjectDomainMappingRepository lenochClassificationSubjectDomainMappingRepository;
+    private IMapper mapper;
     private IEnumerable<DomainModels.LenochClassification> lenochClassifications;
     private IEnumerable<DomainModels.LenochClassificationSubjectDomainMapping> mappings;
 
     [SetUp]
     public void SetUp()
     {
-        mapperMock = Substitute.For<IMapper>();
-        lenochClassificationRepositoryMock = Substitute.For<ILenochClassificationRepository>();
-        lenochClassificationSubjectDomainMappingRepositoryMock = Substitute.For<ILenochClassificationSubjectDomainMappingRepository>();
+        mapper = Substitute.For<IMapper>();
+        lenochClassificationRepository = Substitute.For<ILenochClassificationRepository>();
+        lenochClassificationSubjectDomainMappingRepository = Substitute.For<ILenochClassificationSubjectDomainMappingRepository>();
         lenochClassifications = new List<DomainModels.LenochClassification>
         {
             new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 },
@@ -45,34 +45,38 @@ internal class LenochClassificationServiceTests
             new() { Id = 4, LenochClassificationId = 2, SubjectId = 2, DomainId = 3},
         };
 
-        lenochClassificationService = new LenochClassificationService(lenochClassificationRepositoryMock, lenochClassificationSubjectDomainMappingRepositoryMock, mapperMock);
+        lenochClassificationService = new LenochClassificationService(lenochClassificationRepository, lenochClassificationSubjectDomainMappingRepository, mapper);
     }
 
     [Test]
-    public async Task ShouldReturnAllLenochClassifications()
+    public async Task GetAll_WhenCalled_ShouldReturnAllLenochClassifications()
     {
-        lenochClassificationRepositoryMock.GetAll().Returns(lenochClassifications);
+        lenochClassificationRepository.GetAll().Returns(lenochClassifications);
         var mappedLenochClassifications = new List<ResourceModels.LenochClassificationSummary> { new() { Code = null } };
-        mapperMock.Map<IEnumerable<ResourceModels.LenochClassificationSummary>>(lenochClassifications).Returns(mappedLenochClassifications);
+        mapper.Map<IEnumerable<ResourceModels.LenochClassificationSummary>>(lenochClassifications).Returns(mappedLenochClassifications);
 
         var result = await lenochClassificationService.GetAll();
 
         Assert.That(result, Is.EqualTo(mappedLenochClassifications));
-        await lenochClassificationRepositoryMock.Received(1).GetAll();
-        mapperMock.Received(1).Map<IEnumerable<ResourceModels.LenochClassificationSummary>>(Arg.Is(lenochClassifications));
+        await lenochClassificationRepository.Received(1).GetAll();
+        mapper.Received(1).Map<IEnumerable<ResourceModels.LenochClassificationSummary>>(Arg.Is(lenochClassifications));
     }
 
     [Test]
-    public async Task ShouldReturnAllLenochClassificationDetails()
+    public async Task GetAllDetails_WhenCalled_ShouldReturnAllLenochClassificationDetails()
     {
-        lenochClassificationRepositoryMock.GetAllDetails().Returns(lenochClassifications.Select(lc => new EntityWithEntryCount<DomainModels.LenochClassification> { Entity = lc, EntryCount = 1 }));
-        lenochClassificationSubjectDomainMappingRepositoryMock.GetAll().Returns(mappings);
-        mapperMock.Map<ResourceModels.LenochClassificationDetail>(Arg.Any<DomainModels.LenochClassificationSubjectDomainMapping>()).Returns(x => new ResourceModels.LenochClassificationDetail
+        lenochClassificationRepository.GetAllDetails().Returns(lenochClassifications.Select(lc => new EntityWithEntryCount<DomainModels.LenochClassification>
+        {
+            Entity = lc,
+            EntryCount = 1,
+        }));
+        lenochClassificationSubjectDomainMappingRepository.GetAll().Returns(mappings);
+        mapper.Map<ResourceModels.LenochClassificationDetail>(Arg.Any<DomainModels.LenochClassificationSubjectDomainMapping>()).Returns(x => new ResourceModels.LenochClassificationDetail
         {
             Id = x.Arg<DomainModels.LenochClassificationSubjectDomainMapping>().LenochClassificationId,
             Code = x.Arg<DomainModels.LenochClassificationSubjectDomainMapping>().LenochClassificationId.ToString(CultureInfo.InvariantCulture)
         });
-        mapperMock.Map<ResourceModels.LenochClassificationDetail>(Arg.Any<EntityWithEntryCount<DomainModels.LenochClassification>>()).Returns(x => new ResourceModels.LenochClassificationDetail
+        mapper.Map<ResourceModels.LenochClassificationDetail>(Arg.Any<EntityWithEntryCount<DomainModels.LenochClassification>>()).Returns(x => new ResourceModels.LenochClassificationDetail
         {
             Id = x.Arg<EntityWithEntryCount<DomainModels.LenochClassification>>().Entity.Id,
             Code = x.Arg<EntityWithEntryCount<DomainModels.LenochClassification>>().Entity.Id.ToString(CultureInfo.InvariantCulture)
@@ -82,13 +86,16 @@ internal class LenochClassificationServiceTests
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Count, Is.EqualTo(6));
-        Assert.That(result[0].Id, Is.EqualTo(1));
-        Assert.That(result[1].Id, Is.EqualTo(1));
-        Assert.That(result[2].Id, Is.EqualTo(2));
-        Assert.That(result[3].Id, Is.EqualTo(2));
-        Assert.That(result[4].Id, Is.EqualTo(3));
-        Assert.That(result[5].Id, Is.EqualTo(4));
-        await lenochClassificationRepositoryMock.Received(1).GetAllDetails();
-        await lenochClassificationSubjectDomainMappingRepositoryMock.Received(1).GetAll();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result[0].Id, Is.EqualTo(1));
+            Assert.That(result[1].Id, Is.EqualTo(1));
+            Assert.That(result[2].Id, Is.EqualTo(2));
+            Assert.That(result[3].Id, Is.EqualTo(2));
+            Assert.That(result[4].Id, Is.EqualTo(3));
+            Assert.That(result[5].Id, Is.EqualTo(4));
+        }
+        await lenochClassificationRepository.Received(1).GetAllDetails();
+        await lenochClassificationSubjectDomainMappingRepository.Received(1).GetAll();
     }
 }

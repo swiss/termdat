@@ -18,7 +18,7 @@ internal class OfficeCreateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveErrorsForEmptyModel()
+    public void Validate_EmptyModel_HasValidationErrors()
     {
         var model = new OfficeCreate
         {
@@ -40,7 +40,7 @@ internal class OfficeCreateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveErrorsWhenCodeExceedsMaxLength()
+    public void Validate_CodeExceedsMaxLength_HasValidationErrorForCode()
     {
         var faker = new Faker();
         var model = new OfficeCreate

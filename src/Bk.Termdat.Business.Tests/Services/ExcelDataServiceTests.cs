@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -32,57 +31,86 @@ namespace Bk.Termdat.Business.Tests.Services;
 [TestFixture]
 internal class ExcelDataServiceTests
 {
+    private static readonly TestCaseData[] invalidWorkbookCases =
+    [
+        new TestCaseData((Func<XLWorkbook>)CreateWorkbookWithHeaderOnly, "at least a header row and one data row")
+            .SetArgDisplayNames("HeaderOnly"),
+        new TestCaseData((Func<XLWorkbook>)CreateWorkbookWithInsufficientColumns, "at least 21 columns")
+            .SetArgDisplayNames("InsufficientColumns"),
+    ];
+
+    private static readonly TestCaseData[] invalidRowCases =
+    [
+        new TestCaseData((Func<XLWorkbook>)CreateWorkbookWithInvalidLanguage, "Language", "is missing or not supported")
+            .SetArgDisplayNames("InvalidLanguage"),
+        new TestCaseData((Func<XLWorkbook>)CreateWorkbookWithMissingSequence, "Sequence", "must be greater than 0")
+            .SetArgDisplayNames("MissingSequence"),
+    ];
+
+    private IOptions<FileImportOptions> fileImportOptions;
+    private IOptions<EmailOptions> emailOptions;
+    private ILanguageRepository languageRepository;
+    private IEntryService entryService;
+    private IEmailService emailService;
+    private IDocumentService documentService;
+    private IEntryRepository entryRepository;
+    private ICultureService cultureService;
+    private ITermdatUrlService termdatUrlService;
+    private ExcelDataService sut;
+
     [SetUp]
     public void SetUp()
     {
-        fileImportOptionsMock.Value.Returns(new FileImportOptions { Email = "test-import-user@test.com" });
-        emailOptionsMock.Value.Returns(new EmailOptions { SenderAddress = "test-sender@test.com" });
+        fileImportOptions = Substitute.For<IOptions<FileImportOptions>>();
+        fileImportOptions.Value.Returns(new FileImportOptions { Email = "test-import-user@test.com" });
+        emailOptions = Substitute.For<IOptions<EmailOptions>>();
+        emailOptions.Value.Returns(new EmailOptions { SenderAddress = "test-sender@test.com" });
+        languageRepository = CreateLanguageRepository();
+        entryService = Substitute.For<IEntryService>();
+        emailService = Substitute.For<IEmailService>();
+        documentService = Substitute.For<IDocumentService>();
+        entryRepository = Substitute.For<IEntryRepository>();
+        cultureService = Substitute.For<ICultureService>();
+        termdatUrlService = Substitute.For<ITermdatUrlService>();
+
+        sut = new ExcelDataService(
+            fileImportOptions,
+            emailOptions,
+            new NullLogger<ExcelDataService>(),
+            languageRepository,
+            entryService,
+            emailService,
+            documentService,
+            entryRepository,
+            cultureService,
+            termdatUrlService);
     }
 
-    private readonly IOptions<FileImportOptions> fileImportOptionsMock = Substitute.For<IOptions<FileImportOptions>>();
-    private readonly IOptions<EmailOptions> emailOptionsMock = Substitute.For<IOptions<EmailOptions>>();
-
-    [Test]
-    public async Task IsFileValid_WithOnlyHeaderRow_ShouldReturnValidationError()
+    [TestCaseSource(nameof(invalidWorkbookCases))]
+    public async Task IsFileValid_WithInvalidWorkbook_ShouldReturnValidationError(
+        Func<XLWorkbook> createWorkbook,
+        string expectedMessage)
     {
-        var sut = CreateService();
-        using var workbook = CreateWorkbookWithHeaderOnly();
-        var formFileMock = CreateFormFile(workbook);
+        using var workbook = createWorkbook();
+        var formFile = CreateFormFile(workbook);
 
-        var (isValid, validationErrors, _) = await sut.IsFileValid(formFileMock);
+        var (isValid, validationErrors, _) = await sut.IsFileValid(formFile);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(isValid, Is.False);
             Assert.That(validationErrors, Has.Count.EqualTo(1));
-            Assert.That(validationErrors.First().Value, Does.Contain("at least a header row and one data row"));
-        }
-    }
-
-    [Test]
-    public async Task IsFileValid_WithInsufficientColumns_ShouldReturnValidationError()
-    {
-        var sut = CreateService();
-        using var workbook = CreateWorkbookWithInsufficientColumns();
-        var formFileMock = CreateFormFile(workbook);
-        var (isValid, validationErrors, _) = await sut.IsFileValid(formFileMock);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(isValid, Is.False);
-            Assert.That(validationErrors, Has.Count.EqualTo(1));
-            Assert.That(validationErrors.First().Value, Does.Contain("at least 21 columns"));
+            Assert.That(validationErrors.First().Value, Does.Contain(expectedMessage));
         }
     }
 
     [Test]
     public async Task IsFileValid_WithValidWorkbook_ShouldReturnSuccess()
     {
-        var sut = CreateService();
         using var workbook = CreateValidWorkbookWithTestData();
-        var formFileMock = CreateFormFile(workbook);
+        var formFile = CreateFormFile(workbook);
 
-        var (isValid, validationErrors, resultWorkbook) = await sut.IsFileValid(formFileMock);
+        var (isValid, validationErrors, resultWorkbook) = await sut.IsFileValid(formFile);
 
         using (Assert.EnterMultipleScope())
         {
@@ -95,14 +123,23 @@ internal class ExcelDataServiceTests
     [Test]
     public async Task ComposeEntryCreateItems_WithValidData_ShouldMapToEntryCreate()
     {
-        var sut = CreateTestableService();
+        var testableSut = CreateTestableService();
         using var workbook = CreateValidWorkbookWithTestData();
 
-        var actual = await sut.ComposeEntryCreateItemsAccessor(
+        var actual = await testableSut.ComposeEntryCreateItemsAccessor(
             workbook, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
-            new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "TestImport" } }, "Test comment");
+            new List<AdminInfoSummary>
+            {
+                new AdminInfoDetail
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Code = "TestImport",
+                },
+            },
+            "Test comment");
 
         Assert.That(actual, Has.Count.EqualTo(2));
         var firstEntry = actual[0];
@@ -141,10 +178,10 @@ internal class ExcelDataServiceTests
     [Test]
     public async Task ComposeEntryCreateItems_WithMultipleDefinitions_ShouldSetDefinitionOnlyOnFirstSynonym()
     {
-        var sut = CreateTestableService();
+        var testableSut = CreateTestableService();
         using var workbook = CreateWorkbookWithMultipleDefinitions();
 
-        var actual = await sut.ComposeEntryCreateItemsAccessor(
+        var actual = await testableSut.ComposeEntryCreateItemsAccessor(
             workbook, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int>(), new List<int>(), new List<int>(),
@@ -163,14 +200,17 @@ internal class ExcelDataServiceTests
         }
     }
 
-    [Test]
-    public void ComposeEntryCreateItems_WithInvalidLanguage_ShouldThrowBusinessValidationException()
+    [TestCaseSource(nameof(invalidRowCases))]
+    public void ComposeEntryCreateItems_WithInvalidRow_ShouldThrowBusinessValidationException(
+        Func<XLWorkbook> createWorkbook,
+        string expectedModelKey,
+        string expectedMessage)
     {
-        var sut = CreateTestableService();
-        using var workbook = CreateWorkbookWithInvalidLanguage();
+        var testableSut = CreateTestableService();
+        using var workbook = createWorkbook();
 
         var ex = Assert.ThrowsAsync<BusinessValidationException>(async () =>
-            await sut.ComposeEntryCreateItemsAccessor(
+            await testableSut.ComposeEntryCreateItemsAccessor(
                 workbook, 1, 2,
                 Status.InProgress, Reliability.Tentative,
                 new List<int>(), new List<int>(), new List<int>(),
@@ -178,38 +218,18 @@ internal class ExcelDataServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ex?.ModelKey, Is.EqualTo("Language"));
-            Assert.That(ex.Message, Does.Contain("is missing or not supported"));
-        }
-    }
-
-    [Test]
-    public void ComposeEntryCreateItems_WithMissingSequence_ShouldThrowBusinessValidationException()
-    {
-        var sut = CreateTestableService();
-        using var workbook = CreateWorkbookWithMissingSequence();
-
-        var ex = Assert.ThrowsAsync<BusinessValidationException>(async () =>
-            await sut.ComposeEntryCreateItemsAccessor(
-                workbook, 1, 2,
-                Status.InProgress, Reliability.Tentative,
-                new List<int>(), new List<int>(), new List<int>(),
-                new List<AdminInfoSummary>(), string.Empty));
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(ex?.ModelKey, Is.EqualTo("Sequence"));
-            Assert.That(ex.Message, Does.Contain("must be greater than 0"));
+            Assert.That(ex?.ModelKey, Is.EqualTo(expectedModelKey));
+            Assert.That(ex.Message, Does.Contain(expectedMessage));
         }
     }
 
     [Test]
     public async Task ComposeEntryCreateItems_WithAllFields_ShouldMapAllProperties()
     {
-        var sut = CreateTestableService();
+        var testableSut = CreateTestableService();
         using var workbook = CreateWorkbookWithAllFields();
 
-        var actual = await sut.ComposeEntryCreateItemsAccessor(
+        var actual = await testableSut.ComposeEntryCreateItemsAccessor(
             workbook, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int>(), new List<int>(), new List<int>(),
@@ -245,10 +265,10 @@ internal class ExcelDataServiceTests
     [Test]
     public async Task ComposeEntryCreateItems_WithEmptyGroupKey_ShouldSkipRow()
     {
-        var sut = CreateTestableService();
+        var testableSut = CreateTestableService();
         using var workbook = CreateWorkbookWithEmptyGroupKey();
 
-        var actual = await sut.ComposeEntryCreateItemsAccessor(
+        var actual = await testableSut.ComposeEntryCreateItemsAccessor(
             workbook, 1, 2,
             Status.InProgress, Reliability.Tentative,
             new List<int>(), new List<int>(), new List<int>(),
@@ -262,11 +282,8 @@ internal class ExcelDataServiceTests
     {
         const string currentUserEmail = "user@test.com";
         const string importJobLabel = "Excel-Import-Test";
-        var entryServiceMock = Substitute.For<IEntryService>();
-        var emailServiceMock = Substitute.For<IEmailService>();
         Email emailToSend = null;
-        emailServiceMock.Send(Arg.Do<Email>(v => emailToSend = v)).Returns(Task.CompletedTask);
-        var sut = CreateService(entryServiceMock, emailServiceMock);
+        emailService.Send(Arg.Do<Email>(v => emailToSend = v)).Returns(Task.CompletedTask);
         using var workbook = CreateValidWorkbookWithTestData();
 
         await sut.ImportDocument(workbook, importJobLabel, currentUserEmail, 1, 2,
@@ -274,8 +291,6 @@ internal class ExcelDataServiceTests
             new List<int> { 3, 4 }, new List<int> { 5, 6 }, new List<int> { 7, 8 },
             new List<AdminInfoSummary> { new AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = "A" } }, "Test Comment");
 
-        await entryServiceMock.Received(2).Create(Arg.Any<EntryCreate>(), "test-import-user@test.com");
-        await emailServiceMock.Received(1).Send(Arg.Is(emailToSend));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(emailToSend.From.Address, Is.EqualTo("test-sender@test.com"));
@@ -283,202 +298,167 @@ internal class ExcelDataServiceTests
             Assert.That(emailToSend.Subject, Is.EqualTo(importJobLabel));
             Assert.That(emailToSend.HtmlMessage, Does.Contain("2"));
         }
+
+        await entryService.Received(2).Create(Arg.Any<EntryCreate>(), "test-import-user@test.com");
+        await emailService.Received(1).Send(Arg.Any<Email>());
     }
 
     [Test]
+    [SetCulture("en-US")]
+    [SetUICulture("en-US")]
     public async Task CreateExport_WithCompleteData_ShouldGenerateExcelWithAllFields()
     {
-        // Set English culture for stable test environment
-        var originalCulture = CultureInfo.CurrentCulture;
-        var originalUiCulture = CultureInfo.CurrentUICulture;
-        var englishCulture = new CultureInfo("en-US");
-        CultureInfo.CurrentCulture = englishCulture;
-        CultureInfo.CurrentUICulture = englishCulture;
-
-        try
-        {
-            var entryRepositoryMock = Substitute.For<IEntryRepository>();
-            var documentServiceMock = Substitute.For<IDocumentService>();
-            var cultureServiceMock = Substitute.For<ICultureService>();
-            var termdatUrlServiceMock = Substitute.For<ITermdatUrlService>();
-            Spreadsheet capturedSpreadsheet = null;
-
-            documentServiceMock.CreateExcel(Arg.Do<Spreadsheet>(s => capturedSpreadsheet = s))
-                .Returns(Task.FromResult<Stream>(new MemoryStream()));
-
-            cultureServiceMock.GetTranslation(Arg.Any<IEnumerable<IEntityNameTranslation>>())
-                .Returns(callInfo =>
-                {
-                    var translations = callInfo.Arg<IEnumerable<IEntityNameTranslation>>();
-                    return translations?.FirstOrDefault()?.Name ?? string.Empty;
-                });
-
-            termdatUrlServiceMock.GetTermdatUrl(1).Returns("https://termdat.ch/Entry/1");
-
-            var entries = CreateTestEntries();
-            entryRepositoryMock.GetByIdsForExport(Arg.Any<IReadOnlyList<int>>()).Returns(entries);
-
-            var sut = CreateService(entryRepository: entryRepositoryMock, documentService: documentServiceMock,
-                cultureService: cultureServiceMock, termdatUrlService: termdatUrlServiceMock);
-
-            var (fileName, stream) = await sut.CreateExport(new List<int> { 1 });
-
-            using (Assert.EnterMultipleScope())
+        Spreadsheet capturedSpreadsheet = null;
+        documentService.CreateExcel(Arg.Do<Spreadsheet>(s => capturedSpreadsheet = s))
+            .Returns(Task.FromResult<Stream>(new MemoryStream()));
+        cultureService.GetTranslation(Arg.Any<IEnumerable<IEntityNameTranslation>>())
+            .Returns(callInfo =>
             {
-                Assert.That(fileName, Does.Contain("Export-"));
-                Assert.That(fileName, Does.EndWith(".xlsx"));
-                Assert.That(stream, Is.Not.Null);
-                Assert.That(capturedSpreadsheet, Is.Not.Null);
-                Assert.That(capturedSpreadsheet.HeaderCells, Has.Count.EqualTo(35));
-                Assert.That(capturedSpreadsheet.HeaderCells[0].Format, Is.EqualTo(CellFormat.Bold));
-                Assert.That(capturedSpreadsheet.BodyCells, Has.Count.EqualTo(3));
+                var translations = callInfo.Arg<IEnumerable<IEntityNameTranslation>>();
+                return translations?.FirstOrDefault()?.Name ?? string.Empty;
+            });
+        termdatUrlService.GetTermdatUrl(1).Returns("https://termdat.ch/Entry/1");
+        entryRepository.GetByIdsForExport(Arg.Any<IReadOnlyList<int>>()).Returns(CreateTestEntries());
 
-                var firstRow = capturedSpreadsheet.BodyCells[0];
-                Assert.That(firstRow[0].Text, Is.EqualTo("1"));
-                Assert.That(firstRow[1].Text, Is.EqualTo("1"));
-                Assert.That(firstRow[1].FormatType, Is.EqualTo(CellFormatTypes.Number));
-                Assert.That(firstRow[2].Text, Is.EqualTo("DE"));
-                Assert.That(firstRow[3].Text, Is.EqualTo("https://termdat.ch/Entry/1"));
-                Assert.That(firstRow[3].Hyperlink, Is.EqualTo("https://termdat.ch/Entry/1"));
-                Assert.That(firstRow[4].Text, Is.EqualTo("O1 - Office A"));
-                Assert.That(firstRow[5].Text, Is.EqualTo("C1 - Coll A"));
-                Assert.That(firstRow[6].Text, Is.EqualTo("In progress"));
-                Assert.That(firstRow[7].Text, Is.EqualTo("2 - Provisional"));
-                Assert.That(firstRow[8].Text, Is.EqualTo($"Subj A||Dom A|Dom B{Environment.NewLine}Subj B||Dom C"));
-                Assert.That(firstRow[9].Text, Is.EqualTo("RC1 - Rel A"));
-                Assert.That(firstRow[10].Text, Is.EqualTo("G1 - Gloss A"));
-                Assert.That(firstRow[11].Text, Is.EqualTo("Comment A"));
-                Assert.That(firstRow[12].Text, Is.EqualTo("AI1"));
-                Assert.That(firstRow[13].Text, Is.EqualTo("GEN,2|SPE,3"));
-                Assert.That(firstRow[14].Text, Is.EqualTo("Wikidata,https://w.org|Fedlex,https://f.org|Lindas,https://l.org"));
-                Assert.That(firstRow[15].Text, Is.EqualTo("Pos A"));
-                Assert.That(firstRow[16].Text, Is.EqualTo("2024-01-01T10:00:00.0000000"));
-                Assert.That(firstRow[16].FormatType, Is.EqualTo(CellFormatTypes.Date));
-                Assert.That(firstRow[17].Text, Is.EqualTo("2024-01-02T11:00:00.0000000"));
-                Assert.That(firstRow[17].FormatType, Is.EqualTo(CellFormatTypes.Date));
-                Assert.That(firstRow[18].Text, Is.EqualTo("Name A"));
-                Assert.That(firstRow[19].Text, Is.EqualTo("Src A"));
-                Assert.That(firstRow[20].Text, Is.EqualTo("Term A"));
-                Assert.That(firstRow[21].Text, Is.EqualTo("TSrc A"));
-                Assert.That(firstRow[22].Text, Is.EqualTo("Phr A"));
-                Assert.That(firstRow[23].Text, Is.EqualTo("PSrc A"));
-                Assert.That(firstRow[24].Text, Is.EqualTo("Abb A"));
-                Assert.That(firstRow[25].Text, Is.EqualTo("ASrc A"));
-                Assert.That(firstRow[26].Text, Is.EqualTo("Def A"));
-                Assert.That(firstRow[27].Text, Is.EqualTo("DSrc A"));
-                Assert.That(firstRow[28].Text, Is.EqualTo("Note A"));
-                Assert.That(firstRow[29].Text, Is.EqualTo("NSrc A"));
-                Assert.That(firstRow[30].Text, Is.EqualTo("Ctx A"));
-                Assert.That(firstRow[31].Text, Is.EqualTo("CSrc A"));
-                Assert.That(firstRow[32].Text, Is.EqualTo("Meta A"));
-                Assert.That(firstRow[33].Text, Is.EqualTo("MSrc A"));
-                Assert.That(firstRow[34].Text, Is.EqualTo("CH"));
+        var (fileName, stream) = await sut.CreateExport(new List<int> { 1 });
 
-                var secondRow = capturedSpreadsheet.BodyCells[1];
-                Assert.That(secondRow[0].Text, Is.EqualTo("1"));
-                Assert.That(secondRow[1].Text, Is.EqualTo("1"));
-                Assert.That(secondRow[2].Text, Is.EqualTo("FR"));
-                Assert.That(secondRow[18].Text, Is.EqualTo("Name B"));
-                Assert.That(secondRow[19].Text, Is.EqualTo("Src B"));
-                Assert.That(secondRow[20].Text, Is.EqualTo("Term B"));
-
-                var thirdRow = capturedSpreadsheet.BodyCells[2];
-                Assert.That(thirdRow[0].Text, Is.EqualTo("1"));
-                Assert.That(thirdRow[1].Text, Is.EqualTo("2"));
-                Assert.That(thirdRow[2].Text, Is.EqualTo("FR"));
-                Assert.That(thirdRow[18].Text, Is.EqualTo("Name C"));
-                Assert.That(thirdRow[19].Text, Is.EqualTo("Src C"));
-                Assert.That(thirdRow[20].Text, Is.EqualTo("Term C"));
-            }
-        }
-        finally
+        using (Assert.EnterMultipleScope())
         {
-            CultureInfo.CurrentCulture = originalCulture;
-            CultureInfo.CurrentUICulture = originalUiCulture;
+            Assert.That(fileName, Does.Contain("Export-"));
+            Assert.That(fileName, Does.EndWith(".xlsx"));
+            Assert.That(stream, Is.Not.Null);
+            Assert.That(capturedSpreadsheet, Is.Not.Null);
+            Assert.That(capturedSpreadsheet.HeaderCells, Has.Count.EqualTo(35));
+            Assert.That(capturedSpreadsheet.HeaderCells[0].Format, Is.EqualTo(CellFormat.Bold));
+            Assert.That(capturedSpreadsheet.BodyCells, Has.Count.EqualTo(3));
+
+            var firstRow = capturedSpreadsheet.BodyCells[0];
+            Assert.That(firstRow[0].Text, Is.EqualTo("1"));
+            Assert.That(firstRow[1].Text, Is.EqualTo("1"));
+            Assert.That(firstRow[1].FormatType, Is.EqualTo(CellFormatTypes.Number));
+            Assert.That(firstRow[2].Text, Is.EqualTo("DE"));
+            Assert.That(firstRow[3].Text, Is.EqualTo("https://termdat.ch/Entry/1"));
+            Assert.That(firstRow[3].Hyperlink, Is.EqualTo("https://termdat.ch/Entry/1"));
+            Assert.That(firstRow[4].Text, Is.EqualTo("O1 - Office A"));
+            Assert.That(firstRow[5].Text, Is.EqualTo("C1 - Coll A"));
+            Assert.That(firstRow[6].Text, Is.EqualTo("In progress"));
+            Assert.That(firstRow[7].Text, Is.EqualTo("2 - Provisional"));
+            Assert.That(firstRow[8].Text, Is.EqualTo($"Subj A||Dom A|Dom B{Environment.NewLine}Subj B||Dom C"));
+            Assert.That(firstRow[9].Text, Is.EqualTo("RC1 - Rel A"));
+            Assert.That(firstRow[10].Text, Is.EqualTo("G1 - Gloss A"));
+            Assert.That(firstRow[11].Text, Is.EqualTo("Comment A"));
+            Assert.That(firstRow[12].Text, Is.EqualTo("AI1"));
+            Assert.That(firstRow[13].Text, Is.EqualTo("GEN,2|SPE,3"));
+            Assert.That(firstRow[14].Text, Is.EqualTo("Wikidata,https://w.org|Fedlex,https://f.org|Lindas,https://l.org"));
+            Assert.That(firstRow[15].Text, Is.EqualTo("Pos A"));
+            Assert.That(firstRow[16].Text, Is.EqualTo("2024-01-01T10:00:00.0000000"));
+            Assert.That(firstRow[16].FormatType, Is.EqualTo(CellFormatTypes.Date));
+            Assert.That(firstRow[17].Text, Is.EqualTo("2024-01-02T11:00:00.0000000"));
+            Assert.That(firstRow[17].FormatType, Is.EqualTo(CellFormatTypes.Date));
+            Assert.That(firstRow[18].Text, Is.EqualTo("Name A"));
+            Assert.That(firstRow[19].Text, Is.EqualTo("Src A"));
+            Assert.That(firstRow[20].Text, Is.EqualTo("Term A"));
+            Assert.That(firstRow[21].Text, Is.EqualTo("TSrc A"));
+            Assert.That(firstRow[22].Text, Is.EqualTo("Phr A"));
+            Assert.That(firstRow[23].Text, Is.EqualTo("PSrc A"));
+            Assert.That(firstRow[24].Text, Is.EqualTo("Abb A"));
+            Assert.That(firstRow[25].Text, Is.EqualTo("ASrc A"));
+            Assert.That(firstRow[26].Text, Is.EqualTo("Def A"));
+            Assert.That(firstRow[27].Text, Is.EqualTo("DSrc A"));
+            Assert.That(firstRow[28].Text, Is.EqualTo("Note A"));
+            Assert.That(firstRow[29].Text, Is.EqualTo("NSrc A"));
+            Assert.That(firstRow[30].Text, Is.EqualTo("Ctx A"));
+            Assert.That(firstRow[31].Text, Is.EqualTo("CSrc A"));
+            Assert.That(firstRow[32].Text, Is.EqualTo("Meta A"));
+            Assert.That(firstRow[33].Text, Is.EqualTo("MSrc A"));
+            Assert.That(firstRow[34].Text, Is.EqualTo("CH"));
+
+            var secondRow = capturedSpreadsheet.BodyCells[1];
+            Assert.That(secondRow[0].Text, Is.EqualTo("1"));
+            Assert.That(secondRow[1].Text, Is.EqualTo("1"));
+            Assert.That(secondRow[2].Text, Is.EqualTo("FR"));
+            Assert.That(secondRow[18].Text, Is.EqualTo("Name B"));
+            Assert.That(secondRow[19].Text, Is.EqualTo("Src B"));
+            Assert.That(secondRow[20].Text, Is.EqualTo("Term B"));
+
+            var thirdRow = capturedSpreadsheet.BodyCells[2];
+            Assert.That(thirdRow[0].Text, Is.EqualTo("1"));
+            Assert.That(thirdRow[1].Text, Is.EqualTo("2"));
+            Assert.That(thirdRow[2].Text, Is.EqualTo("FR"));
+            Assert.That(thirdRow[18].Text, Is.EqualTo("Name C"));
+            Assert.That(thirdRow[19].Text, Is.EqualTo("Src C"));
+            Assert.That(thirdRow[20].Text, Is.EqualTo("Term C"));
         }
     }
 
     [Test]
-    public async Task CreateDuplicateCheckExport_ShouldCreateSpreadsheet()
+    public async Task CreateDuplicateCheckExport_WithMatches_ShouldCreateSpreadsheet()
     {
-        var documentServiceMock = Substitute.For<IDocumentService>();
-
-        var sut = CreateService(documentService: documentServiceMock);
-
         var matches = new List<DuplicateCheckMatch>
-    {
-        new()
         {
-            EntryId = 1,
-            MatchedKeys = ["Key1", "Key2"],
-            MatchedEntryIds = [2, 3]
-        }
-    };
+            new()
+            {
+                EntryId = 1,
+                MatchedKeys = ["Key1", "Key2"],
+                MatchedEntryIds = [2, 3]
+            }
+        };
 
         var stream = new MemoryStream();
+        Spreadsheet capturedSpreadsheet = null;
 
-        documentServiceMock
-            .CreateExcel(Arg.Any<Spreadsheet>())
+        documentService
+            .CreateExcel(Arg.Do<Spreadsheet>(s => capturedSpreadsheet = s))
             .Returns(stream);
 
         var (_, content) = await sut.CreateDuplicateCheckExport(matches);
 
-        Assert.That(content, Is.SameAs(stream));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(content, Is.SameAs(stream));
+            Assert.That(capturedSpreadsheet.HeaderCells, Has.Count.EqualTo(4));
+            Assert.That(capturedSpreadsheet.BodyCells, Has.Count.EqualTo(1));
+            Assert.That(capturedSpreadsheet.BodyCells[0].Select(c => c.Text), Is.EqualTo(new[] { "1", "Key1, Key2", "2", "3" }));
+        }
 
-        await documentServiceMock.Received(1).CreateExcel(
-            Arg.Is<Spreadsheet>(x =>
-                x.HeaderCells.Count == 4 &&
-                x.BodyCells.Count == 1 &&
-                x.BodyCells[0].Count == 4 &&
-                x.BodyCells[0][0].Text == "1" &&
-                x.BodyCells[0][1].Text == "Key1, Key2" &&
-                x.BodyCells[0][2].Text == "2" &&
-                x.BodyCells[0][3].Text == "3"));
+        await documentService.Received(1).CreateExcel(Arg.Any<Spreadsheet>());
     }
 
     [Test]
-    public async Task CreateDuplicateCheckExport_ShouldCreateHeaderForMaximumDuplicateCount()
+    public async Task CreateDuplicateCheckExport_WithDifferentDuplicateCounts_ShouldCreateHeaderForMaximumDuplicateCount()
     {
-        var documentServiceMock = Substitute.For<IDocumentService>();
-
-        var sut = CreateService(documentService: documentServiceMock);
-
         var matches = new List<DuplicateCheckMatch>
-    {
-        new()
         {
-            EntryId = 1,
-            MatchedKeys = ["A"],
-            MatchedEntryIds = [2]
-        },
-        new()
-        {
-            EntryId = 3,
-            MatchedKeys = ["B"],
-            MatchedEntryIds = [4, 5, 6]
-        }
-    };
+            new()
+            {
+                EntryId = 1,
+                MatchedKeys = ["A"],
+                MatchedEntryIds = [2]
+            },
+            new()
+            {
+                EntryId = 3,
+                MatchedKeys = ["B"],
+                MatchedEntryIds = [4, 5, 6]
+            }
+        };
 
-        documentServiceMock
+        documentService
             .CreateExcel(Arg.Any<Spreadsheet>())
             .Returns(new MemoryStream());
 
         await sut.CreateDuplicateCheckExport(matches);
 
-        await documentServiceMock.Received(1).CreateExcel(
+        await documentService.Received(1).CreateExcel(
             Arg.Is<Spreadsheet>(x => x.HeaderCells.Count == 5));
     }
 
     [Test]
-    public async Task CreateDuplicateCheckExport_ShouldReturnFileName()
+    public async Task CreateDuplicateCheckExport_WithEmptyMatches_ShouldReturnFileName()
     {
-        var documentServiceMock = Substitute.For<IDocumentService>();
-
-        var sut = CreateService(documentService: documentServiceMock);
-
         var matches = new List<DuplicateCheckMatch>();
 
-        documentServiceMock
+        documentService
             .CreateExcel(Arg.Any<Spreadsheet>())
             .Returns(new MemoryStream());
 
@@ -647,12 +627,10 @@ internal class ExcelDataServiceTests
         ];
     }
 
-    private ExcelDataService CreateService(IEntryService entryService = null, IEmailService emailService = null,
-        IDocumentService documentService = null, IEntryRepository entryRepository = null,
-        ICultureService cultureService = null, ITermdatUrlService termdatUrlService = null)
+    private static ILanguageRepository CreateLanguageRepository()
     {
-        var languageRepositoryMock = Substitute.For<ILanguageRepository>();
-        languageRepositoryMock.GetAll().Returns(new List<Language>
+        var repository = Substitute.For<ILanguageRepository>();
+        repository.GetAll().Returns(new List<Language>
         {
             new()
             {
@@ -676,59 +654,21 @@ internal class ExcelDataServiceTests
                 IsoCode = "en"
             }
         });
-
-        return new ExcelDataService(
-            fileImportOptionsMock,
-            emailOptionsMock,
-            new NullLogger<ExcelDataService>(),
-            languageRepositoryMock,
-            entryService ?? Substitute.For<IEntryService>(),
-            emailService ?? Substitute.For<IEmailService>(),
-            documentService ?? Substitute.For<IDocumentService>(),
-            entryRepository ?? Substitute.For<IEntryRepository>(),
-            cultureService ?? Substitute.For<ICultureService>(),
-            termdatUrlService ?? Substitute.For<ITermdatUrlService>()
-        );
+        return repository;
     }
 
     private TestableExcelDataService CreateTestableService()
     {
-        var languageRepositoryMock = Substitute.For<ILanguageRepository>();
-        languageRepositoryMock.GetAll().Returns(new List<Language>
-        {
-            new()
-            {
-                CreatedBy = null,
-                ModifiedBy = null,
-                Id = 1,
-                IsoCode = "de"
-            },
-            new()
-            {
-                CreatedBy = null,
-                ModifiedBy = null,
-                Id = 2,
-                IsoCode = "fr"
-            },
-            new()
-            {
-                CreatedBy = null,
-                ModifiedBy = null,
-                Id = 3,
-                IsoCode = "en"
-            }
-        });
-
         return new TestableExcelDataService(
-            fileImportOptionsMock,
-            emailOptionsMock,
-            languageRepositoryMock,
-            Substitute.For<IEntryService>(),
-            Substitute.For<IEmailService>(),
-            Substitute.For<IDocumentService>(),
-            Substitute.For<IEntryRepository>(),
-            Substitute.For<ICultureService>(),
-            Substitute.For<ITermdatUrlService>());
+            fileImportOptions,
+            emailOptions,
+            languageRepository,
+            entryService,
+            emailService,
+            documentService,
+            entryRepository,
+            cultureService,
+            termdatUrlService);
     }
 
     private static IFormFile CreateFormFile(XLWorkbook workbook)
@@ -737,10 +677,10 @@ internal class ExcelDataServiceTests
         workbook.SaveAs(stream);
         stream.Position = 0;
 
-        var formFileMock = Substitute.For<IFormFile>();
-        formFileMock.OpenReadStream().Returns(stream);
-        formFileMock.FileName.Returns("test.xlsx");
-        return formFileMock;
+        var formFile = Substitute.For<IFormFile>();
+        formFile.OpenReadStream().Returns(stream);
+        formFile.FileName.Returns("test.xlsx");
+        return formFile;
     }
 
 

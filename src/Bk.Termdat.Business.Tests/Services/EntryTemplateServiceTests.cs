@@ -127,7 +127,14 @@ internal class EntryTemplateServiceTests
             },
             LanguageDetails = new List<EntryModificationLanguageDetail>
             {
-                new() { Id = 1226013, Name = "Name D", NameSource = "Quelle Name D", Terminus = "Terminus D", TerminusSource = "Quelle Terminus D" }
+                new()
+                {
+                    Id = 1226013,
+                    Name = "Name D",
+                    NameSource = "Quelle Name D",
+                    Terminus = "Terminus D",
+                    TerminusSource = "Quelle Terminus D"
+                }
             },
             Subjects = new List<SubjectSummary>
             {
@@ -172,15 +179,55 @@ internal class EntryTemplateServiceTests
 
         entryValidationService.ValidateRelatedCollections(Arg.Any<IEntryModification>()).Returns(new List<Collection>
         {
-            new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 11, Translations = new List<CollectionTranslation> { new() { Id = 111, Name = "Collection 1"} } }
+            new()
+            {
+                Code = null,
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 11,
+                Translations = new List<CollectionTranslation>
+                {
+                    new()
+                    {
+                        Id = 111,
+                        Name = "Collection 1"
+                    }
+                }
+            }
         });
         entryValidationService.ValidateSubjects(Arg.Any<IEntryModification>()).Returns(new List<Subject>
         {
-            new() { CreatedBy = null, ModifiedBy = null, Id = 22, Translations = new List<SubjectTranslation> { new() { Id = 222, Name = "Subject 1"} } }
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 22,
+                Translations = new List<SubjectTranslation>
+                {
+                    new()
+                    {
+                        Id = 222,
+                        Name = "Subject 1"
+                    }
+                }
+            }
         });
         entryValidationService.ValidateDomains(Arg.Any<IEntryModification>()).Returns(new List<Domain.Models.Domain>
         {
-            new() { CreatedBy = null, ModifiedBy = null, Id = 33, Translations = new List<DomainTranslation> { new() { Id = 333, Name = "Domain 1"} } }
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 33,
+                Translations = new List<DomainTranslation>
+                {
+                    new()
+                    {
+                        Id = 333,
+                        Name = "Domain 1"
+                    }
+                }
+            }
         });
         entryValidationService.ValidateGlossaries(Arg.Any<IEntryModification>()).Returns(new List<Glossary>
         {
@@ -291,33 +338,36 @@ internal class EntryTemplateServiceTests
     }
 
     [Test]
-    public async Task GetEntryByTemplate_WhenCalled_ShouldSucceed()
+    public async Task GetTemplateById_WhenCalled_ShouldSucceed()
     {
         var result = await entryTemplateService.GetTemplateById(333);
 
         await repository.Received(1).GetById(Arg.Is(333));
 
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.Reliability, Is.EqualTo(Business.Resource.Models.Reliability.Tentative));
-        Assert.That(result.Status, Is.EqualTo(Business.Resource.Models.Status.InProgress));
-        Assert.That(result.Comment, Is.EqualTo("Test-Kommentar"));
-        Assert.That(result.AdminInfos[0].Code, Is.EqualTo("Brot"));
-        Assert.That(result.Collection.Code, Is.EqualTo("ALLG14"));
-        Assert.That(result.Domains[0].Id, Is.EqualTo(240));
-        Assert.That(result.Domains[0].Name, Is.EqualTo("Chemische Stoffe"));
-        Assert.That(result.Glossaries[0].Id, Is.EqualTo(1));
-        Assert.That(result.Glossaries[0].Code, Is.EqualTo("G01"));
-        Assert.That(result.LanguageDetails[0].Id, Is.EqualTo(1226013));
-        Assert.That(result.LanguageDetails[0].Name, Is.EqualTo("Name D"));
-        Assert.That(result.LanguageDetails[0].NameSource, Is.EqualTo("Quelle Name D"));
-        Assert.That(result.LanguageDetails[0].Terminus, Is.EqualTo("Terminus D"));
-        Assert.That(result.LanguageDetails[0].TerminusSource, Is.EqualTo("Quelle Terminus D"));
-        Assert.That(result.Subjects[0].Id, Is.EqualTo(240));
-        Assert.That(result.Subjects[0].Name, Is.EqualTo("Chemie"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Reliability, Is.EqualTo(Business.Resource.Models.Reliability.Tentative));
+            Assert.That(result.Status, Is.EqualTo(Business.Resource.Models.Status.InProgress));
+            Assert.That(result.Comment, Is.EqualTo("Test-Kommentar"));
+            Assert.That(result.AdminInfos[0].Code, Is.EqualTo("Brot"));
+            Assert.That(result.Collection.Code, Is.EqualTo("ALLG14"));
+            Assert.That(result.Domains[0].Id, Is.EqualTo(240));
+            Assert.That(result.Domains[0].Name, Is.EqualTo("Chemische Stoffe"));
+            Assert.That(result.Glossaries[0].Id, Is.EqualTo(1));
+            Assert.That(result.Glossaries[0].Code, Is.EqualTo("G01"));
+            Assert.That(result.LanguageDetails[0].Id, Is.EqualTo(1226013));
+            Assert.That(result.LanguageDetails[0].Name, Is.EqualTo("Name D"));
+            Assert.That(result.LanguageDetails[0].NameSource, Is.EqualTo("Quelle Name D"));
+            Assert.That(result.LanguageDetails[0].Terminus, Is.EqualTo("Terminus D"));
+            Assert.That(result.LanguageDetails[0].TerminusSource, Is.EqualTo("Quelle Terminus D"));
+            Assert.That(result.Subjects[0].Id, Is.EqualTo(240));
+            Assert.That(result.Subjects[0].Name, Is.EqualTo("Chemie"));
+        }
     }
 
     [Test]
-    public void GetEntryByTemplate_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
+    public void GetTemplateById_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
     {
         repository.GetById(Arg.Is(999)).Returns((EntryTemplate)null);
 

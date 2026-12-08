@@ -9,18 +9,18 @@ using NUnit.Framework;
 
 namespace Bk.Termdat.Private.Api.Tests.Controllers;
 
-public class DomainsControllerTests
+internal class DomainsControllerTests
 {
     private DomainsController domainController;
 
-    private readonly IDomainService domainServiceMock = Substitute.For<IDomainService>();
+    private readonly IDomainService domainService = Substitute.For<IDomainService>();
     private DomainModification domainModification;
     private DomainDetail domainDetail;
 
     [SetUp]
     public void SetUp()
     {
-        domainController = new DomainsController(domainServiceMock);
+        domainController = new DomainsController(domainService);
         domainModification = new DomainModification
         {
             Id = 1,
@@ -35,12 +35,12 @@ public class DomainsControllerTests
     }
 
     [Test]
-    public async Task GetAllDescriptionsShouldCallDomainService()
+    public async Task GetAllDescriptions_WhenCalled_CallsDomainService()
     {
         var result = await domainController.GetAllDescriptions();
 
-        await domainServiceMock.Received(1).GetAllDescriptions();
-        Assert.That(result is OkObjectResult);
+        await domainService.Received(1).GetAllDescriptions();
+        Assert.That(result, Is.InstanceOf<OkObjectResult>());
     }
 
     [Test]
@@ -56,7 +56,7 @@ public class DomainsControllerTests
     }
 
     [Test]
-    public async Task UpdateShouldReturnBadRequestForEmptyModel()
+    public async Task Update_WithEmptyModel_ReturnsBadRequest()
     {
         var result = await domainController.Update(1, null!);
 
@@ -68,26 +68,29 @@ public class DomainsControllerTests
     }
 
     [Test]
-    public async Task UpdateShouldCallDomainService()
+    public async Task Update_WithMatchingId_CallsDomainService()
     {
-        domainServiceMock.Update(domainModification).Returns(domainDetail);
+        domainService.Update(domainModification).Returns(domainDetail);
         var result = await domainController.Update(1, domainModification);
 
-        await domainServiceMock.Received().Update(domainModification);
+        await domainService.Received().Update(domainModification);
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(domainDetail));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.EqualTo(domainDetail));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task CanDelete()
+    public async Task Delete_WithId_DeletesDomainAndReturnsOk()
     {
         var result = await domainController.Delete(1);
 
-        await domainServiceMock.Received(1).Delete(Arg.Is(1));
-        Assert.That(result is OkResult);
+        await domainService.Received(1).Delete(Arg.Is(1));
+        Assert.That(result, Is.InstanceOf<OkResult>());
     }
 }

@@ -30,7 +30,7 @@ internal class TestTranslation : DomainModels.IEntityNameTranslation
 internal class LanguageDescriptionMapperTests
 {
     private LanguageDescriptionMapper mapper;
-    private ILanguageRepository languageRepositoryMock;
+    private ILanguageRepository languageRepository;
     private TestModification testModification;
     private List<DomainModels.Language> languages;
 
@@ -56,9 +56,9 @@ internal class LanguageDescriptionMapperTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "ES" },
         };
 
-        languageRepositoryMock = Substitute.For<ILanguageRepository>();
-        languageRepositoryMock.GetAll().Returns(languages);
-        mapper = new LanguageDescriptionMapper(languageRepositoryMock);
+        languageRepository = Substitute.For<ILanguageRepository>();
+        languageRepository.GetAll().Returns(languages);
+        mapper = new LanguageDescriptionMapper(languageRepository);
     }
 
     [Test]

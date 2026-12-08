@@ -19,7 +19,7 @@ internal class LanguageUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_ForEmptyModel_ShouldHaveErrors()
     {
         var model = new LanguageUpdate
         {
@@ -42,7 +42,7 @@ internal class LanguageUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenIsoCodeExceedsMaxLength()
+    public void Validate_WhenIsoCodeExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new LanguageUpdate

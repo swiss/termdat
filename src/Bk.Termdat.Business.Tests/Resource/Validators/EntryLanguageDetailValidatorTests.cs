@@ -1,3 +1,4 @@
+using System;
 using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Resource.Validators;
 using Bogus;
@@ -64,7 +65,7 @@ internal class EntryLanguageDetailValidatorTests
     }
 
     [Test]
-    public void ShouldHaveErrorWhenLanguageIdEmpty()
+    public void Validate_LanguageIdEmpty_HasValidationErrorForLanguageId()
     {
         var model = new EntryLanguageDetail
         {
@@ -77,16 +78,24 @@ internal class EntryLanguageDetailValidatorTests
         result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.LanguageId);
     }
 
-    [Test]
-    public void ShouldNotHaveValidationErrorWhenOnlyTerminusIsSet()
+    private static readonly TestCaseData[] termFieldSetters =
+    [
+        TermFieldCase(nameof(EntryLanguageDetail.Terminus), (model, value) => model.Terminus = value),
+        TermFieldCase(nameof(EntryLanguageDetail.Name), (model, value) => model.Name = value),
+        TermFieldCase(nameof(EntryLanguageDetail.Abbreviation), (model, value) => model.Abbreviation = value),
+        TermFieldCase(nameof(EntryLanguageDetail.Phraseology), (model, value) => model.Phraseology = value),
+    ];
+
+    [TestCaseSource(nameof(termFieldSetters))]
+    public void Validate_OnlyOneTermFieldSet_IsValid(Action<EntryLanguageDetail, string> setTermField)
     {
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
             NoteTooltips = null,
-            LanguageId = 1,
-            Terminus = faker.Hacker.Noun()
+            LanguageId = 1
         };
+        setTermField(model, faker.Hacker.Noun());
 
         var result = validator.TestValidate(model);
 
@@ -94,55 +103,7 @@ internal class EntryLanguageDetailValidatorTests
     }
 
     [Test]
-    public void ShouldNotHaveValidationErrorWhenOnlyNameIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            LanguageId = 1,
-            Name = faker.Hacker.Noun()
-        };
-
-        var result = validator.TestValidate(model);
-
-        Assert.That(result.IsValid, Is.True);
-    }
-
-    [Test]
-    public void ShouldNotHaveValidationErrorWhenOnlyAbbreviationIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            LanguageId = 1,
-            Abbreviation = faker.Hacker.Noun()
-        };
-
-        var result = validator.TestValidate(model);
-
-        Assert.That(result.IsValid, Is.True);
-    }
-
-    [Test]
-    public void ShouldNotHaveValidationErrorWhenOnlyPhraseologyIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            LanguageId = 1,
-            Phraseology = faker.Hacker.Noun()
-        };
-
-        var result = validator.TestValidate(model);
-
-        Assert.That(result.IsValid, Is.True);
-    }
-
-    [Test]
-    public void ShouldNotHaveValidationErrorWhenTerminusNameAbbreviationAndPhraseologyIsSet()
+    public void Validate_TerminusNameAbbreviationAndPhraseologySet_IsValid()
     {
         var faker = new Faker();
         var model = new EntryLanguageDetail
@@ -161,7 +122,7 @@ internal class EntryLanguageDetailValidatorTests
     }
 
     [Test]
-    public void ShouldHaveValidationErrorWhenNoTerminusNameAbbreviationAndPhraseologyIsSet()
+    public void Validate_NoTerminusNameAbbreviationOrPhraseologySet_HasValidationError()
     {
         var faker = new Faker();
         var model = new EntryLanguageDetail
@@ -180,7 +141,7 @@ internal class EntryLanguageDetailValidatorTests
     }
 
     [Test]
-    public void ShouldHaveValidationErrorWhenOnlySourcesAreSet()
+    public void Validate_OnlySourcesSet_HasValidationErrorsForSourcedFields()
     {
         var faker = new Faker();
         var model = new EntryLanguageDetail
@@ -210,83 +171,7 @@ internal class EntryLanguageDetailValidatorTests
     }
 
     [Test]
-    public void ShouldHaveValidationErrorWhenOnlyTerminusSourceIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            TerminusSource = faker.Hacker.Noun(),
-        };
-
-        var result = validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Terminus);
-    }
-
-    [Test]
-    public void ShouldHaveValidationErrorWhenOnlyNameSourceIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            NameSource = faker.Hacker.Noun(),
-        };
-
-        var result = validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Name);
-    }
-
-    [Test]
-    public void ShouldHaveValidationErrorWhenOnlyAbbreviationSourceIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            AbbreviationSource = faker.Hacker.Noun(),
-        };
-
-        var result = validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Abbreviation);
-    }
-
-    [Test]
-    public void ShouldHaveValidationErrorWhenOnlyPhraseologySourceIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            PhraseologySource = faker.Hacker.Noun(),
-        };
-
-        var result = validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Phraseology);
-    }
-
-    [Test]
-    public void ShouldHaveValidationErrorWhenOnlyDefinitionSourceIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            DefinitionSource = faker.Hacker.Noun(),
-            Sequence = 1,
-        };
-
-        var result = validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Definition);
-    }
-
-    [Test]
-    public void ShouldHaveValidationErrorWhenDefinitionIsSetOnSynonym2()
+    public void Validate_DefinitionSetOnSynonym2_HasValidationErrorForDefinition()
     {
         var faker = new Faker();
         var model = new EntryLanguageDetail
@@ -302,48 +187,53 @@ internal class EntryLanguageDetailValidatorTests
         result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Definition);
     }
 
-    [Test]
-    public void ShouldHaveValidationErrorWhenOnlyNoteSourceIsSet()
+    private static readonly TestCaseData[] sourceFieldSetters =
+    [
+        SourceFieldCase(nameof(EntryLanguageDetail.TerminusSource), nameof(EntryLanguageDetail.Terminus),
+            (model, value) => model.TerminusSource = value),
+        SourceFieldCase(nameof(EntryLanguageDetail.NameSource), nameof(EntryLanguageDetail.Name),
+            (model, value) => model.NameSource = value),
+        SourceFieldCase(nameof(EntryLanguageDetail.AbbreviationSource), nameof(EntryLanguageDetail.Abbreviation),
+            (model, value) => model.AbbreviationSource = value),
+        SourceFieldCase(nameof(EntryLanguageDetail.PhraseologySource), nameof(EntryLanguageDetail.Phraseology),
+            (model, value) => model.PhraseologySource = value),
+        SourceFieldCase($"{nameof(EntryLanguageDetail.DefinitionSource)} on Sequence 1", nameof(EntryLanguageDetail.Definition),
+            (model, value) =>
+            {
+                model.DefinitionSource = value;
+                model.Sequence = 1;
+            }),
+        SourceFieldCase(nameof(EntryLanguageDetail.NoteSource), nameof(EntryLanguageDetail.Note),
+            (model, value) => model.NoteSource = value),
+        SourceFieldCase(nameof(EntryLanguageDetail.ContextSource), nameof(EntryLanguageDetail.Context),
+            (model, value) => model.ContextSource = value),
+        SourceFieldCase(nameof(EntryLanguageDetail.MetadataSource), nameof(EntryLanguageDetail.Metadata),
+            (model, value) => model.MetadataSource = value),
+    ];
+
+    [TestCaseSource(nameof(sourceFieldSetters))]
+    public void Validate_OnlySourceSet_HasValidationErrorForField(
+        Action<EntryLanguageDetail, string> setSourceField,
+        string expectedPropertyName)
     {
         var faker = new Faker();
         var model = new EntryLanguageDetail
         {
-            NoteTooltips = null,
-            NoteSource = faker.Hacker.Noun(),
+            NoteTooltips = null
         };
+        setSourceField(model, faker.Hacker.Noun());
 
         var result = validator.TestValidate(model);
 
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Note);
+        result.ShouldHaveValidationErrorFor(expectedPropertyName);
     }
 
-    [Test]
-    public void ShouldHaveValidationErrorWhenOnlyContextSourceIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            ContextSource = faker.Hacker.Noun(),
-        };
+    private static TestCaseData TermFieldCase(string displayName, Action<EntryLanguageDetail, string> setTermField) =>
+        new TestCaseData(setTermField).SetArgDisplayNames(displayName);
 
-        var result = validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Context);
-    }
-
-    [Test]
-    public void ShouldHaveValidationErrorWhenOnlyMetadataSourceIsSet()
-    {
-        var faker = new Faker();
-        var model = new EntryLanguageDetail
-        {
-            NoteTooltips = null,
-            MetadataSource = faker.Hacker.Noun(),
-        };
-
-        var result = validator.TestValidate(model);
-
-        result.ShouldHaveValidationErrorFor(languageDetail => languageDetail.Metadata);
-    }
+    private static TestCaseData SourceFieldCase(
+        string displayName,
+        string expectedPropertyName,
+        Action<EntryLanguageDetail, string> setSourceField) =>
+        new TestCaseData(setSourceField, expectedPropertyName).SetArgDisplayNames(displayName);
 }

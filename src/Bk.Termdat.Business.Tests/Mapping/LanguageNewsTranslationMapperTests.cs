@@ -15,7 +15,7 @@ namespace Bk.Termdat.Business.Tests.Mapping;
 internal class LanguageNewsTranslationMapperTests
 {
     private LanguageNewsTranslationMapper mapper;
-    private ILanguageRepository languageRepositoryMock;
+    private ILanguageRepository languageRepository;
     private List<DomainModels.Language> languages;
 
     [SetUp]
@@ -31,21 +31,21 @@ internal class LanguageNewsTranslationMapperTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 6, IsoCode = "ES" },
         };
 
-        languageRepositoryMock = Substitute.For<ILanguageRepository>();
-        languageRepositoryMock.GetAll().Returns(languages);
-        mapper = new LanguageNewsTranslationMapper(languageRepositoryMock);
+        languageRepository = Substitute.For<ILanguageRepository>();
+        languageRepository.GetAll().Returns(languages);
+        mapper = new LanguageNewsTranslationMapper(languageRepository);
     }
 
     [TearDown]
     public void TearDown()
     {
-        languageRepositoryMock.ClearSubstitute();
+        languageRepository.ClearSubstitute();
     }
 
     [Test]
     public async Task Map_WhenTranslationsExist_ShouldReturnTranslations()
     {
-        languageRepositoryMock.GetAll().Returns(new List<DomainModels.Language>
+        languageRepository.GetAll().Returns(new List<DomainModels.Language>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" },
@@ -70,13 +70,16 @@ internal class LanguageNewsTranslationMapperTests
 
         Assert.That(result.Count, Is.EqualTo(2));
 
-        Assert.That(result[0].LanguageId, Is.EqualTo(1));
-        Assert.That(result[0].Title, Is.EqualTo("Titel"));
-        Assert.That(result[0].Text, Is.EqualTo("Text"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result[0].LanguageId, Is.EqualTo(1));
+            Assert.That(result[0].Title, Is.EqualTo("Titel"));
+            Assert.That(result[0].Text, Is.EqualTo("Text"));
 
-        Assert.That(result[1].LanguageId, Is.EqualTo(2));
-        Assert.That(result[1].Title, Is.EqualTo("Titre"));
-        Assert.That(result[1].Text, Is.EqualTo("Texte"));
+            Assert.That(result[1].LanguageId, Is.EqualTo(2));
+            Assert.That(result[1].Title, Is.EqualTo("Titre"));
+            Assert.That(result[1].Text, Is.EqualTo("Texte"));
+        }
     }
 
     [Test]
@@ -112,17 +115,20 @@ internal class LanguageNewsTranslationMapperTests
             }
         ], destination);
 
-        Assert.That(destination.TitleDe, Is.EqualTo("Titel"));
-        Assert.That(destination.TextDe, Is.EqualTo("Text"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(destination.TitleDe, Is.EqualTo("Titel"));
+            Assert.That(destination.TextDe, Is.EqualTo("Text"));
 
-        Assert.That(destination.TitleFr, Is.EqualTo("Titre"));
-        Assert.That(destination.TextFr, Is.EqualTo("Texte"));
+            Assert.That(destination.TitleFr, Is.EqualTo("Titre"));
+            Assert.That(destination.TextFr, Is.EqualTo("Texte"));
+        }
     }
 
     [Test]
     public async Task Map_WhenTranslationIsEmpty_ShouldNotReturnTranslation()
     {
-        languageRepositoryMock.GetAll().Returns(new List<DomainModels.Language>
+        languageRepository.GetAll().Returns(new List<DomainModels.Language>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" }
@@ -146,15 +152,18 @@ internal class LanguageNewsTranslationMapperTests
 
         Assert.That(result.Count, Is.EqualTo(1));
 
-        Assert.That(result[0].LanguageId, Is.EqualTo(1));
-        Assert.That(result[0].Title, Is.EqualTo("Titel"));
-        Assert.That(result[0].Text, Is.EqualTo("Text"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result[0].LanguageId, Is.EqualTo(1));
+            Assert.That(result[0].Title, Is.EqualTo("Titel"));
+            Assert.That(result[0].Text, Is.EqualTo("Text"));
+        }
     }
 
     [Test]
-    public async Task Map_ShouldIgnoreUnsupportedLanguages()
+    public async Task Map_WithUnsupportedLanguages_ReturnsOnlySupportedTranslations()
     {
-        languageRepositoryMock.GetAll().Returns(new List<DomainModels.Language>
+        languageRepository.GetAll().Returns(new List<DomainModels.Language>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "es" },
@@ -179,13 +188,16 @@ internal class LanguageNewsTranslationMapperTests
 
         Assert.That(result.Count, Is.EqualTo(1));
 
-        Assert.That(result[0].LanguageId, Is.EqualTo(1));
-        Assert.That(result[0].Title, Is.EqualTo("Titel"));
-        Assert.That(result[0].Text, Is.EqualTo("Text"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result[0].LanguageId, Is.EqualTo(1));
+            Assert.That(result[0].Title, Is.EqualTo("Titel"));
+            Assert.That(result[0].Text, Is.EqualTo("Text"));
+        }
     }
 
     [Test]
-    public void MapTranslationsTo_ShouldIgnoreUnsupportedLanguages()
+    public void MapTranslationsTo_WithUnsupportedLanguage_DoesNotPopulateDestination()
     {
         var destination = new NewsItemUpdate()
         {
@@ -217,19 +229,22 @@ internal class LanguageNewsTranslationMapperTests
         ],
         destination);
 
-        Assert.That(destination.TitleDe, Is.Empty);
-        Assert.That(destination.TextDe, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(destination.TitleDe, Is.Empty);
+            Assert.That(destination.TextDe, Is.Empty);
 
-        Assert.That(destination.TitleFr, Is.Empty);
-        Assert.That(destination.TextFr, Is.Empty);
+            Assert.That(destination.TitleFr, Is.Empty);
+            Assert.That(destination.TextFr, Is.Empty);
 
-        Assert.That(destination.TitleIt, Is.Empty);
-        Assert.That(destination.TextIt, Is.Empty);
+            Assert.That(destination.TitleIt, Is.Empty);
+            Assert.That(destination.TextIt, Is.Empty);
 
-        Assert.That(destination.TitleRm, Is.Empty);
-        Assert.That(destination.TextRm, Is.Empty);
+            Assert.That(destination.TitleRm, Is.Empty);
+            Assert.That(destination.TextRm, Is.Empty);
 
-        Assert.That(destination.TitleEn, Is.Empty);
-        Assert.That(destination.TextEn, Is.Empty);
+            Assert.That(destination.TitleEn, Is.Empty);
+            Assert.That(destination.TextEn, Is.Empty);
+        }
     }
 }

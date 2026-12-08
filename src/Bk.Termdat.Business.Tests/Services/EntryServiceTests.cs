@@ -26,19 +26,19 @@ internal class EntryServiceTests
 {
     private EntryService service;
 
-    private readonly IEntryValidationService entryValidationServiceMock = Substitute.For<IEntryValidationService>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
+    private readonly IEntryValidationService entryValidationService = Substitute.For<IEntryValidationService>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
     private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
-    private readonly IEntryRepository entryRepositoryMock = Substitute.For<IEntryRepository>();
-    private readonly ISearchQueueClient searchQueueClientMock = Substitute.For<ISearchQueueClient>();
-    private readonly IUnitOfWork unitOfWorkMock = Substitute.For<IUnitOfWork>();
-    private readonly IMapper mapperMock = Substitute.For<IMapper>();
-    private readonly ILogger<EntryService> loggerMock = Substitute.For<ILogger<EntryService>>();
-    private readonly IUserAccountService userAccountServiceMock = Substitute.For<IUserAccountService>();
-    private readonly IPictureService pictureServiceMock = Substitute.For<IPictureService>();
-    private readonly IAdminInfoService adminInfoServiceMock = Substitute.For<IAdminInfoService>();
-    private readonly IFormFile formFileMock = Substitute.For<IFormFile>();
-    private readonly IEntryNotePatternService entryNotePatternServiceMock = Substitute.For<IEntryNotePatternService>();
+    private readonly IEntryRepository entryRepository = Substitute.For<IEntryRepository>();
+    private readonly ISearchQueueClient searchQueueClient = Substitute.For<ISearchQueueClient>();
+    private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IMapper mapper = Substitute.For<IMapper>();
+    private readonly ILogger<EntryService> logger = Substitute.For<ILogger<EntryService>>();
+    private readonly IUserAccountService userAccountService = Substitute.For<IUserAccountService>();
+    private readonly IPictureService pictureService = Substitute.For<IPictureService>();
+    private readonly IAdminInfoService adminInfoService = Substitute.For<IAdminInfoService>();
+    private readonly IFormFile formFile = Substitute.For<IFormFile>();
+    private readonly IEntryNotePatternService entryNotePatternService = Substitute.For<IEntryNotePatternService>();
     private const string TestEmail = "unit@test.ch";
     private const string TestEmailReplace = "unit@test2.ch";
 
@@ -271,7 +271,14 @@ internal class EntryServiceTests
             CollectionId = 1,
             ConceptSystemPositionId = 1,
             LanguageDetails = new List<ResourceModel.EntryModificationLanguageDetail> { new() { LanguageId = 1, Sequence = 1 } },
-            References = new List<ResourceModel.EntryModificationReference> { new() { EntryId = 2, Type = ResourceModel.ReferenceType.General } },
+            References = new List<ResourceModel.EntryModificationReference>
+            {
+                new()
+                {
+                    EntryId = 2,
+                    Type = ResourceModel.ReferenceType.General
+                }
+            },
             AdminInfos = new List<ResourceModel.AdminInfoSummary> { new() { Id = 2, Code = "Code2" } }
         };
         entryUpdate = new()
@@ -281,7 +288,14 @@ internal class EntryServiceTests
             CollectionId = 1,
             ConceptSystemPositionId = 1,
             LanguageDetails = new List<ResourceModel.EntryModificationLanguageDetail> { new() { LanguageId = 1, Sequence = 1 } },
-            References = new List<ResourceModel.EntryModificationReference> { new() { EntryId = 2, Type = ResourceModel.ReferenceType.General } },
+            References = new List<ResourceModel.EntryModificationReference>
+            {
+                new()
+                {
+                    EntryId = 2,
+                    Type = ResourceModel.ReferenceType.General
+                }
+            },
             RelatedCollectionIds = new List<int> { 1 },
             LenochClassificationIds = new List<int> { 1 },
             ConcurrencyToken = 999,
@@ -327,51 +341,56 @@ internal class EntryServiceTests
         };
         indexEntries = new List<IndexEntry> { new() { EntryId = 1 } };
 
-        mapperMock.Map<DomainModel.Entry>(entryCreate).Returns(entry);
-        mapperMock.Map<DomainModel.Entry>(entryUpdate).Returns(entry);
-        mapperMock.Map<DomainModel.Entry>(Arg.Any<ResourceModel.EntryUpdate>()).Returns(entry);
-        mapperMock.Map<ResourceModel.EntryModificationDetail>(entry).Returns(entryModificationDetail);
-        mapperMock.Map<ResourceModel.EntryReferenceDetail>(entry).Returns(entryReferenceDetail);
-        mapperMock.Map(Arg.Any<DomainModel.Entry>(), Arg.Any<DomainModel.Entry>()).Returns(x => (DomainModel.Entry)x[1]);
+        mapper.Map<DomainModel.Entry>(entryCreate).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entryUpdate).Returns(entry);
+        mapper.Map<DomainModel.Entry>(Arg.Any<ResourceModel.EntryUpdate>()).Returns(entry);
+        mapper.Map<ResourceModel.EntryModificationDetail>(entry).Returns(entryModificationDetail);
+        mapper.Map<ResourceModel.EntryReferenceDetail>(entry).Returns(entryReferenceDetail);
+        mapper.Map(Arg.Any<DomainModel.Entry>(), Arg.Any<DomainModel.Entry>()).Returns(x => (DomainModel.Entry)x[1]);
 
-        entryRepositoryMock.GetById(1).Returns(entry);
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry> { entry });
-        entryRepositoryMock.GetByIdForEntryDetail(1).Returns(entry);
-        entryRepositoryMock.GetByIdForReferenceDetail(1).Returns(entry);
-        entryRepositoryMock.GetByIdForUpdate(1).Returns(entry);
-        entryRepositoryMock.GetByIdsForReplace(Arg.Is(entrySearchAndReplaceUpdate.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entriesToReplace);
-        entryRepositoryMock.GetByIdsForReplace(Arg.Is(entrySearchAndReplaceUpdateWithNull.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entriesToReplaceWithNull);
-        entryRepositoryMock.GetByIdForIndex(1).Returns(indexEntries);
-        entryRepositoryMock.GetByIdsForIndex(Arg.Any<IEnumerable<int>>()).Returns(indexEntries);
+        entryRepository.GetById(1).Returns(entry);
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry> { entry });
+        entryRepository.GetByIdForEntryDetail(1).Returns(entry);
+        entryRepository.GetByIdForReferenceDetail(1).Returns(entry);
+        entryRepository.GetByIdForUpdate(1).Returns(entry);
+        entryRepository.GetByIdsForReplace(Arg.Is(entrySearchAndReplaceUpdate.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entriesToReplace);
+        entryRepository.GetByIdsForReplace(Arg.Is(entrySearchAndReplaceUpdateWithNull.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entriesToReplaceWithNull);
+        entryRepository.GetByIdForIndex(1).Returns(indexEntries);
+        entryRepository.GetByIdsForIndex(Arg.Any<IEnumerable<int>>()).Returns(indexEntries);
 
-        pictureServiceMock.Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>()).ReturnsForAnyArgs(new DomainModel.Picture());
-        pictureServiceMock.Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>()).ReturnsForAnyArgs(new DomainModel.Picture());
+        pictureService.Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>()).ReturnsForAnyArgs(new DomainModel.Picture());
+        pictureService.Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>()).ReturnsForAnyArgs(new DomainModel.Picture());
 
-        adminInfoServiceMock.Create(Arg.Any<ResourceModel.AdminInfoCreate>()).ReturnsForAnyArgs(new ResourceModel.AdminInfoDetail { CreatedBy = null, ModifiedBy = null, Code = null });
+        adminInfoService.Create(Arg.Any<ResourceModel.AdminInfoCreate>()).ReturnsForAnyArgs(new ResourceModel.AdminInfoDetail
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
+        });
 
-        entryValidationServiceMock.ValidateRelatedCollections(entryUpdate).Returns(new List<DomainModel.Collection>
+        entryValidationService.ValidateRelatedCollections(entryUpdate).Returns(new List<DomainModel.Collection>
         {
             new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 }
         });
-        entryValidationServiceMock.ValidateLenochClassification(entryUpdate).Returns(new List<DomainModel.LenochClassification>
+        entryValidationService.ValidateLenochClassification(entryUpdate).Returns(new List<DomainModel.LenochClassification>
         {
             new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 }
         });
-        entryValidationServiceMock.ValidateSubjects(Arg.Any<ResourceModel.IEntryModification>()).Returns(new List<DomainModel.Subject>
+        entryValidationService.ValidateSubjects(Arg.Any<ResourceModel.IEntryModification>()).Returns(new List<DomainModel.Subject>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1 }
         });
-        entryValidationServiceMock.ValidateDomains(Arg.Any<ResourceModel.IEntryModification>()).Returns(new List<DomainModel.Domain>
+        entryValidationService.ValidateDomains(Arg.Any<ResourceModel.IEntryModification>()).Returns(new List<DomainModel.Domain>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1 }
         });
-        identityServiceMock.GetCurrentEmail().Returns(TestEmail);
+        identityService.GetCurrentEmail().Returns(TestEmail);
         authorizationService.IsAdmin().Returns(false);
         authorizationService.CanEdit(Arg.Any<DomainModel.Entry>()).Returns(true);
         authorizationService.CanDelete(Arg.Any<DomainModel.Entry>()).Returns(true);
         authorizationService.CanRestore(Arg.Any<DomainModel.Entry>()).Returns(true);
 
-        formFileMock.Length.ReturnsForAnyArgs(100000);
+        formFile.Length.ReturnsForAnyArgs(100000);
         picture = new()
         {
             DescriptionEn = null,
@@ -387,114 +406,120 @@ internal class EntryServiceTests
             SourceEn = "SourceEn",
         };
 
-        service = new EntryService(entryValidationServiceMock, identityServiceMock, authorizationService, pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock, searchQueueClientMock, mapperMock, loggerMock, entryNotePatternServiceMock);
+        service = new EntryService(entryValidationService, identityService, authorizationService, pictureService, userAccountService, adminInfoService, unitOfWork, entryRepository, searchQueueClient, mapper, logger, entryNotePatternService);
     }
 
     [TearDown]
     public void TearDown()
     {
-        entryValidationServiceMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
+        entryValidationService.ClearSubstitute();
+        identityService.ClearSubstitute();
         authorizationService.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        searchQueueClientMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
-        mapperMock.ClearSubstitute();
-        formFileMock.ClearSubstitute();
-        userAccountServiceMock.ClearSubstitute();
-        pictureServiceMock.ClearSubstitute();
-        adminInfoServiceMock.ClearSubstitute();
-        loggerMock.ClearSubstitute();
-        entryNotePatternServiceMock.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        searchQueueClient.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
+        mapper.ClearSubstitute();
+        formFile.ClearSubstitute();
+        userAccountService.ClearSubstitute();
+        pictureService.ClearSubstitute();
+        adminInfoService.ClearSubstitute();
+        logger.ClearSubstitute();
+        entryNotePatternService.ClearSubstitute();
     }
 
     [Test]
-    public async Task CreateCallsDependencies()
+    public async Task Create_WithValidEntry_CallsDependencies()
     {
-        mapperMock.Map<DomainModel.Entry>(entryCreate).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entryCreate).Returns(entry);
 
         await service.Create(entryCreate);
 
-        await entryRepositoryMock.Received().Create(entry);
-        entryValidationServiceMock.Received().ValidateLanguageDetails(entryCreate);
-        await entryValidationServiceMock.Received().ValidateCollection(entryCreate);
-        await entryValidationServiceMock.Received().ValidateOffice(entryCreate);
-        await entryValidationServiceMock.Received().ValidateConceptSystemPosition(entryCreate);
-        await entryValidationServiceMock.Received().ValidateRelatedCollections(entryCreate);
-        await entryValidationServiceMock.Received().ValidateLenochClassification(entryCreate);
-        await entryValidationServiceMock.Received().ValidateGlossaries(entryCreate);
-        await entryValidationServiceMock.Received(1).ValidateReferences(entryCreate, entry);
-        await entryValidationServiceMock.Received(0).ValidatePicture(Arg.Any<DomainModel.Picture>());
-        await entryValidationServiceMock.Received(1).ValidateSubjects(entryCreate);
-        await entryValidationServiceMock.Received(1).ValidateDomains(entryCreate);
-        entryValidationServiceMock.Received(1).AuthorizeCollection(entryCreate.CollectionId);
-        entryValidationServiceMock.Received(1).AuthorizeGlossaries(entryCreate.GlossaryIds);
-        await pictureServiceMock.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
-        await pictureServiceMock.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
-        await pictureServiceMock.Received(0).Delete(Arg.Any<int>());
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received().Create(entry);
+        entryValidationService.Received().ValidateLanguageDetails(entryCreate);
+        await entryValidationService.Received().ValidateCollection(entryCreate);
+        await entryValidationService.Received().ValidateOffice(entryCreate);
+        await entryValidationService.Received().ValidateConceptSystemPosition(entryCreate);
+        await entryValidationService.Received().ValidateRelatedCollections(entryCreate);
+        await entryValidationService.Received().ValidateLenochClassification(entryCreate);
+        await entryValidationService.Received().ValidateGlossaries(entryCreate);
+        await entryValidationService.Received(1).ValidateReferences(entryCreate, entry);
+        await entryValidationService.Received(0).ValidatePicture(Arg.Any<DomainModel.Picture>());
+        await entryValidationService.Received(1).ValidateSubjects(entryCreate);
+        await entryValidationService.Received(1).ValidateDomains(entryCreate);
+        entryValidationService.Received(1).AuthorizeCollection(entryCreate.CollectionId);
+        entryValidationService.Received(1).AuthorizeGlossaries(entryCreate.GlossaryIds);
+        await pictureService.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await pictureService.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await pictureService.Received(0).Delete(Arg.Any<int>());
+        await unitOfWork.Received().SaveChangesAsync();
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
-    public async Task CreateSetsCreatedAndModified()
+    public async Task Create_WithValidEntry_SetsCreatedAndModified()
     {
-        mapperMock.Map<DomainModel.Entry>(entryCreate).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entryCreate).Returns(entry);
 
         await service.Create(entryCreate);
 
-        Assert.That(entry.CreatedBy, Is.EqualTo(TestEmail));
-        Assert.That(entry.ModifiedBy, Is.EqualTo(TestEmail));
-        Assert.That(entry.Created, Is.Not.EqualTo(default(DateTime)));
-        Assert.That(entry.Modified, Is.Not.EqualTo(default(DateTime)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.CreatedBy, Is.EqualTo(TestEmail));
+            Assert.That(entry.ModifiedBy, Is.EqualTo(TestEmail));
+            Assert.That(entry.Created, Is.Not.EqualTo(default(DateTime)));
+            Assert.That(entry.Modified, Is.Not.EqualTo(default(DateTime)));
+        }
     }
 
     [Test]
     public async Task Create_WithDefinedProcessingUser_SetsProcessingUser()
     {
         const string processingUser = "zyz";
-        mapperMock.Map<DomainModel.Entry>(entryCreate).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entryCreate).Returns(entry);
 
         await service.Create(entryCreate, processingUser);
 
-        Assert.That(entry.CreatedBy, Is.EqualTo(processingUser));
-        Assert.That(entry.ModifiedBy, Is.EqualTo(processingUser));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.CreatedBy, Is.EqualTo(processingUser));
+            Assert.That(entry.ModifiedBy, Is.EqualTo(processingUser));
+        }
     }
 
     [Test]
-    public async Task UpdateCallsDependencies()
+    public async Task Update_WithValidEntry_CallsDependencies()
     {
         await service.Update(entryUpdate);
 
-        await entryRepositoryMock.Received().GetByIdForEntryDetail(entryUpdate.Id);
-        await entryValidationServiceMock.Received().ValidateCollection(entryUpdate);
-        await entryValidationServiceMock.Received().ValidateOffice(entryUpdate);
-        await entryValidationServiceMock.Received().ValidateConceptSystemPosition(entryUpdate);
-        await entryValidationServiceMock.Received().ValidateRelatedCollections(entryUpdate);
-        await entryValidationServiceMock.Received().ValidateLenochClassification(entryUpdate);
-        await entryValidationServiceMock.Received().ValidateGlossaries(entryUpdate);
-        await entryValidationServiceMock.Received().ValidatePicture(Arg.Any<DomainModel.Picture>());
-        await entryValidationServiceMock.Received(1).ValidateReferences(entryUpdate, entry);
-        await entryValidationServiceMock.Received(1).ValidateSubjects(entryUpdate);
-        await entryValidationServiceMock.Received(1).ValidateDomains(entryUpdate);
-        entryValidationServiceMock.Received(1).ValidatePictureFile(null, null);
-        entryValidationServiceMock.Received(1).AuthorizeCollection(entryUpdate.CollectionId, entry.CollectionId);
-        entryValidationServiceMock.Received(1).AuthorizeGlossaries(entryUpdate.GlossaryIds, Arg.Any<IList<DomainModel.Glossary>>());
-        await pictureServiceMock.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
-        await pictureServiceMock.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
-        await pictureServiceMock.Received(0).Delete(Arg.Any<int>());
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received().GetByIdForEntryDetail(entryUpdate.Id);
+        await entryValidationService.Received().ValidateCollection(entryUpdate);
+        await entryValidationService.Received().ValidateOffice(entryUpdate);
+        await entryValidationService.Received().ValidateConceptSystemPosition(entryUpdate);
+        await entryValidationService.Received().ValidateRelatedCollections(entryUpdate);
+        await entryValidationService.Received().ValidateLenochClassification(entryUpdate);
+        await entryValidationService.Received().ValidateGlossaries(entryUpdate);
+        await entryValidationService.Received().ValidatePicture(Arg.Any<DomainModel.Picture>());
+        await entryValidationService.Received(1).ValidateReferences(entryUpdate, entry);
+        await entryValidationService.Received(1).ValidateSubjects(entryUpdate);
+        await entryValidationService.Received(1).ValidateDomains(entryUpdate);
+        entryValidationService.Received(1).ValidatePictureFile(null, null);
+        entryValidationService.Received(1).AuthorizeCollection(entryUpdate.CollectionId, entry.CollectionId);
+        entryValidationService.Received(1).AuthorizeGlossaries(entryUpdate.GlossaryIds, Arg.Any<IList<DomainModel.Glossary>>());
+        await pictureService.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await pictureService.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await pictureService.Received(0).Delete(Arg.Any<int>());
+        await unitOfWork.Received().SaveChangesAsync();
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
-    public async Task ThrowsOnUpdateOfDeletedEntry()
+    public async Task Update_WhenEntryIsDeleted_ThrowsCanNotBeChangedException()
     {
         entry.Deleted = true;
 
         Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Update(entryUpdate));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
     }
 
     [Test]
@@ -504,7 +529,7 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<ForbiddenException>(async () => await service.Update(entryUpdate));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
         authorizationService.Received(1).CanEdit(entry);
     }
 
@@ -516,7 +541,7 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<EntryLockedException>(async () => await service.Update(entryUpdate));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
     }
 
     [Test]
@@ -527,10 +552,13 @@ internal class EntryServiceTests
 
         Assert.DoesNotThrowAsync(async () => await service.Update(entryUpdate));
 
-        Assert.That(entry.Locked, Is.Not.Null);
-        Assert.That(entry.Locked, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Locked, Is.Not.Null);
+            Assert.That(entry.Locked, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+        }
 
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [Test]
@@ -538,10 +566,13 @@ internal class EntryServiceTests
     {
         Assert.DoesNotThrowAsync(async () => await service.Update(entryUpdate));
 
-        Assert.That(entry.Locked, Is.Null);
-        Assert.That(entry.LockedBy, Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Locked, Is.Null);
+            Assert.That(entry.LockedBy, Is.Null);
+        }
 
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [Test]
@@ -560,7 +591,7 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.GetDetail(entry.Id));
 
-        await entryRepositoryMock.Received(1).GetByIdForEntryDetail(Arg.Is(entry.Id));
+        await entryRepository.Received(1).GetByIdForEntryDetail(Arg.Is(entry.Id));
     }
 
     [Test]
@@ -571,19 +602,21 @@ internal class EntryServiceTests
 
         await service.GetDetail(1);
 
-        await entryRepositoryMock.Received(1).GetByIdForEntryDetail(Arg.Is(1));
+        await entryRepository.Received(1).GetByIdForEntryDetail(Arg.Is(1));
     }
 
-    [Test]
-    public async Task GetDetail_ForWriterWithoutCollectionPermissions_RemovesComment()
+    private static readonly TestCaseData[] missingWriterPermissionCases =
+    [
+        MissingWriterPermissionCase("Collection", s => s.AuthorizeCollection(Arg.Any<int>())),
+        MissingWriterPermissionCase("Glossaries", s => s.AuthorizeGlossaries(Arg.Any<IEnumerable<int>>())),
+    ];
+
+    [TestCaseSource(nameof(missingWriterPermissionCases))]
+    public async Task GetDetail_ForWriterWithoutPermissions_RemovesComment(Action<IEntryValidationService> denyPermission)
     {
-        var mapper = GetConfiguredMapper();
-        var sut = new EntryService(entryValidationServiceMock, identityServiceMock, authorizationService,
-            pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock,
-            searchQueueClientMock, mapper, loggerMock, entryNotePatternServiceMock);
+        var sut = CreateServiceWithConfiguredMapper();
         entry.Comment = "Highly sensitive comment :-)";
-        entryValidationServiceMock.When(s => s.AuthorizeCollection(entry.CollectionId))
-            .Do(_ => throw new ForbiddenException());
+        denyPermission(entryValidationService);
         authorizationService.IsWriter().Returns(true);
 
         var actual = await sut.GetDetail(1);
@@ -594,46 +627,26 @@ internal class EntryServiceTests
     [Test]
     public async Task GetDetail_ForSuperReaderWithoutCollectionPermissions_RemovesCommentAndAdminInfos()
     {
-        var mapper = GetConfiguredMapper();
-        var sut = new EntryService(entryValidationServiceMock, identityServiceMock, authorizationService,
-            pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock,
-            searchQueueClientMock, mapper, loggerMock, entryNotePatternServiceMock);
+        var sut = CreateServiceWithConfiguredMapper();
         entry.Comment = "Highly sensitive comment :-)";
         entry.AdminInfos = [new DomainModel.AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo1" }];
-        entryValidationServiceMock.When(s => s.AuthorizeCollection(entry.CollectionId))
+        entryValidationService.When(s => s.AuthorizeCollection(entry.CollectionId))
             .Do(_ => throw new ForbiddenException());
         authorizationService.IsSuperReader().Returns(true);
 
         var actual = await sut.GetDetail(1);
 
-        Assert.That(actual.Comment, Is.Null);
-        Assert.That(actual.AdminInfos, Is.Empty);
-    }
-
-    [Test]
-    public async Task GetDetail_ForWriterWithoutGlossariesPermissions_RemovesComment()
-    {
-        var mapper = GetConfiguredMapper();
-        var sut = new EntryService(entryValidationServiceMock, identityServiceMock, authorizationService,
-            pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock,
-            searchQueueClientMock, mapper, loggerMock, entryNotePatternServiceMock);
-        entry.Comment = "Highly sensitive comment :-)";
-        entryValidationServiceMock.When(s => s.AuthorizeGlossaries(Arg.Any<IEnumerable<int>>()))
-            .Do(_ => throw new ForbiddenException());
-        authorizationService.IsWriter().Returns(true);
-
-        var actual = await sut.GetDetail(1);
-
-        Assert.That(actual.Comment, Is.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual.Comment, Is.Null);
+            Assert.That(actual.AdminInfos, Is.Empty);
+        }
     }
 
     [Test]
     public async Task GetDetail_ForWriterWithGlossariesAndCollectionPermissions_ReturnsComment()
     {
-        var mapper = GetConfiguredMapper();
-        var sut = new EntryService(entryValidationServiceMock, identityServiceMock, authorizationService,
-            pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock,
-            searchQueueClientMock, mapper, loggerMock, entryNotePatternServiceMock);
+        var sut = CreateServiceWithConfiguredMapper();
         entry.Comment = "Highly sensitive comment :-)";
         authorizationService.IsWriter().Returns(true);
 
@@ -645,19 +658,19 @@ internal class EntryServiceTests
     [Test]
     public async Task GetDetail_ForSuperReaderWithCollectionPermissions_ReturnsCommentAndAdminInfos()
     {
-        var mapper = GetConfiguredMapper();
-        var sut = new EntryService(entryValidationServiceMock, identityServiceMock, authorizationService,
-            pictureServiceMock, userAccountServiceMock, adminInfoServiceMock, unitOfWorkMock, entryRepositoryMock,
-            searchQueueClientMock, mapper, loggerMock, entryNotePatternServiceMock);
+        var sut = CreateServiceWithConfiguredMapper();
         entry.Comment = "Highly sensitive comment :-)";
         entry.AdminInfos = [new DomainModel.AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo1" }];
         authorizationService.IsSuperReader().Returns(true);
 
         var actual = await sut.GetDetail(1);
 
-        Assert.That(actual.Comment, Is.EqualTo(entry.Comment));
         Assert.That(actual.AdminInfos, Has.Count.EqualTo(1));
-        Assert.That(actual.AdminInfos.First().Code, Is.EqualTo("adminInfo1"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual.Comment, Is.EqualTo(entry.Comment));
+            Assert.That(actual.AdminInfos.First().Code, Is.EqualTo("adminInfo1"));
+        }
     }
 
     [Test]
@@ -673,7 +686,7 @@ internal class EntryServiceTests
     {
         var ids = new[] { 1, 2, 3 };
         authorizationService.CanRestore(Arg.Any<DomainModel.Entry>()).Returns(false);
-        entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
@@ -684,26 +697,26 @@ internal class EntryServiceTests
     }
 
     [Test]
-    public void RestoreMultiple_WhenAnyEntryLocked_ReturnsLockedRecords()
+    public async Task RestoreMultiple_WhenAnyEntryLocked_ReturnsLockedRecords()
     {
         var ids = new[] { 1, 2 };
-        entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Locked = DateTime.UtcNow, LockedBy = "test"},
         });
         authorizationService.CanRestore(Arg.Any<DomainModel.Entry>()).Returns(true);
 
-        var lockedEntries = service.RestoreMultiple(ids);
+        var lockedEntries = await service.RestoreMultiple(ids);
 
-        Assert.That(lockedEntries.Result.Count, Is.EqualTo(1));
+        Assert.That(lockedEntries, Has.Exactly(1).Items);
     }
 
     [Test]
     public async Task RestoreMultiple_WhenAuthorized_RestoresDeletedEntry()
     {
         var ids = new[] { 1, 4 };
-        entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 4, Deleted = true },
@@ -714,43 +727,43 @@ internal class EntryServiceTests
 
         Assert.That(entry.Deleted, Is.False);
 
-        await entryRepositoryMock.Received(1).GetByIds(Arg.Is(ids));
+        await entryRepository.Received(1).GetByIds(Arg.Is(ids));
         authorizationService.Received(2).CanRestore(Arg.Any<DomainModel.Entry>());
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is(ids));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is(ids));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
     public async Task RestoreMultiple_ForExceptionInSearchRepository_Catches()
     {
         var ids = new[] { 1 };
-        entryRepositoryMock.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Is(ids)).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
         });
         var exception = new ArgumentException("CATCH ME");
-        searchQueueClientMock.When(x => x.QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>()))
+        searchQueueClient.When(x => x.QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>()))
             .Do(_ => throw exception);
 
         await service.RestoreMultiple(ids);
 
         Assert.That(entry.Deleted, Is.False);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        loggerMock.Received(1).Log(LogLevel.Error, Arg.Any<EventId>(), Arg.Any<Arg.AnyType>(), Arg.Any<Exception>(), Arg.Any<Func<Arg.AnyType, Exception, string>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        logger.Received(1).Log(LogLevel.Error, Arg.Any<EventId>(), Arg.Any<Arg.AnyType>(), Arg.Any<Exception>(), Arg.Any<Func<Arg.AnyType, Exception, string>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
-    public async Task Update_AddsAndRemovesRelatedCollections_ForValidUpdate()
+    public async Task Update_ForValidUpdate_AddsAndRemovesRelatedCollections()
     {
-        mapperMock.Map<DomainModel.Entry>(entryUpdate).Returns(entry);
-        mapperMock.Map<DomainModel.Entry>(entry).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entryUpdate).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entry).Returns(entry);
 
-        entryValidationServiceMock.ValidateRelatedCollections(entryUpdate).Returns(new List<DomainModel.Collection>
+        entryValidationService.ValidateRelatedCollections(entryUpdate).Returns(new List<DomainModel.Collection>
         {
             new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 }, // existing
             new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 3 } // new
@@ -758,18 +771,21 @@ internal class EntryServiceTests
 
         await service.Update(entryUpdate);
 
-        Assert.That(entry.RelatedCollections.Count, Is.EqualTo(2));
-        Assert.That(entry.RelatedCollections.Any(rc => rc.Id == 1), Is.True);
-        Assert.That(entry.RelatedCollections.Any(rc => rc.Id == 3), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.RelatedCollections.Count, Is.EqualTo(2));
+            Assert.That(entry.RelatedCollections.Any(rc => rc.Id == 1), Is.True);
+            Assert.That(entry.RelatedCollections.Any(rc => rc.Id == 3), Is.True);
+        }
     }
 
     [Test]
-    public async Task Update_AddsAndRemovesLenochClassifications_ForValidUpdate()
+    public async Task Update_ForValidUpdate_AddsAndRemovesLenochClassifications()
     {
-        mapperMock.Map<DomainModel.Entry>(entryUpdate).Returns(entry);
-        mapperMock.Map<DomainModel.Entry>(entry).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entryUpdate).Returns(entry);
+        mapper.Map<DomainModel.Entry>(entry).Returns(entry);
 
-        entryValidationServiceMock.ValidateLenochClassification(entryUpdate).Returns(new List<DomainModel.LenochClassification>
+        entryValidationService.ValidateLenochClassification(entryUpdate).Returns(new List<DomainModel.LenochClassification>
         {
             new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 }, // existing
             new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 3 } // new
@@ -777,113 +793,116 @@ internal class EntryServiceTests
 
         await service.Update(entryUpdate);
 
-        Assert.That(entry.LenochClassifications.Count, Is.EqualTo(2));
-        Assert.That(entry.LenochClassifications.Any(rc => rc.Id == 1), Is.True);
-        Assert.That(entry.LenochClassifications.Any(rc => rc.Id == 3), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.LenochClassifications.Count, Is.EqualTo(2));
+            Assert.That(entry.LenochClassifications.Any(rc => rc.Id == 1), Is.True);
+            Assert.That(entry.LenochClassifications.Any(rc => rc.Id == 3), Is.True);
+        }
     }
 
     [Test]
     public async Task Update_WithConcurrencyConflict_ThrowsConcurrencyException()
     {
-        mapperMock.Map<DomainModel.Entry>(entryUpdate).Returns(new DomainModel.Entry { CreatedBy = null, ModifiedBy = null, ConcurrencyToken = entry.ConcurrencyToken + 1 });
+        mapper.Map<DomainModel.Entry>(entryUpdate).Returns(new DomainModel.Entry
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            ConcurrencyToken = entry.ConcurrencyToken + 1,
+        });
         Assert.ThrowsAsync<ConcurrencyException>(async () => await service.Update(entryUpdate));
 
-        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
 
     [Test]
     public void Update_WhenNotFound_ThrowsEntityNotFoundException()
     {
-        entryRepositoryMock.GetByIdForUpdate(entryUpdate.Id).ReturnsNull();
+        entryRepository.GetByIdForUpdate(entryUpdate.Id).ReturnsNull();
 
         Assert.That(() => service.Update(entryUpdate), Throws.InstanceOf<EntityNotFoundException>());
     }
 
     [Test]
-    public async Task GetDetail_CallsRepository_ForExistingId()
+    public async Task GetDetail_ForExistingId_CallsRepository()
     {
         await service.GetDetail(entryUpdate.Id);
 
-        await entryRepositoryMock.Received(1).GetByIdForEntryDetail(1);
+        await entryRepository.Received(1).GetByIdForEntryDetail(1);
     }
 
     [Test]
-    public async Task GetDetail_FiltersLanguages_ForLanguageArguments()
+    public async Task GetDetail_ForLanguageArguments_FiltersLanguages()
     {
         const int languageId1 = 1;
         const int languageId2 = 2;
 
         await service.GetDetail(1, new[] { languageId1 }, new[] { languageId2 });
 
-        Assert.That(entry.Translations.All(t => t.LanguageId is languageId1 or languageId2), Is.True);
-        Assert.That(entry.Collection.Translations.All(t => t.LanguageId is languageId1 or languageId2), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Translations.Select(t => t.LanguageId), Is.EquivalentTo(new[] { languageId1, languageId2 }));
+            Assert.That(entry.Collection.Translations.Select(t => t.LanguageId), Is.EquivalentTo(new[] { languageId1, languageId2 }));
+        }
     }
 
     [Test]
-    public async Task GetDetail_SortsLanguages_ForValidId()
+    public async Task GetDetail_WithoutLanguageArguments_KeepsAllTranslationsInOrder()
     {
-        entry.Translations = new List<DomainModel.EntryLanguage>
-        {
-            new() {Id = 6, Sequence = 3, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 3} },
-            new() {Id = 5, Sequence = 2, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 3} },
-            new() {Id = 2, Sequence = 4, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
-            new() {Id = 1, Sequence = 1, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
-            new() {Id = 4, Sequence = 4, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 2} },
-            new() {Id = 3, Sequence = 1, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 2} },
-            new() {Id = 8, Sequence = 3, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 4} },
-            new() {Id = 7, Sequence = 2, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 4} },
-        };
+        var translations = entry.Translations.ToList();
 
         await service.GetDetail(1);
 
-        var expectedIdSequence = Enumerable.Range(1, 8).ToArray();
-        var actualIdSequence = entry.Translations.Select(e => e.Id).ToArray();
-
-        Assert.That(actualIdSequence, Is.EquivalentTo(expectedIdSequence));
+        Assert.That(entry.Translations, Is.EqualTo(translations));
     }
 
     [Test]
     public void GetDetail_WhenNotFound_ThrowsEntityNotFoundException()
     {
         const int entryId = 13;
-        entryRepositoryMock.GetByIdForEntryDetail(entryId).ReturnsNull();
+        entryRepository.GetByIdForEntryDetail(entryId).ReturnsNull();
 
         Assert.That(() => service.GetDetail(entryId), Throws.InstanceOf<EntityNotFoundException>());
     }
 
     [Test]
-    public void DeleteMultipleSoft_WhenNotFound_ThrowsEntityNotFoundException()
+    public void DeleteMultiple_WithSoftWhenNotFound_ThrowsEntityNotFoundException()
     {
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.DeleteMultiple(new[] { 2, 3 }, true));
     }
 
-    [Test]
-    public async Task DeleteMultipleHard_WhenNotFound_DeletesExistingEntries()
+    private static readonly TestCaseData[] hardDeleteIdCases =
+    [
+        new TestCaseData(arg: new[] { 1 }).SetArgDisplayNames("AllIdsFound"),
+        new TestCaseData(arg: new[] { 1, 2 }).SetArgDisplayNames("SomeIdsNotFound"),
+    ];
+
+    [TestCaseSource(nameof(hardDeleteIdCases))]
+    public async Task DeleteMultiple_WithHard_DeletesFoundEntries(int[] ids)
     {
-        var ids = new[] { 1, 2 };
         entry.Deleted = true;
 
-        entryRepositoryMock.GetByIds(Arg.Is<IEnumerable<int>>(ids)).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Is<IEnumerable<int>>(ids)).Returns(new List<DomainModel.Entry>
         {
             entry
         });
 
         await service.DeleteMultiple(ids, false);
 
-        await entryRepositoryMock.Received(1).GetByIds(ids);
-        entryRepositoryMock.Received(1).Delete(Arg.Is<DomainModel.Entry>(arr => arr.Equals(entry)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(0).GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.Received(0).QueueIndexUpdate(Arg.Any<List<IndexEntry>>());
-        await searchQueueClientMock.Received(1).QueueIndexDelete(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(new[] { 1 })));
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await entryRepository.Received(1).GetByIds(ids);
+        entryRepository.Received(1).Delete(Arg.Is<DomainModel.Entry>(arr => arr.Equals(entry)));
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(0).GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
+        await searchQueueClient.Received(0).QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>());
+        await searchQueueClient.Received(1).QueueIndexDelete(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(new[] { 1 })));
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
     public void DeleteMultiple_WhenAnyEntryIsUnauthorized_ThrowsForbiddenException()
     {
         authorizationService.CanDelete(Arg.Any<DomainModel.Entry>()).Returns(true, false);
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
             new() { CreatedBy = null, ModifiedBy = null, Id = 3 },
@@ -896,70 +915,72 @@ internal class EntryServiceTests
     }
 
     [Test]
-    public void DeleteMultiple_WhenAnyEntryIsLocked_ReturnsLockedRecords()
+    public async Task DeleteMultiple_WhenAnyEntryIsLocked_ReturnsLockedRecords()
     {
         authorizationService.CanDelete(Arg.Any<DomainModel.Entry>()).Returns(true, true, true);
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = true },
-            new() { CreatedBy = null, ModifiedBy = null, Id = 3, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test@termdat.ch" },
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 3,
+                Deleted = true,
+                Locked = DateTime.UtcNow,
+                LockedBy = "test@termdat.ch"
+            },
             new() { CreatedBy = null, ModifiedBy = null, Id = 4, Deleted = true }
         });
 
-        var notDeletedRecords = service.DeleteMultiple([2, 3, 4]);
+        var notDeletedRecords = await service.DeleteMultiple([2, 3, 4]);
 
-        Assert.That(notDeletedRecords.Result.Count, Is.EqualTo(1));
+        Assert.That(notDeletedRecords, Has.Exactly(1).Items);
 
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
             {
                 new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = true },
-                new() { CreatedBy = null, ModifiedBy = null, Id = 3, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test1@termdat.ch" },
-                new() { CreatedBy = null, ModifiedBy = null, Id = 4, Deleted = true, Locked = DateTime.UtcNow, LockedBy = "test2@termdat.ch" },
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 3,
+                    Deleted = true,
+                    Locked = DateTime.UtcNow,
+                    LockedBy = "test1@termdat.ch"
+                },
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 4,
+                    Deleted = true,
+                    Locked = DateTime.UtcNow,
+                    LockedBy = "test2@termdat.ch"
+                },
             });
 
-        var notDeletedRecordsWithoutLockCheck = service.DeleteMultiple([2, 3, 4], false);
-        Assert.That(notDeletedRecordsWithoutLockCheck.Result.Count, Is.EqualTo(2));
-    }
-
-    [Test]
-    public async Task DeleteMultiple_WithHardForValidIds_CallsDependenciesAndDeletesEntries()
-    {
-        var ids = new[] { 1 };
-        entry.Deleted = true;
-
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
-        {
-            entry
-        });
-
-        await service.DeleteMultiple(ids, false);
-
-        await entryRepositoryMock.Received(1).GetByIds(ids);
-        entryRepositoryMock.Received(1).Delete(Arg.Is<DomainModel.Entry>(arr => arr.Equals(entry)));
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(0).GetByIdsForIndex(Arg.Any<IEnumerable<int>>());
-        await searchQueueClientMock.Received(0).QueueIndexUpdate(Arg.Any<List<IndexEntry>>());
-        await searchQueueClientMock.Received(1).QueueIndexDelete(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        var notDeletedRecordsWithoutLockCheck = await service.DeleteMultiple([2, 3, 4], false);
+        Assert.That(notDeletedRecordsWithoutLockCheck, Has.Exactly(2).Items);
     }
 
     [Test]
     public async Task DeleteMultiple_WithHardForExceptionInSearchRepository_Catches()
     {
         var ids = new[] { 1 };
-        searchQueueClientMock.When(x => x.QueueIndexDelete(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids))))
+        searchQueueClient.When(x => x.QueueIndexDelete(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids))))
             .Do(_ => throw new ArgumentException("CATCH ME"));
 
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }
         });
 
         await service.DeleteMultiple(ids, false);
 
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await searchQueueClientMock.Received(1).QueueIndexDelete(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
-        loggerMock.Received(1).Log(LogLevel.Error, Arg.Any<EventId>(), Arg.Any<Arg.AnyType>(), Arg.Any<Exception>(), Arg.Any<Func<Arg.AnyType, Exception, string>>());
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await searchQueueClient.Received(1).QueueIndexDelete(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
+        logger.Received(1).Log(LogLevel.Error, Arg.Any<EventId>(), Arg.Any<Arg.AnyType>(), Arg.Any<Exception>(), Arg.Any<Func<Arg.AnyType, Exception, string>>());
     }
 
     [Test]
@@ -967,7 +988,7 @@ internal class EntryServiceTests
     {
         var ids = new[] { 1, 2, 3 };
 
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false },
@@ -984,18 +1005,18 @@ internal class EntryServiceTests
     public async Task DeleteMultiple_WithSoftForExceptionInSearchRepository_Catches()
     {
         var exception = new ArgumentException("CATCH ME");
-        searchQueueClientMock.When(x => x.QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>()))
+        searchQueueClient.When(x => x.QueueIndexUpdate(Arg.Any<IEnumerable<IndexEntry>>()))
             .Do(_ => throw exception);
         var ids = new[] { 1 };
 
         await service.DeleteMultiple(ids);
 
         Assert.That(entry.Deleted, Is.True);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        loggerMock.Received(1).Log(LogLevel.Error, Arg.Any<EventId>(), Arg.Any<Arg.AnyType>(), Arg.Any<Exception>(), Arg.Any<Func<Arg.AnyType, Exception, string>>());
-        await userAccountServiceMock.Received(1).UpdateLastAction(TestEmail);
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        logger.Received(1).Log(LogLevel.Error, Arg.Any<EventId>(), Arg.Any<Arg.AnyType>(), Arg.Any<Exception>(), Arg.Any<Func<Arg.AnyType, Exception, string>>());
+        await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
     [Test]
@@ -1005,45 +1026,48 @@ internal class EntryServiceTests
 
         await service.DeleteMultiple(ids);
 
-        Assert.That(entry.Deleted, Is.True);
-        Assert.That(entry.Modified, Is.GreaterThan(DateTime.UtcNow.AddDays(-5)));
-        await entryRepositoryMock.Received(1).GetByIds(ids);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await entryRepositoryMock.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await searchQueueClientMock.Received(0).QueueIndexDelete(ids);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(entry.Deleted, Is.True);
+            Assert.That(entry.Modified, Is.GreaterThan(DateTime.UtcNow.AddDays(-5)));
+        }
+        await entryRepository.Received(1).GetByIds(ids);
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdsForIndex(Arg.Is<IEnumerable<int>>(arr => arr.SequenceEqual(ids)));
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await searchQueueClient.Received(0).QueueIndexDelete(Arg.Any<IEnumerable<int>>());
     }
 
     [Test]
-    public async Task UpdateDeletesPictureWhenDeletedFlagIsProvided()
+    public async Task Update_WithPictureDeletedFlag_DeletesPicture()
     {
         entryUpdate.PictureDeleted = true;
 
         await service.Update(entryUpdate);
 
-        await pictureServiceMock.Received(1).Delete(entryUpdate.Id);
-        await pictureServiceMock.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
-        await pictureServiceMock.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await pictureService.Received(1).Delete(entryUpdate.Id);
+        await pictureService.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await pictureService.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
     }
 
     [Test]
-    public async Task UpdateCreatesPictureWhenNoneExistsAndFilePlusPictureIsProvided()
+    public async Task Update_WhenNoPictureExistsAndFileAndPictureProvided_CreatesPicture()
     {
         entryUpdate.Picture = picture;
-        entryUpdate.Image = formFileMock;
+        entryUpdate.Image = formFile;
         await service.Update(entryUpdate);
 
-        await pictureServiceMock.Received(0).Delete(Arg.Any<int>());
-        await pictureServiceMock.Received(1).Create(picture, formFileMock);
-        await pictureServiceMock.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
-        await entryValidationServiceMock.Received(1).ValidatePicture(Arg.Is<DomainModel.Picture>(p => p != null));
+        await pictureService.Received(0).Delete(Arg.Any<int>());
+        await pictureService.Received(1).Create(picture, formFile);
+        await pictureService.Received(0).Update(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await entryValidationService.Received(1).ValidatePicture(Arg.Is<DomainModel.Picture>(p => p != null));
     }
 
     [Test]
-    public async Task UpdateUpdatesPictureWhenOneExistsAndPictureIsProvided()
+    public async Task Update_WhenPictureExistsAndPictureProvided_UpdatesPicture()
     {
         entryUpdate.Picture = picture;
-        entryUpdate.Image = formFileMock;
+        entryUpdate.Image = formFile;
 
         entry.Picture = new()
         {
@@ -1051,26 +1075,32 @@ internal class EntryServiceTests
             ContentType = "image/jpg",
             FileExtension = ".jpg"
         };
-        entryRepositoryMock.GetByIdForUpdate(1).Returns(entry);
+        entryRepository.GetByIdForUpdate(1).Returns(entry);
 
         await service.Update(entryUpdate);
 
-        await pictureServiceMock.Received(0).Delete(Arg.Any<int>());
-        await pictureServiceMock.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
-        await pictureServiceMock.Received(1).Update(picture, formFileMock);
-        await entryValidationServiceMock.Received(1).ValidatePicture(Arg.Is<DomainModel.Picture>(p => p != null));
+        await pictureService.Received(0).Delete(Arg.Any<int>());
+        await pictureService.Received(0).Create(Arg.Any<ResourceModel.PictureDetail>(), Arg.Any<IFormFile>());
+        await pictureService.Received(1).Update(picture, formFile);
+        await entryValidationService.Received(1).ValidatePicture(Arg.Is<DomainModel.Picture>(p => p != null));
     }
 
-    [Test]
-    public async Task GetModificationDetail_WhenAuthorized_ReturnsEntryForModification()
+    [TestCase(null)]
+    [TestCase(TestEmail)]
+    public async Task GetModificationDetail_WhenAuthorizedAndNotLockedByOtherUser_ReturnsEntryForModification(string lockedBy)
     {
+        entry.Locked = lockedBy is null ? null : DateTime.UtcNow;
+        entry.LockedBy = lockedBy;
+
         var detail = await service.GetModificationDetail(1);
 
-        await entryRepositoryMock.Received(1).GetByIdForEntryDetail(1);
-        mapperMock.Received(1).Map<ResourceModel.EntryModificationDetail>(entry);
-
-        Assert.That(detail, Is.InstanceOf<ResourceModel.EntryModificationDetail>());
-        Assert.That(detail, Is.EqualTo(entryModificationDetail));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(detail, Is.InstanceOf<ResourceModel.EntryModificationDetail>());
+            Assert.That(detail, Is.EqualTo(entryModificationDetail));
+        }
+        await entryRepository.Received(1).GetByIdForEntryDetail(1);
+        mapper.Received(1).Map<ResourceModel.EntryModificationDetail>(entry);
     }
 
     [Test]
@@ -1091,30 +1121,18 @@ internal class EntryServiceTests
     }
 
     [Test]
-    public async Task GetModificationDetail_WhenLocked_ReturnsForSameUser()
-    {
-        entry.Locked = DateTime.UtcNow;
-        entry.LockedBy = TestEmail;
-
-        var detail = await service.GetModificationDetail(1);
-
-        await entryRepositoryMock.Received(1).GetByIdForEntryDetail(1);
-        mapperMock.Received(1).Map<ResourceModel.EntryModificationDetail>(entry);
-
-        Assert.That(detail, Is.InstanceOf<ResourceModel.EntryModificationDetail>());
-        Assert.That(detail, Is.EqualTo(entryModificationDetail));
-    }
-
-    [Test]
-    public async Task ShouldGetReferenceDetail()
+    public async Task GetReferenceDetail_ForExistingId_ReturnsReferenceDetail()
     {
         var reference = await service.GetReferenceDetail(1);
 
-        await entryRepositoryMock.Received(1).GetByIdForReferenceDetail(1);
-        mapperMock.Received(1).Map<ResourceModel.EntryReferenceDetail>(entry);
+        await entryRepository.Received(1).GetByIdForReferenceDetail(1);
+        mapper.Received(1).Map<ResourceModel.EntryReferenceDetail>(entry);
 
-        Assert.That(reference, Is.InstanceOf<ResourceModel.EntryReferenceDetail>());
-        Assert.That(reference, Is.EqualTo(entryReferenceDetail));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(reference, Is.InstanceOf<ResourceModel.EntryReferenceDetail>());
+            Assert.That(reference, Is.EqualTo(entryReferenceDetail));
+        }
     }
 
     [Test]
@@ -1236,24 +1254,27 @@ internal class EntryServiceTests
     [Test]
     public async Task MultipleSearchAndReplace_FieldComment_Success()
     {
-        identityServiceMock.GetCurrentEmail().Returns(TestEmailReplace);
+        identityService.GetCurrentEmail().Returns(TestEmailReplace);
         entrySearchAndReplaceUpdate.SearchField = "comment";
 
         var affectedRows = await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdate);
 
-        Assert.That(affectedRows.EntryCount, Is.EqualTo(2));
-        Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(3));
-        Assert.That(entriesToReplace.Where(IsAffectedByReplace).All(x => x.ModifiedBy == TestEmailReplace));
-        Assert.That(entriesToReplace.Where(IsAffectedByReplace).All(x => x.Comment == "Replace Replace test comment"));
-        Assert.That(entriesToReplace.Where(IsNotAffectedByReplace).All(x => x.ModifiedBy is null));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(affectedRows.EntryCount, Is.EqualTo(2));
+            Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(3));
+            Assert.That(entriesToReplace.Where(IsAffectedByReplace), Has.All.Matches<DomainModel.Entry>(x => x.ModifiedBy == TestEmailReplace));
+            Assert.That(entriesToReplace.Where(IsAffectedByReplace), Has.All.Matches<DomainModel.Entry>(x => x.Comment == "Replace Replace test comment"));
+            Assert.That(entriesToReplace.Where(IsNotAffectedByReplace), Has.All.Matches<DomainModel.Entry>(x => x.ModifiedBy is null));
+        }
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [Test]
     public async Task MultipleSearchAndReplace_NotFound_SuccessWithoutEffect()
     {
-        identityServiceMock.GetCurrentEmail().Returns(TestEmailReplace);
+        identityService.GetCurrentEmail().Returns(TestEmailReplace);
 
         var entrySearchAndReplaceUpdateNotFound = new ResourceModel.EntrySearchAndReplaceUpdate()
         {
@@ -1266,13 +1287,16 @@ internal class EntryServiceTests
 
         var affectedRows = await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdateNotFound);
 
-        Assert.That(affectedRows.EntryCount, Is.EqualTo(0));
-        Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(0));
-        Assert.That(entriesToReplace.TrueForAll(x => x.ModifiedBy == null));
-        Assert.That(entriesToReplace[0].Comment, Is.EqualTo("Test Replace test comment"));
-        Assert.That(entriesToReplace[1].Comment, Is.EqualTo("Test Test test comment"));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(affectedRows.EntryCount, Is.EqualTo(0));
+            Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(0));
+            Assert.That(entriesToReplace, Has.All.Matches<DomainModel.Entry>(x => x.ModifiedBy is null));
+            Assert.That(entriesToReplace[0].Comment, Is.EqualTo("Test Replace test comment"));
+            Assert.That(entriesToReplace[1].Comment, Is.EqualTo("Test Test test comment"));
+        }
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [Test]
@@ -1282,37 +1306,55 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdate));
 
-        await entryRepositoryMock.Received(1).GetByIdsForReplace(Arg.Is(entrySearchAndReplaceUpdate.Ids), Arg.Is(entrySearchAndReplaceUpdate.SearchField), Arg.Is(entrySearchAndReplaceUpdate.SearchValue));
+        await entryRepository.Received(1).GetByIdsForReplace(Arg.Is(entrySearchAndReplaceUpdate.Ids), Arg.Is(entrySearchAndReplaceUpdate.SearchField), Arg.Is(entrySearchAndReplaceUpdate.SearchValue));
     }
 
     [Test]
-    public async Task MultipleSearchAndReplace_WithNullReplaceText_Success()
+    public async Task MultipleSearchAndReplace_WithNullReplaceText_ReplacesWithEmptyString()
     {
-        identityServiceMock.GetCurrentEmail().Returns(TestEmailReplace);
+        identityService.GetCurrentEmail().Returns(TestEmailReplace);
 
         var affectedRows = await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdateWithNull);
 
-        Assert.That(affectedRows.EntryCount, Is.EqualTo(1));
-        Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(1));
-        Assert.That(entriesToReplaceWithNull.Where(IsAffectedByReplace).All(x => x.ModifiedBy == TestEmailReplace));
-        Assert.That(entriesToReplaceWithNull.Where(IsAffectedByReplace).
-                       All(x => x.Translations.Where(y => entrySearchAndReplaceUpdateWithNull.LanguageIds.Contains(y.LanguageId)).All(y => y.Note == " Replace test note")));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        var replacedNotes = entriesToReplaceWithNull
+            .SelectMany(x => x.Translations)
+            .Where(y => entrySearchAndReplaceUpdateWithNull.LanguageIds.Contains(y.LanguageId))
+            .Select(y => y.Note);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(affectedRows.EntryCount, Is.EqualTo(1));
+            Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(1));
+            Assert.That(entriesToReplaceWithNull, Is.Not.Empty.And.All.Property(nameof(DomainModel.Entry.ModifiedBy)).EqualTo(TestEmailReplace));
+            Assert.That(replacedNotes, Is.Not.Empty.And.All.EqualTo(" Replace test note"));
+        }
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [Test]
     public async Task MultipleSearchAndReplace_WhenAnyEntriesAreLocked_AreNotUpdated()
     {
-        entryRepositoryMock.GetByIdsForReplace(Arg.Any<IEnumerable<int>>(), Arg.Any<string>(), Arg.Any<string>())
-            .Returns(new List<DomainModel.Entry>
+        var lockedEntries = new[] { 2, 3, 4 }
+            .Select(id => new DomainModel.Entry
             {
-                new() { CreatedBy = null, ModifiedBy = null, Id = 2, Locked = DateTime.UtcNow },
-                new() { CreatedBy = null, ModifiedBy = null, Id = 3, Locked = DateTime.UtcNow },
-                new() { CreatedBy = null, ModifiedBy = null, Id = 4, Locked = DateTime.UtcNow },
-            });
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = id,
+                Locked = DateTime.UtcNow,
+                Translations = new List<DomainModel.EntryLanguage>
+                {
+                    new()
+                    {
+                        LanguageId = 1,
+                        Metadata = "Test Replace test metadata"
+                    }
+                }
+            })
+            .ToList();
+        entryRepository.GetByIdsForReplace(Arg.Any<IEnumerable<int>>(), Arg.Any<string>(), Arg.Any<string>())
+            .Returns(lockedEntries);
 
-        identityServiceMock.GetCurrentEmail().Returns(TestEmailReplace);
+        identityService.GetCurrentEmail().Returns(TestEmailReplace);
 
         var searchField = "metadata";
 
@@ -1320,11 +1362,16 @@ internal class EntryServiceTests
 
         var affectedRows = await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdate);
 
-        Assert.That(affectedRows.EntryCount, Is.EqualTo(0));
-        Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(0));
-        Assert.That(entriesToReplace.Where(IsNotAffectedByReplace).All(x => x.ModifiedBy is null));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(affectedRows.EntryCount, Is.EqualTo(0));
+            Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(0));
+            Assert.That(affectedRows.LockInfos.Select(x => x.LockedEntryId), Is.EqualTo(new[] { 2, 3, 4 }));
+            Assert.That(lockedEntries, Is.Not.Empty.And.All.Property(nameof(DomainModel.Entry.ModifiedBy)).Null);
+            Assert.That(lockedEntries.SelectMany(x => x.Translations).Select(x => x.Metadata), Has.All.EqualTo("Test Replace test metadata"));
+        }
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [TestCase("Das ist ein Hund", "Hund", "Tisch", "Das ist ein Tisch", 1)]
@@ -1375,9 +1422,14 @@ internal class EntryServiceTests
     [TestCase("Test>2024-01-01<", "2024-01-01", "2025-02-02", "Test>2025-02-02<", 1)]
     [TestCase("Test=2024-01-01#", "2024-01-01", "2025-02-02", "Test=2025-02-02#", 1)]
     [TestCase("Hier sind viele Datums, 2024-01-01# :2024-01-01] -2024-01-01( und ohne Separator ignorieren2024-01-01hier )2024-01-01( .2024-01-01_ ;2024-01-01- %2024-01-01& \\2024-01-01/ >2024-01-01< =2024-01-01# =2024-01-01", "2024-01-01", "2025-02-02", "Hier sind viele Datums, 2025-02-02# :2025-02-02] -2025-02-02( und ohne Separator ignorieren2024-01-01hier )2025-02-02( .2025-02-02_ ;2025-02-02- %2025-02-02& \\2025-02-02/ >2025-02-02< =2025-02-02# =2025-02-02", 11)]
-    public async Task MultipleSearchAndReplace_WhenCalled_ReplacesProperly(string sourceText, string searchText, string replaceText, string expectedText, int expectedOccurences)
+    public async Task MultipleSearchAndReplace_WhenCalled_ReplacesProperly(
+        string sourceText,
+        string searchText,
+        string replaceText,
+        string expectedText,
+        int expectedOccurences)
     {
-        identityServiceMock.GetCurrentEmail().Returns(TestEmailReplace);
+        identityService.GetCurrentEmail().Returns(TestEmailReplace);
 
         var entryListToReplace = new List<DomainModel.Entry>()
         {
@@ -1401,16 +1453,19 @@ internal class EntryServiceTests
             SearchField = "comment"
         };
 
-        entryRepositoryMock.GetByIdsForReplace(Arg.Is(entrySearchAndReplace.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entryListToReplace);
+        entryRepository.GetByIdsForReplace(Arg.Is(entrySearchAndReplace.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entryListToReplace);
 
         var affectedRows = await service.MultipleSearchAndReplace(entrySearchAndReplace);
 
-        Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(expectedOccurences));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(expectedOccurences));
 
-        Assert.That(entryListToReplace[0].Comment, Is.EqualTo(expectedText));
+            Assert.That(entryListToReplace[0].Comment, Is.EqualTo(expectedText));
+        }
 
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     [Test]
@@ -1439,33 +1494,33 @@ internal class EntryServiceTests
             SearchField = ResourceModel.EntrySearchAndReplaceUpdate.Note,
             LanguageIds = new[] { 1 }
         };
-        entryRepositoryMock.GetByIdsForReplace(Arg.Is(entrySearchAndReplace.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entryListToReplace);
+        entryRepository.GetByIdsForReplace(Arg.Is(entrySearchAndReplace.Ids), Arg.Any<string>(), Arg.Any<string>()).Returns(entryListToReplace);
 
         await service.MultipleSearchAndReplace(entrySearchAndReplace);
 
-        entryNotePatternServiceMock.Received(1).DetermineEntryNotePatterns(Arg.Any<string>());
+        entryNotePatternService.Received(1).DetermineEntryNotePatterns(Arg.Any<string>());
     }
 
     [Test]
-    public async Task Lock_WhenCalled_UnlocksEntry()
+    public async Task Lock_WhenCalled_LocksEntry()
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(entry.Locked, Is.Null);
             Assert.That(entry.LockedBy, Is.Null);
-        });
+        }
 
         var result = await service.Lock(entry.Id);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(entry.Locked, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
             Assert.That(entry.LockedBy, Is.EqualTo(TestEmail));
             Assert.That(result, Is.EqualTo(entry.ConcurrencyToken));
-        });
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(entry.Id);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdForUpdate(entry.Id);
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
@@ -1475,7 +1530,7 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<ForbiddenException>(async () => await service.Lock(entry.Id));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
         authorizationService.Received(1).CanEdit(entry);
     }
 
@@ -1486,17 +1541,17 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Lock(entry.Id));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }
 
     [Test]
     public async Task Lock_ForUnknownEntry_ThrowsEntityNotFoundException()
     {
-        entryRepositoryMock.GetByIdForUpdate(Arg.Any<int>()).ReturnsNullForAnyArgs();
+        entryRepository.GetByIdForUpdate(Arg.Any<int>()).ReturnsNullForAnyArgs();
 
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.Lock(entry.Id));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }
 
     [Test]
@@ -1507,15 +1562,15 @@ internal class EntryServiceTests
 
         var result = await service.Unlock(entry.Id);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(entry.Locked, Is.Null);
             Assert.That(entry.LockedBy, Is.Null);
             Assert.That(result, Is.EqualTo(entry.ConcurrencyToken));
-        });
+        }
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(entry.Id);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await entryRepository.Received(1).GetByIdForUpdate(entry.Id);
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
@@ -1525,7 +1580,7 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<ForbiddenException>(async () => await service.Unlock(entry.Id));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
         authorizationService.Received(1).CanEdit(entry);
     }
 
@@ -1536,17 +1591,17 @@ internal class EntryServiceTests
 
         Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Unlock(entry.Id));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }
 
     [Test]
     public async Task Unlock_ForUnknownEntry_ThrowsEntityNotFoundException()
     {
-        entryRepositoryMock.GetByIdForUpdate(Arg.Any<int>()).ReturnsNullForAnyArgs();
+        entryRepository.GetByIdForUpdate(Arg.Any<int>()).ReturnsNullForAnyArgs();
 
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.Unlock(entry.Id));
 
-        await entryRepositoryMock.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
+        await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }
 
     [Test]
@@ -1558,11 +1613,11 @@ internal class EntryServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 11, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
             new() { CreatedBy = null, ModifiedBy = null, Id = 12, Locked = DateTime.UtcNow.AddMinutes(-120), LockedBy = TestEmail },
         };
-        entryRepositoryMock.GetExpiredLockedEntries(Arg.Any<int>()).Returns(lockedEntries);
+        entryRepository.GetExpiredLockedEntries(Arg.Any<int>()).Returns(lockedEntries);
 
         await service.UnlockExpiredEntries();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(lockedEntries[0].Locked, Is.Null);
             Assert.That(lockedEntries[0].LockedBy, Is.Null);
@@ -1572,9 +1627,17 @@ internal class EntryServiceTests
 
             Assert.That(lockedEntries[2].Locked, Is.Null);
             Assert.That(lockedEntries[2].LockedBy, Is.Null);
-        });
+        }
 
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await unitOfWork.Received(1).SaveChangesAsync();
+    }
+
+    private static TestCaseData MissingWriterPermissionCase(string name, Action<IEntryValidationService> authorize)
+    {
+        Action<IEntryValidationService> denyPermission = validationService =>
+            validationService.When(authorize).Do(_ => throw new ForbiddenException());
+
+        return new TestCaseData(denyPermission).SetArgDisplayNames(name);
     }
 
     private static bool IsAffectedByReplace(DomainModel.Entry entry)
@@ -1589,17 +1652,20 @@ internal class EntryServiceTests
 
     private async Task TestMultipleSearchAndReplace(string searchField)
     {
-        identityServiceMock.GetCurrentEmail().Returns(TestEmailReplace);
+        identityService.GetCurrentEmail().Returns(TestEmailReplace);
         entrySearchAndReplaceUpdate.SearchField = searchField;
 
         var affectedRows = await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdate);
 
-        Assert.That(affectedRows.EntryCount, Is.EqualTo(2));
-        Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(6));
-        Assert.That(entriesToReplace.Where(IsAffectedByReplace).All(x => x.ModifiedBy == TestEmailReplace));
-        Assert.That(entriesToReplace.Where(IsNotAffectedByReplace).All(x => x.ModifiedBy is null));
-        await searchQueueClientMock.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
-        await unitOfWorkMock.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(affectedRows.EntryCount, Is.EqualTo(2));
+            Assert.That(affectedRows.AffectedOccurrences, Is.EqualTo(6));
+            Assert.That(entriesToReplace.Where(IsAffectedByReplace), Is.Not.Empty.And.All.Property(nameof(DomainModel.Entry.ModifiedBy)).EqualTo(TestEmailReplace));
+            Assert.That(entriesToReplace.Where(IsNotAffectedByReplace), Is.Not.Empty.And.All.Property(nameof(DomainModel.Entry.ModifiedBy)).Null);
+        }
+        await searchQueueClient.Received(1).QueueIndexUpdate(Arg.Is(indexEntries));
+        await unitOfWork.Received().SaveChangesAsync();
     }
 
     private static DomainModel.Entry CreateTestEntry()
@@ -1614,10 +1680,58 @@ internal class EntryServiceTests
             ModifiedBy = "evil@kanevil.com",
             Translations = new List<DomainModel.EntryLanguage>
             {
-                new() { Id = 1, Sequence = 1, LanguageId = 1, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
-                new() { Id = 1, Sequence = 1, LanguageId = 2, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
-                new() { Id = 1, Sequence = 1, LanguageId = 3, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
-                new() { Id = 1, Sequence = 1, LanguageId = 4, Language = new DomainModel.Language { CreatedBy = null, ModifiedBy = null, IsoCode = null, SortIndex = 1} },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 1,
+                    Language = new DomainModel.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 2,
+                    Language = new DomainModel.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 3,
+                    Language = new DomainModel.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
+                new()
+                {
+                    Id = 1,
+                    Sequence = 1,
+                    LanguageId = 4,
+                    Language = new DomainModel.Language
+                    {
+                        CreatedBy = null,
+                        ModifiedBy = null,
+                        IsoCode = null,
+                        SortIndex = 1
+                    }
+                },
             },
             Collection = new DomainModel.Collection
             {
@@ -1655,6 +1769,13 @@ internal class EntryServiceTests
             },
             ConcurrencyToken = 10
         };
+    }
+
+    private EntryService CreateServiceWithConfiguredMapper()
+    {
+        return new EntryService(entryValidationService, identityService, authorizationService,
+            pictureService, userAccountService, adminInfoService, unitOfWork, entryRepository,
+            searchQueueClient, GetConfiguredMapper(), logger, entryNotePatternService);
     }
 
     private static IMapper GetConfiguredMapper()

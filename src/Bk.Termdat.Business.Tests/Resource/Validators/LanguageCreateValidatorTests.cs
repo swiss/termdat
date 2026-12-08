@@ -18,7 +18,7 @@ internal class LanguageCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsForEmptyModel()
+    public void Validate_ForEmptyModel_ShouldHaveErrors()
     {
         var model = new LanguageCreate
         {
@@ -40,7 +40,7 @@ internal class LanguageCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenIsoCodeExceedsMaxLength()
+    public void Validate_WhenIsoCodeExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new LanguageCreate

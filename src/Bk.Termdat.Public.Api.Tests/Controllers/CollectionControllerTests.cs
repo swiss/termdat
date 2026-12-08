@@ -13,38 +13,41 @@ namespace Bk.Termdat.Public.Api.Tests.Controllers;
 internal class CollectionControllerTests
 {
     private CollectionController collectionController;
-    private ICollectionService collectionServiceMock;
+    private ICollectionService collectionService;
     private readonly Fixture fixture = new();
 
     [SetUp]
     public void Setup()
     {
-        collectionServiceMock = Substitute.For<ICollectionService>();
-        collectionController = new CollectionController(collectionServiceMock);
+        collectionService = Substitute.For<ICollectionService>();
+        collectionController = new CollectionController(collectionService);
     }
 
     [Test]
-    public async Task GetCollectionsShouldReturnCollections()
+    public async Task GetCollections_WithLanguageCode_ReturnsCollections()
     {
         var languageCode = fixture.Create<string>();
         var collectionSummaries = fixture.CreateMany<CollectionSummary>();
 
-        collectionServiceMock.GetAllActiveApi(languageCode).Returns(collectionSummaries);
+        collectionService.GetAllActiveApi(languageCode).Returns(collectionSummaries);
 
         var result = await collectionController.GetCollections(languageCode);
 
-        await collectionServiceMock.Received().GetAllActiveApi(languageCode);
+        await collectionService.Received().GetAllActiveApi(languageCode);
 
         Assert.That(result, Is.Not.Null);
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
-        Assert.That(response.Value, Is.Not.Null);
-        Assert.That(response.Value, Is.EqualTo(collectionSummaries));
-        Assert.That(response.StatusCode, Is.EqualTo(200));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value, Is.EqualTo(collectionSummaries));
+            Assert.That(response.StatusCode, Is.EqualTo(200));
+        }
     }
 
     [Test]
-    public async Task GetCollectionsShouldReturnBadRequest()
+    public async Task GetCollections_WithNullLanguageCode_ReturnsBadRequest()
     {
         var result = await collectionController.GetCollections(null!);
 

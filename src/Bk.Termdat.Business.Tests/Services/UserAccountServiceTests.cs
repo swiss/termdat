@@ -24,11 +24,11 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class UserAccountServiceTests
 {
     private UserAccountService userAccountService;
-    private IMapper mapperMock;
-    private IUserAccountRepository userAccountRepositoryMock;
+    private IMapper mapper;
+    private IUserAccountRepository userAccountRepository;
     private IUserAccountValidationService userAccountValidationService;
-    private IIdentityService identityServiceMock;
-    private IUnitOfWork unitOfWorkMock;
+    private IIdentityService identityService;
+    private IUnitOfWork unitOfWork;
     private readonly Fixture fixture = new();
     private IOptions<AuthorizationOptions> authorizationOptions;
 
@@ -90,7 +90,16 @@ internal class UserAccountServiceTests
             Code = "X02"
         }
     };
-    private readonly ICollection<Glossary> newGlossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Id = 401, Code = "Y01" } };
+    private readonly ICollection<Glossary> newGlossaries = new List<Glossary>
+    {
+        new()
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 401,
+            Code = "Y01"
+        }
+    };
 
     private UserAccountModification userAccountModification;
 
@@ -106,13 +115,13 @@ internal class UserAccountServiceTests
             Allow = Allow,
         });
 
-        mapperMock = Substitute.For<IMapper>();
-        userAccountRepositoryMock = Substitute.For<IUserAccountRepository>();
-        identityServiceMock = Substitute.For<IIdentityService>();
+        mapper = Substitute.For<IMapper>();
+        userAccountRepository = Substitute.For<IUserAccountRepository>();
+        identityService = Substitute.For<IIdentityService>();
         userAccountValidationService = Substitute.For<IUserAccountValidationService>();
-        unitOfWorkMock = Substitute.For<IUnitOfWork>();
-        unitOfWorkMock = Substitute.For<IUnitOfWork>();
-        userAccountService = new UserAccountService(mapperMock, userAccountRepositoryMock, identityServiceMock, unitOfWorkMock, Substitute.For<ILogger<UserAccountService>>(), userAccountValidationService, authorizationOptions);
+        unitOfWork = Substitute.For<IUnitOfWork>();
+        unitOfWork = Substitute.For<IUnitOfWork>();
+        userAccountService = new UserAccountService(mapper, userAccountRepository, identityService, unitOfWork, Substitute.For<ILogger<UserAccountService>>(), userAccountValidationService, authorizationOptions);
 
         userAccountModification = new UserAccountModification
         {
@@ -140,14 +149,14 @@ internal class UserAccountServiceTests
                 Email = null
             }
         };
-        userAccountRepositoryMock.GetAll().Returns(userAccounts);
+        userAccountRepository.GetAll().Returns(userAccounts);
         var userAccountSummaries = fixture.CreateMany<UserAccountSummary>();
-        mapperMock.Map<IEnumerable<UserAccountSummary>>(userAccounts).Returns(userAccountSummaries);
+        mapper.Map<IEnumerable<UserAccountSummary>>(userAccounts).Returns(userAccountSummaries);
 
         var result = await userAccountService.GetAll();
 
         Assert.That(result, Is.EqualTo(userAccountSummaries));
-        await userAccountRepositoryMock.Received().GetAll();
+        await userAccountRepository.Received().GetAll();
     }
 
     [Test]
@@ -158,32 +167,35 @@ internal class UserAccountServiceTests
         var currentFirstName = fixture.Create<string>();
         var currentRole = fixture.Create<string>();
 
-        identityServiceMock.GetCurrentEmail().Returns(currentEmail);
-        identityServiceMock.GetCurrentFirstName().Returns(currentFirstName);
-        identityServiceMock.GetCurrentLastName().Returns(currentLastName);
-        identityServiceMock.GetCurrentRole().Returns(currentRole);
+        identityService.GetCurrentEmail().Returns(currentEmail);
+        identityService.GetCurrentFirstName().Returns(currentFirstName);
+        identityService.GetCurrentLastName().Returns(currentLastName);
+        identityService.GetCurrentRole().Returns(currentRole);
 
         UserAccount receivedUserAccount = null;
-        userAccountRepositoryMock.When(x => x.Create(Arg.Any<UserAccount>()))
+        userAccountRepository.When(x => x.Create(Arg.Any<UserAccount>()))
             .Do(x => receivedUserAccount = x.Arg<UserAccount>());
 
         await userAccountService.CreateOrUpdate();
 
-        await userAccountRepositoryMock.Received(1).Create(receivedUserAccount);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
-        await userAccountRepositoryMock.Received(1).GetDetailByEmail(Arg.Any<string>());
-        await userAccountRepositoryMock.Received(1).GetDetailByEmailForUpdate(Arg.Any<string>());
-        mapperMock.Received(1).Map<UserAccountDetail>(Arg.Any<UserAccount>());
+        await userAccountRepository.Received(1).Create(receivedUserAccount);
+        await unitOfWork.Received(1).SaveChangesAsync();
+        await userAccountRepository.Received(1).GetDetailByEmail(Arg.Any<string>());
+        await userAccountRepository.Received(1).GetDetailByEmailForUpdate(Arg.Any<string>());
+        mapper.Received(1).Map<UserAccountDetail>(Arg.Any<UserAccount>());
 
-        Assert.That(receivedUserAccount.Email, Is.EqualTo(currentEmail));
-        Assert.That(receivedUserAccount.FirstName, Is.EqualTo(currentFirstName));
-        Assert.That(receivedUserAccount.LastName, Is.EqualTo(currentLastName));
-        Assert.That(receivedUserAccount.Role, Is.EqualTo(currentRole));
-        Assert.That(receivedUserAccount.LastLogin, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
-        Assert.That(receivedUserAccount.Created, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
-        Assert.That(receivedUserAccount.CreatedBy, Is.EqualTo("System"));
-        Assert.That(receivedUserAccount.Modified, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
-        Assert.That(receivedUserAccount.ModifiedBy, Is.EqualTo("System"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(receivedUserAccount.Email, Is.EqualTo(currentEmail));
+            Assert.That(receivedUserAccount.FirstName, Is.EqualTo(currentFirstName));
+            Assert.That(receivedUserAccount.LastName, Is.EqualTo(currentLastName));
+            Assert.That(receivedUserAccount.Role, Is.EqualTo(currentRole));
+            Assert.That(receivedUserAccount.LastLogin, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+            Assert.That(receivedUserAccount.Created, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+            Assert.That(receivedUserAccount.CreatedBy, Is.EqualTo("System"));
+            Assert.That(receivedUserAccount.Modified, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+            Assert.That(receivedUserAccount.ModifiedBy, Is.EqualTo("System"));
+        }
     }
 
     [Test]
@@ -193,10 +205,10 @@ internal class UserAccountServiceTests
         var currentLastName = fixture.Create<string>();
         var currentFirstName = fixture.Create<string>();
         var currentRole = fixture.Create<string>();
-        identityServiceMock.GetCurrentEmail().Returns(currentEmail);
-        identityServiceMock.GetCurrentFirstName().Returns(currentFirstName);
-        identityServiceMock.GetCurrentLastName().Returns(currentLastName);
-        identityServiceMock.GetCurrentRole().Returns(currentRole);
+        identityService.GetCurrentEmail().Returns(currentEmail);
+        identityService.GetCurrentFirstName().Returns(currentFirstName);
+        identityService.GetCurrentLastName().Returns(currentLastName);
+        identityService.GetCurrentRole().Returns(currentRole);
 
         var userAccount = new UserAccount
         {
@@ -212,32 +224,35 @@ internal class UserAccountServiceTests
             FirstName = "old FirstName",
             LastName = "old LastName",
         };
-        userAccountRepositoryMock.GetDetailByEmail(currentEmail).Returns(userAccount);
-        userAccountRepositoryMock.GetDetailByEmailForUpdate(currentEmail).Returns(userAccount);
+        userAccountRepository.GetDetailByEmail(currentEmail).Returns(userAccount);
+        userAccountRepository.GetDetailByEmailForUpdate(currentEmail).Returns(userAccount);
 
         UserAccount receivedUserAccount = null;
-        userAccountRepositoryMock.When(x => x.Update(Arg.Any<UserAccount>(), Arg.Any<UserAccount>()))
+        userAccountRepository.When(x => x.Update(Arg.Any<UserAccount>(), Arg.Any<UserAccount>()))
             .Do(x => receivedUserAccount = x.ArgAt<UserAccount>(1));
 
         await userAccountService.CreateOrUpdate();
 
-        userAccountRepositoryMock.Received(1).Update(userAccount, Arg.Any<UserAccount>());
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        await userAccountRepositoryMock.Received(1).GetDetailByEmailForUpdate(currentEmail);
-        await userAccountRepositoryMock.Received(1).GetDetailByEmail(currentEmail);
-        mapperMock.Received(1).Map<UserAccountDetail>(userAccount);
+        userAccountRepository.Received(1).Update(userAccount, Arg.Any<UserAccount>());
+        await unitOfWork.Received().SaveChangesAsync();
+        await userAccountRepository.Received(1).GetDetailByEmailForUpdate(currentEmail);
+        await userAccountRepository.Received(1).GetDetailByEmail(currentEmail);
+        mapper.Received(1).Map<UserAccountDetail>(userAccount);
 
-        Assert.That(receivedUserAccount.Id, Is.EqualTo(userAccount.Id));
-        Assert.That(receivedUserAccount.Created, Is.EqualTo(userAccount.Created));
-        Assert.That(receivedUserAccount.CreatedBy, Is.EqualTo(userAccount.CreatedBy));
-        Assert.That(receivedUserAccount.Modified, Is.GreaterThan(userAccount.Modified));
-        Assert.That(receivedUserAccount.ModifiedBy, Is.EqualTo("System"));
-        Assert.That(receivedUserAccount.Email, Is.EqualTo(currentEmail));
-        Assert.That(receivedUserAccount.LastName, Is.EqualTo(currentLastName));
-        Assert.That(receivedUserAccount.FirstName, Is.EqualTo(currentFirstName));
-        Assert.That(receivedUserAccount.Role, Is.EqualTo(currentRole));
-        Assert.That(receivedUserAccount.LastAction, Is.EqualTo(userAccount.LastAction));
-        Assert.That(receivedUserAccount.LastLogin, Is.GreaterThan(userAccount.LastLogin));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(receivedUserAccount.Id, Is.EqualTo(userAccount.Id));
+            Assert.That(receivedUserAccount.Created, Is.EqualTo(userAccount.Created));
+            Assert.That(receivedUserAccount.CreatedBy, Is.EqualTo(userAccount.CreatedBy));
+            Assert.That(receivedUserAccount.Modified, Is.GreaterThan(userAccount.Modified));
+            Assert.That(receivedUserAccount.ModifiedBy, Is.EqualTo("System"));
+            Assert.That(receivedUserAccount.Email, Is.EqualTo(currentEmail));
+            Assert.That(receivedUserAccount.LastName, Is.EqualTo(currentLastName));
+            Assert.That(receivedUserAccount.FirstName, Is.EqualTo(currentFirstName));
+            Assert.That(receivedUserAccount.Role, Is.EqualTo(currentRole));
+            Assert.That(receivedUserAccount.LastAction, Is.EqualTo(userAccount.LastAction));
+            Assert.That(receivedUserAccount.LastLogin, Is.GreaterThan(userAccount.LastLogin));
+        }
     }
 
     [Test]
@@ -258,14 +273,14 @@ internal class UserAccountServiceTests
                 Email = null
             }
         };
-        userAccountRepositoryMock.GetAllDetailed().Returns(userAccounts);
+        userAccountRepository.GetAllDetailed().Returns(userAccounts);
         var detailedUserAccounts = fixture.CreateMany<UserAccountDetail>();
-        mapperMock.Map<IEnumerable<UserAccountDetail>>(userAccounts).Returns(detailedUserAccounts);
+        mapper.Map<IEnumerable<UserAccountDetail>>(userAccounts).Returns(detailedUserAccounts);
 
         var result = await userAccountService.GetAllDetails();
 
         Assert.That(result, Is.EqualTo(detailedUserAccounts));
-        await userAccountRepositoryMock.Received(1).GetAllDetailed();
+        await userAccountRepository.Received(1).GetAllDetailed();
     }
 
     [Test]
@@ -274,7 +289,7 @@ internal class UserAccountServiceTests
         const string email = "test@test.ch";
         var user = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null, Id = 1, };
 
-        userAccountRepositoryMock.GetByEmail(email).Returns(user);
+        userAccountRepository.GetByEmail(email).Returns(user);
 
         await userAccountService.UpdateLastAction(email);
 
@@ -285,7 +300,7 @@ internal class UserAccountServiceTests
     public void UpdateLastAction_WithInvalidEmail_ThrowsEntityNotFoundException()
     {
         const string email = "test@test.ch";
-        userAccountRepositoryMock.GetByEmail(email).ReturnsNull();
+        userAccountRepository.GetByEmail(email).ReturnsNull();
 
         Assert.ThrowsAsync<EntityNotFoundException>(async () => await userAccountService.UpdateLastAction(email));
     }
@@ -294,20 +309,21 @@ internal class UserAccountServiceTests
     public async Task GetDetail_WhenCalled_ReturnsDetails()
     {
         var userAccount = new UserAccount { CreatedBy = null, ModifiedBy = null, Email = null };
-        userAccountRepositoryMock.GetDetail(1).Returns(userAccount);
+        userAccountRepository.GetDetail(1).Returns(userAccount);
         var detailedUserAccount = new UserAccountDetail { Collections = null, Email = null, Glossaries = null, Role = null };
-        mapperMock.Map<UserAccountDetail>(userAccount).Returns(detailedUserAccount);
+        mapper.Map<UserAccountDetail>(userAccount).Returns(detailedUserAccount);
 
         var result = await userAccountService.GetDetail(1);
 
         Assert.That(result, Is.EqualTo(detailedUserAccount));
-        await userAccountRepositoryMock.Received(1).GetDetail(1);
+        await userAccountRepository.Received(1).GetDetail(1);
     }
 
-    public async Task Update_WithValidWriterUser_Success()
+    [Test]
+    public async Task Update_WithWriterUser_UpdatesCollectionsAndGlossaries()
     {
         var currentEmail = fixture.Create<string>();
-        identityServiceMock.GetCurrentEmail().Returns(currentEmail);
+        identityService.GetCurrentEmail().Returns(currentEmail);
 
         var dbUserAccount = new UserAccount()
         {
@@ -315,7 +331,9 @@ internal class UserAccountServiceTests
             FirstName = "Franziska",
             LastName = "Testerin",
             Email = "franziska.testerin@test.ch",
-            Role = "Writer",
+            Role = Writer,
+            LastLogin = DateTime.UtcNow.AddDays(-2),
+            LastAction = DateTime.UtcNow.AddDays(-1),
             Created = DateTime.UtcNow.AddDays(-10),
             CreatedBy = "test1@test.ch",
             Modified = DateTime.UtcNow.AddDays(-5),
@@ -334,39 +352,38 @@ internal class UserAccountServiceTests
             AuthorizedGlossaries = newGlossaries
         };
 
-        userAccountRepositoryMock.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
-        mapperMock.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
+        userAccountRepository.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
+        mapper.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
         userAccountValidationService.ValidateCollections(userAccountModification).Returns(newCollections.ToList());
         userAccountValidationService.ValidateGlossaries(userAccountModification).Returns(newGlossaries.ToList());
 
         await userAccountService.Update(userAccountModification);
 
-        await userAccountRepositoryMock.Received(1).GetDetailByIdForUpdate(1);
-        userAccountRepositoryMock.Received(1).UpdateWithRelations(dbUserAccount, mappedUserAccount);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        Assert.That(mappedUserAccount.AuthorizedCollections, Is.Not.Null);
-        Assert.That(mappedUserAccount.AuthorizedGlossaries, Is.Not.Null);
-        Assert.That(mappedUserAccount.AuthorizedCollections.Count, Is.EqualTo(2));
-        Assert.That(mappedUserAccount.AuthorizedGlossaries.Count, Is.EqualTo(1));
-        Assert.That(mappedUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 301), Is.Not.Null);
-        Assert.That(mappedUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 302), Is.Not.Null);
-        Assert.That(mappedUserAccount.AuthorizedGlossaries.FirstOrDefault(y => y.Id == 401), Is.Not.Null);
-        Assert.That(mappedUserAccount.Email, Is.EqualTo(dbUserAccount.Email));
-        Assert.That(mappedUserAccount.FirstName, Is.EqualTo(dbUserAccount.FirstName));
-        Assert.That(mappedUserAccount.LastName, Is.EqualTo(dbUserAccount.LastName));
-        Assert.That(mappedUserAccount.Role, Is.EqualTo(dbUserAccount.Role));
-        Assert.That(mappedUserAccount.LastLogin, Is.EqualTo(dbUserAccount.LastLogin));
-        Assert.That(mappedUserAccount.LastLogin, Is.EqualTo(dbUserAccount.LastAction));
-        Assert.That(mappedUserAccount.Created, Is.EqualTo(dbUserAccount.Created));
-        Assert.That(mappedUserAccount.CreatedBy, Is.EqualTo(dbUserAccount.CreatedBy));
-        Assert.That(mappedUserAccount.Modified, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
-        Assert.That(mappedUserAccount.ModifiedBy, Is.EqualTo(currentEmail));
+        await userAccountRepository.Received(1).GetDetailByIdForUpdate(1);
+        userAccountRepository.Received(1).UpdateWithRelations(dbUserAccount, mappedUserAccount);
+        await unitOfWork.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(mappedUserAccount.AuthorizedCollections.Select(c => c.Id), Is.EquivalentTo(new[] { 301, 302 }));
+            Assert.That(mappedUserAccount.AuthorizedGlossaries.Select(g => g.Id), Is.EquivalentTo(new[] { 401 }));
+            Assert.That(mappedUserAccount.Email, Is.EqualTo(dbUserAccount.Email));
+            Assert.That(mappedUserAccount.FirstName, Is.EqualTo(dbUserAccount.FirstName));
+            Assert.That(mappedUserAccount.LastName, Is.EqualTo(dbUserAccount.LastName));
+            Assert.That(mappedUserAccount.Role, Is.EqualTo(dbUserAccount.Role));
+            Assert.That(mappedUserAccount.LastLogin, Is.EqualTo(dbUserAccount.LastLogin));
+            Assert.That(mappedUserAccount.LastAction, Is.EqualTo(dbUserAccount.LastAction));
+            Assert.That(mappedUserAccount.Created, Is.EqualTo(dbUserAccount.Created));
+            Assert.That(mappedUserAccount.CreatedBy, Is.EqualTo(dbUserAccount.CreatedBy));
+            Assert.That(mappedUserAccount.Modified, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+            Assert.That(mappedUserAccount.ModifiedBy, Is.EqualTo(currentEmail));
+        }
     }
 
-    public async Task Update_WithValidSuperReaderUser_Success()
+    [Test]
+    public async Task Update_WithSuperReaderUser_UpdatesCollectionsAndClearsGlossaries()
     {
         var currentEmail = fixture.Create<string>();
-        identityServiceMock.GetCurrentEmail().Returns(currentEmail);
+        identityService.GetCurrentEmail().Returns(currentEmail);
 
         var dbUserAccount = new UserAccount()
         {
@@ -374,7 +391,9 @@ internal class UserAccountServiceTests
             FirstName = "Franziska",
             LastName = "Testerin",
             Email = "franziska.testerin@test.ch",
-            Role = "SuperReader",
+            Role = SuperReader,
+            LastLogin = DateTime.UtcNow.AddDays(-2),
+            LastAction = DateTime.UtcNow.AddDays(-1),
             Created = DateTime.UtcNow.AddDays(-10),
             CreatedBy = "test1@test.ch",
             Modified = DateTime.UtcNow.AddDays(-5),
@@ -393,39 +412,38 @@ internal class UserAccountServiceTests
             AuthorizedGlossaries = newGlossaries
         };
 
-        userAccountRepositoryMock.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
-        mapperMock.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
+        userAccountRepository.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
+        mapper.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
         userAccountValidationService.ValidateCollections(userAccountModification).Returns(newCollections.ToList());
-        userAccountValidationService.ValidateGlossaries(userAccountModification).Returns(newGlossaries.ToList());
 
         await userAccountService.Update(userAccountModification);
 
-        await userAccountRepositoryMock.Received(1).GetDetailByIdForUpdate(1);
-        userAccountRepositoryMock.Received(1).UpdateWithRelations(dbUserAccount, mappedUserAccount);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        Assert.That(mappedUserAccount.AuthorizedCollections, Is.Not.Null);
-        Assert.That(mappedUserAccount.AuthorizedGlossaries, Is.Null);
-        Assert.That(mappedUserAccount.AuthorizedCollections.Count, Is.EqualTo(2));
-        Assert.That(mappedUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 301), Is.Not.Null);
-        Assert.That(mappedUserAccount.AuthorizedCollections.FirstOrDefault(y => y.Id == 302), Is.Not.Null);
-        Assert.That(mappedUserAccount.AuthorizedGlossaries.FirstOrDefault(y => y.Id == 401), Is.Not.Null);
-        Assert.That(mappedUserAccount.Email, Is.EqualTo(dbUserAccount.Email));
-        Assert.That(mappedUserAccount.FirstName, Is.EqualTo(dbUserAccount.FirstName));
-        Assert.That(mappedUserAccount.LastName, Is.EqualTo(dbUserAccount.LastName));
-        Assert.That(mappedUserAccount.Role, Is.EqualTo(dbUserAccount.Role));
-        Assert.That(mappedUserAccount.LastLogin, Is.EqualTo(dbUserAccount.LastLogin));
-        Assert.That(mappedUserAccount.LastLogin, Is.EqualTo(dbUserAccount.LastAction));
-        Assert.That(mappedUserAccount.Created, Is.EqualTo(dbUserAccount.Created));
-        Assert.That(mappedUserAccount.CreatedBy, Is.EqualTo(dbUserAccount.CreatedBy));
-        Assert.That(mappedUserAccount.Modified, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
-        Assert.That(mappedUserAccount.ModifiedBy, Is.EqualTo(currentEmail));
+        await userAccountRepository.Received(1).GetDetailByIdForUpdate(1);
+        userAccountRepository.Received(1).UpdateWithRelations(dbUserAccount, mappedUserAccount);
+        await userAccountValidationService.DidNotReceive().ValidateGlossaries(Arg.Any<UserAccountModification>());
+        await unitOfWork.Received().SaveChangesAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(mappedUserAccount.AuthorizedCollections.Select(c => c.Id), Is.EquivalentTo(new[] { 301, 302 }));
+            Assert.That(mappedUserAccount.AuthorizedGlossaries, Is.Empty);
+            Assert.That(mappedUserAccount.Email, Is.EqualTo(dbUserAccount.Email));
+            Assert.That(mappedUserAccount.FirstName, Is.EqualTo(dbUserAccount.FirstName));
+            Assert.That(mappedUserAccount.LastName, Is.EqualTo(dbUserAccount.LastName));
+            Assert.That(mappedUserAccount.Role, Is.EqualTo(dbUserAccount.Role));
+            Assert.That(mappedUserAccount.LastLogin, Is.EqualTo(dbUserAccount.LastLogin));
+            Assert.That(mappedUserAccount.LastAction, Is.EqualTo(dbUserAccount.LastAction));
+            Assert.That(mappedUserAccount.Created, Is.EqualTo(dbUserAccount.Created));
+            Assert.That(mappedUserAccount.CreatedBy, Is.EqualTo(dbUserAccount.CreatedBy));
+            Assert.That(mappedUserAccount.Modified, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
+            Assert.That(mappedUserAccount.ModifiedBy, Is.EqualTo(currentEmail));
+        }
     }
 
     [Test]
     public void Update_WithNotWriterOrSuperReaderUser_ThrowsBusinessValidationException()
     {
         var currentEmail = fixture.Create<string>();
-        identityServiceMock.GetCurrentEmail().Returns(currentEmail);
+        identityService.GetCurrentEmail().Returns(currentEmail);
 
         var dbUserAccount = new UserAccount()
         {
@@ -464,8 +482,8 @@ internal class UserAccountServiceTests
             AuthorizedGlossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Id = 401, Code = "Y01" } }
         };
 
-        userAccountRepositoryMock.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
-        mapperMock.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
+        userAccountRepository.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
+        mapper.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
         userAccountValidationService.ValidateCollections(userAccountModification).Returns(newCollections.ToList());
         userAccountValidationService.ValidateGlossaries(userAccountModification).Returns(newGlossaries.ToList());
 
@@ -476,7 +494,7 @@ internal class UserAccountServiceTests
     public void Update_WithNotExistingUser_ThrowsEntityNotFoundException()
     {
         var currentEmail = fixture.Create<string>();
-        identityServiceMock.GetCurrentEmail().Returns(currentEmail);
+        identityService.GetCurrentEmail().Returns(currentEmail);
 
         userAccountModification.Id = 10;
 
@@ -501,8 +519,8 @@ internal class UserAccountServiceTests
             AuthorizedGlossaries = newGlossaries
         };
 
-        userAccountRepositoryMock.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
-        mapperMock.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
+        userAccountRepository.GetDetailByIdForUpdate(1).Returns(dbUserAccount);
+        mapper.Map<UserAccount>(userAccountModification).Returns(mappedUserAccount);
         userAccountValidationService.ValidateCollections(userAccountModification).Returns(newCollections.ToList());
         userAccountValidationService.ValidateGlossaries(userAccountModification).Returns(newGlossaries.ToList());
 

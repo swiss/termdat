@@ -14,13 +14,13 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class CollectionValidationServiceTests
 {
     private CollectionValidationService service;
-    private readonly IClassificationRepository classificationRepositoryMock = Substitute.For<IClassificationRepository>();
+    private readonly IClassificationRepository classificationRepository = Substitute.For<IClassificationRepository>();
     private CollectionCreate collectionCreate;
 
     [SetUp]
     public void SetUp()
     {
-        service = new CollectionValidationService(classificationRepositoryMock);
+        service = new CollectionValidationService(classificationRepository);
 
         collectionCreate = new CollectionCreate
         {
@@ -36,14 +36,14 @@ internal class CollectionValidationServiceTests
     }
 
     [Test]
-    public void ValidateClassificationThrowsBusinessException()
+    public void ValidateClassification_WhenClassificationNotFound_ThrowsBusinessValidationException()
     {
-        classificationRepositoryMock.GetById(1).ReturnsNull();
+        classificationRepository.GetById(1).ReturnsNull();
         Assert.That(() => service.ValidateClassification(collectionCreate), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
-    public async Task ValidateClassificationReturnsNull()
+    public async Task ValidateClassification_WithoutClassificationId_ReturnsNull()
     {
         var collectionCreateNull = new CollectionCreate
         {
@@ -61,7 +61,7 @@ internal class CollectionValidationServiceTests
     }
 
     [Test]
-    public async Task ValidateClassificationReturnsClassification()
+    public async Task ValidateClassification_WhenClassificationExists_ReturnsClassification()
     {
         var classification = new Classification
         {
@@ -71,7 +71,7 @@ internal class CollectionValidationServiceTests
             Id = 1
         };
 
-        classificationRepositoryMock.GetById(1).Returns(classification);
+        classificationRepository.GetById(1).Returns(classification);
 
         var result = await service.ValidateClassification(collectionCreate);
         Assert.That(result, Is.EqualTo(classification));

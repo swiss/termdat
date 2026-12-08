@@ -22,18 +22,18 @@ internal class EntryValidationServiceTests
 {
     private EntryValidationService service;
 
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
-    private readonly ICollectionRepository collectionRepositoryMock = Substitute.For<ICollectionRepository>();
-    private readonly IOfficeRepository officeRepositoryMock = Substitute.For<IOfficeRepository>();
-    private readonly ILenochClassificationRepository lenochClassificationRepositoryMock = Substitute.For<ILenochClassificationRepository>();
-    private readonly IConceptSystemPositionRepository conceptSystemPositionRepositoryMock = Substitute.For<IConceptSystemPositionRepository>();
-    private readonly ILanguageRepository languageRepositoryMock = Substitute.For<ILanguageRepository>();
-    private readonly IEntryNotePatternService entryNotePatternServiceMock = Substitute.For<IEntryNotePatternService>();
-    private readonly IGlossaryRepository glossaryRepositoryMock = Substitute.For<IGlossaryRepository>();
-    private readonly IEntryRepository entryRepositoryMock = Substitute.For<IEntryRepository>();
-    private readonly ISubjectRepository subjectRepositoryMock = Substitute.For<ISubjectRepository>();
-    private readonly IDomainRepository domainRepositoryMock = Substitute.For<IDomainRepository>();
-    private readonly IAdminInfoRepository adminInfoRepositoryMock = Substitute.For<IAdminInfoRepository>();
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
+    private readonly ICollectionRepository collectionRepository = Substitute.For<ICollectionRepository>();
+    private readonly IOfficeRepository officeRepository = Substitute.For<IOfficeRepository>();
+    private readonly ILenochClassificationRepository lenochClassificationRepository = Substitute.For<ILenochClassificationRepository>();
+    private readonly IConceptSystemPositionRepository conceptSystemPositionRepository = Substitute.For<IConceptSystemPositionRepository>();
+    private readonly ILanguageRepository languageRepository = Substitute.For<ILanguageRepository>();
+    private readonly IEntryNotePatternService entryNotePatternService = Substitute.For<IEntryNotePatternService>();
+    private readonly IGlossaryRepository glossaryRepository = Substitute.For<IGlossaryRepository>();
+    private readonly IEntryRepository entryRepository = Substitute.For<IEntryRepository>();
+    private readonly ISubjectRepository subjectRepository = Substitute.For<ISubjectRepository>();
+    private readonly IDomainRepository domainRepository = Substitute.For<IDomainRepository>();
+    private readonly IAdminInfoRepository adminInfoRepository = Substitute.For<IAdminInfoRepository>();
 
     private DomainModel.Entry entry;
     private DomainModel.Collection collection;
@@ -50,18 +50,18 @@ internal class EntryValidationServiceTests
     [SetUp]
     public void SetUp()
     {
-        authorizationServiceMock.ClearSubstitute();
-        collectionRepositoryMock.ClearSubstitute();
-        officeRepositoryMock.ClearSubstitute();
-        lenochClassificationRepositoryMock.ClearSubstitute();
-        conceptSystemPositionRepositoryMock.ClearSubstitute();
-        languageRepositoryMock.ClearSubstitute();
-        entryNotePatternServiceMock.ClearSubstitute();
-        glossaryRepositoryMock.ClearSubstitute();
-        entryRepositoryMock.ClearSubstitute();
-        subjectRepositoryMock.ClearSubstitute();
-        domainRepositoryMock.ClearSubstitute();
-        adminInfoRepositoryMock.ClearSubstitute();
+        authorizationService.ClearSubstitute();
+        collectionRepository.ClearSubstitute();
+        officeRepository.ClearSubstitute();
+        lenochClassificationRepository.ClearSubstitute();
+        conceptSystemPositionRepository.ClearSubstitute();
+        languageRepository.ClearSubstitute();
+        entryNotePatternService.ClearSubstitute();
+        glossaryRepository.ClearSubstitute();
+        entryRepository.ClearSubstitute();
+        subjectRepository.ClearSubstitute();
+        domainRepository.ClearSubstitute();
+        adminInfoRepository.ClearSubstitute();
 
         adminInfoSummaries = new List<AdminInfoSummary>
         {
@@ -122,16 +122,16 @@ internal class EntryValidationServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
             new() { CreatedBy = null, ModifiedBy = null, Id = 3 },
         };
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(foundEntries);
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(foundEntries);
 
         collection = new() { Code = null, CreatedBy = null, ModifiedBy = null, Id = 1 };
-        collectionRepositoryMock.GetById(1).Returns(collection);
+        collectionRepository.GetById(1).Returns(collection);
 
         office = new() { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 };
-        officeRepositoryMock.GetById(1).Returns(office);
+        officeRepository.GetById(1).Returns(office);
 
         conceptSystemPosition = new() { Id = 1, Value = "1.1 Wichtiges" };
-        conceptSystemPositionRepositoryMock.GetById(1).Returns(conceptSystemPosition);
+        conceptSystemPositionRepository.GetById(1).Returns(conceptSystemPosition);
 
         languages = new List<DomainModel.Language>()
         {
@@ -139,20 +139,20 @@ internal class EntryValidationServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "ES" },
             new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "FR" },
         };
-        languageRepositoryMock.GetAll().Returns(languages);
+        languageRepository.GetAll().Returns(languages);
 
         subjects = new List<DomainModel.Subject>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1 },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2 },
         };
-        subjectRepositoryMock.GetByIds(Arg.Any<IList<int>>()).Returns(subjects);
+        subjectRepository.GetByIds(Arg.Any<IList<int>>()).Returns(subjects);
         domains = new List<DomainModel.Domain>
         {
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, SubjectId = 1 },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, SubjectId = 2 },
         };
-        domainRepositoryMock.GetByIds(Arg.Any<IList<int>>()).Returns(domains);
+        domainRepository.GetByIds(Arg.Any<IList<int>>()).Returns(domains);
 
         adminInfos = new List<DomainModel.AdminInfo>
         {
@@ -160,32 +160,32 @@ internal class EntryValidationServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Code = "Info2" },
         };
 
-        adminInfoRepositoryMock.GetByCodes(Arg.Any<IList<string>>()).Returns(adminInfos);
+        adminInfoRepository.GetByCodes(Arg.Any<IList<string>>()).Returns(adminInfos);
 
         service = new EntryValidationService(
-            authorizationServiceMock,
-            collectionRepositoryMock,
-            officeRepositoryMock,
-            conceptSystemPositionRepositoryMock,
-            lenochClassificationRepositoryMock,
-            languageRepositoryMock,
-            adminInfoRepositoryMock,
-            entryRepositoryMock,
-            entryNotePatternServiceMock,
-            glossaryRepositoryMock,
-            subjectRepositoryMock,
-            domainRepositoryMock
+            authorizationService,
+            collectionRepository,
+            officeRepository,
+            conceptSystemPositionRepository,
+            lenochClassificationRepository,
+            languageRepository,
+            adminInfoRepository,
+            entryRepository,
+            entryNotePatternService,
+            glossaryRepository,
+            subjectRepository,
+            domainRepository
         );
     }
 
     [TearDown]
     public void TearDown()
     {
-        collectionRepositoryMock.ClearReceivedCalls();
-        officeRepositoryMock.ClearReceivedCalls();
-        lenochClassificationRepositoryMock.ClearReceivedCalls();
-        conceptSystemPositionRepositoryMock.ClearReceivedCalls();
-        entryNotePatternServiceMock.ClearSubstitute();
+        collectionRepository.ClearReceivedCalls();
+        officeRepository.ClearReceivedCalls();
+        lenochClassificationRepository.ClearReceivedCalls();
+        conceptSystemPositionRepository.ClearReceivedCalls();
+        entryNotePatternService.ClearSubstitute();
     }
 
     [TestCase("First broken link without outer brackets [text](http://test.ch&1=e((1)&b=3) Second Link [text](http://test.ch&1=e(4)&b=5)",
@@ -227,7 +227,7 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateLanguageDetailsValidatesSequence()
+    public void ValidateLanguageDetails_ValidSequence_DeterminesEntryNotePatterns()
     {
         var languageList = Enumerable.Range(1, 4);
         var sequence = Enumerable.Range(1, 6);
@@ -237,7 +237,7 @@ internal class EntryValidationServiceTests
                 .ToList();
 
         service.ValidateLanguageDetails(entryModification);
-        entryNotePatternServiceMock.Received(entryModification.LanguageDetails.Count).DetermineEntryNotePatterns(Arg.Any<string>());
+        entryNotePatternService.Received(entryModification.LanguageDetails.Count).DetermineEntryNotePatterns(Arg.Any<string>());
     }
 
     [Test]
@@ -249,9 +249,9 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateCollectionThrowsOnNotExistingCollection()
+    public void ValidateCollection_CollectionNotExisting_ThrowsBusinessValidationException()
     {
-        collectionRepositoryMock.GetById(1).ReturnsNull();
+        collectionRepository.GetById(1).ReturnsNull();
         Assert.That(() => service.ValidateCollection(entryModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
@@ -264,9 +264,9 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateOfficeThrowsOnNotExistingOffice()
+    public void ValidateOffice_OfficeNotExisting_ThrowsBusinessValidationException()
     {
-        officeRepositoryMock.GetById(1).ReturnsNull();
+        officeRepository.GetById(1).ReturnsNull();
         Assert.That(() => service.ValidateOffice(entryModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
@@ -278,47 +278,59 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateConceptSystemThrowsOnNotExistingConceptSystem()
+    public void ValidateConceptSystemPosition_ConceptSystemPositionNotExisting_ThrowsBusinessValidationException()
     {
-        conceptSystemPositionRepositoryMock.GetById(1).ReturnsNull();
+        conceptSystemPositionRepository.GetById(1).ReturnsNull();
         Assert.That(() => service.ValidateConceptSystemPosition(entryModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
-    public void ValidateConceptSystemPositionThrowsOnNotMatchingConceptSystemPosition()
+    public void ValidateConceptSystemPosition_ConceptSystemPositionNotMatching_ThrowsBusinessValidationException()
     {
         entryModification.ConceptSystemPositionId = 3;
-        conceptSystemPositionRepositoryMock.GetById(1).Returns(new DomainModel.ConceptSystemPosition { Id = 2, Value = "1.2 Unwichtiges" });
+        conceptSystemPositionRepository.GetById(1).Returns(new DomainModel.ConceptSystemPosition { Id = 2, Value = "1.2 Unwichtiges" });
         Assert.That(() => service.ValidateConceptSystemPosition(entryModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
-    public void ValidateRelatedCollectionsThrowsOnInvalidRelatedCollections()
+    public void ValidateRelatedCollections_InvalidRelatedCollections_ThrowsBusinessValidationException()
     {
         var collectionIds = Enumerable.Range(1, 3).ToList();
         entryModification.RelatedCollectionIds = collectionIds;
-        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = id + 5 }).ToList();
+        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection
+        {
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = id + 5
+        }).ToList();
         entry.RelatedCollections = relatedCollections;
 
-        collectionRepositoryMock.GetByIds(collectionIds).Returns(relatedCollections);
+        collectionRepository.GetByIds(collectionIds).Returns(relatedCollections);
 
         Assert.That(() => service.ValidateRelatedCollections(entryModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
-    public async Task ValidateRelatedCollectionsLoadsRelatedCollections()
+    public async Task ValidateRelatedCollections_ValidRelatedCollections_LoadsRelatedCollections()
     {
         var collectionIds = Enumerable.Range(1, 3).ToList();
         entryModification.RelatedCollectionIds = collectionIds;
-        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection { Code = null, CreatedBy = null, ModifiedBy = null, Id = id }).ToList();
+        var relatedCollections = collectionIds.Select(id => new DomainModel.Collection
+        {
+            Code = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = id
+        }).ToList();
         entry.RelatedCollections = relatedCollections;
 
-        collectionRepositoryMock.GetByIds(collectionIds).Returns(relatedCollections);
+        collectionRepository.GetByIds(collectionIds).Returns(relatedCollections);
 
         var actual = await service.ValidateRelatedCollections(entryModification);
 
         Assert.That(actual, Is.EqualTo(relatedCollections));
-        await collectionRepositoryMock.Received()
+        await collectionRepository.Received()
             .GetByIds(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(collectionIds)));
     }
 
@@ -334,31 +346,43 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateLenochClassificationsThrowsOnInvalidLenochClassifications()
+    public void ValidateLenochClassification_InvalidLenochClassifications_ThrowsBusinessValidationException()
     {
         var lenochClassificationIds = Enumerable.Range(3, 5).ToList();
         entryModification.LenochClassificationIds = lenochClassificationIds;
-        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification { CreatedBy = null, ModifiedBy = null, Code = null, Id = id + 10 }).ToList();
+        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
+            Id = id + 10
+        }).ToList();
         entry.LenochClassifications = lenochClassifications;
-        lenochClassificationRepositoryMock.GetByIds(lenochClassificationIds).Returns(lenochClassifications);
+        lenochClassificationRepository.GetByIds(lenochClassificationIds).Returns(lenochClassifications);
 
         Assert.That(() => service.ValidateLenochClassification(entryModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
-    public async Task ValidateLenochClassificationsLoadsLenochClassifications()
+    public async Task ValidateLenochClassification_ValidLenochClassifications_LoadsLenochClassifications()
     {
         var lenochClassificationIds = Enumerable.Range(3, 5).ToList();
         entryModification.LenochClassificationIds = lenochClassificationIds;
-        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification { CreatedBy = null, ModifiedBy = null, Code = null, Id = id }).ToList();
+        var lenochClassifications = lenochClassificationIds.Select(id => new DomainModel.LenochClassification
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
+            Id = id
+        }).ToList();
         entry.LenochClassifications = lenochClassifications;
 
-        lenochClassificationRepositoryMock.GetByIds(lenochClassificationIds).Returns(lenochClassifications);
+        lenochClassificationRepository.GetByIds(lenochClassificationIds).Returns(lenochClassifications);
 
         var actual = await service.ValidateLenochClassification(entryModification);
 
         Assert.That(actual, Is.EqualTo(lenochClassifications));
-        await lenochClassificationRepositoryMock.Received()
+        await lenochClassificationRepository.Received()
             .GetByIds(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(lenochClassificationIds)));
     }
 
@@ -374,31 +398,43 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateGlossariesThrowsOnInvalidGlossaries()
+    public void ValidateGlossaries_InvalidGlossaries_ThrowsBusinessValidationException()
     {
         var glossaryIds = Enumerable.Range(3, 5).ToList();
         entryModification.GlossaryIds = glossaryIds;
-        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = id + 10 }).ToList();
+        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
+            Id = id + 10
+        }).ToList();
         entry.Glossaries = glossaries;
-        glossaryRepositoryMock.GetByIds(glossaryIds).Returns(glossaries);
+        glossaryRepository.GetByIds(glossaryIds).Returns(glossaries);
 
         Assert.That(() => service.ValidateGlossaries(entryModification), Throws.InstanceOf<BusinessValidationException>());
     }
 
     [Test]
-    public async Task ValidateGlossariesLoadsGlossaries()
+    public async Task ValidateGlossaries_ValidGlossaries_LoadsGlossaries()
     {
         var glossaryIds = Enumerable.Range(3, 5).ToList();
         entryModification.GlossaryIds = glossaryIds;
-        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = id }).ToList();
+        var glossaries = glossaryIds.Select(id => new DomainModel.Glossary
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
+            Id = id
+        }).ToList();
         entry.Glossaries = glossaries;
 
-        glossaryRepositoryMock.GetByIds(glossaryIds).Returns(glossaries);
+        glossaryRepository.GetByIds(glossaryIds).Returns(glossaries);
 
         var actual = await service.ValidateGlossaries(entryModification);
 
         Assert.That(actual, Is.EqualTo(glossaries));
-        await glossaryRepositoryMock.Received()
+        await glossaryRepository.Received()
             .GetByIds(Arg.Is<IEnumerable<int>>(arg => arg.SequenceEqual(glossaryIds)));
     }
 
@@ -427,7 +463,7 @@ internal class EntryValidationServiceTests
 
     [Test]
     [SetCulture("de-CH")]
-    public void ValidatePictureFileThrowsExceptionForPicturesTooBig()
+    public void ValidatePictureFile_PictureTooBig_ThrowsBusinessValidationException()
     {
         var formFile = Substitute.For<IFormFile>();
         formFile.Length.ReturnsForAnyArgs((int)(2.1 * 1024 * 1024));
@@ -448,12 +484,15 @@ internal class EntryValidationServiceTests
 
         var exception = Assert.Throws<BusinessValidationException>(() => service.ValidatePictureFile(pictureDto, formFile));
         Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.ModelKey, Is.EqualTo("pictureFile"));
-        Assert.That(exception.Message, Is.EqualTo("Die Abbildung überschreitet die maximale Dateigrösse von 2048.00 KB."));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception.ModelKey, Is.EqualTo("pictureFile"));
+            Assert.That(exception.Message, Is.EqualTo("Die Abbildung überschreitet die maximale Dateigrösse von 2048.00 KB."));
+        }
     }
 
     [Test]
-    public void ValidatePictureFileDoesNotThrowExceptionWhenPictureFileIsNull()
+    public void ValidatePictureFile_PictureFileNull_DoesNotThrow()
     {
         var pictureDto = new PictureDetail
         {
@@ -469,9 +508,8 @@ internal class EntryValidationServiceTests
             SourceIt = null,
             SourceRm = null
         };
-        service.ValidatePictureFile(pictureDto, null);
 
-        Assert.Pass();
+        Assert.That(() => service.ValidatePictureFile(pictureDto, null), Throws.Nothing);
     }
 
     [Test]
@@ -501,31 +539,22 @@ internal class EntryValidationServiceTests
         Assert.That(exception.Message, Is.EqualTo("Die Sprache mit der ID='10' wurde nicht gefunden."));
     }
 
-    [Test]
-    public async Task ShouldValidateReferencesWhenNewReferencesAreCreated()
+    [TestCase(0, Description = "Only new references")]
+    [TestCase(1, Description = "New and updated references")]
+    public async Task ValidateReferences_WithNewOrUpdatedReferences_ReturnsReferencesWithEntryId(int secondReferenceId)
     {
-        var result = await service.ValidateReferences(entryModification, entry);
-
-        await entryRepositoryMock.Received(1).GetByIds(Arg.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 2, 3 })));
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.EqualTo(entry.References));
-        Assert.That(result.All(r => r.EntryId == entry.Id));
-    }
-
-    [Test]
-    public async Task ShouldValidateReferencesWhenNewReferencesAreCreatedAndUpdated()
-    {
-        entryModification.References[1].Id = 1;
-        entry.References.ToList()[1].Id = 1;
+        entryModification.References[1].Id = secondReferenceId;
+        entry.References.ToList()[1].Id = secondReferenceId;
 
         var result = await service.ValidateReferences(entryModification, entry);
 
-        await entryRepositoryMock.Received(1).GetByIds(Arg.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 2, 3 })));
-
         Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.EqualTo(entry.References));
-        Assert.That(result.All(r => r.EntryId == entry.Id));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(entry.References));
+            Assert.That(result, Is.Not.Empty.And.All.Property(nameof(DomainModel.EntryReference.EntryId)).EqualTo(entry.Id));
+        }
+        await entryRepository.Received(1).GetByIds(Arg.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 2, 3 })));
     }
 
     [Test]
@@ -545,9 +574,9 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateReferencesThrowsExceptionWhenReferencedEntriesDontExist()
+    public void ValidateReferences_ReferencedEntriesNotExisting_ThrowsBusinessValidationException()
     {
-        entryRepositoryMock.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>());
+        entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>());
 
         Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateReferences(entryModification, entry));
     }
@@ -560,7 +589,15 @@ internal class EntryValidationServiceTests
             CreatedBy = null,
             ModifiedBy = null,
             Id = 99,
-            ExternalLinks = [new DomainModel.EntryExternalLink { Id = 1, Type = DomainModel.ExternalLinkType.Fedlex, Url = "https://example.com" }]
+            ExternalLinks =
+            [
+                new DomainModel.EntryExternalLink
+                {
+                    Id = 1,
+                    Type = DomainModel.ExternalLinkType.Fedlex,
+                    Url = "https://example.com"
+                }
+            ]
         };
 
         var result = service.ValidateExternalLinks(new EntryUpdate { ExternalLinks = [new EntryModificationExternalLink { Url = null }] }, update);
@@ -577,7 +614,15 @@ internal class EntryValidationServiceTests
             CreatedBy = null,
             ModifiedBy = null,
             Id = 99,
-            ExternalLinks = [new DomainModel.EntryExternalLink { Id = 1, Type = DomainModel.ExternalLinkType.Fedlex, Url = "thisisaninvalidlink" }]
+            ExternalLinks =
+            [
+                new DomainModel.EntryExternalLink
+                {
+                    Id = 1,
+                    Type = DomainModel.ExternalLinkType.Fedlex,
+                    Url = "thisisaninvalidlink"
+                }
+            ]
         };
 
         var ex = Assert.Throws<BusinessValidationException>(() => service.ValidateExternalLinks(new EntryUpdate { ExternalLinks = [new EntryModificationExternalLink { Url = null }] }, update));
@@ -587,14 +632,14 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public async Task ValidateSubjectsShouldReturnEmptyList()
+    public async Task ValidateSubjects_NoSubjectIds_ReturnsEmptyList()
     {
         var empty = new EntryCreate();
         var result = await service.ValidateSubjects(empty);
 
         Assert.That(result, Is.EqualTo(new List<DomainModel.Subject>()));
 
-        await subjectRepositoryMock.DidNotReceive().GetByIds(Arg.Any<IEnumerable<int>>());
+        await subjectRepository.DidNotReceive().GetByIds(Arg.Any<IEnumerable<int>>());
     }
 
     [Test]
@@ -605,48 +650,48 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public async Task ShouldValidateSubjects()
+    public async Task ValidateSubjects_ValidSubjectIds_ReturnsSubjects()
     {
         var result = await service.ValidateSubjects(entryModification);
 
         Assert.That(result, Is.EqualTo(subjects));
 
-        await subjectRepositoryMock.Received(1).GetByIds(entryModification.SubjectIds);
+        await subjectRepository.Received(1).GetByIds(entryModification.SubjectIds);
     }
 
     [Test]
-    public void ShouldThrowBusinessValidationExceptionWhenValidateSubjectsFails()
+    public void ValidateSubjects_SubjectsNotFound_ThrowsBusinessValidationException()
     {
-        subjectRepositoryMock.GetByIds(Arg.Any<IList<int>>()).Returns(new List<DomainModel.Subject> { subjects[0] });
+        subjectRepository.GetByIds(Arg.Any<IList<int>>()).Returns(new List<DomainModel.Subject> { subjects[0] });
 
         Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateSubjects(entryModification));
     }
 
     [Test]
-    public async Task ValidateDomainsShouldReturnEmptyList()
+    public async Task ValidateDomains_NoDomainIds_ReturnsEmptyList()
     {
         var empty = new EntryCreate();
         var result = await service.ValidateDomains(empty);
 
         Assert.That(result, Is.EqualTo(new List<DomainModel.Domain>()));
 
-        await domainRepositoryMock.DidNotReceive().GetByIds(Arg.Any<IEnumerable<int>>());
+        await domainRepository.DidNotReceive().GetByIds(Arg.Any<IEnumerable<int>>());
     }
 
     [Test]
-    public async Task ShouldValidateDomains()
+    public async Task ValidateDomains_ValidDomainIds_ReturnsDomains()
     {
         var result = await service.ValidateDomains(entryModification);
 
         Assert.That(result, Is.EqualTo(domains));
 
-        await domainRepositoryMock.Received(1).GetByIds(entryModification.DomainIds);
+        await domainRepository.Received(1).GetByIds(entryModification.DomainIds);
     }
 
     [Test]
-    public void ShouldThrowBusinessValidationExceptionWhenValidateDomainsFails()
+    public void ValidateDomains_DomainsNotFound_ThrowsBusinessValidationException()
     {
-        domainRepositoryMock.GetByIds(Arg.Any<IList<int>>()).Returns(new List<DomainModel.Domain> { domains[0] });
+        domainRepository.GetByIds(Arg.Any<IList<int>>()).Returns(new List<DomainModel.Domain> { domains[0] });
 
         Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateDomains(entryModification));
     }
@@ -660,7 +705,7 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public async Task ValidateAdminInfosLoadsAdminInfos()
+    public async Task ValidateAdminInfos_ExistingCodes_LoadsAdminInfos()
     {
         entryModification.AdminInfos = adminInfoSummaries;
 
@@ -668,58 +713,82 @@ internal class EntryValidationServiceTests
 
         entry.AdminInfos = adminInfos;
 
-        adminInfoRepositoryMock.GetByCodes(codes).Returns(adminInfos);
+        adminInfoRepository.GetByCodes(codes).Returns(adminInfos);
 
         var actual = await service.ValidateAdminInfos(entryModification);
 
         Assert.That(actual, Is.EqualTo(adminInfos));
     }
 
-    [TestCaseSource(nameof(_authorizedGlossariesTestCases))]
-    public void AuthorizeGlossaries_WithAuthorizedRole_DoesNotThrowForAuthorized(IEnumerable<int> glossaryIds, bool isAdmin, bool isSuperUser, bool isWriter, IEnumerable<int> authorizedGlossaries, IEnumerable<DomainModel.Glossary> existingGlossaries)
+    [TestCaseSource(nameof(authorizedGlossariesCases))]
+    public void AuthorizeGlossaries_WithAuthorizedRole_DoesNotThrowForAuthorized(
+        IEnumerable<int> glossaryIds,
+        bool isAdmin,
+        bool isSuperUser,
+        bool isWriter,
+        IEnumerable<int> authorizedGlossaries,
+        IEnumerable<DomainModel.Glossary> existingGlossaries)
     {
-        authorizationServiceMock.IsAdmin().Returns(isAdmin);
-        authorizationServiceMock.IsSuperUser().Returns(isSuperUser);
-        authorizationServiceMock.IsWriter().Returns(isWriter);
-        authorizationServiceMock.GetAuthorizedGlossaryIds().Returns(authorizedGlossaries);
+        authorizationService.IsAdmin().Returns(isAdmin);
+        authorizationService.IsSuperUser().Returns(isSuperUser);
+        authorizationService.IsWriter().Returns(isWriter);
+        authorizationService.GetAuthorizedGlossaryIds().Returns(authorizedGlossaries);
 
         Assert.DoesNotThrow(() => service.AuthorizeGlossaries(glossaryIds, existingGlossaries));
     }
 
-    [TestCaseSource(nameof(_unauthorizedGlossariesTestCases))]
-    public void AuthorizeGlossaries_WithUnauthorizedRole_ThrowsForbiddenException(IEnumerable<int> glossaryIds, bool isAdmin, bool isSuperUser, bool isWriter, IEnumerable<int> authorizedGlossaries, IEnumerable<DomainModel.Glossary> existingGlossaries)
+    [TestCaseSource(nameof(unauthorizedGlossariesCases))]
+    public void AuthorizeGlossaries_WithUnauthorizedRole_ThrowsForbiddenException(
+        IEnumerable<int> glossaryIds,
+        bool isAdmin,
+        bool isSuperUser,
+        bool isWriter,
+        IEnumerable<int> authorizedGlossaries,
+        IEnumerable<DomainModel.Glossary> existingGlossaries)
     {
-        authorizationServiceMock.IsAdmin().Returns(isAdmin);
-        authorizationServiceMock.IsSuperUser().Returns(isSuperUser);
-        authorizationServiceMock.IsWriter().Returns(isWriter);
-        authorizationServiceMock.GetAuthorizedGlossaryIds().Returns(authorizedGlossaries);
+        authorizationService.IsAdmin().Returns(isAdmin);
+        authorizationService.IsSuperUser().Returns(isSuperUser);
+        authorizationService.IsWriter().Returns(isWriter);
+        authorizationService.GetAuthorizedGlossaryIds().Returns(authorizedGlossaries);
 
         Assert.Throws<ForbiddenException>(() => service.AuthorizeGlossaries(glossaryIds, existingGlossaries));
     }
 
-    [TestCaseSource(nameof(_authorizedCollectionTestCases))]
-    public void AuthorizeCollection_WithAuthorizedRole_DoesNotThrowForAuthorized(int collectionId, bool isAdmin, bool isSuperUser, bool isWriter, IEnumerable<int> authorizedCollections, int? existingCollection)
+    [TestCaseSource(nameof(authorizedCollectionCases))]
+    public void AuthorizeCollection_WithAuthorizedRole_DoesNotThrowForAuthorized(
+        int collectionId,
+        bool isAdmin,
+        bool isSuperUser,
+        bool isWriter,
+        IEnumerable<int> authorizedCollections,
+        int? existingCollection)
     {
-        authorizationServiceMock.IsAdmin().Returns(isAdmin);
-        authorizationServiceMock.IsSuperUser().Returns(isSuperUser);
-        authorizationServiceMock.IsWriter().Returns(isWriter);
-        authorizationServiceMock.GetAuthorizedCollectionIds().Returns(authorizedCollections);
+        authorizationService.IsAdmin().Returns(isAdmin);
+        authorizationService.IsSuperUser().Returns(isSuperUser);
+        authorizationService.IsWriter().Returns(isWriter);
+        authorizationService.GetAuthorizedCollectionIds().Returns(authorizedCollections);
 
         Assert.DoesNotThrow(() => service.AuthorizeCollection(collectionId, existingCollection));
     }
 
-    [TestCaseSource(nameof(_unauthorizedCollectionTestCases))]
-    public void AuthorizeCollection_WithUnauthorizedRole_ThrowsForbiddenException(int collectionId, bool isAdmin, bool isSuperUser, bool isWriter, IEnumerable<int> authorizedCollections, int? existingCollection)
+    [TestCaseSource(nameof(unauthorizedCollectionCases))]
+    public void AuthorizeCollection_WithUnauthorizedRole_ThrowsForbiddenException(
+        int collectionId,
+        bool isAdmin,
+        bool isSuperUser,
+        bool isWriter,
+        IEnumerable<int> authorizedCollections,
+        int? existingCollection)
     {
-        authorizationServiceMock.IsAdmin().Returns(isAdmin);
-        authorizationServiceMock.IsSuperUser().Returns(isSuperUser);
-        authorizationServiceMock.IsWriter().Returns(isWriter);
-        authorizationServiceMock.GetAuthorizedCollectionIds().Returns(authorizedCollections);
+        authorizationService.IsAdmin().Returns(isAdmin);
+        authorizationService.IsSuperUser().Returns(isSuperUser);
+        authorizationService.IsWriter().Returns(isWriter);
+        authorizationService.GetAuthorizedCollectionIds().Returns(authorizedCollections);
 
         Assert.Throws<ForbiddenException>(() => service.AuthorizeCollection(collectionId, existingCollection));
     }
 
-    private static readonly object[] _authorizedGlossariesTestCases =
+    private static readonly object[] authorizedGlossariesCases =
     {
         new object[] { null, false, false, false, Array.Empty<int>(), null },
         new object[] { new[] { 1 }, true, false, false, Array.Empty<int>(), null },
@@ -728,23 +797,23 @@ internal class EntryValidationServiceTests
         new object[] { new[] { 1, 2, 3 }, false, true, false, Array.Empty<int>(), null },
         new object[] { new[] { 1 }, false, false, true, new[] { 1 }, null },
         new object[] { new[] { 1 }, false, false, true, new[] { 3, 4, 1 }, null },
-        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 1, 3 }, new[] { Glossary(2) } },
-        new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), new[] { Glossary(1) } },
-        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1, 3 }, new[] { Glossary(2), Glossary(4) } },
+        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 1, 3 }, new[] { CreateGlossary(2) } },
+        new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), new[] { CreateGlossary(1) } },
+        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1, 3 }, new[] { CreateGlossary(2), CreateGlossary(4) } },
     };
 
-    private static readonly object[] _unauthorizedGlossariesTestCases =
+    private static readonly object[] unauthorizedGlossariesCases =
     {
         new object[] { new[] { 1 }, false, false, false, Array.Empty<int>(), null },
         new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), null },
         new object[] { new[] { 2 }, false, false, true, new[] { 1 }, null },
         new object[] { new[] { 1, 2 }, false, false, true, new[] { 1, 3, 4 }, null },
-        new object[] { new[] { 1, 2 }, false, false, true, Array.Empty<int>(), new[] { Glossary(1) } },
-        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 2 }, new[] { Glossary(1) } },
-        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1 }, new[] { Glossary(2), Glossary(4) } },
+        new object[] { new[] { 1, 2 }, false, false, true, Array.Empty<int>(), new[] { CreateGlossary(1) } },
+        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 2 }, new[] { CreateGlossary(1) } },
+        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1 }, new[] { CreateGlossary(2), CreateGlossary(4) } },
     };
 
-    private static readonly object[] _authorizedCollectionTestCases =
+    private static readonly object[] authorizedCollectionCases =
     {
         new object[] { 1, true, false, false, Array.Empty<int>(), null },
         new object[] { 1, false, true, false, Array.Empty<int>(), null },
@@ -752,7 +821,7 @@ internal class EntryValidationServiceTests
         new object[] { 1, false, false, true, Array.Empty<int>(), 1 },
     };
 
-    private static readonly object[] _unauthorizedCollectionTestCases =
+    private static readonly object[] unauthorizedCollectionCases =
     {
         new object[] { 1, false, false, false, Array.Empty<int>(), null },
         new object[] { 1, false, false, true, Array.Empty<int>(), null },
@@ -762,7 +831,7 @@ internal class EntryValidationServiceTests
         new object[] { 2, false, false, true, new[] { 3, 4, 5 }, 1 },
     };
 
-    private static DomainModel.Glossary Glossary(int id)
+    private static DomainModel.Glossary CreateGlossary(int id)
     {
         return new DomainModel.Glossary
         {

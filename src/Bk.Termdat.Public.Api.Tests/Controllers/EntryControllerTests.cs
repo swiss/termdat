@@ -53,7 +53,7 @@ internal class EntryControllerTests
     }
 
     [Test]
-    public async Task Search_ShouldTrackEvent()
+    public async Task GetEntries_WhenCalled_ShouldTrackPublicSearchEvent()
     {
         await entryController.GetEntries(new GetEntriesParameter { EntryIds = null!, InLanguageCode = null!, OutLanguageCode = null! });
 

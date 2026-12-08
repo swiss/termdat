@@ -31,7 +31,7 @@ internal class EntryTemplatesControllerTests
     }
 
     [Test]
-    public async Task Create_WithNull_ShouldReturnBadRequest()
+    public async Task CreateTemplate_WithNull_ShouldReturnBadRequest()
     {
         var result = await entryTemplateController.CreateTemplate(null!);
 
@@ -43,7 +43,7 @@ internal class EntryTemplatesControllerTests
     }
 
     [Test]
-    public async Task Create_WhenCalled_ShouldReturnOk()
+    public async Task CreateTemplate_WhenCalled_ShouldReturnOk()
     {
         var result = await entryTemplateController.CreateTemplate(entryTemplateCreate);
 
