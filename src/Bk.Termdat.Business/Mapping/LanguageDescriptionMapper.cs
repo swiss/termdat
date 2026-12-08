@@ -37,7 +37,7 @@ public class LanguageDescriptionMapper : ILanguageDescriptionMapper
         var usedLanguages = languages.Where(l => IsoCode.De.IsEqualTo(l.IsoCode) || IsoCode.Fr.IsEqualTo(l.IsoCode)
             || IsoCode.It.IsEqualTo(l.IsoCode) || IsoCode.Rm.IsEqualTo(l.IsoCode) || IsoCode.En.IsEqualTo(l.IsoCode));
 
-        return usedLanguages.Select(l => MapLanguageDescriptionToTranslation<T>(languageDescription, l)).Where(l => l != null)!;
+        return usedLanguages.Select(l => MapLanguageDescriptionToTranslation<T>(languageDescription, l)).Where(l => l is not null)!;
     }
 
     private static T? MapLanguageDescriptionToTranslation<T>(ILanguageDescription languageDescription, Language language)

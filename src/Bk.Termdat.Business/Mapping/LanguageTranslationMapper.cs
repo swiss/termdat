@@ -14,7 +14,7 @@ public class LanguageTranslationMapper : ILanguageTranslationMapper
         var usedLanguages = languages.Where(l => IsoCode.De.IsEqualTo(l.IsoCode) || IsoCode.Fr.IsEqualTo(l.IsoCode)
             || IsoCode.It.IsEqualTo(l.IsoCode) || IsoCode.Rm.IsEqualTo(l.IsoCode) || IsoCode.En.IsEqualTo(l.IsoCode));
 
-        return usedLanguages.Select(l => Map(languageId, languageModification, l)).Where(l => l != null)!;
+        return usedLanguages.Select(l => Map(languageId, languageModification, l)).Where(l => l is not null)!;
 
     }
     public LanguageTranslation? Map(int languageId, ILanguageModification languageModification, Language language)

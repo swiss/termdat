@@ -431,7 +431,20 @@ internal class EntryValidationServiceTests
     {
         var formFile = Substitute.For<IFormFile>();
         formFile.Length.ReturnsForAnyArgs((int)(2.1 * 1024 * 1024));
-        var pictureDto = new PictureDetail { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, EntityTag = null, SourceDe = null, SourceEn = null, SourceFr = null, SourceIt = null, SourceRm = null };
+        var pictureDto = new PictureDetail
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            EntityTag = null,
+            SourceDe = null,
+            SourceEn = null,
+            SourceFr = null,
+            SourceIt = null,
+            SourceRm = null
+        };
 
         var exception = Assert.Throws<BusinessValidationException>(() => service.ValidatePictureFile(pictureDto, formFile));
         Assert.That(exception, Is.Not.Null);
@@ -442,7 +455,20 @@ internal class EntryValidationServiceTests
     [Test]
     public void ValidatePictureFileDoesNotThrowExceptionWhenPictureFileIsNull()
     {
-        var pictureDto = new PictureDetail { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, EntityTag = null, SourceDe = null, SourceEn = null, SourceFr = null, SourceIt = null, SourceRm = null };
+        var pictureDto = new PictureDetail
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            EntityTag = null,
+            SourceDe = null,
+            SourceEn = null,
+            SourceFr = null,
+            SourceIt = null,
+            SourceRm = null
+        };
         service.ValidatePictureFile(pictureDto, null);
 
         Assert.Pass();
@@ -702,9 +728,9 @@ internal class EntryValidationServiceTests
         new object[] { new[] { 1, 2, 3 }, false, true, false, Array.Empty<int>(), null },
         new object[] { new[] { 1 }, false, false, true, new[] { 1 }, null },
         new object[] { new[] { 1 }, false, false, true, new[] { 3, 4, 1 }, null },
-        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 1, 3 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 } } },
-        new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 } } },
-        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1, 3 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }, new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 4 } } },
+        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 1, 3 }, new[] { Glossary(2) } },
+        new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), new[] { Glossary(1) } },
+        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1, 3 }, new[] { Glossary(2), Glossary(4) } },
     };
 
     private static readonly object[] _unauthorizedGlossariesTestCases =
@@ -713,9 +739,9 @@ internal class EntryValidationServiceTests
         new object[] { new[] { 1 }, false, false, true, Array.Empty<int>(), null },
         new object[] { new[] { 2 }, false, false, true, new[] { 1 }, null },
         new object[] { new[] { 1, 2 }, false, false, true, new[] { 1, 3, 4 }, null },
-        new object[] { new[] { 1, 2 }, false, false, true, Array.Empty<int>(), new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 } } },
-        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 2 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 1 } } },
-        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1 }, new[] { new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 2 }, new DomainModel.Glossary { CreatedBy = null, ModifiedBy = null, Code = null, Id = 4 } } },
+        new object[] { new[] { 1, 2 }, false, false, true, Array.Empty<int>(), new[] { Glossary(1) } },
+        new object[] { new[] { 1, 2, 3 }, false, false, true, new[] { 2 }, new[] { Glossary(1) } },
+        new object[] { new[] { 1, 2, 3, 4 }, false, false, true, new[] { 1 }, new[] { Glossary(2), Glossary(4) } },
     };
 
     private static readonly object[] _authorizedCollectionTestCases =
@@ -735,4 +761,15 @@ internal class EntryValidationServiceTests
         new object[] { 2, false, false, true, new[] { 3 }, 1 },
         new object[] { 2, false, false, true, new[] { 3, 4, 5 }, 1 },
     };
+
+    private static DomainModel.Glossary Glossary(int id)
+    {
+        return new DomainModel.Glossary
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Code = null,
+            Id = id
+        };
+    }
 }

@@ -38,7 +38,7 @@ internal class RequestModelNullabilityTests
     [TestCase(typeof(FileImportRequest), nameof(FileImportRequest.DomainIds))]
     [TestCase(typeof(FileImportRequest), nameof(FileImportRequest.GlossaryIds))]
     [TestCase(typeof(FileImportRequest), nameof(FileImportRequest.Comment))]
-    public void OptionalRequestMember_IsNullable(Type model, string member)
+    public void RequestModel_OptionalMember_IsNullable(Type model, string member)
     {
         var property = model.GetProperty(member);
 

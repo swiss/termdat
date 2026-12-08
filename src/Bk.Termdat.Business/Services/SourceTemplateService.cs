@@ -141,9 +141,9 @@ public class SourceTemplateService : ISourceTemplateService
     {
         var user = await _userAccountRepository.GetByEmail(email);
 
-        if (user == null)
+        if (user is null)
         {
-            throw new EntityNotFoundException($"User with email '{email}' not found");
+            throw new EntityNotFoundException(BackendTexts.CurrentUserAccountNotFound);
         }
 
         return user;
@@ -153,7 +153,7 @@ public class SourceTemplateService : ISourceTemplateService
     {
         var sourceTemplate = await _sourceTemplateRepository.GetById(id);
 
-        if (sourceTemplate == null)
+        if (sourceTemplate is null)
         {
             throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryTemplateNotFound, id));
         }

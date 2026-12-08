@@ -33,8 +33,40 @@ internal class UserAccountValidationServiceTests
             ModifiedBy = null,
             Email = null,
             Id = 1,
-            AuthorizedCollections = new List<Collection> { new() { CreatedBy = null, ModifiedBy = null, Id = 101, Code = "C01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 102, Code = "C02" } },
-            AuthorizedGlossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Id = 201, Code = "G01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 202, Code = "G02" } }
+            AuthorizedCollections = new List<Collection>
+            {
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 101,
+                    Code = "C01"
+                },
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 102,
+                    Code = "C02"
+                }
+            },
+            AuthorizedGlossaries = new List<Glossary>
+            {
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 201,
+                    Code = "G01"
+                },
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 202,
+                    Code = "G02"
+                }
+            }
         };
         userAccountModification = new UserAccountModification
         {

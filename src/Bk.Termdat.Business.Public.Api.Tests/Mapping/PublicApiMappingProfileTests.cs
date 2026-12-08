@@ -363,7 +363,7 @@ internal class PublicApiMappingProfileTests
 
 
         AssertEntryDetail(result, entry, url, statusText, reliabilityText, languageId);
-        var referenceSummaries = result.LanguageDetails!.Where(ld => ld.References != null).SelectMany(ld => ld.References!).ToList();
+        var referenceSummaries = result.LanguageDetails!.Where(ld => ld.References is not null).SelectMany(ld => ld.References!).ToList();
         Assert.That(referenceSummaries, Has.Count.EqualTo(entry.Translations.Count));
         foreach (var entryReferenceSummary in referenceSummaries)
         {

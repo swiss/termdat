@@ -315,7 +315,19 @@ internal class AdministrationMappingProfileTests
             DescriptionIt = null,
             DescriptionRm = null,
             Id = 1,
-            Domains = new List<ResourceModels.DomainModification> { new() { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, Id = 2, SubjectId = 1 } }
+            Domains = new List<ResourceModels.DomainModification>
+            {
+                new()
+                {
+                    DescriptionDe = null,
+                    DescriptionEn = null,
+                    DescriptionFr = null,
+                    DescriptionIt = null,
+                    DescriptionRm = null,
+                    Id = 2,
+                    SubjectId = 1
+                }
+            }
         };
 
         var result = mapper.Map<DomainModels.Subject>(subjectModification);
@@ -408,7 +420,15 @@ internal class AdministrationMappingProfileTests
     [Test]
     public void ShouldMapOfficeCreateToOffice()
     {
-        var officeCreate = new ResourceModels.OfficeCreate { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, Code = "Code" };
+        var officeCreate = new ResourceModels.OfficeCreate
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            Code = "Code"
+        };
 
         var result = mapper.Map<DomainModels.Office>(officeCreate);
         Assert.That(result.Code, Is.EqualTo(officeCreate.Code));
@@ -580,7 +600,16 @@ internal class AdministrationMappingProfileTests
     public void ShouldMapFromGlossaryCreateToGlossary()
     {
         cultureServiceMock.GetCurrentIsoCode().Returns("current");
-        var glossaryCreate = new ResourceModels.GlossaryCreate { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, Code = "g1", Description = "Glossary description" };
+        var glossaryCreate = new ResourceModels.GlossaryCreate
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            Code = "g1",
+            Description = "Glossary description"
+        };
 
         var glossary = mapper.Map<DomainModels.Glossary>(glossaryCreate);
 

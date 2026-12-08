@@ -263,7 +263,23 @@ internal class NewsServiceTests
                     Text = "Text EN"
                 }]
         };
-        var expectedDetail = new NewsItemDetail { TextDe = null, TextEn = null, TextFr = null, TextIt = null, TextRm = null, TitleDe = null, TitleEn = null, TitleFr = null, TitleIt = null, TitleRm = null, CreatedBy = null, ModifiedBy = null, Text = null, Title = null };
+        var expectedDetail = new NewsItemDetail
+        {
+            TextDe = null,
+            TextEn = null,
+            TextFr = null,
+            TextIt = null,
+            TextRm = null,
+            TitleDe = null,
+            TitleEn = null,
+            TitleFr = null,
+            TitleIt = null,
+            TitleRm = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            Text = null,
+            Title = null
+        };
 
         mapperMock.Map<DomainModels.NewsItem>(newsItemCreate).Returns(mappedNewsItem);
         languageNewsTranslationMapperMock.Map(newsItemCreate)
@@ -340,7 +356,23 @@ internal class NewsServiceTests
                 }]
         };
 
-        var expectedDetail = new NewsItemDetail { TextDe = null, TextEn = null, TextFr = null, TextIt = null, TextRm = null, TitleDe = null, TitleEn = null, TitleFr = null, TitleIt = null, TitleRm = null, CreatedBy = null, ModifiedBy = null, Text = null, Title = null };
+        var expectedDetail = new NewsItemDetail
+        {
+            TextDe = null,
+            TextEn = null,
+            TextFr = null,
+            TextIt = null,
+            TextRm = null,
+            TitleDe = null,
+            TitleEn = null,
+            TitleFr = null,
+            TitleIt = null,
+            TitleRm = null,
+            CreatedBy = null,
+            ModifiedBy = null,
+            Text = null,
+            Title = null
+        };
 
         newsRepositoryMock.GetById(1).Returns(existingNews);
 

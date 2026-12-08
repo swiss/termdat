@@ -31,7 +31,7 @@ public class LanguageNewsTranslationMapper : ILanguageNewsTranslationMapper
 
         return usedLanguages
             .Select(l => MapTranslation(source, l))
-            .Where(t => t != null)!;
+            .Where(t => t is not null)!;
     }
 
     public void MapTranslationsTo(IEnumerable<NewsItemTranslation> translations, ILanguageNewsTranslation destination)

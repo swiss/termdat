@@ -74,7 +74,7 @@ public class EntryTemplateService : IEntryTemplateService
     {
         var entryTemplate = await repository.GetById(id);
 
-        if (entryTemplate == null)
+        if (entryTemplate is null)
         {
             throw new EntityNotFoundException(string.Format(CultureInfo.InvariantCulture, BackendTexts.EntryTemplateNotFound, id));
         }

@@ -20,7 +20,17 @@ internal class GlossaryUpdateValidatorTests
     [Test]
     public void ValidationShouldHaveErrorsForEmptyModel()
     {
-        var model = new GlossaryUpdate { Code = null, CreatedBy = null, DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, ModifiedBy = null };
+        var model = new GlossaryUpdate
+        {
+            Code = null,
+            CreatedBy = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            ModifiedBy = null
+        };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Id);

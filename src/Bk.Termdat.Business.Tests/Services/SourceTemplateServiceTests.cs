@@ -21,11 +21,11 @@ namespace Bk.Termdat.Business.Tests.Services;
 [TestFixture]
 internal class SourceTemplateServiceTests
 {
-    private readonly ISourceTemplateRepository sourceTemplateRepositoryMock = Substitute.For<ISourceTemplateRepository>();
-    private readonly IUserAccountRepository userAccountRepositoryMock = Substitute.For<IUserAccountRepository>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
-    private readonly IMapper mapperMock = Substitute.For<IMapper>();
-    private readonly IUnitOfWork unitOfWorkMock = Substitute.For<IUnitOfWork>();
+    private readonly ISourceTemplateRepository sourceTemplateRepository = Substitute.For<ISourceTemplateRepository>();
+    private readonly IUserAccountRepository userAccountRepository = Substitute.For<IUserAccountRepository>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
+    private readonly IMapper mapper = Substitute.For<IMapper>();
+    private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
     private SourceTemplateService service;
     private SourceTemplateModification sourceTemplateCreate;
     private SourceTemplateModification sourceTemplateUpdate;
@@ -38,7 +38,7 @@ internal class SourceTemplateServiceTests
     [SetUp]
     public void SetUp()
     {
-        service = new SourceTemplateService(sourceTemplateRepositoryMock, identityServiceMock, userAccountRepositoryMock, mapperMock, unitOfWorkMock);
+        service = new SourceTemplateService(sourceTemplateRepository, identityService, userAccountRepository, mapper, unitOfWork);
 
         sourceTemplateCreate = new SourceTemplateModification()
         {
@@ -170,24 +170,24 @@ internal class SourceTemplateServiceTests
             Email = "test@test.ch"
         };
 
-        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns(user);
+        userAccountRepository.GetByEmail(Arg.Any<string>()).Returns(user);
 
-        mapperMock.Map<SourceTemplate>(sourceTemplateCreate).Returns(sourceTemplate1);
-        mapperMock.Map<SourceTemplate>(sourceTemplateUpdate).Returns(sourceTemplate2);
-        mapperMock.Map<IEnumerable<SourceTemplateSummary>>(_sourceTemplates).Returns(sourceTemplateDetails);
-        sourceTemplateRepositoryMock.GetById(1).Returns(sourceTemplate1);
-        sourceTemplateRepositoryMock.GetById(2).Returns(sourceTemplate2);
-        sourceTemplateRepositoryMock.GetAll(1).Returns(_sourceTemplates);
+        mapper.Map<SourceTemplate>(sourceTemplateCreate).Returns(sourceTemplate1);
+        mapper.Map<SourceTemplate>(sourceTemplateUpdate).Returns(sourceTemplate2);
+        mapper.Map<IEnumerable<SourceTemplateSummary>>(_sourceTemplates).Returns(sourceTemplateDetails);
+        sourceTemplateRepository.GetById(1).Returns(sourceTemplate1);
+        sourceTemplateRepository.GetById(2).Returns(sourceTemplate2);
+        sourceTemplateRepository.GetAll(1).Returns(_sourceTemplates);
     }
 
     [TearDown]
     public void TearDown()
     {
-        sourceTemplateRepositoryMock.ClearSubstitute();
-        userAccountRepositoryMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
-        mapperMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
+        sourceTemplateRepository.ClearSubstitute();
+        userAccountRepository.ClearSubstitute();
+        identityService.ClearSubstitute();
+        mapper.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
     }
 
     [Test]
@@ -225,16 +225,16 @@ internal class SourceTemplateServiceTests
     public async Task Create_WhenCalled_ShouldSucceed()
     {
         SourceTemplate createdTemplate = null;
-        sourceTemplateRepositoryMock.When(x => x.Create(Arg.Any<SourceTemplate>()))
+        sourceTemplateRepository.When(x => x.Create(Arg.Any<SourceTemplate>()))
             .Do(x => createdTemplate = x.Arg<SourceTemplate>());
 
         await service.Create(sourceTemplateCreate);
 
-        mapperMock.Received(1).Map<SourceTemplate>(sourceTemplateCreate);
-        identityServiceMock.Received(1).GetCurrentEmail();
-        await userAccountRepositoryMock.Received(1).GetByEmail(Arg.Any<string>());
-        await sourceTemplateRepositoryMock.Received(1).Create(sourceTemplate1);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        mapper.Received(1).Map<SourceTemplate>(sourceTemplateCreate);
+        identityService.Received(1).GetCurrentEmail();
+        await userAccountRepository.Received(1).GetByEmail(Arg.Any<string>());
+        await sourceTemplateRepository.Received(1).Create(sourceTemplate1);
+        await unitOfWork.Received(1).SaveChangesAsync();
 
         Assert.That(createdTemplate, Is.Not.Null);
         Assert.That(createdTemplate.Created, Is.GreaterThanOrEqualTo(DateTime.UtcNow.AddMinutes(-1)));
@@ -245,18 +245,18 @@ internal class SourceTemplateServiceTests
     public async Task Update_WhenCalled_ShouldSucceed()
     {
         SourceTemplate updatedTemplate = null;
-        sourceTemplateRepositoryMock.When(x => x.Update(Arg.Any<SourceTemplate>(), Arg.Any<SourceTemplate>()))
+        sourceTemplateRepository.When(x => x.Update(Arg.Any<SourceTemplate>(), Arg.Any<SourceTemplate>()))
             .Do(x => updatedTemplate = x.ArgAt<SourceTemplate>(1));
 
         await service.Update(1, sourceTemplateUpdate);
 
-        mapperMock.Received(1).Map<SourceTemplate>(sourceTemplateUpdate);
-        identityServiceMock.Received(1).GetCurrentEmail();
-        await userAccountRepositoryMock.Received(1).GetByEmail(Arg.Any<string>());
-        await sourceTemplateRepositoryMock.Received(1).GetById(1);
+        mapper.Received(1).Map<SourceTemplate>(sourceTemplateUpdate);
+        identityService.Received(1).GetCurrentEmail();
+        await userAccountRepository.Received(1).GetByEmail(Arg.Any<string>());
+        await sourceTemplateRepository.Received(1).GetById(1);
 
-        sourceTemplateRepositoryMock.Received(1).Update(sourceTemplate1, sourceTemplate2);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        sourceTemplateRepository.Received(1).Update(sourceTemplate1, sourceTemplate2);
+        await unitOfWork.Received(1).SaveChangesAsync();
 
         Assert.That(updatedTemplate, Is.Not.Null);
         Assert.That(updatedTemplate.Created, Is.EqualTo(sourceTemplate1.Created));
@@ -269,14 +269,14 @@ internal class SourceTemplateServiceTests
     public async Task Delete_WhenCalled_ShouldSucceed()
     {
         SourceTemplate deletedTemplate = null;
-        sourceTemplateRepositoryMock.When(x => x.Delete(Arg.Any<SourceTemplate>()))
+        sourceTemplateRepository.When(x => x.Delete(Arg.Any<SourceTemplate>()))
             .Do(x => deletedTemplate = x.Arg<SourceTemplate>());
 
         await service.Delete(1);
 
-        await sourceTemplateRepositoryMock.Received(1).GetById(1);
-        sourceTemplateRepositoryMock.Received(1).Delete(sourceTemplate1);
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await sourceTemplateRepository.Received(1).GetById(1);
+        sourceTemplateRepository.Received(1).Delete(sourceTemplate1);
+        await unitOfWork.Received(1).SaveChangesAsync();
 
         Assert.That(deletedTemplate, Is.Not.Null);
     }
@@ -284,59 +284,43 @@ internal class SourceTemplateServiceTests
     [Test]
     public async Task Update_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
     {
-        sourceTemplateRepositoryMock.GetById(999).Returns((SourceTemplate)null);
+        sourceTemplateRepository.GetById(999).Returns((SourceTemplate)null);
 
         Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(999, sourceTemplateUpdate));
 
-        sourceTemplateRepositoryMock.DidNotReceive().Update(Arg.Any<SourceTemplate>(), Arg.Any<SourceTemplate>());
-        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+        sourceTemplateRepository.DidNotReceive().Update(Arg.Any<SourceTemplate>(), Arg.Any<SourceTemplate>());
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
 
     [Test]
     public async Task Delete_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
     {
-        sourceTemplateRepositoryMock.GetById(999).Returns((SourceTemplate)null);
+        sourceTemplateRepository.GetById(999).Returns((SourceTemplate)null);
 
         Assert.ThrowsAsync<EntityNotFoundException>(() => service.Delete(999));
 
-        sourceTemplateRepositoryMock.DidNotReceive().Delete(Arg.Any<SourceTemplate>());
-        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+        sourceTemplateRepository.DidNotReceive().Delete(Arg.Any<SourceTemplate>());
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
 
-    [Test]
-    public void GetAllForCurrentUser_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
+    private static readonly TestCaseData[] userDependentCalls =
+    [
+        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.GetAllForCurrentUser())).SetArgDisplayNames(nameof(SourceTemplateService.GetAllForCurrentUser)),
+        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.GetAllForCurrentUserAsText("de"))).SetArgDisplayNames(nameof(SourceTemplateService.GetAllForCurrentUserAsText)),
+        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.Create(new SourceTemplateModification()))).SetArgDisplayNames(nameof(SourceTemplateService.Create)),
+        new TestCaseData((Func<SourceTemplateService, Task>)(s => s.Update(1, new SourceTemplateModification()))).SetArgDisplayNames(nameof(SourceTemplateService.Update)),
+    ];
+
+    [TestCaseSource(nameof(userDependentCalls))]
+    public async Task UserDependentCall_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException(Func<SourceTemplateService, Task> call)
     {
-        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
+        userAccountRepository.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.GetAllForCurrentUser());
-    }
+        var exception = Assert.ThrowsAsync<EntityNotFoundException>(() => call(service));
 
-    [Test]
-    public void GetAllForCurrentUserAsText_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
-    {
-        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
-
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.GetAllForCurrentUserAsText("de"));
-    }
-
-    [Test]
-    public async Task Create_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
-    {
-        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
-
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Create(sourceTemplateCreate));
-
-        await sourceTemplateRepositoryMock.DidNotReceive().Create(Arg.Any<SourceTemplate>());
-    }
-
-    [Test]
-    public async Task Update_WhenUserDoesNotExist_ShouldThrowEntityNotFoundException()
-    {
-        userAccountRepositoryMock.GetByEmail(Arg.Any<string>()).Returns((UserAccount)null);
-
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(1, sourceTemplateUpdate));
-
-        await unitOfWorkMock.DidNotReceive().SaveChangesAsync();
+        Assert.That(exception.Message, Is.EqualTo(BackendTexts.CurrentUserAccountNotFound));
+        await sourceTemplateRepository.DidNotReceive().Create(Arg.Any<SourceTemplate>());
+        await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
 
     [Test]
@@ -344,9 +328,9 @@ internal class SourceTemplateServiceTests
     {
         var sourceTemplates = await service.GetAllForCurrentUser();
 
-        identityServiceMock.Received(1).GetCurrentEmail();
-        await sourceTemplateRepositoryMock.Received(1).GetAll(user.Id);
-        mapperMock.Received(1).Map<IEnumerable<SourceTemplateSummary>>(Arg.Any<IEnumerable<SourceTemplate>>());
+        identityService.Received(1).GetCurrentEmail();
+        await sourceTemplateRepository.Received(1).GetAll(user.Id);
+        mapper.Received(1).Map<IEnumerable<SourceTemplateSummary>>(Arg.Any<IEnumerable<SourceTemplate>>());
 
         Assert.That(sourceTemplates, Is.Not.Null);
         Assert.That(sourceTemplates.ToList(), Has.Count.EqualTo(3));
@@ -357,8 +341,8 @@ internal class SourceTemplateServiceTests
     {
         var sourceTemplates = await service.GetAllForCurrentUserAsText("de");
 
-        identityServiceMock.Received(1).GetCurrentEmail();
-        await sourceTemplateRepositoryMock.Received(1).GetAll(user.Id);
+        identityService.Received(1).GetCurrentEmail();
+        await sourceTemplateRepository.Received(1).GetAll(user.Id);
 
         Assert.That(sourceTemplates, Is.Not.Null);
         Assert.That(sourceTemplates.ToList(), Has.Count.EqualTo(2));

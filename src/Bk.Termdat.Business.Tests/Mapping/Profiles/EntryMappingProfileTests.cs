@@ -130,7 +130,21 @@ internal class EntryMappingProfileTests
             Deleted = true,
             Locked = DateTime.UtcNow.AddMinutes(-5),
             LockedBy = "test@test.ch",
-            AdminInfos = [new AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo1" }, new AdminInfo { CreatedBy = null, ModifiedBy = null, Code = "adminInfo2" }],
+            AdminInfos =
+            [
+                new AdminInfo
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Code = "adminInfo1"
+                },
+                new AdminInfo
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Code = "adminInfo2"
+                }
+            ],
             Glossaries = new List<Glossary>()
             {
                 new()

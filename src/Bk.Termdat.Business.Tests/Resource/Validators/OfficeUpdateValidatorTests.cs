@@ -20,7 +20,15 @@ internal class OfficeUpdateValidatorTests
     [Test]
     public void ValidatorShouldHaveErrorsForEmptyModel()
     {
-        var model = new OfficeUpdate { Code = null, DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null };
+        var model = new OfficeUpdate
+        {
+            Code = null,
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null
+        };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Id);

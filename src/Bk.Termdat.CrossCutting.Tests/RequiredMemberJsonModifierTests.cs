@@ -40,8 +40,11 @@ internal class RequiredMemberJsonModifierTests
 
         var model = JsonSerializer.Deserialize<Model>(json, Options);
 
-        Assert.That(model!.Name, Is.EqualTo("x"));
-        Assert.That(model.Count, Is.EqualTo(2));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(model!.Name, Is.EqualTo("x"));
+            Assert.That(model.Count, Is.EqualTo(2));
+        }
     }
 
     private sealed class Model

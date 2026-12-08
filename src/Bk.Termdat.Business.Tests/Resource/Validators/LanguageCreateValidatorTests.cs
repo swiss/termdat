@@ -20,7 +20,15 @@ internal class LanguageCreateValidatorTests
     [Test]
     public void ValidationShouldHaveErrorsForEmptyModel()
     {
-        var model = new LanguageCreate { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, IsoCode = null };
+        var model = new LanguageCreate
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            IsoCode = null
+        };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.IsoCode);

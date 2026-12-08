@@ -38,10 +38,58 @@ internal class UserAccountServiceTests
     private const string Writer = nameof(AuthorizationOptions.Writer);
     private const string Allow = nameof(AuthorizationOptions.Allow);
 
-    private readonly ICollection<Collection> currentCollections = new List<Collection> { new() { CreatedBy = null, ModifiedBy = null, Id = 101, Code = "C01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 102, Code = "C02" } };
-    private readonly ICollection<Glossary> currentGlossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Id = 201, Code = "G01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 202, Code = "G02" } };
+    private readonly ICollection<Collection> currentCollections = new List<Collection>
+    {
+        new()
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 101,
+            Code = "C01"
+        },
+        new()
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 102,
+            Code = "C02"
+        }
+    };
+    private readonly ICollection<Glossary> currentGlossaries = new List<Glossary>
+    {
+        new()
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 201,
+            Code = "G01"
+        },
+        new()
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 202,
+            Code = "G02"
+        }
+    };
 
-    private readonly ICollection<Collection> newCollections = new List<Collection> { new() { CreatedBy = null, ModifiedBy = null, Id = 301, Code = "X01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 302, Code = "X02" } };
+    private readonly ICollection<Collection> newCollections = new List<Collection>
+    {
+        new()
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 301,
+            Code = "X01"
+        },
+        new()
+        {
+            CreatedBy = null,
+            ModifiedBy = null,
+            Id = 302,
+            Code = "X02"
+        }
+    };
     private readonly ICollection<Glossary> newGlossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Id = 401, Code = "Y01" } };
 
     private UserAccountModification userAccountModification;
@@ -77,7 +125,21 @@ internal class UserAccountServiceTests
     [Test]
     public async Task GetAll_WhenCalled_CallsRepository()
     {
-        var userAccounts = new List<UserAccount> { new() { CreatedBy = null, ModifiedBy = null, Email = null }, new() { CreatedBy = null, ModifiedBy = null, Email = null } };
+        var userAccounts = new List<UserAccount>
+        {
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Email = null
+            },
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Email = null
+            }
+        };
         userAccountRepositoryMock.GetAll().Returns(userAccounts);
         var userAccountSummaries = fixture.CreateMany<UserAccountSummary>();
         mapperMock.Map<IEnumerable<UserAccountSummary>>(userAccounts).Returns(userAccountSummaries);
@@ -181,7 +243,21 @@ internal class UserAccountServiceTests
     [Test]
     public async Task GetAllDetails_WhenCalled_ReturnsDetails()
     {
-        var userAccounts = new List<UserAccount> { new() { CreatedBy = null, ModifiedBy = null, Email = null }, new() { CreatedBy = null, ModifiedBy = null, Email = null } };
+        var userAccounts = new List<UserAccount>
+        {
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Email = null
+            },
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Email = null
+            }
+        };
         userAccountRepositoryMock.GetAllDetailed().Returns(userAccounts);
         var detailedUserAccounts = fixture.CreateMany<UserAccountDetail>();
         mapperMock.Map<IEnumerable<UserAccountDetail>>(userAccounts).Returns(detailedUserAccounts);
@@ -368,7 +444,23 @@ internal class UserAccountServiceTests
             ModifiedBy = null,
             Email = null,
             Id = 1,
-            AuthorizedCollections = new List<Collection> { new() { CreatedBy = null, ModifiedBy = null, Id = 301, Code = "X01" }, new() { CreatedBy = null, ModifiedBy = null, Id = 302, Code = "X02" } },
+            AuthorizedCollections = new List<Collection>
+            {
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 301,
+                    Code = "X01"
+                },
+                new()
+                {
+                    CreatedBy = null,
+                    ModifiedBy = null,
+                    Id = 302,
+                    Code = "X02"
+                }
+            },
             AuthorizedGlossaries = new List<Glossary> { new() { CreatedBy = null, ModifiedBy = null, Id = 401, Code = "Y01" } }
         };
 

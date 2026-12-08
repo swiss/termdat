@@ -21,7 +21,15 @@ internal class LanguageUpdateValidatorTests
     [Test]
     public void ValidationShouldHaveErrorsForEmptyModel()
     {
-        var model = new LanguageUpdate { DescriptionDe = null, DescriptionEn = null, DescriptionFr = null, DescriptionIt = null, DescriptionRm = null, IsoCode = null };
+        var model = new LanguageUpdate
+        {
+            DescriptionDe = null,
+            DescriptionEn = null,
+            DescriptionFr = null,
+            DescriptionIt = null,
+            DescriptionRm = null,
+            IsoCode = null
+        };
 
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(m => m.Id);

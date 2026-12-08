@@ -504,6 +504,9 @@
   <data name="EntryTemplateNotFound" xml:space="preserve">
     <value>Aucun modèle avec l'ID='{0}'.</value>
   </data>
+  <data name="CurrentUserAccountNotFound" xml:space="preserve">
+    <value>Aucun compte utilisateur n'existe pour l'utilisateur connecté.</value>
+  </data>
   <data name="MaximumEntryIdsExceededError" xml:space="preserve">
     <value>Le nombre maximum d'ID a été dépassé: {0}.</value>
   </data>

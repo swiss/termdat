@@ -654,7 +654,27 @@ internal class ExcelDataServiceTests
         var languageRepositoryMock = Substitute.For<ILanguageRepository>();
         languageRepositoryMock.GetAll().Returns(new List<Language>
         {
-            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" }, new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" }, new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "en" }
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 1,
+                IsoCode = "de"
+            },
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 2,
+                IsoCode = "fr"
+            },
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 3,
+                IsoCode = "en"
+            }
         });
 
         return new ExcelDataService(
@@ -676,7 +696,27 @@ internal class ExcelDataServiceTests
         var languageRepositoryMock = Substitute.For<ILanguageRepository>();
         languageRepositoryMock.GetAll().Returns(new List<Language>
         {
-            new() { CreatedBy = null, ModifiedBy = null, Id = 1, IsoCode = "de" }, new() { CreatedBy = null, ModifiedBy = null, Id = 2, IsoCode = "fr" }, new() { CreatedBy = null, ModifiedBy = null, Id = 3, IsoCode = "en" }
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 1,
+                IsoCode = "de"
+            },
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 2,
+                IsoCode = "fr"
+            },
+            new()
+            {
+                CreatedBy = null,
+                ModifiedBy = null,
+                Id = 3,
+                IsoCode = "en"
+            }
         });
 
         return new TestableExcelDataService(
