@@ -241,20 +241,7 @@ export class AppComponent implements OnInit, OnDestroy {
         this.informationService.loadApplicationVersion();
 
         if (this.frontendConfig.analytics.enabled) {
-            const matomoTagManagerScript = document.createElement('script');
-            matomoTagManagerScript.type = 'text/javascript';
-            matomoTagManagerScript.setAttribute('nonce', 'MatomoTagManager');
-            matomoTagManagerScript.innerHTML = `
-                <!-- Matomo Tag Manager -->
-                var _mtm = window._mtm = window._mtm || [];
-                _mtm.push({'mtm.startTime': (new Date().getTime()), 'event': 'mtm.Start'});
-                (function() {
-                    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
-                    g.async=true; g.src='${this.frontendConfig.analytics.containerUrl}'; s.parentNode.insertBefore(g,s);
-                })();
-                <!-- End Matomo Tag Manager -->
-            `;
-            document.head.appendChild(matomoTagManagerScript);
+            this.loadMatomoTagManager(this.frontendConfig.analytics.containerUrl);
         }
 
         this.route.queryParams.subscribe(async params => {
@@ -320,5 +307,17 @@ export class AppComponent implements OnInit, OnDestroy {
 
     showHelp(): void {
         this.window.open(this.helpLinks[this.currentLanguage], '_blank');
+    }
+
+    // Loads the container like the Matomo Tag Manager snippet, without an inline script the CSP would block.
+    private loadMatomoTagManager(containerUrl: string): void {
+        const matomoWindow = this.window as Window & {_mtm?: object[]};
+        matomoWindow._mtm = matomoWindow._mtm ?? [];
+        matomoWindow._mtm.push({'mtm.startTime': Date.now(), event: 'mtm.Start'});
+
+        const containerScript = document.createElement('script');
+        containerScript.async = true;
+        containerScript.src = containerUrl;
+        document.head.appendChild(containerScript);
     }
 }

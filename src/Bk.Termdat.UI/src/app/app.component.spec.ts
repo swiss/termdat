@@ -144,6 +144,9 @@ describe('AppComponent', () => {
 
     afterEach(() => {
         jest.clearAllMocks();
+        document.head.querySelectorAll('script[src]').forEach(script => script.remove());
+        delete (windowMock as {_mtm?: object[]})._mtm;
+        configServiceMock.frontendConfig.analytics = {};
     });
 
     it('should create the app', () => {
@@ -253,5 +256,17 @@ describe('AppComponent', () => {
         await fixture.whenStable();
 
         expect(informationServiceMock.loadApplicationVersion).toHaveBeenCalledTimes(1);
+    });
+
+    it('should load the Matomo Tag Manager container without an inline script', () => {
+        const containerUrl = 'https://analytics.example.ch/js/container_test.js';
+        configServiceMock.frontendConfig.analytics = {enabled: true, containerUrl};
+
+        component.ngOnInit();
+
+        const containerScript = document.head.querySelector<HTMLScriptElement>(`script[src="${containerUrl}"]`);
+        expect(containerScript?.async).toBe(true);
+        expect(document.head.querySelectorAll('script:not([src])')).toHaveLength(0);
+        expect((windowMock as {_mtm?: object[]})._mtm).toEqual([{'mtm.startTime': expect.any(Number), event: 'mtm.Start'}]);
     });
 });
