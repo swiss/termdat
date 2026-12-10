@@ -33,7 +33,7 @@ import {DuplicateCheckService} from './duplicate-check.service';
         MatSelect,
     ],
     templateUrl: './duplicate-check.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './duplicate-check.component.scss',
 })
 export class DuplicateCheckComponent implements OnInit {

@@ -30,7 +30,7 @@ import {SourceTemplateFormComponent} from '../source-template-form/source-templa
     selector: 'td-source-template-list',
     templateUrl: './source-template-list.component.html',
     styleUrls: ['./source-template-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatExpansionPanel,
         MatExpansionPanelHeader,

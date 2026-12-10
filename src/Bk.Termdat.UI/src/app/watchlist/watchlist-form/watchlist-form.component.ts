@@ -1,6 +1,6 @@
 import {SelectionModel} from '@angular/cdk/collections';
 import {AsyncPipe, NgClass} from '@angular/common';
-import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatDialog} from '@angular/material/dialog';
@@ -44,7 +44,7 @@ import {WatchlistExtendedEntry} from '../WatchlistExtendedEntry';
     selector: 'td-watchlist-form',
     templateUrl: './watchlist-form.component.html',
     styleUrls: ['./watchlist-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -79,9 +79,9 @@ import {WatchlistExtendedEntry} from '../WatchlistExtendedEntry';
     ],
 })
 export class WatchlistFormComponent implements OnInit, OnDestroy {
-    pageSizeOptions: number[] = authenticatedPageSize;
-    areAllVisibleSelected = false;
-    fieldValueTranslation?: string;
+    readonly pageSizeOptions = signal<number[]>(authenticatedPageSize);
+    readonly areAllVisibleSelected = signal(false);
+    readonly fieldValueTranslation = signal<string | undefined>(undefined);
 
     displayedColumns: string[] = [
         'select',
@@ -96,10 +96,13 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
         'adminInfos',
     ];
     dataSource = new TdMatTableDataSource<WatchlistExtendedEntry>();
+    // The table renders from the data source itself; the buttons around it read these counts.
+    readonly entryCount = signal(0);
+    readonly filteredEntryCount = signal(0);
 
-    isAdmin = false;
-    isWriter = false;
-    isSuperUser = false;
+    readonly isAdmin = signal(false);
+    readonly isWriter = signal(false);
+    readonly isSuperUser = signal(false);
     areAllSelectedDeleted$ = new Observable<boolean>();
     areAllSelectedNotDeleted$ = new Observable<boolean>();
     areAllSuitableForConceptSystemPositionChange$ = new Observable<boolean>();
@@ -123,6 +126,10 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
     }
 
     readonly selection = new SelectionModel<WatchlistExtendedEntry>(true, []);
+    // The selection also changes after a reload, so the template reads it through a signal.
+    readonly selectedEntries = signal<WatchlistExtendedEntry[]>([]);
+    readonly hasSelection = computed(() => this.selectedEntries().length > 0);
+    private readonly selectedEntrySet = computed(() => new Set(this.selectedEntries()));
     private readonly reload = new Subject<void>();
     private readonly filterSubject = new Subject<string>();
     private readonly unsubscribe = new Subject<void>();
@@ -140,9 +147,11 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
     ) {}
 
     ngOnInit(): void {
-        this.authService.isAdmin$.subscribe(admin => (this.isAdmin = admin));
-        this.authService.isWriter$.subscribe(isWriter => (this.isWriter = isWriter));
-        this.authService.isSuperUser$.subscribe(isSuperUser => (this.isSuperUser = isSuperUser));
+        this.authService.isAdmin$.subscribe(admin => this.isAdmin.set(admin));
+        this.authService.isWriter$.subscribe(isWriter => this.isWriter.set(isWriter));
+        this.authService.isSuperUser$.subscribe(isSuperUser => this.isSuperUser.set(isSuperUser));
+
+        this.selection.changed.pipe(takeUntil(this.unsubscribe)).subscribe(() => this.selectedEntries.set(this.selection.selected));
 
         this.conceptSystemService.getConceptSystemDetails().subscribe(cs => {
             this.collectionsWithConceptSystems = cs.map(y => y.collection);
@@ -166,18 +175,22 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
                 });
 
                 this.dataSource.language = currentLang(this.translateService);
+                this.updateEntryCounts();
 
-                this.pageSizeOptions = authenticatedPageSize;
                 if (this.dataSource.data.length > authenticatedPageSize[authenticatedPageSize.length - 1]) {
-                    this.pageSizeOptions = [...authenticatedPageSize, this.dataSource.data.length];
+                    this.pageSizeOptions.set([...authenticatedPageSize, this.dataSource.data.length]);
+                } else {
+                    this.pageSizeOptions.set(authenticatedPageSize);
                 }
 
-                this.fieldValueTranslation = [
-                    this.translateService.instant('field.terminus'),
-                    this.translateService.instant('field.name'),
-                    this.translateService.instant('field.abbreviation'),
-                    this.translateService.instant('field.phraseology'),
-                ].join(', ');
+                this.fieldValueTranslation.set(
+                    [
+                        this.translateService.instant('field.terminus'),
+                        this.translateService.instant('field.name'),
+                        this.translateService.instant('field.abbreviation'),
+                        this.translateService.instant('field.phraseology'),
+                    ].join(', ')
+                );
 
                 this.selection.clear();
 
@@ -208,6 +221,7 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
 
         this.filterSubject.pipe(debounceTime(125), takeUntil(this.unsubscribe)).subscribe(filterText => {
             this.dataSource.filter = filterText.trim().toUpperCase();
+            this.updateEntryCounts();
             this.dataSource.paginator?.firstPage();
             this.updateAreAllVisibleSelected();
         });
@@ -239,8 +253,12 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
         this.filterSubject.next('');
     }
 
+    isSelected(row: WatchlistExtendedEntry): boolean {
+        return this.selectedEntrySet().has(row);
+    }
+
     masterToggle(): void {
-        if (this.areAllVisibleSelected) {
+        if (this.areAllVisibleSelected()) {
             this.selection.deselect(...this.getVisibleItems());
         } else {
             this.selection.select(...this.getVisibleItems());
@@ -451,7 +469,7 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
     }
 
     updateAreAllVisibleSelected() {
-        this.areAllVisibleSelected = this.getVisibleItems().every(i => this.selection.isSelected(i));
+        this.areAllVisibleSelected.set(this.getVisibleItems().every(i => this.selection.isSelected(i)));
     }
 
     openMultipleEdit(): void {
@@ -476,6 +494,11 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
         void this.router.navigate(['watchlist', 'moveContent'], {
             state: {ids: this.selection.selected.map(entry => entry.entryId)},
         });
+    }
+
+    private updateEntryCounts(): void {
+        this.entryCount.set(this.dataSource.data.length);
+        this.filteredEntryCount.set(this.dataSource.filteredData.length);
     }
 
     private getVisibleItems(): WatchlistExtendedEntry[] {

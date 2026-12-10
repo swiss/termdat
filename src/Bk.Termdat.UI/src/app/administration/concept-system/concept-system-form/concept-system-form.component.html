@@ -32,8 +32,8 @@
         </mat-form-field>
 
         <!-- Terminologiesammlung -->
-        @if (collectionOptions) {
-            <td-autocomplete formControlName="collectionId" [options]="collectionOptions" class="search-control">
+        @if (collectionOptions()) {
+            <td-autocomplete formControlName="collectionId" [options]="collectionOptions()" class="search-control">
                 <mat-label>{{ 'field.collection' | translate }}</mat-label>
                 @for (error of form.controls.collectionId.errors | keyvalue; track error.key) {
                     <mat-error>

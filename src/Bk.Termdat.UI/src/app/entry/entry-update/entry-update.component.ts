@@ -1,5 +1,5 @@
 ﻿import {HttpErrorResponse} from '@angular/common/http';
-import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, Signal, signal, ViewChild} from '@angular/core';
 import {FormBuilder, FormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -21,17 +21,19 @@ import {CanLockedComponentDeactivate} from '../entry-locked/CanLockedComponentDe
 import {EntryLockedService} from '../entry-locked/entry-locked.service';
 import {EntryTemplateCreateDialogComponent} from '../entry-template-create-dialog/entry-template-create-dialog.component';
 import {EntryService} from '../entry.service';
+import {formPristine} from '../form-pristine';
 
 @Component({
     selector: 'td-entry-update',
     templateUrl: './entry-update.component.html',
     styleUrls: ['./entry-update.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, EntryFormComponent, TranslatePipe],
 })
 export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeactivate, CanLockedComponentDeactivate {
     form: FormGroup;
-    entry?: EntryModificationDetail;
+    readonly pristine: Signal<boolean>;
+    readonly entry = signal<EntryModificationDetail | undefined>(undefined);
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
 
@@ -39,7 +41,7 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
     private readonly unsubscribe = new Subject<void>();
 
     private get locked() {
-        return !!this.entry?.locked;
+        return !!this.entry()?.locked;
     }
 
     constructor(
@@ -57,6 +59,7 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
         private readonly extendedSearchFilterService: ExtendedSearchFiltersService
     ) {
         this.form = this.formBuilder.group({});
+        this.pristine = formPristine(this.form);
         this.unsavedChangesService.watch(EntryUpdateComponent.ID, this, this.form);
         this.entryLockedService.watch(EntryUpdateComponent.ID, this);
     }
@@ -89,7 +92,7 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
                 takeUntil(this.unsubscribe)
             )
             .subscribe(entry => {
-                this.entry = entry;
+                this.entry.set(entry);
             });
     }
 
@@ -128,7 +131,7 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
     }
 
     close() {
-        void this.router.navigate(['/search/entry', this.entry!.id], {queryParams: this.activatedRoute.snapshot?.queryParams});
+        void this.router.navigate(['/search/entry', this.entry()!.id], {queryParams: this.activatedRoute.snapshot?.queryParams});
     }
 
     canUnload(): boolean {
@@ -148,7 +151,7 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
     }
 
     private unlock(): Observable<boolean> {
-        return this.entryService.unlock(this.entry!.id!).pipe(
+        return this.entryService.unlock(this.entry()!.id!).pipe(
             map(() => true),
             catchError(() => of(false))
         );
@@ -157,7 +160,7 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
     private saveInternal(): Observable<boolean> {
         return this.saveEntry().pipe(
             switchMap(updatedEntry => {
-                this.entry = updatedEntry;
+                this.entry.set(updatedEntry);
                 this.form.markAsPristine();
 
                 return of(true);

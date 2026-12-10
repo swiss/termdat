@@ -85,7 +85,7 @@ describe('EntryFormSynonymComponent', () => {
         fixture = TestBed.createComponent(EntryFormSynonymComponent);
         component = fixture.componentInstance;
 
-        component.form = entryFormService.createLanguageDetailFormGroup(detail);
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup(detail));
         component.title = 'test';
 
         fixture.detectChanges();
@@ -118,7 +118,7 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should update field visibility when form changes', async () => {
-        component.form = entryFormService.createLanguageDetailFormGroup();
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup());
         fixture.detectChanges();
         await fixture.whenStable();
 
@@ -200,7 +200,7 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should get invisible control errors without duplicates', async () => {
-        component.form = entryFormService.createLanguageDetailFormGroup();
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup());
         component._form.markAllAsTouched();
 
         component._form.get('noteSource')?.setValue('test');
@@ -213,7 +213,7 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should only get invisible controls, that are touched', async () => {
-        component._form = entryFormService.createLanguageDetailFormGroup();
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup());
         fixture.detectChanges();
         await fixture.whenStable();
 

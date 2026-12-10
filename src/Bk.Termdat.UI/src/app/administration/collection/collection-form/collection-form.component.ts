@@ -1,6 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -23,7 +23,7 @@ import {ClassificationService} from '../classification.service';
     selector: 'td-collection-form',
     templateUrl: './collection-form.component.html',
     styleUrls: ['./collection-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -45,7 +45,7 @@ import {ClassificationService} from '../classification.service';
 })
 export class CollectionFormComponent implements OnInit, OnDestroy {
     form: UntypedFormGroup;
-    classifications: ClassificationSummary[] = [];
+    readonly classifications = signal<ClassificationSummary[]>([]);
 
     @Input() titleTranslateKey!: string;
     @Input() set collection(value: CollectionModification) {
@@ -94,7 +94,7 @@ export class CollectionFormComponent implements OnInit, OnDestroy {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(classifications => {
-                this.classifications = classifications;
+                this.classifications.set(classifications);
             });
         this.form
             .get('activeApi')!

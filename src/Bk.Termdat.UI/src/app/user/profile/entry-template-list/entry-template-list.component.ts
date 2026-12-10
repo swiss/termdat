@@ -31,7 +31,7 @@ import {TdMatTableDataSource} from '../../../shared/td-mat-table-data-source';
     selector: 'td-entry-template-list',
     templateUrl: './entry-template-list.component.html',
     styleUrls: ['./entry-template-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatExpansionPanel,
         MatExpansionPanelHeader,

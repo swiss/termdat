@@ -13,7 +13,7 @@ import {TemplateMenu} from './TemplateMenu';
     selector: 'td-note-templates',
     imports: [MatIcon, MatIconButton, MatMenu, MatMenuItem, MatTooltip, ObButtonDirective, TranslatePipe, MatMenuTrigger],
     templateUrl: './note-templates.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './note-templates.component.scss',
 })
 export class NoteTemplatesComponent implements OnChanges {

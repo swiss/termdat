@@ -95,13 +95,21 @@ describe('ProfileComponent', () => {
     });
 
     it('should retrieve user info', () => {
-        expect(component.userInfo?.name).toBe(userInfo.name);
-        expect(component.userInfo?.email).toBe(userInfo.email);
-        expect(component.userInfo?.roles).toStrictEqual([configServiceMock.frontendConfig.roles.allow]);
+        expect(component.userInfo()?.name).toBe(userInfo.name);
+        expect(component.userInfo()?.email).toBe(userInfo.email);
+        expect(component.userInfo()?.roles).toStrictEqual([configServiceMock.frontendConfig.roles.allow]);
     });
 
     it('should retrieve source templates', () => {
-        expect(component.userInfo?.sourceTemplates).toBe(sourceTemplates);
+        expect(component.userInfo()?.sourceTemplates).toBe(sourceTemplates);
+    });
+
+    it('should show the template lists after the role changed', () => {
+        fixture.detectChanges();
+
+        expect(component.canManageTemplates()).toBe(true);
+        expect(fixture.nativeElement.querySelector('td-source-template-list')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('td-entry-template-list')).not.toBeNull();
     });
 
     it('should destroy properly', () => {

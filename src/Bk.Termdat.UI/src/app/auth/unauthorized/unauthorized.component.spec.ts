@@ -45,29 +45,31 @@ describe('UnauthorizedComponent', () => {
     });
 
     it('should show access request url with empty roles', async () => {
-        component.showRequestAccessLink = false;
-        component.requestAccessLink = '';
+        component.showRequestAccessLink.set(false);
+        component.requestAccessLink.set('');
         rolesSubject.next([]);
 
         component.ngOnInit();
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.showRequestAccessLink).toBeTruthy();
-        expect(component.requestAccessLink).toBeTruthy();
+        expect(component.showRequestAccessLink()).toBeTruthy();
+        expect(component.requestAccessLink()).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe(component.requestAccessLink());
     });
 
     it('should hide access request url with roles', async () => {
-        component.showRequestAccessLink = false;
-        component.requestAccessLink = '';
+        component.showRequestAccessLink.set(false);
+        component.requestAccessLink.set('');
         rolesSubject.next([Role.SuperUser]);
 
         component.ngOnInit();
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.showRequestAccessLink).toBeFalsy();
-        expect(component.requestAccessLink).toBe('');
+        expect(component.showRequestAccessLink()).toBeFalsy();
+        expect(component.requestAccessLink()).toBe('');
+        expect(fixture.nativeElement.querySelector('a')).toBeNull();
     });
 
     it('should unsubscribe', () => {

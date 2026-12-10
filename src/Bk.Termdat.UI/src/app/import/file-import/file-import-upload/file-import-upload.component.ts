@@ -12,7 +12,7 @@ import {FileSizePipe} from '../../../shared/file-size.pipe';
     templateUrl: './file-import-upload.component.html',
     styleUrls: ['./file-import-upload.component.scss'],
     imports: [ObAlertComponent, MatIcon, NgClass, TranslatePipe, MatProgressBar, DragAndDropUploadDirective],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     providers: [FileSizePipe, ObTranslateParamsPipe],
 })
 export class FileImportUploadComponent {

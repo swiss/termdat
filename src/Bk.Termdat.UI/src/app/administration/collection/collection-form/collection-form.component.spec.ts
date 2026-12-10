@@ -83,7 +83,7 @@ describe('CollectionFormComponent', () => {
 
         expect(classificationServiceMock.getClassifications).toHaveBeenCalledTimes(1);
 
-        expect(component.classifications).toEqual(classifications);
+        expect(component.classifications()).toEqual(classifications);
     });
 
     it('should reload master data after language change', () => {

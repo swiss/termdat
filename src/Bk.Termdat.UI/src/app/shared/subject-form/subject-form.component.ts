@@ -1,5 +1,6 @@
-import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, Signal, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {MatTooltip} from '@angular/material/tooltip';
@@ -7,8 +8,8 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
 import {DomainSummary} from 'api/DomainSummary';
 import {SubjectSummary} from 'api/SubjectSummary';
-import {Subject} from 'rxjs';
-import {catchError, switchMap, takeUntil} from 'rxjs/operators';
+import {ReplaySubject, Subject} from 'rxjs';
+import {catchError, map, startWith, switchMap, takeUntil} from 'rxjs/operators';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
 import {currentLang} from '../current-lang';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
@@ -17,24 +18,47 @@ import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
     selector: 'td-subject-form',
     templateUrl: './subject-form.component.html',
     styleUrls: ['./subject-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [SubjectEntryComponent, ReactiveFormsModule, MatIconButton, ObButtonDirective, MatTooltip, MatIcon, TranslatePipe],
 })
 export class SubjectFormComponent implements OnInit, OnDestroy {
-    @Input() formArray!: UntypedFormArray;
+    @Input({required: true}) set formArray(formArray: UntypedFormArray) {
+        this._formArray = formArray;
+        this.formArrayChanges.next(formArray);
+    }
+    get formArray(): UntypedFormArray {
+        return this._formArray;
+    }
     @Input() entryDomains: DomainSummary[] = [];
     @Input() entrySubjects: SubjectSummary[] = [];
     @Input() required: boolean = true;
 
-    subjects: SubjectSummary[] = [];
+    readonly subjects = signal<SubjectSummary[]>([]);
+    readonly controls: Signal<AbstractControl[]>;
 
+    private _formArray!: UntypedFormArray;
+    private readonly formArrayChanges = new ReplaySubject<UntypedFormArray>(1);
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
         private readonly formBuilder: UntypedFormBuilder,
         private readonly termdatClassificationService: TermdatClassificationService,
         private readonly translateService: TranslateService
-    ) {}
+    ) {
+        // The rows follow the form array: adding or removing a control emits valueChanges,
+        // also when the parent changes the array from code.
+        this.controls = toSignal(
+            this.formArrayChanges.pipe(
+                switchMap(formArray =>
+                    formArray.valueChanges.pipe(
+                        startWith(null),
+                        map(() => [...formArray.controls])
+                    )
+                )
+            ),
+            {initialValue: [], equal: haveSameElements}
+        );
+    }
 
     ngOnInit(): void {
         this.termdatClassificationService
@@ -44,7 +68,7 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(subjects => {
-                this.subjects = subjects.sort((a, b) => a.name.localeCompare(b.name, currentLang(this.translateService), {sensitivity: 'accent'}));
+                this.subjects.set(subjects.sort((a, b) => a.name.localeCompare(b.name, currentLang(this.translateService), {sensitivity: 'accent'})));
                 this.setupForm(this.entrySubjects);
             });
 
@@ -53,7 +77,7 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
                 switchMap(() => this.termdatClassificationService.getSubjects()),
                 takeUntil(this.unsubscribe)
             )
-            .subscribe(subjects => (this.subjects = subjects));
+            .subscribe(subjects => this.subjects.set(subjects));
     }
 
     ngOnDestroy(): void {
@@ -100,4 +124,8 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
         this.formArray.markAsDirty();
         this.formArray.markAsTouched();
     }
+}
+
+function haveSameElements(a: readonly AbstractControl[], b: readonly AbstractControl[]): boolean {
+    return a.length === b.length && a.every((control, index) => control === b[index]);
 }

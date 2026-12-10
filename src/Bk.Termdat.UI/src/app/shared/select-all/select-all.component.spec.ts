@@ -27,8 +27,8 @@ describe('SelectAllComponent', () => {
 
         fixture = TestBed.createComponent(SelectAllComponent);
         component = fixture.componentInstance;
-        component.selectControl = selectControl;
-        component.values = [1, 2, 3, 4, 5];
+        fixture.componentRef.setInput('selectControl', selectControl);
+        fixture.componentRef.setInput('values', [1, 2, 3, 4, 5]);
 
         fixture.detectChanges();
     });
@@ -42,36 +42,50 @@ describe('SelectAllComponent', () => {
     });
 
     it('should initialize isChecked and isIndeterminate', () => {
-        expect(component.isChecked).toEqual(false);
-        expect(component.isIndeterminate).toEqual(false);
+        expect(component.isChecked()).toEqual(false);
+        expect(component.isIndeterminate()).toEqual(false);
     });
 
     it('should set isChecked correctly', () => {
         selectControl.setValue([1]);
-        expect(component.isChecked).toEqual(false);
+        expect(component.isChecked()).toEqual(false);
 
         selectControl.setValue(component.values);
-        expect(component.isChecked).toEqual(true);
+        expect(component.isChecked()).toEqual(true);
 
         selectControl.setValue([1, 2, 3]);
-        expect(component.isChecked).toEqual(false);
+        expect(component.isChecked()).toEqual(false);
 
         selectControl.setValue([]);
-        expect(component.isChecked).toEqual(false);
+        expect(component.isChecked()).toEqual(false);
     });
 
     it('should set isIndeterminate correctly', () => {
         selectControl.setValue([1]);
-        expect(component.isIndeterminate).toEqual(true);
+        expect(component.isIndeterminate()).toEqual(true);
 
         selectControl.setValue(component.values);
-        expect(component.isIndeterminate).toEqual(false);
+        expect(component.isIndeterminate()).toEqual(false);
 
         selectControl.setValue([1, 2, 3]);
-        expect(component.isIndeterminate).toEqual(true);
+        expect(component.isIndeterminate()).toEqual(true);
 
         selectControl.setValue([]);
-        expect(component.isIndeterminate).toEqual(false);
+        expect(component.isIndeterminate()).toEqual(false);
+    });
+
+    it('should render the state when the value is set from outside', async () => {
+        const checkbox = fixture.debugElement.query(By.directive(MatCheckbox)).componentInstance as MatCheckbox;
+
+        selectControl.setValue([1]);
+        await fixture.whenStable();
+        expect(checkbox.indeterminate).toEqual(true);
+        expect(checkbox.checked).toEqual(false);
+
+        selectControl.setValue(component.values);
+        await fixture.whenStable();
+        expect(checkbox.indeterminate).toEqual(false);
+        expect(checkbox.checked).toEqual(true);
     });
 
     it('should set all values when checkbox is not checked on click', () => {

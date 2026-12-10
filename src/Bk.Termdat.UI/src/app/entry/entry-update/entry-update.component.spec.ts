@@ -2,7 +2,7 @@ import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/commo
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
-import {MatButtonModule} from '@angular/material/button';
+import {MatButton, MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap, Router, RouterModule} from '@angular/router';
@@ -155,8 +155,10 @@ describe('EntryUpdateComponent', () => {
 
         component = fixture.componentInstance;
         fixture.detectChanges();
-        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
         paramMapSubject.next(convertToParamMap({id: '1'}));
+        // Render the loaded entry first, so the view query does not replace the fake form component afterwards.
+        fixture.detectChanges();
+        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
     });
 
     afterEach(() => {
@@ -266,7 +268,7 @@ describe('EntryUpdateComponent', () => {
     });
 
     it('loads entry on init and when id changes', () => {
-        expect(component.entry).toEqual(entry);
+        expect(component.entry()).toEqual(entry);
         expect(entryServiceMock.getModification).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getModification).toHaveBeenCalledWith(1);
 
@@ -298,9 +300,11 @@ describe('EntryUpdateComponent', () => {
         let buttons = fixture.debugElement.queryAll(By.css('.buttons-bar > button'));
 
         expect(buttons).toBeTruthy();
-        expect(buttons.length).toEqual(2);
+        // Create template, save and (once the entry is loaded) close
+        expect(buttons.length).toEqual(3);
 
         let saveButton = buttons[1];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(true);
 
         expect(component.form.pristine).toEqual(true);
 
@@ -311,6 +315,7 @@ describe('EntryUpdateComponent', () => {
         buttons = fixture.debugElement.queryAll(By.css('.buttons-bar > button'));
 
         saveButton = buttons[1];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(false);
         expect(component.form.pristine).toEqual(false);
         expect(saveButton).toBeTruthy();
     });
@@ -342,7 +347,7 @@ describe('EntryUpdateComponent', () => {
     it('should get canLockedUnload', () => {
         expect(component.canLockedUnload()).toEqual(false);
 
-        component.entry = undefined;
+        component.entry.set(undefined);
 
         expect(component.canLockedUnload()).toEqual(true);
     });
@@ -371,7 +376,7 @@ describe('EntryUpdateComponent', () => {
     });
 
     it('should not unlock when entry is not locked on canLockedDeactivate', () => {
-        component.entry = undefined;
+        component.entry.set(undefined);
         component.canLockedDeactivate().subscribe();
 
         expect(entryServiceMock.unlock).toHaveBeenCalledTimes(0);

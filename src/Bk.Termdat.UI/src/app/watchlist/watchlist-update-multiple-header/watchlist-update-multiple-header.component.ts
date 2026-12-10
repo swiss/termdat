@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -28,7 +28,7 @@ import {WatchlistService} from '../watchlist.service';
     selector: 'td-watchlist-update-multiple-header',
     templateUrl: './watchlist-update-multiple-header.component.html',
     styleUrls: ['./watchlist-update-multiple-header.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -50,10 +50,10 @@ import {WatchlistService} from '../watchlist.service';
 })
 export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy {
     @ViewChild(SubjectFormComponent) subjectForm!: SubjectFormComponent;
-    offices: OfficeSummary[] = [];
-    collections: CollectionSummary[] = [];
-    reliabilities: Option[] = [];
-    states: Option[] = [];
+    readonly offices = signal<OfficeSummary[]>([]);
+    readonly collections = signal<CollectionSummary[]>([]);
+    readonly reliabilities = signal<Option[]>([]);
+    readonly states = signal<Option[]>([]);
 
     form: UntypedFormGroup;
 
@@ -104,10 +104,10 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
                 ),
                 takeUntil(this.unsubscribe),
                 tap(({collections, offices, states, reliabilities}) => {
-                    this.offices = offices;
-                    this.states = states;
-                    this.collections = collections.slice(0);
-                    this.reliabilities = reliabilities;
+                    this.offices.set(offices);
+                    this.states.set(states);
+                    this.collections.set(collections.slice(0));
+                    this.reliabilities.set(reliabilities);
                 })
             )
             .subscribe();

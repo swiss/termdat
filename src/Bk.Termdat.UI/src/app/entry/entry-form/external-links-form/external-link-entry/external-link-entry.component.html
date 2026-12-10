@@ -2,7 +2,7 @@
     <mat-form-field class="span-3">
         <mat-label>{{ 'field.externalLinkType' | translate }}</mat-label>
         <mat-select formControlName="type">
-            @for (option of externalLinkTypes; track option.id) {
+            @for (option of externalLinkTypes(); track option.id) {
                 <mat-option [value]="option.id">{{ option.name }}</mat-option>
             }
         </mat-select>

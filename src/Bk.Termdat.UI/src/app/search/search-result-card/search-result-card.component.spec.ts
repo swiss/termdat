@@ -1,7 +1,8 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatCheckbox, MatCheckboxModule} from '@angular/material/checkbox';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {RouterModule} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {EntrySummary} from 'api/EntrySummary';
@@ -102,7 +103,7 @@ describe('SearchResultCardComponent', () => {
     beforeEach(() => {
         fixture = TestBed.createComponent(SearchResultCardComponent);
         component = fixture.componentInstance;
-        component.result = searchResultAch;
+        fixture.componentRef.setInput('result', searchResultAch);
         fixture.detectChanges();
     });
 
@@ -128,17 +129,17 @@ describe('SearchResultCardComponent', () => {
     });
 
     it('should mark other office as not ACH', () => {
-        component.result = searchResultNotAch;
+        fixture.componentRef.setInput('result', searchResultNotAch);
         expect(component.isMainOffice).toBe(false);
     });
 
     it('should mark entry as non validated', () => {
-        component.result = searchResultNotAch;
+        fixture.componentRef.setInput('result', searchResultNotAch);
         expect(component.isValidated).toBe(false);
     });
 
     it('should enable permission to add to watchlist correctly', () => {
-        component.result = searchResultNotAch;
+        fixture.componentRef.setInput('result', searchResultNotAch);
         expect(component.canBeAddedToWatchList).toBe(false);
     });
 
@@ -173,7 +174,7 @@ describe('SearchResultCardComponent', () => {
         vi.useFakeTimers();
         vi.spyOn(component['unsubscribe'], 'next');
 
-        component.result = searchResultAch;
+        fixture.componentRef.setInput('result', {...searchResultAch});
 
         expect(component['unsubscribe'].next).toHaveBeenCalled();
 
@@ -183,12 +184,12 @@ describe('SearchResultCardComponent', () => {
 
         vi.advanceTimersByTime(300);
         expect(watchlistServiceMock.isWatchlistItem).toHaveBeenCalled();
-        expect(component.isWatchlistItem).toBe(true);
+        expect(component.isWatchlistItem()).toBe(true);
 
         // isAuth and not isWatchlistItem
         isWatchlistItemMockSubject.next(false);
         vi.advanceTimersByTime(300);
-        expect(component.isWatchlistItem).toBe(false);
+        expect(component.isWatchlistItem()).toBe(false);
 
         // not isAuth
         watchlistServiceMock.isWatchlistItem.mockClear();
@@ -197,11 +198,25 @@ describe('SearchResultCardComponent', () => {
 
         vi.advanceTimersByTime(300);
         expect(watchlistServiceMock.isWatchlistItem).not.toHaveBeenCalled();
-        expect(component.isWatchlistItem).toBe(false);
+        expect(component.isWatchlistItem()).toBe(false);
+    });
+
+    it('should render the watchlist state emitted by the service', () => {
+        isAuthSubject.next(true);
+        isWatchlistItemMockSubject.next(false);
+        fixture.detectChanges();
+
+        const checkbox = fixture.debugElement.query(By.css('mat-checkbox')).componentInstance as MatCheckbox;
+        expect(checkbox.checked).toBe(false);
+
+        isWatchlistItemMockSubject.next(true);
+        fixture.detectChanges();
+
+        expect(checkbox.checked).toBe(true);
     });
 
     it('should add to watchlist on toggle', () => {
-        component.isWatchlistItem = false;
+        component.isWatchlistItem.set(false);
 
         component.toggleWatchlistItem();
 
@@ -210,7 +225,7 @@ describe('SearchResultCardComponent', () => {
     });
 
     it('should remove from watchlist on toggle', () => {
-        component.isWatchlistItem = true;
+        component.isWatchlistItem.set(true);
 
         component.toggleWatchlistItem();
 

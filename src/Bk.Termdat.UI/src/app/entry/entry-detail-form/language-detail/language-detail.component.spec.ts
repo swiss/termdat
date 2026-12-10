@@ -30,7 +30,7 @@ describe('LanguageDetailComponent', () => {
     beforeEach(() => {
         fixture = TestBed.createComponent(LanguageDetailComponent);
         component = fixture.componentInstance;
-        component.languageDetail = langDetMock;
+        fixture.componentRef.setInput('languageDetail', langDetMock);
         fixture.detectChanges();
     });
 

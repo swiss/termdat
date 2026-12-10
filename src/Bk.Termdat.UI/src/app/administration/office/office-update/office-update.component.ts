@@ -1,4 +1,4 @@
-import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {switchMap, tap} from 'rxjs/operators';
@@ -12,11 +12,11 @@ import {OfficeService} from '../office.service';
     selector: 'td-office-update',
     templateUrl: './office-update.component.html',
     styleUrls: ['./office-update.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [OfficeFormComponent],
 })
 export class OfficeUpdateComponent implements OnInit {
-    public office!: OfficeModification;
+    readonly office = signal<OfficeModification | undefined>(undefined);
 
     constructor(
         private readonly officeService: OfficeService,
@@ -41,7 +41,7 @@ export class OfficeUpdateComponent implements OnInit {
                     return this.officeService.get(officeId).pipe(
                         tap({
                             next: data => {
-                                this.office = data;
+                                this.office.set(data);
                             },
                             error: error => {
                                 this.errorService.handleHttpError(error, 'collection.notification.saveError');
@@ -55,7 +55,7 @@ export class OfficeUpdateComponent implements OnInit {
     }
 
     save(update: OfficeModification): void {
-        const officeUpdate = {...this.office, ...update};
+        const officeUpdate = {...this.office(), ...update};
         this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
         this.officeService.update(officeUpdate).subscribe({
             next: () => {

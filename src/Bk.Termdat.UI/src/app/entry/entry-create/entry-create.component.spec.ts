@@ -2,7 +2,7 @@ import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/commo
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
-import {MatButtonModule} from '@angular/material/button';
+import {MatButton, MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {By} from '@angular/platform-browser';
 import {Router} from '@angular/router';
@@ -219,6 +219,7 @@ describe('CreateComponent', () => {
         expect(buttons.length).toEqual(4);
 
         let saveButton = buttons[2];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(true);
 
         expect(component.form.pristine).toEqual(true);
 
@@ -229,6 +230,7 @@ describe('CreateComponent', () => {
         buttons = fixture.debugElement.queryAll(By.css('.buttons-bar > button'));
 
         saveButton = buttons[2];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(false);
         expect(component.form.pristine).toEqual(false);
         expect(saveButton).toBeTruthy();
     });

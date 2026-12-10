@@ -13,11 +13,11 @@
         @if ((isAuthenticated$ | async) && canBeAddedToWatchList) {
             <mat-checkbox
                 class="watchlist-checkbox"
-                [checked]="isWatchlistItem"
+                [checked]="isWatchlistItem()"
                 [color]="'accent'"
                 (change)="toggleWatchlistItem()"
                 (click)="$event.stopPropagation()"
-                [matTooltip]="(isWatchlistItem ? 'entry.watchlist.removeEntry' : 'entry.watchlist.addEntry') | translate"
+                [matTooltip]="(isWatchlistItem() ? 'entry.watchlist.removeEntry' : 'entry.watchlist.addEntry') | translate"
                 matTooltipPosition="right"
             />
         }

@@ -9,7 +9,7 @@
     <form [formGroup]="templateSelectionForm">
         <mat-form-field>
             <mat-select formControlName="entryTemplateId">
-                @for (entryTemplate of entryTemplates; track entryTemplate.id) {
+                @for (entryTemplate of entryTemplates(); track entryTemplate.id) {
                     <mat-option [value]="entryTemplate.id">{{ entryTemplate.templateName }}</mat-option>
                 }
             </mat-select>

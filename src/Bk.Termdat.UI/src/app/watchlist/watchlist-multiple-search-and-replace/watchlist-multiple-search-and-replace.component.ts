@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, Inject, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, Inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -27,7 +27,7 @@ import {WatchlistService} from '../watchlist.service';
     selector: 'td-watchlist-multiple-search-and-replace',
     templateUrl: './watchlist-multiple-search-and-replace.component.html',
     styleUrls: ['./watchlist-multiple-search-and-replace.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -50,8 +50,8 @@ import {WatchlistService} from '../watchlist.service';
 export class WatchlistMultipleSearchAndReplaceComponent implements OnInit, OnDestroy {
     form: UntypedFormGroup;
     languageControl: AbstractControl;
-    languageOptions: LanguageSummary[] = [];
-    languageOptionValues: number[] = [];
+    readonly languageOptions = signal<LanguageSummary[]>([]);
+    readonly languageOptionValues = computed(() => this.languageOptions().map(languageOption => languageOption.id));
     languageOptionDefaultValues: number[] = [];
     ids: number[] = [];
     private readonly unsubscribe = new Subject<void>();
@@ -135,9 +135,8 @@ export class WatchlistMultipleSearchAndReplaceComponent implements OnInit, OnDes
         this.languageService.languageSummaries$
             .pipe(
                 tap(languageOptions => {
-                    this.languageOptions = languageOptions;
-                    this.languageOptionValues = this.languageOptions.map(lo => lo.id);
-                    this.languageOptionDefaultValues = this.languageOptions
+                    this.languageOptions.set(languageOptions);
+                    this.languageOptionDefaultValues = languageOptions
                         .filter(l => ['DE', 'FR', 'IT', 'EN', 'RM'].includes(l.isoCode.toUpperCase()))
                         .map(lo => lo.id);
                     const storedLanguages = this.localStorage.getItem(StorageKeys.SELECTED_SEARCH_AND_REPLACE_LANGUAGES_LOCAL_STORAGE_KEY);

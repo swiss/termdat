@@ -71,9 +71,9 @@ describe('SubjectEntryComponent', () => {
 
         fixture = TestBed.createComponent(SubjectEntryComponent);
         component = fixture.componentInstance;
-        component.formGroup = formGroup;
-        component.subjects = subjects;
-        component.entrySubject = subjects[0];
+        fixture.componentRef.setInput('formGroup', formGroup);
+        fixture.componentRef.setInput('subjects', subjects);
+        fixture.componentRef.setInput('entrySubject', subjects[0]);
 
         fixture.detectChanges();
     });
@@ -111,5 +111,15 @@ describe('SubjectEntryComponent', () => {
         removeButton.triggerEventHandler('click', {});
 
         expect(removeCounter).toEqual(1);
+    });
+
+    it('should show the subject error when the parent sets an error from code', () => {
+        expect(errorServiceMock.getControlError).not.toHaveBeenCalled();
+
+        // setErrors does not write to a value accessor; the form directives track the status as a signal.
+        formGroup.controls.subject.setErrors({required: true});
+        fixture.detectChanges();
+
+        expect(errorServiceMock.getControlError).toHaveBeenCalled();
     });
 });

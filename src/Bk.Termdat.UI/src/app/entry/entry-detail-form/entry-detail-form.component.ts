@@ -1,5 +1,5 @@
 import {NgClass} from '@angular/common';
-import {AfterViewChecked, ChangeDetectorRef, Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatCheckbox} from '@angular/material/checkbox';
@@ -24,7 +24,7 @@ import {EntryDetailComponent} from './entry-detail/entry-detail.component';
     selector: 'td-entry-detail-form',
     templateUrl: './entry-detail-form.component.html',
     styleUrls: ['./entry-detail-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatCheckbox,
@@ -40,12 +40,12 @@ import {EntryDetailComponent} from './entry-detail/entry-detail.component';
         TranslatePipe,
     ],
 })
-export class EntryDetailFormComponent implements OnInit, AfterViewChecked, OnDestroy {
-    currentEntry: EntryDetail | undefined;
-    canCreateAndDeleteAndUpdate = false;
-    hideHeadData = false;
+export class EntryDetailFormComponent implements OnInit, OnDestroy {
+    readonly currentEntry = signal<EntryDetail | undefined>(undefined);
+    readonly canCreateAndDeleteAndUpdate = signal(false);
+    readonly hideHeadData = signal(false);
 
-    currentDisplay: DisplayMode = DisplayMode.Complete;
+    readonly currentDisplay = signal<DisplayMode>(DisplayMode.Complete);
 
     form: UntypedFormGroup;
 
@@ -60,16 +60,11 @@ export class EntryDetailFormComponent implements OnInit, AfterViewChecked, OnDes
         private readonly activatedRoute: ActivatedRoute,
         private readonly translateService: TranslateService,
         private readonly searchService: SearchService,
-        private readonly displayService: DisplayService,
-        private readonly changeDetectorRef: ChangeDetectorRef
+        private readonly displayService: DisplayService
     ) {
         this.form = this.formBuilder.group({
             displayOptions: null,
         });
-    }
-
-    ngAfterViewChecked(): void {
-        this.changeDetectorRef.detectChanges();
     }
 
     ngOnInit(): void {
@@ -82,10 +77,10 @@ export class EntryDetailFormComponent implements OnInit, AfterViewChecked, OnDes
                 }),
                 distinctUntilChanged()
             ),
-            this.translateService.onLangChange.pipe(switchMap(() => of(this.currentEntry?.id ?? 0))),
+            this.translateService.onLangChange.pipe(switchMap(() => of(this.currentEntry()?.id ?? 0))),
             // This observable is used to reload the current entry, since filters for languages could have changed when search button is pressed
             // Reason: Angular does not re-emit on paramMap if the parameter has not changed on .navigate()
-            this.entryService.entrySelected$.pipe(filter((id: number) => !!this.currentEntry && this.currentEntry.id === id))
+            this.entryService.entrySelected$.pipe(filter((id: number) => !!this.currentEntry() && this.currentEntry()!.id === id))
         )
             .pipe(
                 takeUntil(this.unsubscribe),
@@ -101,11 +96,11 @@ export class EntryDetailFormComponent implements OnInit, AfterViewChecked, OnDes
                 })
             )
             .subscribe(entry => {
-                this.currentEntry = entry;
+                this.currentEntry.set(entry);
             });
 
         this.authService.roles$.subscribe(roles => {
-            this.canCreateAndDeleteAndUpdate = roles.length > 0;
+            this.canCreateAndDeleteAndUpdate.set(roles.length > 0);
         });
 
         this.setCurrentDisplay();
@@ -134,13 +129,13 @@ export class EntryDetailFormComponent implements OnInit, AfterViewChecked, OnDes
     }
 
     private setCurrentDisplay() {
-        this.currentDisplay = this.displayService.getDisplayMode();
-        this.form.controls.displayOptions.patchValue(this.currentDisplay);
+        this.currentDisplay.set(this.displayService.getDisplayMode());
+        this.form.controls.displayOptions.patchValue(this.currentDisplay());
     }
 
     private changeDisplay(view: DisplayMode) {
         // write to local storage
         this.displayService.setDisplayMode(view);
-        this.currentDisplay = view;
+        this.currentDisplay.set(view);
     }
 }

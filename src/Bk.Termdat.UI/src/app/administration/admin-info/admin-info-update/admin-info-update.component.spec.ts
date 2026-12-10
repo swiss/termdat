@@ -2,8 +2,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {AdminInfoModification} from 'api/AdminInfoModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {AdminInfoFormComponent} from '../admin-info-form/admin-info-form.component';
@@ -94,5 +95,20 @@ describe('AdminInfoUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should render the form when the adminInfo arrives after the first render', async () => {
+        const adminInfo = new Subject<AdminInfoModification>();
+        adminInfoServiceMock.get.mockReturnValue(adminInfo);
+        fixture = TestBed.createComponent(AdminInfoUpdateComponent);
+        fixture.detectChanges();
+        expect(fixture.debugElement.query(By.directive(AdminInfoFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as AdminInfoModification;
+        adminInfo.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(AdminInfoFormComponent)).componentInstance as AdminInfoFormComponent;
+        expect(form.adminInfo).toEqual(loaded);
     });
 });

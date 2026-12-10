@@ -19,7 +19,7 @@ import {TdMatTableDataSource} from '../../../shared/td-mat-table-data-source';
     selector: 'td-file-import-error',
     templateUrl: './file-import-error.component.html',
     styleUrls: ['./file-import-error.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ObAlertComponent,
         MatTable,

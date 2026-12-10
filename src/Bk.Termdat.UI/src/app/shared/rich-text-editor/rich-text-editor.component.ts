@@ -15,7 +15,7 @@ import {ConfigsService} from '../../config.service';
     ],
     templateUrl: './rich-text-editor.component.html',
     styleUrl: './rich-text-editor.component.scss',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
 })
 export class RichTextEditorComponent {

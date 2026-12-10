@@ -1,6 +1,6 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
-import {MatButtonModule} from '@angular/material/button';
+import {MatButton, MatButtonModule} from '@angular/material/button';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap, Router, RouterModule} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
@@ -123,8 +123,10 @@ describe('EntryCopyComponent', () => {
         component = fixture.componentInstance;
 
         fixture.detectChanges();
-        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
         paramMapSubject.next(convertToParamMap({id: '1'}));
+        // Render the loaded entry first, so the view query does not replace the fake form component afterwards.
+        fixture.detectChanges();
+        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
     });
 
     afterEach(() => {
@@ -184,7 +186,7 @@ describe('EntryCopyComponent', () => {
 
     it('loads entry on init and when id changes', () => {
         const expectedEntry = {...entry, id: undefined, concurrencyToken: undefined, lenochClassifications: []};
-        expect(component.entry).toEqual(expectedEntry);
+        expect(component.entry()).toEqual(expectedEntry);
         expect(entryServiceMock.getModification).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getModification).toHaveBeenCalledWith(1);
 
@@ -204,6 +206,7 @@ describe('EntryCopyComponent', () => {
 
         expect(component.form.dirty).toBeFalsy();
         let saveButton = fixture.debugElement.query(By.css('.buttons-bar > button'));
+        expect(saveButton.injector.get(MatButton).disabled).toBe(true);
         expect(saveButton).toBeTruthy();
         expect(component.form.pristine).toEqual(true);
 
@@ -212,6 +215,7 @@ describe('EntryCopyComponent', () => {
         await fixture.whenStable();
 
         saveButton = fixture.debugElement.query(By.css('.buttons-bar > button'));
+        expect(saveButton.injector.get(MatButton).disabled).toBe(false);
         expect(component.form.pristine).toEqual(false);
         expect(saveButton).toBeTruthy();
     });

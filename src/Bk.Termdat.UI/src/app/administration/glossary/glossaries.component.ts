@@ -49,7 +49,7 @@ type GlossaryColumnKey = GlossaryColumn['key'];
     selector: 'td-glossaries',
     templateUrl: './glossaries.component.html',
     styleUrls: ['./glossaries.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

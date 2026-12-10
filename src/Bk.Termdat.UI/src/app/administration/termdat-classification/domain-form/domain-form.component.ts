@@ -17,7 +17,7 @@ import {map, startWith} from 'rxjs/operators';
     selector: 'td-classification-domain-form',
     templateUrl: './domain-form.component.html',
     styleUrls: ['./domain-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatFormField,

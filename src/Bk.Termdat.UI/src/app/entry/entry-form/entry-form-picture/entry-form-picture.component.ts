@@ -1,6 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {NgClass} from '@angular/common';
-import {Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidatorFn} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -24,7 +24,7 @@ import {PictureChange} from './PictureChange';
     selector: 'td-entry-form-picture',
     templateUrl: './entry-form-picture.component.html',
     styleUrls: ['./entry-form-picture.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         NgClass,
         MatButton,
@@ -48,19 +48,19 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
     @Input() form!: UntypedFormGroup;
     @Output() readonly pictureChanged = new EventEmitter<PictureChange | null>();
 
-    loading = false;
-    error: PictureUploadError | undefined;
+    readonly loading = signal(false);
+    readonly error = signal<PictureUploadError | undefined>(undefined);
     PictureUploadError = PictureUploadError;
     displaySize: number;
-    pictureData: string | undefined;
-    timestamp: number;
+    readonly pictureData = signal<string | undefined>(undefined);
+    readonly timestamp = signal(EntryFormPictureComponent.getTimestamp());
 
     _picture?: PictureDetail;
     @Input() set picture(value: PictureDetail | undefined) {
         this._picture = value;
         if (this.form) {
             this.modelToForm(value);
-            this.error = undefined;
+            this.error.set(undefined);
         }
     }
 
@@ -75,7 +75,6 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
         @Inject(CONSOLE) private readonly console: Console
     ) {
         this.displaySize = EntryFormPictureComponent.MAX_FILE_SIZE_UPLOAD;
-        this.timestamp = EntryFormPictureComponent.getTimestamp();
     }
 
     ngOnInit(): void {
@@ -83,7 +82,7 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
 
         this.pictureChanged.pipe(takeUntil(this.unsubscribe)).subscribe(value => {
             this.form.controls.image.setValue(value !== null);
-            this.pictureData = value?.data;
+            this.pictureData.set(value?.data);
 
             this.markForm();
         });
@@ -109,11 +108,11 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
 
     onFileChange(event: Event): void {
         if (!event?.target) {
-            this.error = PictureUploadError.General;
+            this.error.set(PictureUploadError.General);
             return;
         }
 
-        this.loading = true;
+        this.loading.set(true);
         const target = event.target as HTMLInputElement;
         const files = target.files as FileList;
 
@@ -121,7 +120,7 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
     }
 
     onFileDropped(files: FileList): void {
-        this.loading = true;
+        this.loading.set(true);
         this.readFile(files);
     }
 
@@ -151,31 +150,31 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
     }
 
     private readFile(files: FileList): void {
-        this.error = undefined;
+        this.error.set(undefined);
 
         if (!files?.length) {
-            this.error = PictureUploadError.General;
-            this.loading = false;
+            this.error.set(PictureUploadError.General);
+            this.loading.set(false);
             return;
         }
 
         if (files.length > 1) {
-            this.error = PictureUploadError.Multiple;
-            this.loading = false;
+            this.error.set(PictureUploadError.Multiple);
+            this.loading.set(false);
             return;
         }
 
         const file = files.item(0);
 
         if (!EntryFormPictureComponent.ALLOWED_TYPES_UPLOAD.includes(file!.type)) {
-            this.error = PictureUploadError.FileType;
-            this.loading = false;
+            this.error.set(PictureUploadError.FileType);
+            this.loading.set(false);
             return;
         }
 
         if (file!.size > EntryFormPictureComponent.MAX_FILE_SIZE_UPLOAD) {
-            this.error = PictureUploadError.Size;
-            this.loading = false;
+            this.error.set(PictureUploadError.Size);
+            this.loading.set(false);
             return;
         }
 
@@ -184,8 +183,8 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
 
         reader.onload = () => {
             const data = reader.result as string;
-            this.loading = false;
-            this.timestamp = EntryFormPictureComponent.getTimestamp();
+            this.loading.set(false);
+            this.timestamp.set(EntryFormPictureComponent.getTimestamp());
 
             this.pictureChanged.emit({
                 file,
@@ -194,8 +193,8 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
         };
 
         reader.onerror = error => {
-            this.error = PictureUploadError.General;
-            this.loading = false;
+            this.error.set(PictureUploadError.General);
+            this.loading.set(false);
             this.console.error(error);
         };
     }

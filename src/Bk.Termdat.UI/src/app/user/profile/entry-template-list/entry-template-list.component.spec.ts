@@ -19,6 +19,7 @@ describe('EntryTemplateListComponent', () => {
     let fixture: ComponentFixture<EntryTemplateListComponent>;
 
     const entryTemplateServiceMock = {
+        getEntryTemplates: vi.fn(),
         update: vi.fn(),
         delete: vi.fn(),
     };
@@ -64,6 +65,7 @@ describe('EntryTemplateListComponent', () => {
             ],
         }).compileComponents();
 
+        entryTemplateServiceMock.getEntryTemplates.mockReturnValue(of([entryTemplate]));
         entryTemplateServiceMock.delete.mockReturnValue(of({}));
         entryTemplateServiceMock.update.mockReturnValue(of({}));
 
@@ -78,6 +80,12 @@ describe('EntryTemplateListComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should load the entry templates on init', () => {
+        expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalled();
+        expect(component.dataSource.data).toEqual([entryTemplate]);
+        expect(component.entryTemplates).toEqual([entryTemplate]);
     });
 
     it('should route on update', () => {

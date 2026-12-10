@@ -68,6 +68,9 @@ describe('NewsCreateComponent', () => {
             ],
         }).compileComponents();
 
+        // The route always has a copyFrom parameter, so the component loads the copy source on creation.
+        newsService.get.mockReturnValue(of(null));
+
         fixture = TestBed.createComponent(NewsCreateComponent);
         component = fixture.componentInstance;
     });
@@ -127,5 +130,6 @@ describe('NewsCreateComponent', () => {
         fixture.detectChanges();
 
         expect(newsService.get).toHaveBeenCalledWith(5);
+        expect(component.copySource()).toEqual(copySource);
     });
 });

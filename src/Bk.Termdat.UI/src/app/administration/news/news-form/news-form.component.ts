@@ -42,7 +42,7 @@ import {RichTextEditorComponent} from '../../../shared/rich-text-editor/rich-tex
         RichTextEditorComponent,
     ],
     templateUrl: './news-form.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './news-form.component.scss',
 })
 export class NewsFormComponent {

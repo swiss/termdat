@@ -10,7 +10,7 @@ import {LanguageFormComponent} from '../language-form/language-form.component';
     selector: 'td-language-create',
     templateUrl: './language-create.component.html',
     styleUrls: ['./language-create.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [LanguageFormComponent],
 })
 export class LanguageCreateComponent {

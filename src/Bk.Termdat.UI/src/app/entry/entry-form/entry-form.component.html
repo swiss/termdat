@@ -59,7 +59,7 @@
                         <td-autocomplete
                             class="span-4"
                             formControlName="conceptSystemPosition"
-                            [options]="conceptSystemPositions"
+                            [options]="conceptSystemPositions()"
                             [isDisabled]="headForm.controls.conceptSystemPosition.disabled"
                         >
                             <mat-label>{{ 'field.conceptSystemPosition' | translate }}</mat-label>
@@ -77,7 +77,7 @@
                         </td-autocomplete>
                     </div>
                     <div class="two-column-grid">
-                        <td-autocomplete formControlName="office" [options]="offices">
+                        <td-autocomplete formControlName="office" [options]="offices()">
                             <mat-label>{{ 'field.office' | translate }}*</mat-label>
                             @if (headForm.controls.office.invalid) {
                                 <mat-error>
@@ -85,7 +85,7 @@
                                 </mat-error>
                             }
                         </td-autocomplete>
-                        <td-autocomplete formControlName="collection" [options]="collections" [isDisabled]="!canEditCollection">
+                        <td-autocomplete formControlName="collection" [options]="collections()" [isDisabled]="!canEditCollection()">
                             <mat-label>{{ 'field.collection' | translate }}*</mat-label>
                             @if (headForm.controls.collection.invalid) {
                                 <mat-error>
@@ -98,7 +98,7 @@
                         <mat-form-field>
                             <mat-label>{{ 'field.reliability' | translate }}*</mat-label>
                             <mat-select formControlName="reliability">
-                                @for (option of reliabilities; track option.id) {
+                                @for (option of reliabilities(); track option.id) {
                                     <mat-option [value]="option.id">{{ option.id + 1 }} - {{ option.name }}</mat-option>
                                 }
                             </mat-select>
@@ -111,7 +111,7 @@
                         <mat-form-field>
                             <mat-label>{{ 'field.status' | translate }}*</mat-label>
                             <mat-select formControlName="status">
-                                @for (option of states; track option.id) {
+                                @for (option of states(); track option.id) {
                                     <mat-option [value]="option.id">{{ option.name }}</mat-option>
                                 }
                             </mat-select>
@@ -124,7 +124,7 @@
                     </div>
                     <td-subject-form [formArray]="subjectDomainsForm" [entrySubjects]="_formEntry?.subjects ?? []" [entryDomains]="_formEntry?.domains ?? []" />
                     <div class="two-column-grid">
-                        <td-chiplist-autocomplete formControlName="relatedCollections" [chips]="relatedCollectionChips">
+                        <td-chiplist-autocomplete formControlName="relatedCollections" [chips]="relatedCollectionChips()">
                             <mat-label>{{ 'field.relatedCollections' | translate }}</mat-label>
                             @if (headForm.controls.relatedCollections.invalid) {
                                 <mat-error>
@@ -138,7 +138,7 @@
                                 </mat-error>
                             }
                         </td-chiplist-autocomplete>
-                        <td-chiplist-autocomplete formControlName="glossaries" [chips]="glossaryChips">
+                        <td-chiplist-autocomplete formControlName="glossaries" [chips]="glossaryChips()">
                             <mat-label>{{ 'field.glossaries' | translate }}</mat-label>
                             @if (headForm.controls.glossaries.invalid) {
                                 <mat-error>
@@ -157,7 +157,7 @@
                                 </mat-error>
                             }
                         </mat-form-field>
-                        <td-chiplist-autocomplete-input formControlName="adminInfos" [chips]="adminInfoChips">
+                        <td-chiplist-autocomplete-input formControlName="adminInfos" [chips]="adminInfoChips()">
                             <mat-label>{{ 'field.adminInfos' | translate }}</mat-label>
                             @if (headForm.controls.adminInfos.invalid) {
                                 <mat-error>
@@ -184,7 +184,7 @@
 
         @if (this.form.controls.languages) {
             <ng-container formArrayName="languages">
-                @for (formLanguage of $any(this.form.controls.languages).controls; track formLanguage.controls.languageId.value; let i = $index) {
+                @for (formLanguage of languageForms(); track formLanguage.controls.languageId.value; let i = $index) {
                     <mat-expansion-panel
                         [formGroupName]="i"
                         [ngClass]="{invalid: formLanguage.touched && (formLanguage.invalid || form.controls.languages.errors?.language)}"
@@ -198,7 +198,7 @@
                                     matBadgeColor="warn"
                                     [matBadgeHidden]="!(formLanguage.touched && (formLanguage.invalid || form.controls.languages.errors?.language))"
                                 >
-                                    <span>{{ $any(languageMap[formLanguage.controls.languageId.value])?.name }}</span>
+                                    <span>{{ $any(languageMap()[formLanguage.controls.languageId.value])?.name }}</span>
                                 </h5>
                             </mat-panel-title>
                         </mat-expansion-panel-header>
@@ -209,7 +209,7 @@
                                 </div>
                             }
                             @for (
-                                entryForm of formLanguage.controls.entries.controls;
+                                entryForm of $any(formLanguage.controls.entries).controls;
                                 track entryForm.controls.id.value ?? entryForm.controls.trackingId.value;
                                 let j = $index;
                                 let isFirst = $first;
@@ -220,7 +220,7 @@
                                     [isFirst]="isFirst"
                                     [isLast]="isLast"
                                     title="{{ 'entry.synonym' | translate }} {{ j + 1 }}"
-                                    [language]="sourceTemplateLanguageMap[formLanguage.controls.languageId.value]"
+                                    [language]="sourceTemplateLanguageMap()[formLanguage.controls.languageId.value]"
                                     (synonymSorted)="sortEntryLanguage(i, j, $event)"
                                     (synonymDeleted)="deleteEntryLanguage(i, j)"
                                 />

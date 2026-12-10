@@ -15,7 +15,7 @@ import {OfficeModification} from 'api/OfficeModification';
     selector: 'td-office-form',
     templateUrl: './office-form.component.html',
     styleUrls: ['./office-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

@@ -1,5 +1,6 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
-import {Component, Inject, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Inject, OnInit, Signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, ValidatorFn} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
@@ -7,13 +8,14 @@ import {MAT_DIALOG_DATA, MatDialogActions, MatDialogClose, MatDialogContent, Mat
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
+import {map} from 'rxjs/operators';
 import {selectedCheckboxesValidator} from '../../../shared/selected-checkboxes.validator';
 
 @Component({
     selector: 'td-add-language-dialog',
     templateUrl: './add-language-dialog.component.html',
     styleUrls: ['./add-language-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatDialogTitle,
         CdkScrollable,
@@ -30,6 +32,8 @@ import {selectedCheckboxesValidator} from '../../../shared/selected-checkboxes.v
 export class AddLanguageDialogComponent implements OnInit {
     form: UntypedFormArray;
     checkboxes: UntypedFormControl[];
+    /** No bound control shows the state of the array itself, so the error follows its events. */
+    readonly showMinLanguagesError: Signal<boolean>;
 
     constructor(
         private readonly dialogRef: MatDialogRef<AddLanguageDialogComponent>,
@@ -38,6 +42,7 @@ export class AddLanguageDialogComponent implements OnInit {
     ) {
         this.form = this.formBuilder.array([], selectedCheckboxesValidator(1) as ValidatorFn);
         this.checkboxes = this.form.controls as UntypedFormControl[];
+        this.showMinLanguagesError = toSignal(this.form.events.pipe(map(() => this.form.invalid && this.form.touched)), {initialValue: false});
     }
 
     ngOnInit(): void {

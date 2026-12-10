@@ -5,6 +5,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {TranslateService} from '@ngx-translate/core';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
@@ -71,11 +72,13 @@ describe('SubjectFormComponent', () => {
 
         fixture = TestBed.createComponent(SubjectFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formArray;
+        fixture.componentRef.setInput('formArray', formArray);
 
         fixture.detectChanges();
         await fixture.whenStable();
     });
+
+    const renderedEntries = () => fixture.debugElement.queryAll(By.css('td-subject-entry'));
 
     it('should create', () => {
         expect(component).toBeTruthy();
@@ -83,7 +86,7 @@ describe('SubjectFormComponent', () => {
 
     describe('empty subjects', () => {
         it('should set new subject on empty init', () => {
-            component.entrySubjects = [];
+            expect(renderedEntries().length).toEqual(1);
             expect(component.formArray.length).toEqual(1);
             expect(component.formArray.dirty).toEqual(false);
             expect(component.formArray.touched).toEqual(false);
@@ -94,8 +97,8 @@ describe('SubjectFormComponent', () => {
         beforeEach(async () => {
             fixture = TestBed.createComponent(SubjectFormComponent);
             component = fixture.componentInstance;
-            component.formArray = formArray;
-            component.entrySubjects = subjects;
+            fixture.componentRef.setInput('formArray', formArray);
+            fixture.componentRef.setInput('entrySubjects', subjects);
 
             fixture.detectChanges();
             await fixture.whenStable();
@@ -103,6 +106,7 @@ describe('SubjectFormComponent', () => {
 
         it('should set subject on init', () => {
             expect(component.formArray.length).toEqual(2);
+            expect(renderedEntries().length).toEqual(2);
         });
 
         it('should remove subject', () => {
@@ -119,6 +123,23 @@ describe('SubjectFormComponent', () => {
             expect(component.formArray.length).toEqual(3);
             expect(component.formArray.dirty).toEqual(true);
             expect(component.formArray.touched).toEqual(true);
+        });
+
+        it('should render the rows when the parent changes the form array', async () => {
+            formArray.removeAt(0);
+            await fixture.whenStable();
+            expect(renderedEntries().length).toEqual(1);
+
+            formArray.clear();
+            await fixture.whenStable();
+            expect(renderedEntries().length).toEqual(0);
+        });
+
+        it('should render the rows of a new form array', async () => {
+            fixture.componentRef.setInput('formArray', formBuilder.array([formBuilder.group({subject: [1], domains: [[]]})]));
+            await fixture.whenStable();
+
+            expect(renderedEntries().length).toEqual(1);
         });
     });
 });

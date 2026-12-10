@@ -1,9 +1,9 @@
-import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
 import {EMPTY} from 'rxjs';
-import {switchMap, tap} from 'rxjs/operators';
+import {catchError, switchMap} from 'rxjs/operators';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {NewsFormComponent} from '../news-form/news-form.component';
@@ -13,11 +13,11 @@ import {NewsService} from '../news.service';
     selector: 'td-news-update',
     imports: [NewsFormComponent],
     templateUrl: './news-update.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './news-update.component.scss',
 })
 export class NewsUpdateComponent implements OnInit {
-    public newsItem!: NewsItemModification;
+    readonly newsItem = signal<NewsItemModification | undefined>(undefined);
 
     constructor(
         private readonly newsService: NewsService,
@@ -41,23 +41,19 @@ export class NewsUpdateComponent implements OnInit {
                     const newsId = +idParam;
                     this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
                     return this.newsService.get(newsId).pipe(
-                        tap({
-                            next: data => {
-                                this.newsItem = data;
-                            },
-                            error: error => {
-                                this.errorService.handleHttpError(error, 'news.notification.saveError');
-                                this.back();
-                            },
+                        catchError(error => {
+                            this.errorService.handleHttpError(error, 'news.notification.saveError');
+                            this.back();
+                            return EMPTY;
                         })
                     );
                 })
             )
-            .subscribe();
+            .subscribe(data => this.newsItem.set(data));
     }
 
     save(update: NewsItemModification): void {
-        const newsItemUpdate = {...this.newsItem, ...update};
+        const newsItemUpdate = {...this.newsItem(), ...update};
         this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
         this.newsService.update(newsItemUpdate).subscribe({
             next: () => {

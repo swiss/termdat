@@ -1,5 +1,5 @@
 import {AsyncPipe, NgClass} from '@angular/common';
-import {Component, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DoCheck, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {ControlContainer, ControlValueAccessor, FormControlDirective, NG_VALUE_ACCESSOR, ReactiveFormsModule, UntypedFormControl} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteSelectedEvent, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -22,7 +22,7 @@ import {Option} from './Option';
             useExisting: AutocompleteComponent,
         },
     ],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatFormField,
         MatLabel,
@@ -38,7 +38,7 @@ import {Option} from './Option';
         AsyncPipe,
     ],
 })
-export class AutocompleteComponent implements OnInit, OnDestroy, ControlValueAccessor {
+export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, ControlValueAccessor {
     @Input() formControl?: UntypedFormControl;
     @Input() formControlName?: string;
     @Input() disableAutocompleteEllipsis = true;
@@ -75,6 +75,7 @@ export class AutocompleteComponent implements OnInit, OnDestroy, ControlValueAcc
     errorStateMatcher!: ParentErrorStateMatcher;
 
     @ViewChild(FormControlDirective, {static: true}) private readonly formControlDirective?: FormControlDirective;
+    @ViewChild(MatInput, {static: true}) private readonly matInput?: MatInput;
     private _options: Option[] = [];
     private readonly optionsSubject = new Subject<Option[]>();
     private readonly unsubscribe = new Subject<void>();
@@ -95,6 +96,13 @@ export class AutocompleteComponent implements OnInit, OnDestroy, ControlValueAcc
             });
 
         this.errorStateMatcher = ParentErrorStateMatcher.create(this.control);
+    }
+
+    // The error state of the input follows the outer control, which lives in the parent view.
+    // This view is not refreshed when the parent changes that control, so update the error state from here
+    // (the parent's form directives refresh the parent view, which runs this hook).
+    ngDoCheck(): void {
+        this.matInput?.updateErrorState();
     }
 
     ngOnDestroy(): void {

@@ -2,8 +2,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {OfficeModification} from 'api/OfficeModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {OfficeFormComponent} from '../office-form/office-form.component';
@@ -94,5 +95,20 @@ describe('OfficeUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should render the form when the office arrives after the first render', async () => {
+        const office = new Subject<OfficeModification>();
+        officeServiceMock.get.mockReturnValue(office);
+        fixture = TestBed.createComponent(OfficeUpdateComponent);
+        fixture.detectChanges();
+        expect(fixture.debugElement.query(By.directive(OfficeFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as OfficeModification;
+        office.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(OfficeFormComponent)).componentInstance as OfficeFormComponent;
+        expect(form.office).toEqual(loaded);
     });
 });

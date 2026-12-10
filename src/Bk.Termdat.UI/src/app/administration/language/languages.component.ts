@@ -34,7 +34,7 @@ import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
     selector: 'td-languages',
     templateUrl: './languages.component.html',
     styleUrls: ['./languages.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
 import {FormsModule, ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
@@ -38,11 +38,11 @@ import {ExternalLinkMode} from './ExternalLinkMode';
         TranslatePipe,
     ],
     templateUrl: './external-link-entry.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './external-link-entry.component.scss',
 })
 export class ExternalLinkEntryComponent implements OnInit, OnDestroy {
-    externalLinkTypes: Option[] = [];
+    readonly externalLinkTypes = signal<Option[]>([]);
     EXTERNAL_LINK_MODE = ExternalLinkMode;
 
     @Input() mode: ExternalLinkMode = ExternalLinkMode.Create;
@@ -67,7 +67,7 @@ export class ExternalLinkEntryComponent implements OnInit, OnDestroy {
                 switchMap(() => this.entryService.getExternalLinkTypes()),
                 takeUntil(this.unsubscribe)
             )
-            .subscribe(options => (this.externalLinkTypes = options));
+            .subscribe(options => this.externalLinkTypes.set(options));
     }
 
     ngOnDestroy(): void {

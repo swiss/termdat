@@ -1,5 +1,5 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
-import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton, MatIconButton} from '@angular/material/button';
@@ -16,7 +16,7 @@ import {EntryTemplateService} from '../../shared/entry-template/entry-template.s
     selector: 'td-entry-template-selection-dialog',
     templateUrl: './entry-template-selection-dialog.component.html',
     styleUrls: ['./entry-template-selection-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatDialogTitle,
         MatIconButton,
@@ -35,7 +35,7 @@ import {EntryTemplateService} from '../../shared/entry-template/entry-template.s
 })
 export class EntryTemplateSelectionDialogComponent implements OnInit {
     templateSelectionForm!: UntypedFormGroup;
-    entryTemplates!: EntryTemplateSummary[];
+    readonly entryTemplates = signal<EntryTemplateSummary[]>([]);
 
     private readonly unsubscribe = new Subject<void>();
     private readonly reload = new Subject<void>();
@@ -58,7 +58,7 @@ export class EntryTemplateSelectionDialogComponent implements OnInit {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(entryTemplates => {
-                this.entryTemplates = entryTemplates;
+                this.entryTemplates.set(entryTemplates);
             });
 
         this.reload.next();

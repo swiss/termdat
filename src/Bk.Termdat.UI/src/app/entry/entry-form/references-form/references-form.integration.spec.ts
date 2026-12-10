@@ -61,13 +61,13 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
 
         fixture = TestBed.createComponent(ReferencesFormComponent);
         component = fixture.componentInstance;
-        component.formArray = parentForm.controls.references as FormArray;
-        component.references = [
+        fixture.componentRef.setInput('formArray', parentForm.controls.references as FormArray);
+        fixture.componentRef.setInput('references', [
             reference(1, 100, ReferenceType.General),
             reference(2, 200, ReferenceType.Specific),
             reference(3, 300, ReferenceType.Antonym),
             reference(4, 400, ReferenceType.Antonym),
-        ];
+        ]);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -86,7 +86,7 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
 
         const entries = editEntries();
         expect(entries.map(e => e.form.value.entryId)).toEqual([100, 300, 400]);
-        expect(entries.map(e => e.text)).toEqual(['Text 100', 'Text 300', 'Text 400']);
+        expect(entries.map(e => e.text())).toEqual(['Text 100', 'Text 300', 'Text 400']);
         expect(component.formArray.value.map((v: EntryReferenceDetail) => v.entryId)).toEqual([100, 300, 400]);
         expect(component.formArray.value.map((v: EntryReferenceDetail) => v.id)).toEqual([1, 3, 4]);
         expect(parentForm.dirty).toBe(true);

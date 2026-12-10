@@ -6,14 +6,16 @@
     <form [formGroup]="form" id="importForm">
         <td-file-import-upload (importedFile)="importFile($event)" [maxFileSize]="52428800" [supportedFileTypes]="['.tbx', '.xlsx']" />
 
-        @if (!noFileSelected) {
-            <div class="file-import-fields">
-                <p>{{ 'file.import.chosenFile' | translate }} {{ importedFile!.name }}, {{ importedFile!.size | fileSize }}</p>
-            </div>
+        @if (importedFile(); as importedFile) {
+            @if (!noFileSelected()) {
+                <div class="file-import-fields">
+                    <p>{{ 'file.import.chosenFile' | translate }} {{ importedFile.name }}, {{ importedFile.size | fileSize }}</p>
+                </div>
+            }
         }
 
         <div class="two-column-grid file-import-fields">
-            <td-autocomplete formControlName="office" [options]="offices">
+            <td-autocomplete formControlName="office" [options]="offices()">
                 <mat-label>{{ 'field.office' | translate }} *</mat-label>
                 @if (form.controls.office.invalid) {
                     <mat-error>
@@ -22,7 +24,7 @@
                 }
             </td-autocomplete>
 
-            <td-autocomplete formControlName="collection" [options]="collections">
+            <td-autocomplete formControlName="collection" [options]="collections()">
                 <mat-label>{{ 'field.collection' | translate }} *</mat-label>
                 @if (form.controls.collection.invalid) {
                     <mat-error>
@@ -36,7 +38,7 @@
             <mat-form-field>
                 <mat-label>{{ 'field.reliability' | translate }}</mat-label>
                 <mat-select formControlName="reliability">
-                    @for (option of reliabilities; track option.id) {
+                    @for (option of reliabilities(); track option.id) {
                         <mat-option [value]="option.id">{{ option.id + 1 }} - {{ option.name }}</mat-option>
                     }
                 </mat-select>
@@ -50,7 +52,7 @@
             <mat-form-field>
                 <mat-label>{{ 'field.status' | translate }}</mat-label>
                 <mat-select formControlName="status">
-                    @for (option of states; track option.id) {
+                    @for (option of states(); track option.id) {
                         <mat-option [value]="option.id">{{ option.name }}</mat-option>
                     }
                 </mat-select>
@@ -66,7 +68,7 @@
 
         <div class="two-column-grid">
             <div></div>
-            <td-chiplist-autocomplete formControlName="glossaries" [chips]="glossaryChips">
+            <td-chiplist-autocomplete formControlName="glossaries" [chips]="glossaryChips()">
                 <mat-label>{{ 'field.glossaries' | translate }}</mat-label>
                 @if (form.controls.glossaries.invalid) {
                     <mat-error>
@@ -87,7 +89,7 @@
                 }
             </mat-form-field>
 
-            <td-chiplist-autocomplete-input formControlName="adminInfos" [chips]="adminInfoChips">
+            <td-chiplist-autocomplete-input formControlName="adminInfos" [chips]="adminInfoChips()">
                 <mat-label>{{ 'field.adminInfos' | translate }}</mat-label>
                 @if (form.controls.adminInfos.invalid) {
                     <mat-error>
@@ -99,15 +101,17 @@
 
         <div class="import-actions">
             <button type="button" mat-button obButton="secondary" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
-            <button type="button" mat-button obButton="primary" (click)="import()" class="last-button" [disabled]="!form.valid && noFileSelected">
+            <button type="button" mat-button obButton="primary" (click)="import()" class="last-button" [disabled]="!form.valid && noFileSelected()">
                 {{ 'file.import' | translate }}
             </button>
         </div>
     </form>
 
-    @if (displayErrors && errorList) {
-        <div class="import-error">
-            <td-file-import-error [errorList]="errorList" />
-        </div>
+    @if (errorList(); as errorList) {
+        @if (displayErrors()) {
+            <div class="import-error">
+                <td-file-import-error [errorList]="errorList" />
+            </div>
+        }
     }
 </div>

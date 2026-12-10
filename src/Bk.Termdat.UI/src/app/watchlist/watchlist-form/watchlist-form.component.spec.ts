@@ -53,7 +53,7 @@ describe('WatchlistFormComponent', () => {
         createExportTxt: vi.fn(),
         updateSelectedItems: vi.fn(),
         displayUpdateInfoWarning: vi.fn(),
-        readSelectedItems: vi.fn(() => []),
+        readSelectedItems: vi.fn((): number[] => []),
     };
 
     const conceptSystemServiceMock = {
@@ -328,6 +328,40 @@ describe('WatchlistFormComponent', () => {
         expect(component.updateAreAllVisibleSelected).toHaveBeenCalled();
     });
 
+    it('should count all and filtered entries', () => {
+        vi.useFakeTimers();
+
+        expect(component.entryCount()).toBe(watchlistEntries.length);
+        expect(component.filteredEntryCount()).toBe(watchlistEntries.length);
+
+        component['filterSubject'].next('Second');
+        vi.advanceTimersByTime(125);
+        fixture.detectChanges();
+
+        expect(component.entryCount()).toBe(watchlistEntries.length);
+        expect(component.filteredEntryCount()).toBe(1);
+    });
+
+    it('should restore the stored selection after a reload', () => {
+        watchlistServiceMock.readSelectedItems.mockReturnValue([2]);
+
+        onLangChangeSubject.next();
+        fixture.detectChanges();
+
+        expect(component.hasSelection()).toBe(true);
+        expect(component.selectedEntries().map(entry => entry.entryId)).toEqual([2]);
+        expect(component.isSelected(component.dataSource.data[1])).toBe(true);
+        expect(component.isSelected(component.dataSource.data[0])).toBe(false);
+    });
+
+    it('should show the role specific actions after the roles were loaded', () => {
+        isWriterSubject.next(true);
+        fixture.detectChanges();
+
+        expect(component.isWriter()).toBe(true);
+        expect(fixture.nativeElement.querySelector('mat-icon[svgIcon="file_excel"]')).not.toBeNull();
+    });
+
     it('should assign sortingDataAccessor with dot notation', () => {
         const item = {
             nested: {
@@ -389,13 +423,13 @@ describe('WatchlistFormComponent', () => {
 
         component.masterToggle();
 
-        expect(component.areAllVisibleSelected).toBeTruthy();
+        expect(component.areAllVisibleSelected()).toBeTruthy();
 
         const ids = component.selection.selected.map(entry => entry.entryId);
         expect(watchlistServiceMock.updateSelectedItems).toHaveBeenCalledWith(ids);
 
         component.masterToggle();
-        expect(component.areAllVisibleSelected).toBeFalsy();
+        expect(component.areAllVisibleSelected()).toBeFalsy();
         expect(watchlistServiceMock.updateSelectedItems).toHaveBeenCalledWith([]);
 
         expect(watchlistServiceMock.updateSelectedItems).toHaveBeenCalledTimes(2);
@@ -805,7 +839,7 @@ describe('WatchlistFormComponent', () => {
         onLangChangeSubject.next();
 
         expect(component.dataSource.data.length).toEqual(generatedCount);
-        expect(component.pageSizeOptions.includes(generatedCount)).toEqual(true);
+        expect(component.pageSizeOptions().includes(generatedCount)).toEqual(true);
     });
 
     it('should remove maximum watchlist entry count to pageSizeOptions when data does not exceed pageSizeOptions maximum', () => {
@@ -824,7 +858,7 @@ describe('WatchlistFormComponent', () => {
         onLangChangeSubject.next();
 
         expect(component.dataSource.data.length).toEqual(5);
-        expect(component.pageSizeOptions.includes(generatedCount)).toEqual(false);
+        expect(component.pageSizeOptions().includes(generatedCount)).toEqual(false);
     });
 
     it('should not get export when no selection', () => {

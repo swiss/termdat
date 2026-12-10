@@ -3,8 +3,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {GlossaryModification} from 'api/GlossaryModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {GlossaryFormComponent} from '../glossary-form/glossary-form.component';
@@ -99,5 +100,20 @@ describe('GlossaryUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should render the form when the glossary arrives after the first render', async () => {
+        const glossary = new Subject<GlossaryModification>();
+        glossaryServiceMock.get.mockReturnValue(glossary);
+        fixture = TestBed.createComponent(GlossaryUpdateComponent);
+        fixture.detectChanges();
+        expect(fixture.debugElement.query(By.directive(GlossaryFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as GlossaryModification;
+        glossary.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(GlossaryFormComponent)).componentInstance as GlossaryFormComponent;
+        expect(form.glossary).toEqual(loaded);
     });
 });

@@ -74,9 +74,6 @@ describe('MultiEditConceptSystemComponent', () => {
             ],
         }).compileComponents();
 
-        fixture = TestBed.createComponent(MultiEditConceptSystemComponent);
-        component = fixture.componentInstance;
-        fixture.detectChanges();
         const conceptSystemPositions = [
             {id: 1, value: 'ConceptSystem1'},
             {id: 2, value: 'ConceptSystem2'},
@@ -84,6 +81,10 @@ describe('MultiEditConceptSystemComponent', () => {
         entryServiceMock.getConceptSystemPositions.mockReturnValue(of(conceptSystemPositions));
         entryServiceMock.updateMultipleConceptSystemPosition.mockReturnValue(of({entryCount: 12, affectedOccurrences: 1, dataWasChanged: true, lockInfos: []}));
         locationMock.getState.mockReturnValue({ids: [1, 2, 3], collectionId: 4});
+
+        fixture = TestBed.createComponent(MultiEditConceptSystemComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
     });
 
     afterEach(() => {
@@ -100,7 +101,17 @@ describe('MultiEditConceptSystemComponent', () => {
     });
 
     it('should load concept system position list', () => {
-        expect(component.conceptSystemPositions.length).toBe(2);
+        expect(component.conceptSystemPositions().length).toBe(2);
+    });
+
+    it('should reload the concept system positions on language change', () => {
+        entryServiceMock.getConceptSystemPositions.mockReturnValue(of([{id: 3, value: 'ConceptSystem3'}]));
+
+        langChangeSubject.next({lang: 'fr'});
+        fixture.detectChanges();
+
+        expect(component.conceptSystemPositions()).toEqual([{id: 3, code: '', name: 'ConceptSystem3'}]);
+        expect(entryServiceMock.getConceptSystemPositions).toHaveBeenLastCalledWith(4);
     });
 
     it('should call update service for remove', async () => {

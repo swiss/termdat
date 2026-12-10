@@ -1,5 +1,5 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
 import {FormArray, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -37,7 +37,7 @@ import {FileImportService} from './file-import.service';
     selector: 'td-file-import',
     templateUrl: './file-import.component.html',
     styleUrls: ['./file-import.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         FileImportUploadComponent,
@@ -60,19 +60,19 @@ import {FileImportService} from './file-import.service';
     ],
 })
 export class FileImportComponent implements OnInit, OnDestroy {
-    offices: OfficeSummary[] = [];
-    collections: CollectionSummary[] = [];
+    readonly offices = signal<OfficeSummary[]>([]);
+    readonly collections = signal<CollectionSummary[]>([]);
     adminInfos: AdminInfoSummary[] = [];
-    adminInfoChips: Chip[] = [];
-    glossaryChips: Chip[] = [];
-    states: Option[] = [];
-    reliabilities: Option[] = [];
+    readonly adminInfoChips = signal<Chip[]>([]);
+    readonly glossaryChips = signal<Chip[]>([]);
+    readonly states = signal<Option[]>([]);
+    readonly reliabilities = signal<Option[]>([]);
     subjectDomainsForm!: FormArray;
-    noFileSelected = true;
-    importedFile!: File | undefined;
+    readonly noFileSelected = signal(true);
+    readonly importedFile = signal<File | undefined>(undefined);
     importResult!: FileImportResult;
-    displayErrors = false;
-    errorList!: string[];
+    readonly displayErrors = signal(false);
+    readonly errorList = signal<string[] | undefined>(undefined);
 
     form: UntypedFormGroup;
 
@@ -121,13 +121,13 @@ export class FileImportComponent implements OnInit, OnDestroy {
                 ),
                 takeUntil(this.unsubscribe),
                 tap(({collections, offices, states, reliabilities, adminInfos, glossaries}) => {
-                    this.offices = offices;
-                    this.states = states;
+                    this.offices.set(offices);
+                    this.states.set(states);
                     this.adminInfos = adminInfos;
-                    this.collections = collections;
-                    this.adminInfoChips = adminInfos.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id));
-                    this.glossaryChips = glossaries.map(glossary => new Chip(glossary.code, toCodeNameLabel(glossary), glossary.id));
-                    this.reliabilities = reliabilities;
+                    this.collections.set(collections);
+                    this.adminInfoChips.set(adminInfos.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id)));
+                    this.glossaryChips.set(glossaries.map(glossary => new Chip(glossary.code, toCodeNameLabel(glossary), glossary.id)));
+                    this.reliabilities.set(reliabilities);
                 })
             )
             .subscribe();
@@ -136,28 +136,28 @@ export class FileImportComponent implements OnInit, OnDestroy {
     ngOnDestroy(): void {}
 
     importFile(file: File): void {
-        this.displayErrors = false;
-        this.importedFile = file;
-        this.noFileSelected = false;
+        this.displayErrors.set(false);
+        this.importedFile.set(file);
+        this.noFileSelected.set(false);
     }
 
     import(): void {
         this.httpApiInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
-        if (this.form.valid && !this.noFileSelected) {
+        if (this.form.valid && !this.noFileSelected()) {
             this.fileImportService
                 .importFile(this.getFormValues())
                 .pipe(
                     catchError(error => {
-                        this.errorList = Object.values<string>(error.error?.errors).flat();
-                        this.displayErrors = true;
+                        this.errorList.set(Object.values<string>(error.error?.errors).flat());
+                        this.displayErrors.set(true);
                         return EMPTY;
                     })
                 )
                 .subscribe(data => {
                     this.importResult = data;
 
-                    this.noFileSelected = true;
-                    this.importedFile = undefined;
+                    this.noFileSelected.set(true);
+                    this.importedFile.set(undefined);
                     this.notificationService.success({
                         message: this.translateService.instant('file.import.success', {adminInfo: data.adminInfoCode}),
                         timeout: 15000,
@@ -200,7 +200,7 @@ export class FileImportComponent implements OnInit, OnDestroy {
                     } as AdminInfoSummary;
                 }) ?? [],
 
-            file: this.importedFile,
+            file: this.importedFile(),
         } as unknown as FileImport;
     }
 }

@@ -18,7 +18,7 @@ export interface TableColumn {
     templateUrl: './columns-menu.component.html',
     styleUrls: ['./columns-menu.component.scss'],
     imports: [MatButton, ObButtonDirective, MatMenuTrigger, MatIcon, TranslatePipe, MatMenu, MatMenuItem, MatCheckbox, MatTooltip],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
 })
 export class ColumnsMenuComponent implements OnChanges {

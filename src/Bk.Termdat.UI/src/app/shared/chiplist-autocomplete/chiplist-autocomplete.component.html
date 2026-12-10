@@ -2,7 +2,7 @@
     <mat-label><ng-content select="mat-label" /></mat-label>
 
     <mat-chip-grid #chipList [errorStateMatcher]="errorStateMatcher" (change)="chipList.updateErrorState()">
-        @for (item of selectedChips; track item.value) {
+        @for (item of selectedChips(); track item.value) {
             <mat-chip-row
                 [removable]="true"
                 [matTooltip]="item.displayText"

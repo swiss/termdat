@@ -1,4 +1,4 @@
-@if (entry) {
+@if (entry(); as entry) {
     <fieldset>
         <legend>{{ 'entry.headData' | translate }}</legend>
         <div class="has-copy-icon">
@@ -49,7 +49,7 @@
                 @if (entry.collection.exportLindas) {
                     <span class="chip lindas">LINDAS</span>
                 }
-                @if (entry.collection.activeApi && canSeeActiveApi) {
+                @if (entry.collection.activeApi && canSeeActiveApi()) {
                     <span class="chip activeApi">{{ 'administration.collection.field.activeApi' | translate }}</span>
                 }
             </p>
@@ -68,12 +68,12 @@
         }
         <p class="title">{{ 'field.status' | translate }}</p>
         <p>
-            <span class="chip" [ngClass]="{status: !isMainOffice, validated: isValidated && isMainOffice, pending: !isValidated && isMainOffice}">
-                {{ 'field.status.' + statusName | translate }}
+            <span class="chip" [ngClass]="{status: !isMainOffice(), validated: isValidated() && isMainOffice(), pending: !isValidated() && isMainOffice()}">
+                {{ 'field.status.' + statusName() | translate }}
             </span>
         </p>
         <p class="title">{{ 'field.reliability' | translate }}</p>
-        <p>{{ entry.reliability + 1 }} - {{ 'field.reliability.' + reliabilityName | translate }}</p>
+        <p>{{ entry.reliability + 1 }} - {{ 'field.reliability.' + reliabilityName() | translate }}</p>
         @if (entry.subjects && entry.subjects.length > 0) {
             <dl>
                 <dt>{{ 'field.subjectDomains' | translate }}</dt>
@@ -98,7 +98,7 @@
         @if (entry.picture) {
             <p class="title">{{ 'field.picture' | translate }}</p>
             <p class="picture-link" tabindex="0" (click)="openPicture()" (keydown.enter)="openPicture()">
-                <img src="/api/pictures/{{ entry.id }}" [alt]="translatedPictureAltText" />
+                <img src="/api/pictures/{{ entry.id }}" [alt]="translatedPictureAltText()" />
             </p>
             <p><td-picture-metadata [picture]="entry.picture" /></p>
         }
@@ -163,9 +163,9 @@
                 <span class="chip deleted">{{ 'field.deleted' | translate }}</span>
             </p>
         }
-        @if (emailLink) {
+        @if (emailLink()) {
             <div class="feedback">
-                <a [href]="emailLink">
+                <a [href]="emailLink()">
                     {{ 'feedback.text' | translate }}
                 </a>
             </div>

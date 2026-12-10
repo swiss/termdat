@@ -36,7 +36,7 @@ import {UserAccountService} from './user-account.service';
     selector: 'td-user-administration',
     templateUrl: './user-administration.component.html',
     styleUrls: ['./user-administration.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatFormField,
         MatLabel,

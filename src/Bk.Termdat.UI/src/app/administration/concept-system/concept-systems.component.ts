@@ -38,7 +38,7 @@ import {ConceptSystemService} from './concept-system.service';
     selector: 'td-concept-systems',
     templateUrl: './concept-systems.component.html',
     styleUrls: ['./concept-systems.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

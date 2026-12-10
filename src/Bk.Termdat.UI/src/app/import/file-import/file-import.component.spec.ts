@@ -187,7 +187,7 @@ describe('FileImportComponent', () => {
             ])
         );
 
-        component.noFileSelected = true;
+        component.noFileSelected.set(true);
 
         expect(component.form.valid).toBe(true);
 
@@ -206,7 +206,7 @@ describe('FileImportComponent', () => {
             adminInfos: [],
         });
 
-        component.noFileSelected = false;
+        component.noFileSelected.set(false);
 
         expect(component.form.valid).toBe(false);
 
@@ -248,12 +248,27 @@ describe('FileImportComponent', () => {
             ],
         });
 
-        component.noFileSelected = false;
+        component.noFileSelected.set(false);
 
         expect(component.form.valid).toBe(true);
 
         component.import();
 
         expect(fileImportServiceMock.importFile).toHaveBeenCalledTimes(1);
+    });
+
+    it('should hide the chosen file after a successful import', () => {
+        component.form.patchValue({office: 1, collection: 2, reliability: 3, status: 4, comment: '5', glossaries: [], adminInfos: []});
+        component.form.setControl('subjectDomains', formBuilder.array([{subject: 1, domains: [2]}]));
+        component.importFile(new File(['content'], 'terms.tbx'));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('terms.tbx');
+
+        component.import();
+        fixture.detectChanges();
+
+        expect(component.noFileSelected()).toBe(true);
+        expect(component.importedFile()).toBeUndefined();
+        expect(fixture.nativeElement.textContent).not.toContain('terms.tbx');
     });
 });

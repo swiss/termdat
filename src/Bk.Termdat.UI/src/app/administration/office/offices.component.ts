@@ -39,7 +39,7 @@ import {OfficeService} from './office.service';
     selector: 'td-offices',
     templateUrl: './offices.component.html',
     styleUrls: ['./offices.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

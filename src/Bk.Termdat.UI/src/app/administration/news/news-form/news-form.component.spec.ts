@@ -53,7 +53,8 @@ describe('NewsFormComponent', () => {
                 MockModule(MatSlideToggleModule),
                 MockModule(MatSelectModule),
                 MockModule(MatOptionModule),
-                MockModule(MatDatepickerModule),
+                // The real toggle subscribes to the picker streams, which a mocked picker does not provide.
+                MatDatepickerModule,
                 MockPipe(TranslatePipe),
                 MockDirectives(RouterLink, ObUnsavedChangesDirective),
             ],

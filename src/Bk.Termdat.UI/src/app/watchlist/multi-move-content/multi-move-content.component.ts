@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal} from '@angular/core';
 import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -37,14 +37,14 @@ import {WatchlistService} from '../watchlist.service';
         ObUnsavedChangesDirective,
     ],
     templateUrl: './multi-move-content.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './multi-move-content.component.scss',
 })
 export class MultiMoveContentComponent implements OnInit, OnDestroy {
     form: UntypedFormGroup;
     languageControl: AbstractControl;
-    languageOptions: LanguageSummary[] = [];
-    languageOptionValues: number[] = [];
+    readonly languageOptions = signal<LanguageSummary[]>([]);
+    readonly languageOptionValues = computed(() => this.languageOptions().map(languageOption => languageOption.id));
     languageOptionDefaultValues: number[] = [];
     ids: number[] = [];
 
@@ -83,9 +83,8 @@ export class MultiMoveContentComponent implements OnInit, OnDestroy {
         this.languageService.languageSummaries$
             .pipe(
                 tap(languageOptions => {
-                    this.languageOptions = languageOptions;
-                    this.languageOptionValues = this.languageOptions.map(lo => lo.id);
-                    this.languageOptionDefaultValues = this.languageOptions
+                    this.languageOptions.set(languageOptions);
+                    this.languageOptionDefaultValues = languageOptions
                         .filter(l => ['DE', 'FR', 'IT', 'EN', 'RM'].includes(l.isoCode.toUpperCase()))
                         .map(lo => lo.id);
                     this.form.controls.language.setValue(this.languageOptionDefaultValues);

@@ -9,7 +9,7 @@ import {ConfigsService} from '../../config.service';
     selector: 'td-mailbox',
     templateUrl: './mailbox.component.html',
     styleUrls: ['./mailbox.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, TranslatePipe],
 })
 export class MailboxComponent {

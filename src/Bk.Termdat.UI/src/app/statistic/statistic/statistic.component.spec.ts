@@ -138,7 +138,7 @@ describe('StatisticComponent', () => {
     });
 
     it('should set paginator and sort', () => {
-        expect(component.pagination).toBeDefined();
+        expect(component.pagination()).toBeDefined();
         expect(component.sort).toBeDefined();
     });
 
@@ -154,6 +154,17 @@ describe('StatisticComponent', () => {
 
         expect(statisticServiceMock.getStatisticsBySearchQuery).toHaveBeenCalledTimes(2);
         expect(component.dataSource.data).toEqual(statisticSummaries);
+    });
+
+    it('should render the search result after a reload', async () => {
+        statisticServiceMock.getStatisticsBySearchQuery.mockReturnValue(of({statistics: statisticSummaries, totalCount: 42}));
+
+        langChangeSubject.next(true);
+        await fixture.whenStable();
+
+        expect(component.searchResult()?.totalCount).toBe(42);
+        expect(component.dateFilterChanged()).toBe(true);
+        expect(fixture.nativeElement.querySelector('.header .buttons button')).not.toBeNull();
     });
 
     it('should call statistic service when searching', () => {

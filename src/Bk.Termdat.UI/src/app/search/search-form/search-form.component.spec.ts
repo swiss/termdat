@@ -338,9 +338,9 @@ describe('SearchFormComponent', () => {
     });
 
     it('should initialize properly', () => {
-        expect(component.pagination.pageSize).toStrictEqual(25);
-        expect(component.languageOptions).toStrictEqual(languages);
-        expect(component.languageOptionValues).toEqual([1, 2]);
+        expect(component.pagination().pageSize).toStrictEqual(25);
+        expect(component.languageOptions()).toStrictEqual(languages);
+        expect(component.languageOptionValues()).toEqual([1, 2]);
         expect(component.sourceLanguageControl).toBeInstanceOf(FormControl);
         expect(component.targetLanguageControl).toBeInstanceOf(FormControl);
         expect(component.form).toBeInstanceOf(FormGroup);
@@ -363,7 +363,7 @@ describe('SearchFormComponent', () => {
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(1);
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(
             phrase,
-            mapToPagingParameters(component.pagination),
+            mapToPagingParameters(component.pagination()),
             sourceLanguageIds,
             targetLanguageIds,
             {
@@ -395,8 +395,8 @@ describe('SearchFormComponent', () => {
                 relatedCollections: [],
             }
         );
-        expect(component.results).toEqual(searchResult.searchEntries);
-        expect(component.currentEntry).toEqual(searchResult.searchEntries[0]);
+        expect(component.results()).toEqual(searchResult.searchEntries);
+        expect(component.currentEntry()).toEqual(searchResult.searchEntries[0]);
         expect(entryServiceMock.selectEntry).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.selectEntry).toHaveBeenCalledWith(1);
     });
@@ -498,7 +498,7 @@ describe('SearchFormComponent', () => {
         component.search();
 
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(1);
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(null, mapToPagingParameters(component.pagination), null, null, {
+        expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(null, mapToPagingParameters(component.pagination()), null, null, {
             fields: {
                 comment: false,
             },
@@ -529,19 +529,19 @@ describe('SearchFormComponent', () => {
             reliabilityPriority: false,
             relatedCollections: [],
         });
-        expect(component.results).toEqual(searchResult.searchEntries);
+        expect(component.results()).toEqual(searchResult.searchEntries);
     });
 
     it('should page', () => {
         const pageEvent: PageEvent = {
             pageSize: 33,
             pageIndex: 66,
-            length: component.resultLength,
+            length: component.resultLength(),
         };
         component.page(pageEvent);
 
-        expect(component.pagination?.pageIndex).toBe(pageEvent.pageIndex);
-        expect(component.pagination?.pageSize).toBe(pageEvent.pageSize);
+        expect(component.pagination().pageIndex).toBe(pageEvent.pageIndex);
+        expect(component.pagination().pageSize).toBe(pageEvent.pageSize);
         expect(entryServiceMock.selectEntry).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.selectEntry).toHaveBeenCalledWith(1);
     });
@@ -753,8 +753,8 @@ describe('SearchFormComponent', () => {
     });
 
     it('should get pagination from query params', () => {
-        expect(component.pagination.pageIndex).toEqual(0);
-        expect(component.pagination.pageSize).toEqual(25);
+        expect(component.pagination().pageIndex).toEqual(0);
+        expect(component.pagination().pageSize).toEqual(25);
 
         activatedRouteMock.snapshot.queryParamMap.has.mockReturnValue(true);
         activatedRouteMock.snapshot.queryParamMap.get.mockImplementation((arg: string) => (arg === 'p' ? 2 : 200));
@@ -764,9 +764,9 @@ describe('SearchFormComponent', () => {
         component = fixture.componentInstance;
         fixture.detectChanges();
 
-        expect(component.pagination.pageIndex).toEqual(2);
+        expect(component.pagination().pageIndex).toEqual(2);
         expect(sessionStorageMock.setItem).toHaveBeenCalledWith('pageSize', '200');
-        expect(component.pagination.pageSize).toEqual(200);
+        expect(component.pagination().pageSize).toEqual(200);
     });
 
     it('should create extended search form', () => {
@@ -846,8 +846,8 @@ describe('SearchFormComponent', () => {
 
     it('should update entry from search when deleted as admin', () => {
         isAdminSubject.next(true);
-        component.results = searchResult.searchEntries;
-        component.currentEntry = searchResult.searchEntries[0];
+        component.results.set(searchResult.searchEntries);
+        component.currentEntry.set(searchResult.searchEntries[0]);
         component.form.get('phrase')?.patchValue('test');
 
         const entryId = searchResult.searchEntries[0].id;
@@ -866,13 +866,13 @@ describe('SearchFormComponent', () => {
 
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(1);
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(`EntryId:${entryId}`, {pageIndex: 1, pageSize: 1});
-        expect(component.results[0].deleted).toEqual(true);
+        expect(component.results()![0].deleted).toEqual(true);
     });
 
     it('should search with phrase when deleted as admin and when no results for entry specific returned', () => {
         isAdminSubject.next(true);
-        component.results = searchResult.searchEntries;
-        component.currentEntry = searchResult.searchEntries[0];
+        component.results.set(searchResult.searchEntries);
+        component.currentEntry.set(searchResult.searchEntries[0]);
         const searchPhrase = 'test';
         component.form.get('phrase')?.patchValue(searchPhrase);
 
@@ -890,8 +890,8 @@ describe('SearchFormComponent', () => {
     });
 
     it('should update entry from search when updated', () => {
-        component.results = searchResult.searchEntries;
-        component.currentEntry = searchResult.searchEntries[0];
+        component.results.set(searchResult.searchEntries);
+        component.currentEntry.set(searchResult.searchEntries[0]);
         component.form.get('phrase')?.patchValue('test');
 
         const entryId = searchResult.searchEntries[0].id;
@@ -909,12 +909,12 @@ describe('SearchFormComponent', () => {
 
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(1);
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(`EntryId:${entryId}`, {pageIndex: 1, pageSize: 1});
-        expect(component.results[0].status).toEqual(Status.InProgress);
+        expect(component.results()![0].status).toEqual(Status.InProgress);
     });
 
     it('should search with phrase when updated and when no results for entry specific returned', () => {
-        component.results = searchResult.searchEntries;
-        component.currentEntry = searchResult.searchEntries[0];
+        component.results.set(searchResult.searchEntries);
+        component.currentEntry.set(searchResult.searchEntries[0]);
         const searchPhrase = 'test';
         component.form.get('phrase')?.patchValue(searchPhrase);
 
@@ -1024,20 +1024,70 @@ describe('SearchFormComponent', () => {
     it('resets site when navigation end at /search', () => {
         component.columnLayout = columnLayoutMock as unknown as ObColumnLayoutComponent;
 
-        component.results = [
+        component.results.set([
             {id: 1} as unknown as EntrySummary,
             {id: 2} as unknown as EntrySummary,
             {id: 3} as unknown as EntrySummary,
             {id: 4} as unknown as EntrySummary,
-        ];
-        component.resultLength = 4;
+        ]);
+        component.resultLength.set(4);
         columnLayoutMock.leftCollapsed.set(false);
 
         routerEventsSubject.next(new NavigationEnd(1, '/search', '/search'));
 
-        expect(component.results).toEqual([]);
-        expect(component.resultLength).toEqual(0);
+        expect(component.results()).toEqual([]);
+        expect(component.resultLength()).toEqual(0);
         expect(columnLayoutMock.leftCollapsed()).toBe(true);
+    });
+
+    it('should hide the extended search after a navigation', () => {
+        component.toggleExtendedSearch();
+        fixture.detectChanges();
+
+        expect(component.extendSearch()).toBe(true);
+        expect(fixture.nativeElement.querySelector('td-search-form-extended').classList).not.toContain('hidden');
+
+        routerEventsSubject.next(new NavigationEnd(1, '/test', '/test/new'));
+        fixture.detectChanges();
+
+        expect(component.extendSearch()).toBe(false);
+        expect(fixture.nativeElement.querySelector('td-search-form-extended').classList).toContain('hidden');
+    });
+
+    it('should follow the dirty state of the extended search form', () => {
+        component.extendedSearchForm!.markAsDirty();
+        fixture.detectChanges();
+
+        expect(component.extendedSearchDirty()).toBe(true);
+        expect(fixture.nativeElement.querySelector('#extended-search-button').classList).toContain('active');
+
+        component.extendedSearchForm!.markAsPristine();
+        fixture.detectChanges();
+
+        expect(component.extendedSearchDirty()).toBe(false);
+        expect(fixture.nativeElement.querySelector('#extended-search-button').classList).not.toContain('active');
+    });
+
+    it('should update the entry route flag on navigation', () => {
+        const location = TestBed.inject<Location>(LOCATION as unknown as ProviderToken<Location>);
+        const pathname = location.pathname;
+
+        location.pathname = '/search';
+        routerEventsSubject.next(new NavigationEnd(1, '/search', '/search'));
+        expect(component.isEntryRoute()).toBe(false);
+
+        location.pathname = '/search/entry/1';
+        routerEventsSubject.next(new NavigationEnd(2, '/search/entry/1', '/search/entry/1'));
+        expect(component.isEntryRoute()).toBe(true);
+
+        location.pathname = pathname;
+    });
+
+    it('should render the results of a search', () => {
+        component.search();
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelectorAll('td-search-result-card').length).toBe(searchResult.searchEntries.length);
     });
 
     it('should add all entries to watchlist', () => {
@@ -1097,7 +1147,7 @@ describe('SearchFormComponent', () => {
                 canBeAddedToWatchList: false,
             },
         ];
-        component.results = result;
+        component.results.set(result);
 
         component.addAllEntriesToWatchlist();
 
@@ -1162,7 +1212,7 @@ describe('SearchFormComponent', () => {
                 canBeAddedToWatchList: false,
             },
         ];
-        component.results = result;
+        component.results.set(result);
 
         component.removeAllEntriesFromWatchlist();
 
@@ -1171,7 +1221,7 @@ describe('SearchFormComponent', () => {
     });
 
     it('should not throw on watchlist if result is missing', () => {
-        component.results = undefined;
+        component.results.set(undefined);
 
         component.addAllEntriesToWatchlist();
         component.removeAllEntriesFromWatchlist();
@@ -1222,15 +1272,15 @@ describe('SearchFormComponent', () => {
     });
 
     it('sets page size', () => {
-        expect(component.pageSizeOptions).toEqual([25, 50]);
+        expect(component.pageSizeOptions()).toEqual([25, 50]);
     });
 
     it('updates page size when pageSize$ emits', () => {
-        expect(component.pageSizeOptions).toEqual([25, 50]);
+        expect(component.pageSizeOptions()).toEqual([25, 50]);
 
         pageSizeSubject.next([15, 30, 45]);
 
-        expect(component.pageSizeOptions).toEqual([15, 30, 45]);
+        expect(component.pageSizeOptions()).toEqual([15, 30, 45]);
     });
 
     it('should search for domains and subjects correctly', () => {
@@ -1245,7 +1295,7 @@ describe('SearchFormComponent', () => {
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(1);
         expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(
             phrase,
-            mapToPagingParameters(component.pagination),
+            mapToPagingParameters(component.pagination()),
             sourceLanguageIds,
             targetLanguageIds,
             {
@@ -1255,8 +1305,8 @@ describe('SearchFormComponent', () => {
                 modifiedByUser: false,
             }
         );
-        expect(component.results).toEqual(searchResult.searchEntries);
-        expect(component.currentEntry).toEqual(searchResult.searchEntries[0]);
+        expect(component.results()).toEqual(searchResult.searchEntries);
+        expect(component.currentEntry()).toEqual(searchResult.searchEntries[0]);
         expect(entryServiceMock.selectEntry).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.selectEntry).toHaveBeenCalledWith(1);
     });

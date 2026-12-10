@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, RouterLink} from '@angular/router';
@@ -17,14 +17,24 @@ import {EntryService} from '../entry.service';
     selector: 'td-entry-button-list',
     templateUrl: './entry-button-list.component.html',
     styleUrls: ['./entry-button-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, TranslatePipe],
 })
 export class EntryButtonListComponent implements OnInit, OnDestroy {
-    canCreateAndDeleteAndUpdate = false;
-    isAdmin = false;
-    canCreate = false;
-    @Input() currentEntry: EntryDetail | undefined;
+    readonly canCreateAndDeleteAndUpdate = signal(false);
+    readonly isAdmin = signal(false);
+    readonly canCreate = signal(false);
+    readonly entry = signal<EntryDetail | undefined>(undefined);
+
+    @Input() set currentEntry(value: EntryDetail | undefined) {
+        this.entry.set(value);
+    }
+    get currentEntry(): EntryDetail | undefined {
+        return this.entry();
+    }
+
+    /** Emits a copy of the entry after a delete, restore or unlock changed it; bind it with `[(currentEntry)]`. */
+    @Output() readonly currentEntryChange = new EventEmitter<EntryDetail>();
 
     private readonly unsubscribe = new Subject<void>();
 
@@ -39,12 +49,12 @@ export class EntryButtonListComponent implements OnInit, OnDestroy {
 
     ngOnInit(): void {
         this.authService.roles$.subscribe(roles => {
-            this.canCreateAndDeleteAndUpdate = roles.length > 0;
+            this.canCreateAndDeleteAndUpdate.set(roles.length > 0);
         });
 
         combineLatest([this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$, this.authService.userAccountDetail$]).subscribe(
             ([isAdmin, isSuperUser, isWriter, userAccount]) => {
-                this.isAdmin = isAdmin;
+                this.isAdmin.set(isAdmin);
                 this.setCanCreate(userAccount, isWriter, isSuperUser);
             }
         );
@@ -85,8 +95,8 @@ export class EntryButtonListComponent implements OnInit, OnDestroy {
                             message: 'search.result.deleted.successMessage',
                         });
 
-                        if (this.isAdmin && this.currentEntry) {
-                            this.currentEntry.deleted = true;
+                        if (this.isAdmin()) {
+                            this.updateEntry({deleted: true});
                         }
                     }
                 },
@@ -141,10 +151,7 @@ export class EntryButtonListComponent implements OnInit, OnDestroy {
                 message: 'entry.restore.successMessage',
             });
 
-            if (this.currentEntry) {
-                this.currentEntry.deleted = restoredEntry.deleted;
-                this.currentEntry.modified = restoredEntry.modified;
-            }
+            this.updateEntry({deleted: restoredEntry.deleted, modified: restoredEntry.modified});
         });
     }
 
@@ -155,11 +162,23 @@ export class EntryButtonListComponent implements OnInit, OnDestroy {
                 message: 'entry.unlock.successMessage',
             });
 
-            this.currentEntry!.locked = undefined;
+            this.updateEntry({locked: undefined});
         });
     }
 
     setCanCreate(userAccount: UserAccountDetail, isWriter: boolean, isSuperUser: boolean): void {
-        this.canCreate = (userAccount.collections.length > 0 && isWriter) || isSuperUser || this.isAdmin;
+        this.canCreate.set((userAccount.collections.length > 0 && isWriter) || isSuperUser || this.isAdmin());
+    }
+
+    // Replaces the entry instead of changing it in place, so OnPush views that show it render the change.
+    private updateEntry(changes: Partial<EntryDetail>): void {
+        const entry = this.entry();
+        if (!entry) {
+            return;
+        }
+
+        const updatedEntry = {...entry, ...changes};
+        this.entry.set(updatedEntry);
+        this.currentEntryChange.emit(updatedEntry);
     }
 }

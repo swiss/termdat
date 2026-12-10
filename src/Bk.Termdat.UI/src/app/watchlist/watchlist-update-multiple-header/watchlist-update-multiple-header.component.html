@@ -15,7 +15,7 @@
 
     <form [formGroup]="form" id="mainForm" obUnsavedChanges>
         <div class="two-column-grid">
-            <td-autocomplete formControlName="office" [options]="offices">
+            <td-autocomplete formControlName="office" [options]="offices()">
                 <mat-label>{{ 'field.office' | translate }}</mat-label>
                 @if (form.controls.office.invalid) {
                     <mat-error>
@@ -24,7 +24,7 @@
                 }
             </td-autocomplete>
 
-            <td-autocomplete formControlName="collection" [options]="collections">
+            <td-autocomplete formControlName="collection" [options]="collections()">
                 <mat-label>{{ 'field.collection' | translate }}</mat-label>
                 @if (form.controls.collection.invalid) {
                     <mat-error>
@@ -38,7 +38,7 @@
             <mat-form-field>
                 <mat-label>{{ 'field.reliability' | translate }}</mat-label>
                 <mat-select formControlName="reliability">
-                    @for (option of reliabilities; track option.id) {
+                    @for (option of reliabilities(); track option.id) {
                         <mat-option [value]="option.id">{{ option.id + 1 }} - {{ option.name }}</mat-option>
                     }
                 </mat-select>
@@ -52,7 +52,7 @@
             <mat-form-field>
                 <mat-label>{{ 'field.status' | translate }}</mat-label>
                 <mat-select formControlName="state">
-                    @for (option of states; track option.id) {
+                    @for (option of states(); track option.id) {
                         <mat-option [value]="option.id">{{ option.name }}</mat-option>
                     }
                 </mat-select>

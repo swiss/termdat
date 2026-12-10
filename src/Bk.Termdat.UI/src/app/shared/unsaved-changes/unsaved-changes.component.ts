@@ -10,7 +10,7 @@ import {UnsavedChangeAction} from './unsaved-change-action';
     templateUrl: './unsaved-changes.component.html',
     styleUrls: ['./unsaved-changes.component.scss'],
     encapsulation: ViewEncapsulation.None,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatDialogTitle, CdkScrollable, MatDialogContent, MatDialogActions, MatButton, MatDialogClose, TranslatePipe],
 })
 export class UnsavedChangesComponent {

@@ -1,5 +1,5 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
-import {Component, Inject, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {MatIconButton} from '@angular/material/button';
 import {MAT_DIALOG_DATA, MatDialogClose, MatDialogContent, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
 import {MatIcon} from '@angular/material/icon';
@@ -13,11 +13,11 @@ import {currentLang} from '../../../shared/current-lang';
     selector: 'td-picture-dialog',
     templateUrl: './picture-dialog.component.html',
     styleUrls: ['./picture-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatDialogTitle, MatIconButton, MatDialogClose, MatIcon, CdkScrollable, MatDialogContent, TranslatePipe],
 })
 export class PictureDialogComponent implements OnInit, OnDestroy {
-    translatedPictureAltText: string | undefined;
+    readonly translatedPictureAltText = signal<string | undefined>(undefined);
 
     private readonly unsubscribe = new Subject<void>();
 
@@ -32,7 +32,7 @@ export class PictureDialogComponent implements OnInit, OnDestroy {
             .pipe(mergeAll(), takeUntil(this.unsubscribe))
             .subscribe(() => {
                 const descriptionKey = `description${currentLang(this.translateService)[0].toLocaleUpperCase()}${currentLang(this.translateService).slice(1)}`;
-                this.translatedPictureAltText = this.data[descriptionKey as keyof PictureDetail] as string;
+                this.translatedPictureAltText.set(this.data[descriptionKey as keyof PictureDetail] as string);
             });
     }
 

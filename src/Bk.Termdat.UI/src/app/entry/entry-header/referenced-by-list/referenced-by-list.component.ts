@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
@@ -12,18 +12,18 @@ import {LanguageService} from '../../../shared/language.service';
     selector: 'td-referenced-by-list',
     templateUrl: './referenced-by-list.component.html',
     styleUrls: ['./referenced-by-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [RouterLink, TranslatePipe],
 })
 export class ReferencedByListComponent implements OnInit, OnDestroy {
-    displayReferences: EntryReferenceSummary[] = [];
+    readonly displayReferences = signal<EntryReferenceSummary[]>([]);
 
     private _references: EntryReferenceDetail[] = [];
     private readonly unsubscribe = new Subject<void>();
 
     @Input() set references(value: EntryReferenceDetail[]) {
         this._references = value;
-        this.displayReferences = this.createDisplayReferences(value);
+        this.displayReferences.set(this.createDisplayReferences(value));
     }
 
     constructor(
@@ -35,7 +35,7 @@ export class ReferencedByListComponent implements OnInit, OnDestroy {
     ngOnInit(): void {
         this.translateService.onLangChange
             .pipe(takeUntil(this.unsubscribe))
-            .subscribe(() => (this.displayReferences = this.createDisplayReferences(this._references)));
+            .subscribe(() => this.displayReferences.set(this.createDisplayReferences(this._references)));
     }
 
     ngOnDestroy(): void {

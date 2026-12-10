@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -39,7 +39,7 @@ import {TermdatClassificationService} from './termdat-classification.service';
     selector: 'td-termdat-classification',
     templateUrl: './termdat-classification.component.html',
     styleUrls: ['./termdat-classification.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -73,7 +73,7 @@ export class TermdatClassificationComponent implements OnInit, AfterViewInit, On
     pageSizeOptions: number[] = [10, 20, 30, 40, 50, 100, 1000];
     defaultPageSize = 20;
 
-    rowSpans: {[column: string]: number[]} = {};
+    readonly rowSpans = signal<{[column: string]: number[]}>({});
 
     displayedColumns: string[] = ['id', 'subjectName', 'domainId', 'domainName', 'entryCount', 'created', 'createdBy', 'modified', 'modifiedBy', 'action'];
     dataSource: MatTableDataSource<TermdatClassificationDetail> = new MatTableDataSource();
@@ -105,7 +105,7 @@ export class TermdatClassificationComponent implements OnInit, AfterViewInit, On
             .subscribe(termdatClassifications => {
                 this.dataSource.data = termdatClassifications;
 
-                this.rowSpans = this.generateRowSpans();
+                this.rowSpans.set(this.generateRowSpans());
 
                 this.dataSource.filterPredicate = (data, filterTerm: string): boolean => {
                     const dateFormatOptions = {year: 'numeric', month: '2-digit', day: '2-digit'} as Intl.DateTimeFormatOptions;
@@ -155,7 +155,7 @@ export class TermdatClassificationComponent implements OnInit, AfterViewInit, On
         merge(this.paginator.page, this.sort.sortChange, this.filterSubject)
             .pipe(takeUntil(this.unsubscribe))
             .subscribe(() => {
-                this.rowSpans = this.generateRowSpans();
+                this.rowSpans.set(this.generateRowSpans());
             });
 
         this.changeDetector.detectChanges();

@@ -7,7 +7,7 @@ import {RichTextEditorComponent} from './rich-text-editor.component';
 @Component({
     standalone: true,
     imports: [ReactiveFormsModule, RichTextEditorComponent],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <form [formGroup]="form">
             <td-rich-text-editor [controlName]="'text'" />

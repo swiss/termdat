@@ -1,19 +1,22 @@
 import {AsyncPipe, NgClass} from '@angular/common';
 import {
     AfterViewInit,
+    ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    computed,
+    DestroyRef,
+    DOCUMENT,
     Inject,
     OnDestroy,
     OnInit,
-    ViewChild,
-    DOCUMENT,
+    Signal,
     signal,
-    DestroyRef,
-    ChangeDetectionStrategy,
+    ViewChild,
+    WritableSignal,
 } from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+import {AbstractControl, PristineChangeEvent, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatBadge} from '@angular/material/badge';
 import {MatButton, MatIconButton} from '@angular/material/button';
@@ -56,7 +59,7 @@ import {SearchFormService} from './search-form.service';
     selector: 'td-search-form',
     templateUrl: './search-form.component.html',
     styleUrls: ['./search-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         NgClass,
         ReactiveFormsModule,
@@ -99,22 +102,26 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     isSuperUser = false;
     isSuperReader = false;
     isWriter = false;
-    languageOptions: LanguageSummary[] = [];
-    languageOptionValues: number[] = [];
+    readonly languageOptions = signal<LanguageSummary[]>([]);
+    readonly languageOptionValues = computed(() => this.languageOptions().map(languageOption => languageOption.id));
     canCreate = false;
     isAuthenticated$!: Observable<boolean>;
-    results: EntrySummary[] | undefined;
-    currentEntry: EntrySummary | undefined;
-    resultLength = 0;
-    pageSizeOptions: number[] = [];
-    pagination: Pagination;
+    readonly results = signal<EntrySummary[] | undefined>(undefined);
+    readonly currentEntry = signal<EntrySummary | undefined>(undefined);
+    readonly resultLength = signal(0);
+    readonly pageSizeOptions = signal<number[]>([]);
+    readonly pagination: WritableSignal<Pagination>;
     filteredRecommendations!: Observable<string[]>;
     suppressRecommendationPanel = signal(false);
     readonly newsItems = signal<NewsItemSummary[]>([]);
+    readonly extendSearch: Signal<boolean>;
+    // The public dirty flag is not a signal, so the template reads the pristine events of the extended search form.
+    readonly extendedSearchDirty: Signal<boolean>;
+    readonly isEntryRoute = signal(false);
 
     @ViewChild(MatAutocompleteTrigger) recommendation!: MatAutocompleteTrigger;
     @ViewChild(ObColumnLayoutComponent) columnLayout?: ObColumnLayoutComponent;
-    public enablePagination = true;
+    readonly enablePagination = signal(true);
 
     private static readonly RECOMMENDATION_MIN_LENGTH = 4;
     private readonly unsubscribe = new Subject<void>();
@@ -153,7 +160,17 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         });
         this.sourceLanguageControl = this.form.controls.sourceLanguage;
         this.targetLanguageControl = this.form.controls.targetLanguage;
-        this.pagination = this.getPaginationFromQueryParams();
+        this.pagination = signal(this.getPaginationFromQueryParams());
+        this.extendSearch = toSignal(this.form.controls.extendSearch.valueChanges, {initialValue: this.form.controls.extendSearch.value});
+        const extendedSearchForm = this.extendedSearchForm;
+        this.extendedSearchDirty = toSignal(
+            extendedSearchForm.events.pipe(
+                filter(event => event instanceof PristineChangeEvent),
+                map(() => extendedSearchForm.dirty)
+            ),
+            {initialValue: extendedSearchForm.dirty}
+        );
+        this.updateIsEntryRoute();
     }
 
     ngOnInit(): void {
@@ -233,10 +250,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
 
         this.languageService.languageSummaries$
             .pipe(
-                tap(languageOptions => {
-                    this.languageOptions = languageOptions;
-                    this.languageOptionValues = this.languageOptions.map(lo => lo.id);
-                }),
+                tap(languageOptions => this.languageOptions.set(languageOptions)),
                 takeUntil(this.unsubscribe),
                 // select-all component needs to get rendered in order for source & target controls events to register
                 delay(25)
@@ -287,25 +301,22 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
             )
             .subscribe(navigationEnd => {
                 this.form.controls.extendSearch.patchValue(false);
+                this.updateIsEntryRoute();
 
                 if (navigationEnd instanceof NavigationEnd && navigationEnd.url === '/search') {
-                    this.results = [];
-                    this.resultLength = 0;
+                    this.results.set([]);
+                    this.resultLength.set(0);
                     this.columnLayout?.leftCollapsed.set(true);
                 }
             });
 
-        this.pageSizeService.pageSize$.pipe(takeUntil(this.unsubscribe)).subscribe(options => (this.pageSizeOptions = options));
+        this.pageSizeService.pageSize$.pipe(takeUntil(this.unsubscribe)).subscribe(options => this.pageSizeOptions.set(options));
 
         this.extendedSearchFilterService.resetExtendedSearch$.pipe(takeUntil(this.unsubscribe)).subscribe(() => this.resetExtendedSearch());
     }
 
     isNullOrEmpty(value: string | number | undefined | null): boolean {
         return value === undefined || value === null || value.toString().trim() === '';
-    }
-
-    isEntryRoute(): boolean {
-        return this.location.pathname.startsWith('/search/entry');
     }
 
     ngAfterViewInit() {
@@ -323,8 +334,8 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     page(pageEvent: PageEvent): void {
-        this.pagination = mapToPagination(pageEvent);
-        this.sessionStorage.setItem('pageSize', this.pagination.pageSize.toString());
+        this.pagination.set(mapToPagination(pageEvent));
+        this.sessionStorage.setItem('pageSize', this.pagination().pageSize.toString());
         this.getSearchResult().subscribe(() => {
             void this.router.navigate([], {
                 relativeTo: this.activatedRoute,
@@ -354,7 +365,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     setCurrentEntry(entry?: EntrySummary) {
-        this.currentEntry = entry;
+        this.currentEntry.set(entry);
     }
 
     resetExtendedSearch(): void {
@@ -384,11 +395,19 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     addAllEntriesToWatchlist(): void {
-        this.watchlistService.add(...(this.results?.filter(y => y.canBeAddedToWatchList).map(e => e.id) ?? []));
+        this.watchlistService.add(
+            ...(this.results()
+                ?.filter(y => y.canBeAddedToWatchList)
+                .map(e => e.id) ?? [])
+        );
     }
 
     removeAllEntriesFromWatchlist(): void {
-        this.watchlistService.remove(...(this.results?.filter(y => y.canBeAddedToWatchList).map(e => e.id) ?? []));
+        this.watchlistService.remove(
+            ...(this.results()
+                ?.filter(y => y.canBeAddedToWatchList)
+                .map(e => e.id) ?? [])
+        );
     }
 
     trackByEntryId(index: number, entry: EntrySummary) {
@@ -407,14 +426,15 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
             tl: targetLanguage?.toString() ?? null,
         };
 
-        if (this.pagination.pageIndex !== defaultPagination.pageIndex) {
-            queryParams.p = this.pagination.pageIndex;
+        const pagination = this.pagination();
+        if (pagination.pageIndex !== defaultPagination.pageIndex) {
+            queryParams.p = pagination.pageIndex;
         } else {
             queryParams.p = null;
         }
 
-        if (this.pagination.pageSize !== defaultPagination.pageSize) {
-            queryParams.c = this.pagination.pageSize;
+        if (pagination.pageSize !== defaultPagination.pageSize) {
+            queryParams.c = pagination.pageSize;
         } else {
             queryParams.c = null;
         }
@@ -424,7 +444,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
 
     private searchObservable(): Observable<SearchPage> {
         this.recommendation?.closePanel();
-        this.pagination.pageIndex = 0;
+        this.pagination.update(pagination => ({...pagination, pageIndex: 0}));
 
         return this.getSearchResult().pipe(
             tap(page => {
@@ -445,7 +465,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     private getSearchResult(): Observable<SearchPage> {
-        this.enablePagination = true;
+        this.enablePagination.set(true);
         const phrase = this.form.controls.phrase.value;
         const sourceLanguage = this.form.controls.sourceLanguage.value;
         const targetLanguage = this.form.controls.targetLanguage.value;
@@ -476,23 +496,25 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         }
 
         if (extendedSearchValues?.entryIds) {
+            let pageSize: number;
             if (this.isAdmin || this.isSuperUser) {
-                this.pagination.pageSize = 1000;
+                pageSize = 1000;
             } else if (this.isWriter) {
-                this.pagination.pageSize = 250;
+                pageSize = 250;
             } else {
-                this.pagination.pageSize = 100;
+                pageSize = 100;
             }
+            this.pagination.update(pagination => ({...pagination, pageSize}));
 
-            this.enablePagination = false;
+            this.enablePagination.set(false);
         }
 
-        return this.searchService.getSearchResult(phrase, mapToPagingParameters(this.pagination), sourceLanguage, targetLanguage, extendedSearchValues).pipe(
+        return this.searchService.getSearchResult(phrase, mapToPagingParameters(this.pagination()), sourceLanguage, targetLanguage, extendedSearchValues).pipe(
             tap(page => {
                 this.hasSearched.set(true);
                 this.columnLayout?.leftCollapsed.set(false);
-                this.results = page.searchEntries;
-                this.resultLength = page.totalEntryCount;
+                this.results.set(page.searchEntries);
+                this.resultLength.set(page.totalEntryCount);
 
                 if (page.searchEntries.length) {
                     const entry = page.searchEntries[0];
@@ -551,11 +573,11 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     private replaceSearchEntry(entry: EntrySummary): void {
-        const entryIndex = this.results?.findIndex(r => r.id === entry.id) ?? -1;
+        this.results.update(results => results?.map(result => (result.id === entry.id ? entry : result)));
+    }
 
-        if (entryIndex >= 0) {
-            this.results![entryIndex] = entry;
-        }
+    private updateIsEntryRoute(): void {
+        this.isEntryRoute.set(this.location.pathname.startsWith('/search/entry'));
     }
 
     private shouldOpenFirstEntry(): boolean {

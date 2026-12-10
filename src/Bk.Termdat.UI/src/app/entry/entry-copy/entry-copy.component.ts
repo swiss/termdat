@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, Signal, signal, ViewChild} from '@angular/core';
 import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
@@ -16,18 +16,20 @@ import {CanComponentDeactivate} from '../../shared/unsaved-changes/CanComponentD
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
 import {EntryFormComponent} from '../entry-form/entry-form.component';
 import {EntryService} from '../entry.service';
+import {formPristine} from '../form-pristine';
 
 @Component({
     selector: 'td-entry-copy',
     templateUrl: './entry-copy.component.html',
     styleUrls: ['./entry-copy.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
 export class EntryCopyComponent implements OnInit, OnDestroy, CanComponentDeactivate {
     form: UntypedFormGroup;
-    entry?: EntryModificationDetail;
-    originalId = 0;
+    readonly pristine: Signal<boolean>;
+    readonly entry = signal<EntryModificationDetail | undefined>(undefined);
+    readonly originalId = signal(0);
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
 
@@ -45,6 +47,7 @@ export class EntryCopyComponent implements OnInit, OnDestroy, CanComponentDeacti
         private readonly router: Router
     ) {
         this.form = this.formBuilder.group({});
+        this.pristine = formPristine(this.form);
         this.unsavedChangesService.watch(EntryCopyComponent.ID, this, this.form);
     }
 
@@ -54,8 +57,8 @@ export class EntryCopyComponent implements OnInit, OnDestroy, CanComponentDeacti
                 switchMap((params: ParamMap) => {
                     const value = params.get('id') ?? '0';
                     const id = parseInt(value, 10);
-                    this.originalId = isNaN(id) ? 0 : id;
-                    return of(this.originalId);
+                    this.originalId.set(isNaN(id) ? 0 : id);
+                    return of(this.originalId());
                 }),
                 distinctUntilChanged(),
                 filter((id: number) => id > 0),
@@ -101,7 +104,7 @@ export class EntryCopyComponent implements OnInit, OnDestroy, CanComponentDeacti
     }
 
     private setEntry(entry: EntryModificationDetail) {
-        this.entry = {
+        this.entry.set({
             ...entry,
             id: undefined,
             concurrencyToken: undefined,
@@ -116,7 +119,7 @@ export class EntryCopyComponent implements OnInit, OnDestroy, CanComponentDeacti
                     refs.id = undefined;
                     return refs;
                 }) ?? [],
-        };
+        });
     }
 
     private saveEntry(): Observable<EntryModificationDetail> {

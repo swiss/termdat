@@ -1,12 +1,12 @@
 <div class="subject-form">
     <h6>{{ 'field.subjectDomains' | translate }}{{ required ? ' *' : '' }}</h6>
-    @for (control of formArray.controls; track control) {
+    @for (control of controls(); track control) {
         <div>
-            @if (subjects) {
+            @if (subjects()) {
                 <td-subject-entry
                     [formGroup]="$any(control)"
                     [entrySubject]="entrySubjects[$index]"
-                    [subjects]="subjects"
+                    [subjects]="subjects()"
                     (subjectRemoved)="removeSubject($index)"
                 />
             }

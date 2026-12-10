@@ -5,6 +5,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObUnsavedChangesDirective} from '@oblique/oblique';
@@ -73,6 +74,26 @@ describe('ConceptSystemFormComponent', () => {
         onLangChangeSubject.next();
 
         expect(collectionServiceMock.getCollectionDetails).toHaveBeenCalledTimes(1);
+    });
+
+    it('should pass collections loaded after the first render to the autocomplete', async () => {
+        collectionServiceMock.getCollectionDetails.mockReturnValue(
+            of([
+                {id: 1, code: 'C1', name: 'Collection 1'},
+                {id: 2, code: 'C2', name: 'Collection 2', conceptSystem: 'Concept system'},
+            ])
+        );
+        component.form.controls.collectionId.setValue(2);
+
+        onLangChangeSubject.next();
+        await fixture.whenStable();
+
+        const autocomplete = fixture.debugElement.query(By.directive(AutocompleteComponent)).componentInstance as AutocompleteComponent;
+        expect(autocomplete.options).toEqual([
+            {id: 1, code: 'C1', name: 'Collection 1', disabled: false},
+            {id: 2, code: 'C2', name: 'Collection 2', conceptSystem: 'Concept system', disabled: true},
+        ]);
+        expect(component.form.controls.collectionId.value).toBe(2);
     });
 
     it('should fill form and positions', () => {

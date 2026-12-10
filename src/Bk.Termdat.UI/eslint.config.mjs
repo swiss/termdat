@@ -76,8 +76,6 @@ export default defineConfig([
             '@angular-eslint/relative-url-prefix': 'error',
             '@angular-eslint/use-component-selector': 'error',
             '@angular-eslint/no-empty-lifecycle-method': 'off',
-            // Off until the components are migrated from ChangeDetectionStrategy.Eager to OnPush together with zoneless.
-            '@angular-eslint/prefer-on-push-component-change-detection': 'off',
             '@typescript-eslint/array-type': 'error',
             '@typescript-eslint/ban-tslint-comment': 'error',
             '@typescript-eslint/consistent-type-assertions': 'error',

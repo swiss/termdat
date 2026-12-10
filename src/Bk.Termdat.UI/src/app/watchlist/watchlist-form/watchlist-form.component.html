@@ -2,24 +2,24 @@
     <div class="header two-column-grid">
         <h1>{{ 'navigation.watchlist' | translate }}</h1>
         <div class="buttons">
-            <button type="button" mat-button obButton="secondary" [disabled]="dataSource.data.length === 0" (click)="removeAll()">
+            <button type="button" mat-button obButton="secondary" [disabled]="entryCount() === 0" (click)="removeAll()">
                 <mat-icon svgIcon="delete" class="ob-icon" />
                 {{ 'watchlist.removeAll' | translate }}
             </button>
 
-            <button type="button" mat-button obButton="secondary" [disabled]="!selection.hasValue()" (click)="removeSelected()">
+            <button type="button" mat-button obButton="secondary" [disabled]="!hasSelection()" (click)="removeSelected()">
                 <mat-icon svgIcon="minus" class="ob-icon" />
                 {{ 'watchlist.removeSelected' | translate }}
             </button>
 
-            @if (isAdmin || isWriter) {
+            @if (isAdmin() || isWriter()) {
                 <button
                     type="button"
                     mat-button
                     obButton="secondary"
                     class="icon-action-button"
                     [matTooltip]="'watchlist.exportXlsx' | translate"
-                    [disabled]="!selection.hasValue() || !dataSource.filteredData.length"
+                    [disabled]="!hasSelection() || !filteredEntryCount()"
                     (click)="exportXlsx()"
                 >
                     <mat-icon svgIcon="file_excel" class="ob-icon" />
@@ -32,7 +32,7 @@
                 obButton="secondary"
                 class="icon-action-button"
                 [matTooltip]="'watchlist.export' | translate"
-                [disabled]="!selection.hasValue() || !dataSource.filteredData.length"
+                [disabled]="!hasSelection() || !filteredEntryCount()"
                 (click)="exportPdf()"
             >
                 <mat-icon svgIcon="file_pdf" class="ob-icon" />
@@ -44,65 +44,65 @@
                 obButton="secondary"
                 class="icon-action-button"
                 [matTooltip]="'watchlist.exportEntryIdsTxt' | translate"
-                [disabled]="!selection.hasValue() || !dataSource.filteredData.length"
+                [disabled]="!hasSelection() || !filteredEntryCount()"
                 (click)="exportListedEntryIdsToTxt()"
             >
                 <mat-icon svgIcon="file_text" class="ob-icon" />
             </button>
 
-            @if (isAdmin || isWriter) {
-                <button type="button" mat-button obButton="secondary" [matMenuTriggerFor]="menu" [disabled]="!selection.hasValue()">
+            @if (isAdmin() || isWriter()) {
+                <button type="button" mat-button obButton="secondary" [matMenuTriggerFor]="menu" [disabled]="!hasSelection()">
                     {{ 'watchlist.editSelectedEntries' | translate }}
                 </button>
             }
             <ng-container>
                 <mat-menu #menu="matMenu">
-                    @if (isAdmin) {
+                    @if (isAdmin()) {
                         <button mat-menu-item (click)="softDeleteSelected()" [disabled]="(areAllSelectedNotDeleted$ | async) === false">
                             {{ 'watchlist.deleteSelectedEntries' | translate }}
                         </button>
                     }
-                    @if (isAdmin) {
+                    @if (isAdmin()) {
                         <button mat-menu-item (click)="hardDeleteSelected()" [disabled]="(areAllSelectedDeleted$ | async) === false">
                             {{ 'watchlist.hardDeleteSelectedEntries' | translate }}
                         </button>
                     }
-                    @if (isAdmin) {
+                    @if (isAdmin()) {
                         <button mat-menu-item (click)="restoreSelected()" [disabled]="(areAllSelectedDeleted$ | async) === false">
                             {{ 'watchlist.restoreSelectedEntries' | translate }}
                         </button>
                     }
-                    @if (isAdmin || isWriter) {
+                    @if (isAdmin() || isWriter()) {
                         <button mat-menu-item [disabled]="(areAllSelectedNotDeleted$ | async) === false" (click)="openMultipleEdit()">
                             {{ 'entry.editHeaderDataMandatoryFields' | translate }}
                         </button>
                     }
-                    @if (isAdmin || isWriter) {
+                    @if (isAdmin() || isWriter()) {
                         <button mat-menu-item (click)="openHeaderEdit()" [disabled]="(areAllSelectedNotDeleted$ | async) === false">
                             {{ 'watchlist.editHeaderData' | translate }}
                         </button>
                     }
-                    @if (isAdmin || isWriter) {
+                    @if (isAdmin() || isWriter()) {
                         <button mat-menu-item (click)="openCommentEdit()" [disabled]="(areAllSelectedNotDeleted$ | async) === false">
                             {{ 'watchlist.editComments' | translate }}
                         </button>
                     }
-                    @if (isAdmin || isWriter) {
+                    @if (isAdmin() || isWriter()) {
                         <button mat-menu-item (click)="openConceptSystemEdit()" [disabled]="(areAllSuitableForConceptSystemPositionChange$ | async) === false">
                             {{ 'watchlist.editConceptSystem' | translate }}
                         </button>
                     }
-                    @if (isAdmin || isWriter || isSuperUser) {
+                    @if (isAdmin() || isWriter() || isSuperUser()) {
                         <button mat-menu-item [disabled]="(areAllSelectedNotDeleted$ | async) === false" (click)="openSourceEdit()">
                             {{ 'watchlist.editSource' | translate }}
                         </button>
                     }
-                    @if (isAdmin) {
+                    @if (isAdmin()) {
                         <button mat-menu-item [disabled]="(areAllSelectedNotDeleted$ | async) === false" (click)="openMoveContent()">
                             {{ 'watchlist.moveContent' | translate }}
                         </button>
                     }
-                    @if (isAdmin || isWriter) {
+                    @if (isAdmin() || isWriter()) {
                         <button mat-menu-item [disabled]="(areAllSelectedNotDeleted$ | async) === false" (click)="openMultipleSearchAndReplace()">
                             {{ 'entry.multipleSearchAndReplace' | translate }}
                         </button>
@@ -123,7 +123,7 @@
                 </button>
             </mat-form-field>
 
-            <mat-paginator [pageSize]="pageSizeOptions[0]" [pageSizeOptions]="pageSizeOptions" />
+            <mat-paginator [pageSize]="pageSizeOptions()[0]" [pageSizeOptions]="pageSizeOptions()" />
         </div>
     </div>
 
@@ -139,8 +139,8 @@
                 <th mat-header-cell *matHeaderCellDef scope="col">
                     <mat-checkbox
                         (change)="$event ? masterToggle() : null"
-                        [checked]="selection.hasValue() && areAllVisibleSelected"
-                        [indeterminate]="selection.hasValue() && !areAllVisibleSelected"
+                        [checked]="hasSelection() && areAllVisibleSelected()"
+                        [indeterminate]="hasSelection() && !areAllVisibleSelected()"
                         [matTooltip]="'watchlist.selectAll' | translate"
                         matTooltipPosition="right"
                     />
@@ -149,7 +149,7 @@
                     <mat-checkbox
                         (click)="$event.stopPropagation()"
                         (change)="toggleRow(row)"
-                        [checked]="selection.isSelected(row)"
+                        [checked]="isSelected(row)"
                         [matTooltip]="'watchlist.select' | translate"
                         [matTooltipDisabled]="row.locked"
                         matTooltipPosition="right"
@@ -219,10 +219,10 @@
 
             <!-- Value Column -->
             <ng-container matColumnDef="value">
-                <th mat-header-cell *matHeaderCellDef scope="col" mat-sort-header matTooltip="{{ fieldValueTranslation }}" matTooltipPosition="above">
-                    {{ fieldValueTranslation }}
+                <th mat-header-cell *matHeaderCellDef scope="col" mat-sort-header matTooltip="{{ fieldValueTranslation() }}" matTooltipPosition="above">
+                    {{ fieldValueTranslation() }}
                 </th>
-                <td mat-cell *matCellDef="let row" [attr.data-title]="fieldValueTranslation">{{ row.value }}</td>
+                <td mat-cell *matCellDef="let row" [attr.data-title]="fieldValueTranslation()">{{ row.value }}</td>
             </ng-container>
 
             <!-- Status Column -->

@@ -13,7 +13,7 @@ import {ReferenceListComponent} from '../reference-list/reference-list.component
     selector: 'td-language-detail',
     templateUrl: './language-detail.component.html',
     styleUrls: ['./language-detail.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [NgClass, ReferenceListComponent, HyperlinkPipe, TranslatePipe, MatTooltipModule],
 })
 export class LanguageDetailComponent implements OnChanges {

@@ -10,7 +10,7 @@ import {RenderReference} from './RenderReference';
     selector: 'td-reference-list',
     templateUrl: './reference-list.component.html',
     styleUrls: ['./reference-list.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatTooltip, RouterLink, TranslatePipe],
 })
 export class ReferenceListComponent {

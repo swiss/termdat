@@ -1,5 +1,5 @@
 import {AsyncPipe, NgClass} from '@angular/common';
-import {Component, Input, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Input, OnDestroy, signal} from '@angular/core';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatTooltip} from '@angular/material/tooltip';
 import {IsActiveMatchOptions, RouterLinkActive} from '@angular/router';
@@ -16,7 +16,7 @@ import {WatchlistService} from '../../watchlist/watchlist.service';
     selector: 'td-search-result-card',
     templateUrl: './search-result-card.component.html',
     styleUrls: ['./search-result-card.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [RouterLinkActive, NgClass, MatCheckbox, MatTooltip, AsyncPipe, TranslatePipe],
 })
 export class SearchResultCardComponent implements OnDestroy {
@@ -25,7 +25,7 @@ export class SearchResultCardComponent implements OnDestroy {
     isValidated = false;
     isMainOffice = false;
     canBeAddedToWatchList = false;
-    isWatchlistItem = false;
+    readonly isWatchlistItem = signal(false);
     isAuthenticated$: Observable<boolean>;
     readonly routerLinkActiveOptions: IsActiveMatchOptions = {
         queryParams: 'ignored',
@@ -68,7 +68,7 @@ export class SearchResultCardComponent implements OnDestroy {
     }
 
     toggleWatchlistItem() {
-        if (this.isWatchlistItem) {
+        if (this.isWatchlistItem()) {
             this.watchlistService.remove(this.result.id);
         } else {
             this.watchlistService.add(this.result.id);
@@ -85,6 +85,6 @@ export class SearchResultCardComponent implements OnDestroy {
                 switchMap(isAuth => (isAuth ? this.watchlistService.isWatchlistItem(this.result.id) : of(false))),
                 takeUntil(this.unsubscribe)
             )
-            .subscribe(isWatchlistItem => (this.isWatchlistItem = isWatchlistItem));
+            .subscribe(isWatchlistItem => this.isWatchlistItem.set(isWatchlistItem));
     }
 }

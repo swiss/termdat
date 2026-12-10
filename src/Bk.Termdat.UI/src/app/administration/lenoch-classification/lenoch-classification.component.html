@@ -33,8 +33,8 @@
                 <td
                     mat-cell
                     *matCellDef="let row; let i = index"
-                    [attr.rowspan]="rowSpans['id'][i]"
-                    [style.display]="rowSpans['id'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['id'][i]"
+                    [style.display]="rowSpans()['id'][i] ? '' : 'none'"
                     [class.odd]="i % 2"
                     [attr.data-title]="'field.id' | translate"
                     class="no-break"
@@ -51,8 +51,8 @@
                 <td
                     mat-cell
                     *matCellDef="let row; let i = index"
-                    [attr.rowspan]="rowSpans['id'][i]"
-                    [style.display]="rowSpans['id'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['id'][i]"
+                    [style.display]="rowSpans()['id'][i] ? '' : 'none'"
                     [attr.data-title]="'field.code' | translate"
                     class="no-break"
                 >
@@ -75,8 +75,8 @@
                 <td
                     mat-cell
                     *matCellDef="let row; let i = index"
-                    [attr.rowspan]="rowSpans['id'][i]"
-                    [style.display]="rowSpans['id'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['id'][i]"
+                    [style.display]="rowSpans()['id'][i] ? '' : 'none'"
                     [attr.data-title]="'administration.field.name' | translate"
                 >
                     {{ row.name }}
@@ -98,8 +98,8 @@
                 <td
                     mat-cell
                     *matCellDef="let row; let i = index"
-                    [attr.rowspan]="rowSpans['id'][i]"
-                    [style.display]="rowSpans['id'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['id'][i]"
+                    [style.display]="rowSpans()['id'][i] ? '' : 'none'"
                     [attr.data-title]="'administration.field.entryCount' | translate"
                     class="no-break"
                 >
@@ -114,8 +114,8 @@
                 <td
                     mat-cell
                     *matCellDef="let row; let i = index"
-                    [attr.rowspan]="rowSpans['subject'][i]"
-                    [style.display]="rowSpans['subject'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['subject'][i]"
+                    [style.display]="rowSpans()['subject'][i] ? '' : 'none'"
                     [attr.data-title]="'administration.field.subject' | translate"
                 >
                     {{ row.subject }}

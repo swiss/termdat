@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal} from '@angular/core';
 import {
     AbstractControl,
     FormGroup,
@@ -50,14 +50,14 @@ import {WatchlistService} from '../watchlist.service';
         ObUnsavedChangesDirective,
     ],
     templateUrl: './multi-edit-source.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './multi-edit-source.component.scss',
 })
 export class MultiEditSourceComponent implements OnInit, OnDestroy {
     form: UntypedFormGroup;
     languageControl: AbstractControl;
-    languageOptions: LanguageSummary[] = [];
-    languageOptionValues: number[] = [];
+    readonly languageOptions = signal<LanguageSummary[]>([]);
+    readonly languageOptionValues = computed(() => this.languageOptions().map(languageOption => languageOption.id));
     languageOptionDefaultValues: number[] = [];
     ids: number[] = [];
 
@@ -105,9 +105,8 @@ export class MultiEditSourceComponent implements OnInit, OnDestroy {
         this.languageService.languageSummaries$
             .pipe(
                 tap(languageOptions => {
-                    this.languageOptions = languageOptions;
-                    this.languageOptionValues = this.languageOptions.map(lo => lo.id);
-                    this.languageOptionDefaultValues = this.languageOptions
+                    this.languageOptions.set(languageOptions);
+                    this.languageOptionDefaultValues = languageOptions
                         .filter(l => ['DE', 'FR', 'IT', 'EN', 'RM'].includes(l.isoCode.toUpperCase()))
                         .map(lo => lo.id);
                     this.form.controls.language.setValue(this.languageOptionDefaultValues);

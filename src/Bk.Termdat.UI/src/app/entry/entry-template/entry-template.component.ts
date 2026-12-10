@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, Signal, signal, ViewChild} from '@angular/core';
 import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {ActivatedRoute, ParamMap, Router} from '@angular/router';
@@ -18,17 +18,19 @@ import {CanComponentDeactivate} from '../../shared/unsaved-changes/CanComponentD
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
 import {EntryFormComponent} from '../entry-form/entry-form.component';
 import {EntryService} from '../entry.service';
+import {formPristine} from '../form-pristine';
 
 @Component({
     selector: 'td-entry-template',
     templateUrl: './entry-template.component.html',
     styleUrls: ['./entry-template.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
 export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDeactivate {
     form: UntypedFormGroup;
-    entry?: EntryModificationDetail;
+    readonly pristine: Signal<boolean>;
+    readonly entry = signal<EntryModificationDetail | undefined>(undefined);
     templateId = 0;
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
@@ -49,6 +51,7 @@ export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDe
         private readonly location: Location
     ) {
         this.form = this.formBuilder.group({});
+        this.pristine = formPristine(this.form);
         this.unsavedChangesService.watch(EntryTemplateComponent.ID, this, this.form);
     }
 
@@ -109,7 +112,7 @@ export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDe
     }
 
     private setEntry(entry: EntryModificationDetail) {
-        this.entry = {
+        this.entry.set({
             ...entry,
             id: undefined,
             concurrencyToken: undefined,
@@ -124,7 +127,7 @@ export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDe
                     refs.id = undefined;
                     return refs;
                 }) ?? [],
-        };
+        });
     }
 
     private saveEntry(): Observable<EntryModificationDetail> {

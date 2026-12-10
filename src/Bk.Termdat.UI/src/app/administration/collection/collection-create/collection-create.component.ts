@@ -11,7 +11,7 @@ import {CollectionService} from '../collection.service';
     selector: 'td-collection-create',
     templateUrl: './collection-create.component.html',
     styleUrls: ['./collection-create.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CollectionFormComponent],
 })
 export class CollectionCreateComponent {

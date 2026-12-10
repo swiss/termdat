@@ -12,7 +12,7 @@ import {NewsService} from '../news.service';
     selector: 'td-news-create',
     imports: [NewsFormComponent],
     templateUrl: './news-create.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './news-create.component.scss',
 })
 export class NewsCreateComponent {

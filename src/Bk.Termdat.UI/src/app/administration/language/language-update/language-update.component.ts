@@ -1,4 +1,4 @@
-import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {LanguageModification} from 'api/LanguageModification';
@@ -11,11 +11,11 @@ import {LanguageFormComponent} from '../language-form/language-form.component';
     selector: 'td-language-update',
     templateUrl: './language-update.component.html',
     styleUrls: ['./language-update.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [LanguageFormComponent],
 })
 export class LanguageUpdateComponent implements OnInit {
-    public language!: LanguageModification;
+    readonly language = signal<LanguageModification | undefined>(undefined);
 
     constructor(
         private readonly languageService: LanguageService,
@@ -39,7 +39,7 @@ export class LanguageUpdateComponent implements OnInit {
                     return this.languageService.get(languageId).pipe(
                         tap({
                             next: data => {
-                                this.language = data;
+                                this.language.set(data);
                             },
                             error: error => {
                                 this.errorService.handleHttpError(error, 'collection.notification.saveError');
@@ -54,7 +54,7 @@ export class LanguageUpdateComponent implements OnInit {
 
     save(update: LanguageModification): void {
         this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
-        const languageUpdate = {...this.language, ...update};
+        const languageUpdate = {...this.language(), ...update};
         this.languageService.update(languageUpdate).subscribe({
             next: () => {
                 this.notificationService.success('administration.language.notification.saveSuccess');

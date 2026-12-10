@@ -168,7 +168,7 @@ describe('EntryDetailMetadataComponent', () => {
 
         fixture = TestBed.createComponent(EntryHeaderComponent);
         component = fixture.componentInstance;
-        component.entryDetail = entry;
+        fixture.componentRef.setInput('entryDetail', entry);
         fixture.detectChanges();
 
         await fixture.whenStable();
@@ -184,54 +184,54 @@ describe('EntryDetailMetadataComponent', () => {
 
     it('should validate correctly', () => {
         component.entryDetail = {} as EntryDetail;
-        expect(component.isValidated).toEqual(false);
+        expect(component.isValidated()).toEqual(false);
 
         component.entryDetail = {status: Status.Validated} as EntryDetail;
-        expect(component.isValidated).toEqual(true);
+        expect(component.isValidated()).toEqual(true);
 
         component.entryDetail = {status: Status.InProgress} as EntryDetail;
-        expect(component.isValidated).toEqual(false);
+        expect(component.isValidated()).toEqual(false);
     });
 
     it('should have correct statusName', () => {
         component.entryDetail = {} as EntryDetail;
-        expect(component.statusName).toEqual(Status[Status.InProgress]);
+        expect(component.statusName()).toEqual(Status[Status.InProgress]);
 
         component.entryDetail = {status: Status.Validated} as EntryDetail;
-        expect(component.statusName).toEqual(Status[Status.Validated]);
+        expect(component.statusName()).toEqual(Status[Status.Validated]);
 
         component.entryDetail = {status: Status.InProgress} as EntryDetail;
-        expect(component.statusName).toEqual(Status[Status.InProgress]);
+        expect(component.statusName()).toEqual(Status[Status.InProgress]);
     });
 
     it('should have correct reliabilityName', () => {
         component.entryDetail = {} as EntryDetail;
-        expect(component.reliabilityName).toEqual(Reliability[Reliability.FirstDraft]);
+        expect(component.reliabilityName()).toEqual(Reliability[Reliability.FirstDraft]);
 
         component.entryDetail = {reliability: Reliability.Tentative} as EntryDetail;
-        expect(component.reliabilityName).toEqual(Reliability[Reliability.Tentative]);
+        expect(component.reliabilityName()).toEqual(Reliability[Reliability.Tentative]);
 
         component.entryDetail = {reliability: Reliability.FirstDraft} as EntryDetail;
-        expect(component.reliabilityName).toEqual(Reliability[Reliability.FirstDraft]);
+        expect(component.reliabilityName()).toEqual(Reliability[Reliability.FirstDraft]);
 
         component.entryDetail = {reliability: Reliability.Approved} as EntryDetail;
-        expect(component.reliabilityName).toEqual(Reliability[Reliability.Approved]);
+        expect(component.reliabilityName()).toEqual(Reliability[Reliability.Approved]);
     });
 
     it('should set isAdmin correctly', () => {
-        expect(component.isAdmin).toEqual(true);
+        expect(component.isAdmin()).toEqual(true);
     });
 
     it('should have correct translatedPictureAltText', () => {
         component.entryDetail = {picture: {}} as EntryDetail;
-        expect(component.translatedPictureAltText).toEqual('entry.picture.descriptionNotSet');
+        expect(component.translatedPictureAltText()).toEqual('entry.picture.descriptionNotSet');
 
         component.entryDetail = {picture: {descriptionDe: 'de'}} as EntryDetail;
-        expect(component.translatedPictureAltText).toEqual('de');
+        expect(component.translatedPictureAltText()).toEqual('de');
     });
 
     it('can handle collection, office, created, modified and relatedCollections being null', async () => {
-        component.entryDetail = {} as EntryDetail;
+        fixture.componentRef.setInput('entryDetail', {});
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -280,7 +280,7 @@ describe('EntryDetailMetadataComponent', () => {
         let deletedChip = fixture.debugElement.query(By.css('.chip.deleted'));
         expect(deletedChip).toBeFalsy();
 
-        component.entry!.deleted = true;
+        fixture.componentRef.setInput('entryDetail', {...entry, deleted: true});
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -290,19 +290,19 @@ describe('EntryDetailMetadataComponent', () => {
     });
 
     it('should re-calculate properties when entry detail is updated', () => {
-        expect(component.isMainOffice).toEqual(true);
-        expect(component.isValidated).toEqual(true);
-        expect(component.reliabilityName).toEqual(Reliability[Reliability.Approved]);
-        expect(component.statusName).toEqual(Status[Status.Validated]);
-        expect(component.translatedPictureAltText).toBe('de description');
+        expect(component.isMainOffice()).toEqual(true);
+        expect(component.isValidated()).toEqual(true);
+        expect(component.reliabilityName()).toEqual(Reliability[Reliability.Approved]);
+        expect(component.statusName()).toEqual(Status[Status.Validated]);
+        expect(component.translatedPictureAltText()).toBe('de description');
 
         component.entryDetail = entryNotAch;
 
-        expect(component.isMainOffice).toEqual(false);
-        expect(component.isValidated).toEqual(false);
-        expect(component.reliabilityName).toEqual(Reliability[Reliability.FirstDraft]);
-        expect(component.statusName).toEqual(Status[Status.InProgress]);
-        expect(component.translatedPictureAltText).toBe('de updated description');
+        expect(component.isMainOffice()).toEqual(false);
+        expect(component.isValidated()).toEqual(false);
+        expect(component.reliabilityName()).toEqual(Reliability[Reliability.FirstDraft]);
+        expect(component.statusName()).toEqual(Status[Status.InProgress]);
+        expect(component.translatedPictureAltText()).toBe('de updated description');
     });
 
     it('should open picture dialog', () => {
@@ -312,12 +312,12 @@ describe('EntryDetailMetadataComponent', () => {
     });
 
     it('should calculate translated picture alt text', () => {
-        expect(component.translatedPictureAltText).toBe('de description');
+        expect(component.translatedPictureAltText()).toBe('de description');
 
         translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         onLangChangeEventEmitter.emit();
 
-        expect(component.translatedPictureAltText).toBe('fr description');
+        expect(component.translatedPictureAltText()).toBe('fr description');
     });
 
     it('should destroy properly', () => {
@@ -330,7 +330,7 @@ describe('EntryDetailMetadataComponent', () => {
     });
 
     it('should generate email link', () => {
-        expect(component.emailLink).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/1');
+        expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/1');
 
         expect(translateServiceMock.instant).toHaveBeenCalledWith('feedback.body');
         expect(translateServiceMock.instant).toHaveBeenCalledWith('feedback.subject', {entryId: 1});
@@ -339,24 +339,24 @@ describe('EntryDetailMetadataComponent', () => {
     it('should update email link when language changes', () => {
         expect(translateServiceMock.instant).toHaveBeenCalledTimes(2);
 
-        component.entry!.id = 2;
+        component.entry()!.id = 2;
 
         onLangChangeEventEmitter.next();
 
-        expect(component.emailLink).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/2');
+        expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/2');
         expect(translateServiceMock.instant).toHaveBeenCalledTimes(4);
     });
 
     it('should not generate email link when entry is undefined', () => {
-        component.entry = undefined;
+        component.entry.set(undefined);
 
-        expect(component.emailLink).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/1');
+        expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/1');
 
-        component.emailLink = '';
+        component.emailLink.set('');
 
         onLangChangeEventEmitter.next();
 
-        expect(component.emailLink).toEqual('');
+        expect(component.emailLink()).toEqual('');
     });
 
     it('should copy shortlink', () => {
@@ -373,7 +373,7 @@ describe('EntryDetailMetadataComponent', () => {
 
     it('should not copy shortlink if entry is undefined', () => {
         vi.clearAllMocks();
-        component.entry = undefined;
+        component.entry.set(undefined);
         clipboardMock.copy.mockReturnValue(true);
 
         component.copyAsEntryUri();

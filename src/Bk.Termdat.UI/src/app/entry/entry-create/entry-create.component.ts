@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, Signal, ViewChild} from '@angular/core';
 import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -25,16 +25,18 @@ import {EntryFormComponent} from '../entry-form/entry-form.component';
 import {EntryTemplateCreateDialogComponent} from '../entry-template-create-dialog/entry-template-create-dialog.component';
 import {EntryTemplateSelectionDialogComponent} from '../entry-template-selection-dialog/entry-template-selection-dialog.component';
 import {EntryService} from '../entry.service';
+import {formPristine} from '../form-pristine';
 
 @Component({
     selector: 'td-create',
     templateUrl: './entry-create.component.html',
     styleUrls: ['./entry-create.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, EntryFormComponent, TranslatePipe],
 })
 export class EntryCreateComponent implements OnDestroy, CanComponentDeactivate {
     form: UntypedFormGroup;
+    readonly pristine: Signal<boolean>;
     entryDefault: EntryModificationDetail | undefined;
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
@@ -56,6 +58,7 @@ export class EntryCreateComponent implements OnDestroy, CanComponentDeactivate {
         private readonly configsService: ConfigsService
     ) {
         this.form = this.formBuilder.group({});
+        this.pristine = formPristine(this.form);
         this.unsavedChangesService.watch(EntryCreateComponent.ID, this, this.form);
         this.setDefaultEntry();
     }

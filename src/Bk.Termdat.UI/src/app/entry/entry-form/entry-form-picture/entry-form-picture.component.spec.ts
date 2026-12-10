@@ -163,8 +163,8 @@ describe('EntryFormPictureComponent', () => {
         expect(component._picture?.entryId).not.toBeDefined();
 
         const value = await value$;
-        expect(component.error).toBeUndefined();
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toBeUndefined();
+        expect(component.loading()).toBeFalsy();
         expect(value).toBeNull();
     });
 
@@ -182,8 +182,8 @@ describe('EntryFormPictureComponent', () => {
         expect(component._picture).toBeUndefined();
 
         const value = await value$;
-        expect(component.error).toBeUndefined();
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toBeUndefined();
+        expect(component.loading()).toBeFalsy();
         expect(value).toBeNull();
     });
 
@@ -192,29 +192,29 @@ describe('EntryFormPictureComponent', () => {
     });
 
     it('can drop picture', async () => {
-        const oldTimestamp = component.timestamp;
+        const oldTimestamp = component.timestamp();
         expect(oldTimestamp).toBeGreaterThan(0);
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         const value$ = firstValueFrom(component.pictureChanged);
 
         component.onFileDropped(files);
 
-        expect(component.loading).toEqual(true);
+        expect(component.loading()).toEqual(true);
 
         const value = await value$;
-        expect(component.error).toBeUndefined();
-        expect(component.loading).toBeFalsy();
-        expect(component.timestamp).toBeGreaterThanOrEqual(oldTimestamp);
+        expect(component.error()).toBeUndefined();
+        expect(component.loading()).toBeFalsy();
+        expect(component.timestamp()).toBeGreaterThanOrEqual(oldTimestamp);
         expect(value).not.toBeNull();
         expect(value!.data).toMatch(/^data:image\//);
         expect(value!.file).toEqual(file);
     });
 
     it('can choose picture', async () => {
-        const oldTimestamp = component.timestamp;
+        const oldTimestamp = component.timestamp();
         expect(oldTimestamp).toBeGreaterThan(0);
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         const value$ = firstValueFrom(component.pictureChanged);
 
@@ -224,37 +224,37 @@ describe('EntryFormPictureComponent', () => {
             },
         } as unknown as Event);
 
-        expect(component.loading).toEqual(true);
+        expect(component.loading()).toEqual(true);
 
         const value = await value$;
-        expect(component.error).toBeUndefined();
-        expect(component.loading).toBeFalsy();
-        expect(component.timestamp).toBeGreaterThanOrEqual(oldTimestamp);
+        expect(component.error()).toBeUndefined();
+        expect(component.loading()).toBeFalsy();
+        expect(component.timestamp()).toBeGreaterThanOrEqual(oldTimestamp);
         expect(value).not.toBeNull();
         expect(value!.data).toMatch(/^data:image\//);
         expect(value!.file).toEqual(file);
     });
 
     it('adds general error when chosen image event is undefined', () => {
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         component.onFileChange(undefined as unknown as Event);
 
-        expect(component.error).toEqual(PictureUploadError.General);
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toEqual(PictureUploadError.General);
+        expect(component.loading()).toBeFalsy();
     });
 
     it('adds general error when chosen image event target is undefined', () => {
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         component.onFileChange({} as Event);
 
-        expect(component.error).toEqual(PictureUploadError.General);
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toEqual(PictureUploadError.General);
+        expect(component.loading()).toBeFalsy();
     });
 
     it('adds general error when chosen image event target contains no files', () => {
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         component.onFileChange({
             target: {
@@ -262,12 +262,12 @@ describe('EntryFormPictureComponent', () => {
             },
         } as unknown as Event);
 
-        expect(component.error).toEqual(PictureUploadError.General);
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toEqual(PictureUploadError.General);
+        expect(component.loading()).toBeFalsy();
     });
 
     it('adds multiple error when chosen image event target contains no files', () => {
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         component.onFileChange({
             target: {
@@ -275,12 +275,12 @@ describe('EntryFormPictureComponent', () => {
             },
         } as unknown as Event);
 
-        expect(component.error).toEqual(PictureUploadError.Multiple);
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toEqual(PictureUploadError.Multiple);
+        expect(component.loading()).toBeFalsy();
     });
 
     it('adds fileType error when chosen file is not allowed', () => {
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         const newFile = {
             type: 'application/pdf',
@@ -294,12 +294,12 @@ describe('EntryFormPictureComponent', () => {
             },
         } as unknown as Event);
 
-        expect(component.error).toEqual(PictureUploadError.FileType);
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toEqual(PictureUploadError.FileType);
+        expect(component.loading()).toBeFalsy();
     });
 
     it('adds size error when chosen file is to big', () => {
-        expect(component.error).toBeUndefined();
+        expect(component.error()).toBeUndefined();
 
         const newFile = {
             type: 'image/png',
@@ -314,8 +314,8 @@ describe('EntryFormPictureComponent', () => {
             },
         } as unknown as Event);
 
-        expect(component.error).toEqual(PictureUploadError.Size);
-        expect(component.loading).toBeFalsy();
+        expect(component.error()).toEqual(PictureUploadError.Size);
+        expect(component.loading()).toBeFalsy();
     });
 });
 

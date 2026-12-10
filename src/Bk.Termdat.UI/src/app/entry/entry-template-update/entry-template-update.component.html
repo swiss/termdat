@@ -1,6 +1,6 @@
 <div>
     <div class="buttons-bar">
-        <button type="button" mat-button obButton="primary" (click)="save()" [disabled]="form.pristine">
+        <button type="button" mat-button obButton="primary" (click)="save()" [disabled]="pristine()">
             {{ 'common.save' | translate }}
         </button>
         <button mat-button obButton="primary" type="button" tdFocusRemover [routerLink]="['/user']" [queryParams]="activatedRoute.snapshot.queryParams">
@@ -14,7 +14,7 @@
 </div>
 
 <div class="entry-template-update">
-    @if (entry) {
+    @if (entry(); as entry) {
         <td-entry-form [form]="form" [formEntry]="entry" />
     }
 </div>

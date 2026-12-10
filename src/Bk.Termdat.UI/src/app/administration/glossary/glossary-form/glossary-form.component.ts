@@ -17,7 +17,7 @@ import {formatDateTime} from '../../../shared/date-util';
     selector: 'td-glossary-form',
     templateUrl: './glossary-form.component.html',
     styleUrls: ['./glossary-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

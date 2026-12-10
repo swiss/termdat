@@ -1,5 +1,5 @@
 import {KeyValuePipe} from '@angular/common';
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -60,7 +60,7 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
     }
     @Output() readonly saved = new EventEmitter<ConceptSystemModification>();
 
-    collectionOptions: Option[] = [];
+    readonly collectionOptions = signal<Option[]>([]);
 
     form: UntypedFormGroup;
 
@@ -69,8 +69,7 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
     constructor(
         private readonly formBuilder: UntypedFormBuilder,
         private readonly translateService: TranslateService,
-        private readonly collectionService: CollectionService,
-        private readonly changeDtc: ChangeDetectorRef
+        private readonly collectionService: CollectionService
     ) {
         this.form = this.formBuilder.group({
             id: {value: undefined, disabled: true},
@@ -93,9 +92,8 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
             )
             .subscribe(options => {
                 const collectionId = this.form.controls.collectionId.value;
-                this.collectionOptions = options;
+                this.collectionOptions.set(options);
                 this.form.controls.collectionId.setValue(collectionId);
-                this.changeDtc.detectChanges();
             });
     }
 

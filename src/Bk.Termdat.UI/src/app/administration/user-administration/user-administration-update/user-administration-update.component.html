@@ -47,7 +47,7 @@
             <input matInput type="text" name="name" formControlName="lastAction" />
         </mat-form-field>
         <!-- T-Sammlungen -->
-        <td-chiplist-autocomplete formControlName="collections" [chips]="collectionChips" required>
+        <td-chiplist-autocomplete formControlName="collections" [chips]="collectionChips()" required>
             <mat-label>{{ 'administration.field.collections' | translate }}</mat-label>
             @for (error of form.controls.collections.errors | keyvalue; track error.key) {
                 <mat-error>
@@ -56,7 +56,7 @@
             }
         </td-chiplist-autocomplete>
         <!-- Glossare -->
-        <td-chiplist-autocomplete formControlName="glossaries" [chips]="glossaryChips">
+        <td-chiplist-autocomplete formControlName="glossaries" [chips]="glossaryChips()">
             <mat-label>{{ 'field.glossaries' | translate }}</mat-label>
         </td-chiplist-autocomplete>
         <!-- Information -->

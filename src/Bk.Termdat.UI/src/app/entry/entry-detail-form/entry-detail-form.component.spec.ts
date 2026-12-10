@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, signal} from '@angular/core';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -6,6 +6,7 @@ import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatSelectChange} from '@angular/material/select';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {CollectionSummary} from 'api/CollectionSummary';
@@ -65,9 +66,6 @@ describe('EntryDetailFormComponent', () => {
         getSourceLanguages: vi.fn(),
         getTargetLanguages: vi.fn(),
     };
-    const changeDetectorRefMock = {
-        detectChanges: vi.fn(),
-    };
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -84,7 +82,6 @@ describe('EntryDetailFormComponent', () => {
                 MockComponent(ReferenceListComponent),
             ],
             providers: [
-                {provide: ChangeDetectorRef, useValue: changeDetectorRefMock},
                 {provide: EntryService, useValue: entryServiceMock},
                 {provide: AuthService, useValue: authServiceMock},
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
@@ -140,8 +137,8 @@ describe('EntryDetailFormComponent', () => {
     });
 
     it('should load entry from activated route param', () => {
-        expect(component.currentEntry).toBeTruthy();
-        expect(component.currentEntry).toEqual(entryDetail);
+        expect(component.currentEntry()).toBeTruthy();
+        expect(component.currentEntry()).toEqual(entryDetail);
         expect(entryServiceMock.get).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.get).toHaveBeenCalledWith(1, [], []);
     });
@@ -198,47 +195,47 @@ describe('EntryDetailFormComponent', () => {
 
     it('should reset entry on error', async () => {
         expect(entryServiceMock.get).toHaveBeenCalledTimes(1);
-        expect(component.currentEntry).toBeTruthy();
+        expect(component.currentEntry()).toBeTruthy();
 
         entryServiceMock.get.mockReturnValue(throwError(() => ({})));
 
         langChangeSubject.next(true);
         await fixture.whenStable();
 
-        expect(component.currentEntry).toBeUndefined();
+        expect(component.currentEntry()).toBeUndefined();
     });
 
     it('should set canCreateAndDeleteAndUpdate correctly for isAdmin', () => {
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(false);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(false);
 
         roleSubject.next([Role.Admin]);
         fixture = TestBed.createComponent(EntryDetailFormComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
 
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(true);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(true);
     });
 
     it('should set canCreateAndDeleteAndUpdate correctly for isWriter', () => {
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(false);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(false);
 
         roleSubject.next([Role.Writer]);
         fixture = TestBed.createComponent(EntryDetailFormComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
 
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(true);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(true);
     });
 
     it('should set canCreateAndDeleteAndUpdate correctly for isSuperUser', () => {
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(false);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(false);
 
         roleSubject.next([Role.SuperUser]);
         fixture = TestBed.createComponent(EntryDetailFormComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
 
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(true);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(true);
     });
 
     it('should get source & target languages from search service when getting detail', () => {
@@ -252,6 +249,15 @@ describe('EntryDetailFormComponent', () => {
 
         expect(searchServiceMock.getTargetLanguages).toHaveBeenCalledTimes(2);
         expect(searchServiceMock.getSourceLanguages).toHaveBeenCalledTimes(2);
+    });
+
+    it('should show the entry the button list changed', () => {
+        const changedEntry = {...entryDetail, deleted: true};
+        const buttonList = fixture.debugElement.query(By.directive(EntryButtonListComponent)).componentInstance as EntryButtonListComponent;
+
+        buttonList.currentEntryChange.emit(changedEntry);
+
+        expect(component.currentEntry()).toBe(changedEntry);
     });
 
     it('should read displayMode from storage', () => {

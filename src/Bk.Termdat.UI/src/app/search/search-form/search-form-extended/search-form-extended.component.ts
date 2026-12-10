@@ -1,5 +1,19 @@
 import {AsyncPipe, KeyValuePipe} from '@angular/common';
-import {AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
+import {
+    AfterViewInit,
+    ChangeDetectionStrategy,
+    ChangeDetectorRef,
+    Component,
+    EventEmitter,
+    Inject,
+    Input,
+    OnDestroy,
+    OnInit,
+    Output,
+    Signal,
+    signal,
+} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -20,7 +34,7 @@ import {SearchQuery} from 'api/SearchQuery';
 import {SubjectSummary} from 'api/SubjectSummary';
 import {UserAccountSummary} from 'api/UserAccountSummary';
 import {isEqual} from 'lodash';
-import {combineLatest, forkJoin, merge, Observable, of, Subject, zip} from 'rxjs';
+import {combineLatest, forkJoin, fromEvent, merge, Observable, of, Subject, zip} from 'rxjs';
 import {catchError, filter, map, shareReplay, startWith, switchMap, takeUntil, withLatestFrom} from 'rxjs/operators';
 import {AuthService} from '../../../auth/auth.service';
 import {EntryService} from '../../../entry/entry.service';
@@ -38,7 +52,7 @@ import {SearchFormService} from '../search-form.service';
     selector: 'td-search-form-extended',
     templateUrl: './search-form-extended.component.html',
     styleUrls: ['./search-form-extended.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatFormField,
@@ -83,27 +97,29 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         }
     }
     @Output() readonly searched = new EventEmitter();
-    adminInfoChips!: Chip[];
-    collectionChips!: Chip[];
-    relatedCollectionChips!: Chip[];
-    subjectDomainChips!: Chip[];
-    officeChips!: Chip[];
-    glossaryChips!: Chip[];
+    readonly adminInfoChips = signal<Chip[] | undefined>(undefined);
+    readonly collectionChips = signal<Chip[] | undefined>(undefined);
+    readonly relatedCollectionChips = signal<Chip[] | undefined>(undefined);
+    readonly subjectDomainChips = signal<Chip[] | undefined>(undefined);
+    readonly officeChips = signal<Chip[] | undefined>(undefined);
+    readonly glossaryChips = signal<Chip[] | undefined>(undefined);
     userAccounts!: UserAccountSummary[];
-    states!: Option[];
-    reliabilities!: Option[];
-    commentStatusOptions!: CommentStatusOption[];
+    readonly states = signal<Option[]>([]);
+    readonly reliabilities = signal<Option[]>([]);
+    readonly commentStatusOptions = signal<CommentStatusOption[]>([]);
     offices!: OfficeSummary[];
 
-    modifiedByUserAccounts$!: Observable<UserAccountSummary[]>;
-    createdByUserAccounts$!: Observable<UserAccountSummary[]>;
+    // initializeData() replaces both observables when the extended search data is reloaded.
+    readonly modifiedByUserAccounts$ = signal<Observable<UserAccountSummary[]>>(of([]));
+    readonly createdByUserAccounts$ = signal<Observable<UserAccountSummary[]>>(of([]));
     dataLoadedSubject = new Subject<boolean>();
 
-    isAdmin = false;
-    isSuperUser = false;
-    isSuperReader = false;
-    isWriter = false;
-    showForm = true;
+    readonly isAdmin = signal(false);
+    readonly isSuperUser = signal(false);
+    readonly isSuperReader = signal(false);
+    readonly isWriter = signal(false);
+    readonly showForm = signal(true);
+    readonly showSlideToggleTooltip: Signal<boolean>;
 
     private _form: FormGroup | undefined;
     private readonly unsubscribe = new Subject<void>();
@@ -118,10 +134,11 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         private readonly changeDetectorRef: ChangeDetectorRef,
         @Inject(WINDOW) private readonly window: Window,
         @Inject(SESSION_STORAGE) private readonly sessionStorage: Storage
-    ) {}
-
-    get showSlideToggleTooltip(): boolean {
-        return this.window.matchMedia('(max-width: 1500px)').matches;
+    ) {
+        const narrowScreen = this.window.matchMedia('(max-width: 1500px)');
+        this.showSlideToggleTooltip = toSignal(fromEvent<MediaQueryListEvent>(narrowScreen, 'change').pipe(map(event => event.matches)), {
+            initialValue: narrowScreen.matches,
+        });
     }
 
     ngOnInit(): void {
@@ -140,9 +157,9 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
                     this.form.markAsUntouched();
 
                     // Note: Hide and show the form to force Angular to reset the form controls visually (checkboxes).
-                    this.showForm = false;
+                    this.showForm.set(false);
                     this.changeDetectorRef.detectChanges();
-                    this.showForm = true;
+                    this.showForm.set(true);
                 }
             });
 
@@ -280,12 +297,12 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
                 takeUntil(this.unsubscribe)
             )
             .subscribe(adminInfos => {
-                this.adminInfoChips = adminInfos.map(info => new Chip(info.code, info.code, info.id));
+                this.adminInfoChips.set(adminInfos.map(info => new Chip(info.code, info.code, info.id)));
             });
 
         const userAccounts$ = merge(
             zip(this.authService.isAdmin$, this.authService.isSuperUser$).pipe(map(([isAdmin, isSuperUser]) => isAdmin || isSuperUser)),
-            merge(this.translateService.onLangChange, this.extendedSearchFilterService.cleared$).pipe(switchMap(() => of(this.isAdmin || this.isSuperUser)))
+            merge(this.translateService.onLangChange, this.extendedSearchFilterService.cleared$).pipe(switchMap(() => of(this.isAdmin() || this.isSuperUser())))
         ).pipe(
             switchMap(isAuthorized => {
                 if (isAuthorized) {
@@ -336,45 +353,49 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
                     }
                     return name;
                 };
-                this.collectionChips = collections.map(
-                    c => new Chip(c.code, toCodeNameLabel({code: c.code, name: collectionDisplayName(c)}), c.id, c.deleted, !c.active)
+                this.collectionChips.set(
+                    collections.map(c => new Chip(c.code, toCodeNameLabel({code: c.code, name: collectionDisplayName(c)}), c.id, c.deleted, !c.active))
                 );
-                this.relatedCollectionChips = collections.map(
-                    c => new Chip(c.code, toCodeNameLabel({code: c.code, name: collectionDisplayName(c)}), c.id, c.deleted, !c.active)
+                this.relatedCollectionChips.set(
+                    collections.map(c => new Chip(c.code, toCodeNameLabel({code: c.code, name: collectionDisplayName(c)}), c.id, c.deleted, !c.active))
                 );
-                this.subjectDomainChips = this.createSubjectDomainChips(subjects);
+                this.subjectDomainChips.set(this.createSubjectDomainChips(subjects));
                 this.offices = offices;
-                this.officeChips = offices.map(Chip.fromOption);
-                this.glossaryChips = glossaries.map(Chip.fromOption);
-                this.states = states;
-                this.commentStatusOptions = commentStatusOptions;
-                this.reliabilities = reliabilities;
+                this.officeChips.set(offices.map(Chip.fromOption));
+                this.glossaryChips.set(glossaries.map(Chip.fromOption));
+                this.states.set(states);
+                this.commentStatusOptions.set(commentStatusOptions);
+                this.reliabilities.set(reliabilities);
 
                 this.dataLoadedSubject.next(true);
             });
 
         this.authService.isAdmin$.pipe(takeUntil(this.unsubscribe)).subscribe(isAdmin => {
-            this.isAdmin = isAdmin;
+            this.isAdmin.set(isAdmin);
         });
 
         this.authService.isSuperUser$.pipe(takeUntil(this.unsubscribe)).subscribe(isSuperUser => {
-            this.isSuperUser = isSuperUser;
+            this.isSuperUser.set(isSuperUser);
         });
 
         this.authService.isSuperReader$.pipe(takeUntil(this.unsubscribe)).subscribe(isSuperReader => {
-            this.isSuperReader = isSuperReader;
+            this.isSuperReader.set(isSuperReader);
         });
 
         this.authService.isWriter$.pipe(takeUntil(this.unsubscribe)).subscribe(isWriter => {
-            this.isWriter = isWriter;
+            this.isWriter.set(isWriter);
         });
 
-        this.modifiedByUserAccounts$ = combineLatest([userAccounts$, this.form!.controls.modifiedBy.valueChanges.pipe(startWith(''))]).pipe(
-            map(([_, value]) => this.filterUserAccounts(value))
+        this.modifiedByUserAccounts$.set(
+            combineLatest([userAccounts$, this.form!.controls.modifiedBy.valueChanges.pipe(startWith(''))]).pipe(
+                map(([_, value]) => this.filterUserAccounts(value))
+            )
         );
 
-        this.createdByUserAccounts$ = combineLatest([userAccounts$, this.form!.controls.createdBy.valueChanges.pipe(startWith(''))]).pipe(
-            map(([_, value]) => this.filterUserAccounts(value))
+        this.createdByUserAccounts$.set(
+            combineLatest([userAccounts$, this.form!.controls.createdBy.valueChanges.pipe(startWith(''))]).pipe(
+                map(([_, value]) => this.filterUserAccounts(value))
+            )
         );
     }
 }

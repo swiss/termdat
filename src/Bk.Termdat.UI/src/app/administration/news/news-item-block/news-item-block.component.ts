@@ -6,7 +6,7 @@ import {NewsItemSummary} from 'api/NewsItemSummary';
     selector: 'td-news-item-block',
     imports: [DatePipe],
     templateUrl: './news-item-block.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './news-item-block.component.scss',
 })
 export class NewsItemBlockComponent {

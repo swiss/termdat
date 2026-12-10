@@ -3,7 +3,7 @@ import {HTTP_INTERCEPTORS, provideHttpClient, withInterceptors, withInterceptors
 import localeDECH from '@angular/common/locales/de-CH';
 import localeFRCH from '@angular/common/locales/fr-CH';
 import localeITCH from '@angular/common/locales/it-CH';
-import {inject, LOCALE_ID, provideAppInitializer, provideZoneChangeDetection} from '@angular/core';
+import {inject, LOCALE_ID, provideAppInitializer} from '@angular/core';
 import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
 import {MAT_DIALOG_DEFAULT_OPTIONS} from '@angular/material/dialog';
 import {MatPaginatorIntl} from '@angular/material/paginator';
@@ -70,8 +70,5 @@ bootstrapApplication(AppComponent, {
         {provide: LOCATION, useValue: window.location},
         provideHttpClient(withXhr(), withInterceptorsFromDi(), withInterceptors([authErrorInterceptor])),
         provideRouter(routes),
-        provideZoneChangeDetection({
-            eventCoalescing: true, // batch multiple DOM events into a single change-detection run
-        }),
     ],
 }).catch(err => console.error(err));

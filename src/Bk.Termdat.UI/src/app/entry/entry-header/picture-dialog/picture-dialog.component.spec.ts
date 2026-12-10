@@ -58,12 +58,12 @@ describe('PictureDialogComponent', () => {
     });
 
     it('should calculate translated picture alt text', () => {
-        expect(component.translatedPictureAltText).toBe('de description');
+        expect(component.translatedPictureAltText()).toBe('de description');
 
         translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         onLangChangeEventEmitter.emit();
 
-        expect(component.translatedPictureAltText).toBe('fr description');
+        expect(component.translatedPictureAltText()).toBe('fr description');
     });
 
     it('should destroy properly', () => {

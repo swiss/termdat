@@ -17,7 +17,7 @@ import {WatchlistService} from '../watchlist.service';
     selector: 'td-multi-edit-comment',
     templateUrl: './multi-edit-comment.component.html',
     styleUrls: ['./multi-edit-comment.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatButton, ObButtonDirective, TranslatePipe, MatIcon, RouterLink],
 })
 export class MultiEditCommentComponent implements OnInit {

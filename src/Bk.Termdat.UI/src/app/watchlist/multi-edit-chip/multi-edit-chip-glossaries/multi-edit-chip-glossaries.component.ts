@@ -1,4 +1,4 @@
-import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Input, OnInit, signal} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {EntryChipFieldUpdate} from 'api/EntryChipFieldUpdate';
@@ -15,13 +15,13 @@ import {MultiEditChipComponent} from '../multi-edit-chip.component';
     selector: 'td-multi-edit-chip-glossaries',
     templateUrl: './multi-edit-chip-glossaries.component.html',
     styleUrls: ['./multi-edit-chip-glossaries.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MultiEditChipComponent],
 })
 export class MultiEditChipGlossariesComponent implements OnInit {
     @Input() ids!: number[];
 
-    glossaryChips: Chip[] = [];
+    readonly glossaryChips = signal<Chip[]>([]);
 
     private readonly unsubscribe = new Subject<void>();
 
@@ -40,7 +40,7 @@ export class MultiEditChipGlossariesComponent implements OnInit {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(result => {
-                this.glossaryChips = result.map(Chip.fromOption);
+                this.glossaryChips.set(result.map(Chip.fromOption));
             });
     }
 

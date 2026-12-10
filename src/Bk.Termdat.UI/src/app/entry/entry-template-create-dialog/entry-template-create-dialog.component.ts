@@ -13,7 +13,7 @@ import {TranslatePipe} from '@ngx-translate/core';
     selector: 'td-entry-template-create-dialog',
     templateUrl: './entry-template-create-dialog.component.html',
     styleUrls: ['./entry-template-create-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatDialogTitle,
         MatIconButton,

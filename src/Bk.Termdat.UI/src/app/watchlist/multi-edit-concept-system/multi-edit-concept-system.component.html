@@ -12,7 +12,7 @@
     <form [formGroup]="form">
         <div class="header"></div>
         <div class="one-column">
-            <td-autocomplete class="span-4" formControlName="conceptSystemPosition" [options]="conceptSystemPositions">
+            <td-autocomplete class="span-4" formControlName="conceptSystemPosition" [options]="conceptSystemPositions()">
                 <mat-label>{{ 'field.conceptSystemPosition' | translate }}</mat-label>
             </td-autocomplete>
         </div>

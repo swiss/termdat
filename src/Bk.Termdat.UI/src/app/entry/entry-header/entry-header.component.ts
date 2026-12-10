@@ -1,6 +1,6 @@
 import {Clipboard} from '@angular/cdk/clipboard';
 import {DatePipe, NgClass} from '@angular/common';
-import {Component, Inject, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Inject, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatIcon} from '@angular/material/icon';
@@ -26,25 +26,25 @@ import {ReferencedByListComponent} from './referenced-by-list/referenced-by-list
     selector: 'td-entry-header',
     templateUrl: './entry-header.component.html',
     styleUrls: ['./entry-header.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatIconButton, ObButtonDirective, MatTooltip, MatIcon, NgClass, PictureMetadataComponent, ReferencedByListComponent, TranslatePipe, DatePipe],
 })
 export class EntryHeaderComponent implements OnInit, OnDestroy {
     @Input() set entryDetail(entry: EntryDetail | undefined) {
-        this.entry = entry;
+        this.entry.set(entry);
         this.updatedEntryDetail.next();
     }
 
-    entry: EntryDetail | undefined;
-    translatedPictureAltText: string | undefined;
-    isValidated: boolean | undefined;
-    statusName: string | undefined;
-    reliabilityName: string | undefined;
-    isMainOffice: boolean | undefined;
-    emailLink = '';
+    readonly entry = signal<EntryDetail | undefined>(undefined);
+    readonly translatedPictureAltText = signal<string | undefined>(undefined);
+    readonly isValidated = signal<boolean | undefined>(undefined);
+    readonly statusName = signal<string | undefined>(undefined);
+    readonly reliabilityName = signal<string | undefined>(undefined);
+    readonly isMainOffice = signal<boolean | undefined>(undefined);
+    readonly emailLink = signal('');
 
-    isAdmin = false;
-    canSeeActiveApi = false;
+    readonly isAdmin = signal(false);
+    readonly canSeeActiveApi = signal(false);
 
     protected readonly ExternalLinkType = ExternalLinkType;
 
@@ -65,31 +65,32 @@ export class EntryHeaderComponent implements OnInit, OnDestroy {
         from([of({}), this.translateService.onLangChange, this.updatedEntryDetail.asObservable()])
             .pipe(mergeAll(), takeUntil(this.unsubscribe))
             .subscribe(() => {
-                if (!this.entry) {
+                const entry = this.entry();
+                if (!entry) {
                     return;
                 }
 
-                if (this.entry.picture) {
+                if (entry.picture) {
                     const descriptionKey = `description${currentLang(this.translateService)[0].toLocaleUpperCase()}${currentLang(this.translateService).slice(1)}`;
-                    this.translatedPictureAltText =
-                        (this.entry.picture[descriptionKey as keyof PictureDetail] as string) ??
-                        this.translateService.instant('entry.picture.descriptionNotSet');
+                    this.translatedPictureAltText.set(
+                        (entry.picture[descriptionKey as keyof PictureDetail] as string) ?? this.translateService.instant('entry.picture.descriptionNotSet')
+                    );
                 }
 
-                this.isValidated = this.entry.status === Status.Validated;
+                this.isValidated.set(entry.status === Status.Validated);
 
-                const status = this.entry.status ?? Status.InProgress;
-                this.statusName = Status[status];
+                const status = entry.status ?? Status.InProgress;
+                this.statusName.set(Status[status]);
 
-                const reliability = this.entry.reliability ?? Reliability.FirstDraft;
-                this.reliabilityName = Reliability[reliability];
+                const reliability = entry.reliability ?? Reliability.FirstDraft;
+                this.reliabilityName.set(Reliability[reliability]);
 
-                this.isMainOffice = this.entry.isMainOffice!;
-                this.emailLink = this.generateEmailLink();
+                this.isMainOffice.set(entry.isMainOffice);
+                this.emailLink.set(this.generateEmailLink());
             });
 
         this.authService.isAdmin$.subscribe(isAdmin => {
-            this.isAdmin = isAdmin;
+            this.isAdmin.set(isAdmin);
         });
 
         combineLatest([this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$])
@@ -98,7 +99,7 @@ export class EntryHeaderComponent implements OnInit, OnDestroy {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(canSeeActiveApi => {
-                this.canSeeActiveApi = canSeeActiveApi;
+                this.canSeeActiveApi.set(canSeeActiveApi);
             });
     }
 
@@ -110,7 +111,7 @@ export class EntryHeaderComponent implements OnInit, OnDestroy {
 
     openPicture(): void {
         this.dialog.open(PictureDialogComponent, {
-            data: this.entry?.picture,
+            data: this.entry()?.picture,
             disableClose: false,
             minWidth: '36vw',
             width: 'auto',
@@ -119,11 +120,12 @@ export class EntryHeaderComponent implements OnInit, OnDestroy {
     }
 
     copyAsEntryUri(): void {
-        if (!this.entry) {
+        const entry = this.entry();
+        if (!entry) {
             return;
         }
 
-        const link = [this.window.location.origin, 'entry', this.entry?.id].join('/');
+        const link = [this.window.location.origin, 'entry', entry.id].join('/');
         if (this.clipboard.copy(link)) {
             this.notificationService.success('common.copySuccess');
         }
@@ -136,15 +138,16 @@ export class EntryHeaderComponent implements OnInit, OnDestroy {
     }
 
     private generateEmailLink(): string {
-        if (!this.entry) {
+        const entry = this.entry();
+        if (!entry) {
             return '';
         }
 
-        const entryUrl = encodeURI(`${this.window.location.origin}/entry/${this.entry?.id}`);
+        const entryUrl = encodeURI(`${this.window.location.origin}/entry/${entry.id}`);
 
         // '%0D' entspricht einer New-Line. \n wird nicht korrekt per encodeURI encodiert, daher hier hart codiert
         const emailBody = `${encodeURI(this.translateService.instant('feedback.body'))}%0D%0D${entryUrl}`;
-        const subject = encodeURI(this.translateService.instant('feedback.subject', {entryId: this.entry?.id}));
+        const subject = encodeURI(this.translateService.instant('feedback.subject', {entryId: entry.id}));
 
         return `mailto:${this.configService.frontendConfig.feedbackEmail}?subject=${subject}&body=${emailBody}`;
     }

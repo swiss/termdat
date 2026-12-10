@@ -1,5 +1,5 @@
-@if (this.detailsCount > 0) {
-    @for (detail of details | keyvalue: unsorted; track detail.key) {
+@if (detailsCount() > 0) {
+    @for (detail of details() | keyvalue: unsorted; track detail.key) {
         <fieldset>
             <legend>{{ detail.key }}</legend>
             @for (translatedEntry of detail.value; track translatedEntry.id) {

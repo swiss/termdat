@@ -1,4 +1,5 @@
 import {AsyncPipe} from '@angular/common';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {DateAdapter} from '@angular/material/core';
@@ -16,7 +17,7 @@ import {
     ObOutlineDirective,
 } from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
-import {MockComponent, MockDirective, MockModule, MockPipe, MockService} from 'ng-mocks';
+import {MockComponent, MockDirective, MockModule, MockPipe, MockService, ngMocks} from 'ng-mocks';
 import {BehaviorSubject, firstValueFrom, Subject} from 'rxjs';
 import {AppComponent} from './app.component';
 import {AuthService} from './auth/auth.service';
@@ -72,6 +73,7 @@ describe('AppComponent', () => {
     };
     const informationServiceMock = {
         loadApplicationVersion: vi.fn(),
+        applicationVersion: signal<string | undefined>(undefined),
     };
     const windowMock = {
         setTimeout: vi.fn().mockImplementation(fn => fn()),
@@ -187,7 +189,7 @@ describe('AppComponent', () => {
 
         await fixture.whenStable();
 
-        expect(component.isAuthenticated).toBe(isAuthenticated);
+        expect(component.isAuthenticated()).toBe(isAuthenticated);
     });
 
     it('should navigate to unauthorized when authenticated with no roles', async () => {
@@ -205,7 +207,7 @@ describe('AppComponent', () => {
     });
 
     it('should load admin role navigation', async () => {
-        component.navigation = [];
+        component.navigation.set([]);
         isAdminSubject.next(true);
         isAuthenticatedSubject.next(true);
         rolesSubject.next([Role.Admin]);
@@ -214,11 +216,11 @@ describe('AppComponent', () => {
 
         await fixture.whenStable();
 
-        expect(component.navigation.length).toBe(5);
+        expect(component.navigation().length).toBe(5);
     });
 
     it('should load any role navigation', async () => {
-        component.navigation = [];
+        component.navigation.set([]);
         isAdminSubject.next(false);
         isAuthenticatedSubject.next(true);
         rolesSubject.next([Role.Admin]);
@@ -227,7 +229,7 @@ describe('AppComponent', () => {
 
         await fixture.whenStable();
 
-        expect(component.navigation.length).toBe(1);
+        expect(component.navigation().length).toBe(1);
     });
 
     it(`should show logout info when reason=logout`, () => {
@@ -247,7 +249,7 @@ describe('AppComponent', () => {
         langChangeSubject.next({lang: 'en'});
         await fixture.whenStable();
 
-        expect(component.currentLanguage).toBe('en');
+        expect(component.currentLanguage()).toBe('en');
     });
 
     it('should link footer and help to the language set before the app started', async () => {
@@ -257,9 +259,16 @@ describe('AppComponent', () => {
         component = fixture.componentInstance;
         await fixture.whenStable();
 
+        // ObExternalLinkDirective takes href as an input, so the link is read from the directive.
+        const footerLinks = ngMocks.findAll(fixture, 'a.footer-item').map(link => ngMocks.input(link, 'href'));
         component.showHelp();
 
-        expect(component.currentLanguage).toBe('fr');
+        expect(footerLinks).toEqual([
+            'https://www.admin.ch/fr/conditions-utilisation',
+            'https://www.bk.admin.ch/fr/impressum-2',
+            'https://www.bk.admin.ch/fr/accessibilite',
+            'https://www.bk.admin.ch/fr/termdat-banque-de-donnees-terminologiques-de-ladministration-federale',
+        ]);
         expect(windowMock.open).toHaveBeenCalledWith('https://www.bk.admin.ch/fr/termdat-aide', '_blank');
     });
 
@@ -273,9 +282,8 @@ describe('AppComponent', () => {
         expect(windowMock.open).toHaveBeenCalledWith('https://www.bk.admin.ch/fr/termdat-aide', '_blank');
     });
 
-    it('should load application version', async () => {
-        component.ngOnInit();
-        await fixture.whenStable();
+    it('should load application version', () => {
+        fixture.detectChanges();
 
         expect(informationServiceMock.loadApplicationVersion).toHaveBeenCalledTimes(1);
     });

@@ -3,8 +3,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {LanguageModification} from 'api/LanguageModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ErrorService} from '../../../shared/error.service';
 import {LanguageService} from '../../../shared/language.service';
 import {LanguageFormComponent} from '../language-form/language-form.component';
@@ -96,5 +97,20 @@ describe('LanguageUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should render the form when the language arrives after the first render', async () => {
+        const language = new Subject<LanguageModification>();
+        languageServiceMock.get.mockReturnValue(language);
+        fixture = TestBed.createComponent(LanguageUpdateComponent);
+        fixture.detectChanges();
+        expect(fixture.debugElement.query(By.directive(LanguageFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as LanguageModification;
+        language.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(LanguageFormComponent)).componentInstance as LanguageFormComponent;
+        expect(form.language).toEqual(loaded);
     });
 });

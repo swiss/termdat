@@ -6,13 +6,13 @@
         </button>
     </summary>
     <div class="picture-form">
-        @if (_picture?.entryId || pictureData) {
+        @if (_picture?.entryId || pictureData()) {
             <div class="picture-container">
                 <div class="picture-uploaded">
                     @if (_picture?.entryId) {
-                        <img src="/api/pictures/{{ _picture!.entryId }}?t={{ timestamp }}" alt="{{ 'field.picture' | translate }}" />
+                        <img src="/api/pictures/{{ _picture!.entryId }}?t={{ timestamp() }}" alt="{{ 'field.picture' | translate }}" />
                     } @else {
-                        <img [src]="pictureData" alt="{{ 'field.picture' | translate }}" />
+                        <img [src]="pictureData()" alt="{{ 'field.picture' | translate }}" />
                     }
                 </div>
                 <div class="picture-buttons">
@@ -22,9 +22,9 @@
                 </div>
             </div>
         } @else {
-            @if (error !== undefined) {
+            @if (error() !== undefined) {
                 <ob-alert type="error" id="picture-upload-error" role="alert">
-                    @switch (error) {
+                    @switch (error()) {
                         @case (PictureUploadError.General) {
                             {{ 'entry.picture.error.general' | translate }}&nbsp;<a
                                 href="https://en.wikipedia.org/wiki/Comparison_of_web_browsers#Image_format_support"
@@ -57,7 +57,7 @@
                         {{ 'entry.picture.hintText' | obTranslateParams: {size: displaySize | fileSize: 0} }}
                     </div>
                 </div>
-                <mat-progress-bar mode="indeterminate" color="primary" [ngClass]="{loading: loading}" class="picture-progress" />
+                <mat-progress-bar mode="indeterminate" color="primary" [ngClass]="{loading: loading()}" class="picture-progress" />
             </div>
         }
         <form [formGroup]="form">

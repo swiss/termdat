@@ -1,5 +1,6 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatIconModule} from '@angular/material/icon';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap, ParamMap, Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
@@ -96,8 +97,22 @@ describe('NewsUpdateComponent', () => {
         fixture.detectChanges();
 
         expect(newsService.get).toHaveBeenCalledWith(42);
-        expect(component.newsItem).toEqual(news);
+        expect(component.newsItem()).toEqual(news);
         expect(httpInterceptorEvents.deactivateNotificationOnNextAPICalls).toHaveBeenCalledWith(1);
+    });
+
+    it('should render the form when the news item arrives after the first render', async () => {
+        const newsItem = new Subject<NewsItemModification>();
+        newsService.get.mockReturnValue(newsItem);
+        fixture.detectChanges();
+        expect(fixture.debugElement.query(By.directive(NewsFormComponent))).toBeNull();
+
+        const loaded = {id: 42, titleEn: 'News'} as NewsItemModification;
+        newsItem.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(NewsFormComponent)).componentInstance as NewsFormComponent;
+        expect(form.newsItem).toEqual(loaded);
     });
 
     it('should navigate back when id is missing', () => {
@@ -110,10 +125,10 @@ describe('NewsUpdateComponent', () => {
     });
 
     it('should update news successfully', () => {
-        component.newsItem = {
+        component.newsItem.set({
             id: 42,
             titleEn: 'Old title',
-        } as NewsItemModification;
+        } as NewsItemModification);
 
         const update = {
             titleEn: 'New title',
@@ -136,9 +151,9 @@ describe('NewsUpdateComponent', () => {
     });
 
     it('should handle update error', () => {
-        component.newsItem = {
+        component.newsItem.set({
             id: 42,
-        } as NewsItemModification;
+        } as NewsItemModification);
 
         const error = new Error('error');
 

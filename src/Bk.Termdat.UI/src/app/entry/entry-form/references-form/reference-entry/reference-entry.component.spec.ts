@@ -125,30 +125,30 @@ describe('ReferenceEntryComponent', () => {
     });
 
     it('should use defaults on init', () => {
-        expect(component.loading).toEqual(false);
+        expect(component.loading()).toEqual(false);
         expect(component.mode).toEqual(ReferenceEntryMode.Create);
-        expect(component.text).toEqual('');
+        expect(component.text()).toEqual('');
     });
 
     it('should load reference types on init and lang change', () => {
         expect(entryServiceMock.getReferenceTypes).toHaveBeenCalledTimes(1);
-        expect(component.referenceTypes).toEqual(referenceTypes);
+        expect(component.referenceTypes()).toEqual(referenceTypes);
 
         entryServiceMock.getReferenceTypes.mockReturnValue(of([]));
 
         onLangChangeSubject.next(true);
 
         expect(entryServiceMock.getReferenceTypes).toHaveBeenCalledTimes(2);
-        expect(component.referenceTypes).toEqual([]);
+        expect(component.referenceTypes()).toEqual([]);
     });
 
     it('should reset text and languages on entryId changes', () => {
-        component.text = 'test';
+        component.text.set('test');
         component.languages = entryReferenceDetail.languages;
 
         component.form.controls.entryId.setValue(123, {emitEvent: true});
 
-        expect(component.text).toEqual('');
+        expect(component.text()).toEqual('');
         expect(component.languages).toEqual([]);
     });
 
@@ -169,7 +169,7 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.errors).toBeNull();
         expect(component.form.controls.entryId.touched).toEqual(false);
         expect(component.languages).toEqual(entryReferenceDetail.languages);
-        expect(component.text).toEqual(entryReferenceDetail.languages[1].text);
+        expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
     });
 
     it('should not load reference entry on invalid entryId', () => {
@@ -187,7 +187,7 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.errors).toEqual({pattern: {actualValue: 'abc', requiredPattern: '/[0-9]+/'}});
         expect(component.form.controls.entryId.touched).toEqual(false);
         expect(component.languages).toEqual([]);
-        expect(component.text).toEqual('');
+        expect(component.text()).toEqual('');
     });
 
     it('should not load reference entry on empty entryId', () => {
@@ -205,7 +205,7 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.errors).toEqual({required: true});
         expect(component.form.controls.entryId.touched).toEqual(false);
         expect(component.languages).toEqual([]);
-        expect(component.text).toEqual('');
+        expect(component.text()).toEqual('');
     });
 
     it('should catch error while loading reference entry', () => {
@@ -227,7 +227,7 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.errors).toEqual({unknownEntryId: true});
         expect(component.form.controls.entryId.touched).toEqual(true);
         expect(component.languages).toEqual([]);
-        expect(component.text).toEqual('');
+        expect(component.text()).toEqual('');
     });
 
     describe('edit mode', () => {
@@ -258,23 +258,23 @@ describe('ReferenceEntryComponent', () => {
                 type: ReferenceType.Specific,
             });
             expect(component.languages).toEqual(entryReferenceDetail.languages);
-            expect(component.text).toEqual(entryReferenceDetail.languages[1].text);
+            expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
         });
 
         it('should update text when onLangChange is emitted', () => {
-            expect(component.text).toEqual(entryReferenceDetail.languages[1].text);
+            expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
 
             languageServiceMock.getCurrentLanguageId.mockReturnValue(3);
             onLangChangeSubject.next(true);
-            expect(component.text).toEqual(entryReferenceDetail.languages[2].text);
+            expect(component.text()).toEqual(entryReferenceDetail.languages[2].text);
 
             languageServiceMock.getCurrentLanguageId.mockReturnValue(5);
             onLangChangeSubject.next(true);
-            expect(component.text).toEqual(entryReferenceDetail.languages[0].text);
+            expect(component.text()).toEqual(entryReferenceDetail.languages[0].text);
 
             component.languages = [];
             onLangChangeSubject.next(true);
-            expect(component.text).toEqual('');
+            expect(component.text()).toEqual('');
         });
 
         it('should emit remove on button click for edit mode', () => {
@@ -295,7 +295,7 @@ describe('ReferenceEntryComponent', () => {
             component.entryReference = entryReferenceUpdate;
 
             expect(component.languages).toEqual(entryReferenceUpdate.languages);
-            expect(component.text).toEqual(entryReferenceUpdate.languages[1].text);
+            expect(component.text()).toEqual(entryReferenceUpdate.languages[1].text);
             expect(component.form.touched).toEqual(false);
             expect(component.form.getRawValue()).toEqual({
                 entryId: 20,
@@ -311,14 +311,14 @@ describe('ReferenceEntryComponent', () => {
                 component.entryReference = entryReferenceUpdate;
             }).not.toThrow();
 
-            expect(component.text).toEqual(entryReferenceUpdate.languages[1].text);
+            expect(component.text()).toEqual(entryReferenceUpdate.languages[1].text);
             expect(component.languages).toEqual(entryReferenceUpdate.languages);
         });
 
         it('should handle reference detail update being null', () => {
             component.entryReference = null as unknown as EntryReferenceDetail;
 
-            expect(component.text).toEqual('');
+            expect(component.text()).toEqual('');
             expect(component.languages).toEqual([]);
             expect(component.form.getRawValue()).toEqual({
                 entryId: null,
@@ -377,7 +377,7 @@ describe('ReferenceEntryComponent', () => {
                 id: null,
                 type: ReferenceType.None,
             });
-            expect(component.text).toEqual('');
+            expect(component.text()).toEqual('');
             expect(component.languages).toEqual([]);
         });
 

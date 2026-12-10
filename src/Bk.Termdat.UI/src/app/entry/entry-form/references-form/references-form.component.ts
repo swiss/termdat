@@ -10,7 +10,7 @@ import {ReferenceEntryMode} from './reference-entry/ReferenceEntryMode';
     selector: 'td-references-form',
     templateUrl: './references-form.component.html',
     styleUrls: ['./references-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [NgClass, ReferenceEntryComponent, TranslatePipe],
 })
 export class ReferencesFormComponent implements OnInit {

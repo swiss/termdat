@@ -13,7 +13,7 @@ import {MultiEditAdminInfosComponent} from '../multi-edit-chip-input/multi-edit-
     selector: 'td-multi-edit-header-data',
     templateUrl: './multi-edit-header-data.component.html',
     styleUrls: ['./multi-edit-header-data.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MultiEditAdminInfosComponent,
         MultiEditChipGlossariesComponent,

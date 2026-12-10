@@ -6,6 +6,7 @@ import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {TranslatePipe} from '@ngx-translate/core';
 import {MockModule, MockPipe} from 'ng-mocks';
 import {Chip} from './Chip';
@@ -111,12 +112,12 @@ describe('ChiplistAutocompleteComponent', () => {
     it('should add input to selected values and remove Item when triggered by (removed)', () => {
         component.addInputToSelectedValues(chipValue);
 
-        expect(component.selectedChips.length).toEqual(1);
-        expect(component.selectedChips[0].value).toEqual(chipValue);
+        expect(component.selectedChips().length).toEqual(1);
+        expect(component.selectedChips()[0].value).toEqual(chipValue);
         expect(component.control.value).toEqual([chipValue]);
 
         component.removeItem(chipValue);
-        expect(component.selectedChips.length).toEqual(0);
+        expect(component.selectedChips().length).toEqual(0);
         expect(component.control.value).toEqual([]);
     });
 
@@ -176,9 +177,21 @@ describe('ChiplistAutocompleteComponent', () => {
 
     it('should handle input clear', () => {
         component.control.setValue([chipValue]);
-        expect(component.selectedChips.length).toEqual(1);
+        expect(component.selectedChips().length).toEqual(1);
 
         component.control.reset();
-        expect(component.selectedChips.length).toEqual(0);
+        expect(component.selectedChips().length).toEqual(0);
+    });
+
+    it('should render the chips when the form control value is set from outside', async () => {
+        formControl.setValue([chipValue, 'cli']);
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-chip-row')).length).toBe(2);
+
+        formControl.reset();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-chip-row')).length).toBe(0);
     });
 });

@@ -50,7 +50,7 @@ describe('ReferencesFormComponent', () => {
 
         fixture = TestBed.createComponent(ReferencesFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formArray;
+        fixture.componentRef.setInput('formArray', formArray);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -88,7 +88,7 @@ describe('ReferencesFormComponent', () => {
 
     describe('provided references', () => {
         beforeEach(async () => {
-            component.references = references;
+            fixture.componentRef.setInput('references', references);
 
             fixture.detectChanges();
             await fixture.whenStable();

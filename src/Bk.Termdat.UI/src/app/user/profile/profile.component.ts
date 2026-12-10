@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal} from '@angular/core';
 import {TranslatePipe} from '@ngx-translate/core';
 import {Subject, combineLatest, merge} from 'rxjs';
 import {switchMap, takeUntil} from 'rxjs/operators';
@@ -13,15 +13,16 @@ import {SourceTemplateListComponent} from './source-template-list/source-templat
     selector: 'td-profile',
     templateUrl: './profile.component.html',
     styleUrls: ['./profile.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [SourceTemplateListComponent, EntryTemplateListComponent, TranslatePipe],
 })
 export class ProfileComponent implements OnInit, OnDestroy {
     readonly myAccountHref: string;
-    userInfo: UserInfo | undefined;
-    isAdmin = false;
-    isSuperUser = false;
-    isWriter = false;
+    readonly userInfo = signal<UserInfo | undefined>(undefined);
+    readonly isAdmin = signal(false);
+    readonly isSuperUser = signal(false);
+    readonly isWriter = signal(false);
+    readonly canManageTemplates = computed(() => this.isAdmin() || this.isSuperUser() || this.isWriter());
 
     private readonly sourceTemplateReload = new Subject<void>();
 
@@ -41,7 +42,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
             const filteredRoles = data.roles?.filter(
                 r => r === roles.allow || r === roles.admin || r === roles.superUser || r === roles.writer || r === roles.superReader
             );
-            this.userInfo = {...data, roles: filteredRoles};
+            this.userInfo.set({...data, roles: filteredRoles});
         });
         merge(this.sourceTemplateReload)
             .pipe(
@@ -49,14 +50,14 @@ export class ProfileComponent implements OnInit, OnDestroy {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(sourceTemplates => {
-                this.userInfo = {...this.userInfo, sourceTemplates};
+                this.userInfo.update(userInfo => ({...userInfo, sourceTemplates}));
             });
         combineLatest([this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$])
             .pipe(takeUntil(this.unsubscribe))
             .subscribe(([isAdmin, isSuperUser, isWriter]) => {
-                this.isAdmin = isAdmin;
-                this.isSuperUser = isSuperUser;
-                this.isWriter = isWriter;
+                this.isAdmin.set(isAdmin);
+                this.isSuperUser.set(isSuperUser);
+                this.isWriter.set(isWriter);
 
                 if (isAdmin || isSuperUser || isWriter) {
                     this.reloadSourceTemplates();

@@ -365,15 +365,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual(adminInfoChips);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.relatedCollectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
+        expect(component.adminInfoChips()).toEqual(adminInfoChips);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.relatedCollectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
         expect(component.userAccounts).toEqual(userAccounts);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should load data on init for super user', () => {
@@ -395,15 +395,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual(adminInfoChips);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.relatedCollectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
+        expect(component.adminInfoChips()).toEqual(adminInfoChips);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.relatedCollectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
         expect(component.userAccounts).toEqual(userAccounts);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should load data on init for super reader', () => {
@@ -425,13 +425,13 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual(adminInfoChips);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.adminInfoChips()).toEqual(adminInfoChips);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should load data on init for non super user/admin', () => {
@@ -454,14 +454,14 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual([]);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
+        expect(component.adminInfoChips()).toEqual([]);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
         expect(component.userAccounts).toEqual([]);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should reload language specific search options on lang change', () => {
@@ -520,10 +520,10 @@ describe('SearchFormExtendedComponent', () => {
         component.form = formBuilder.group({});
         fixture.detectChanges();
 
-        expect(component.collectionChips[0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
-        expect(component.collectionChips[1].displayText).toEqual('COL2 - Collection2');
-        expect(component.relatedCollectionChips[0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
-        expect(component.relatedCollectionChips[1].displayText).toEqual('COL2 - Collection2');
+        expect(component.collectionChips()![0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
+        expect(component.collectionChips()![1].displayText).toEqual('COL2 - Collection2');
+        expect(component.relatedCollectionChips()![0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
+        expect(component.relatedCollectionChips()![1].displayText).toEqual('COL2 - Collection2');
     });
 
     it('should append (API) postfix to collections active for API when user is admin, super user or writer', () => {
@@ -545,8 +545,8 @@ describe('SearchFormExtendedComponent', () => {
         component.form = formBuilder.group({});
         fixture.detectChanges();
 
-        expect(component.collectionChips[0].displayText).toEqual('COL1 - Collection1 (API)');
-        expect(component.collectionChips[1].displayText).toEqual('COL2 - Collection2');
+        expect(component.collectionChips()![0].displayText).toEqual('COL1 - Collection1 (API)');
+        expect(component.collectionChips()![1].displayText).toEqual('COL2 - Collection2');
     });
 
     it('should not append (API) postfix when user is neither admin, super user nor writer', () => {
@@ -562,7 +562,7 @@ describe('SearchFormExtendedComponent', () => {
         component.form = formBuilder.group({});
         fixture.detectChanges();
 
-        expect(component.collectionChips[0].displayText).toEqual('COL1 - Collection1');
+        expect(component.collectionChips()![0].displayText).toEqual('COL1 - Collection1');
     });
 
     it('should catch errors when data loading fails', async () => {
@@ -593,15 +593,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getCommentStatusOptions).toHaveBeenCalledTimes(1);
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual([]);
-        expect(component.collectionChips).toEqual([]);
-        expect(component.relatedCollectionChips).toEqual([]);
-        expect(component.officeChips).toEqual([]);
-        expect(component.glossaryChips).toEqual([]);
+        expect(component.adminInfoChips()).toEqual([]);
+        expect(component.collectionChips()).toEqual([]);
+        expect(component.relatedCollectionChips()).toEqual([]);
+        expect(component.officeChips()).toEqual([]);
+        expect(component.glossaryChips()).toEqual([]);
         expect(component.userAccounts).toEqual([]);
-        expect(component.states).toEqual([]);
-        expect(component.commentStatusOptions).toEqual([]);
-        expect(component.subjectDomainChips).toEqual([]);
+        expect(component.states()).toEqual([]);
+        expect(component.commentStatusOptions()).toEqual([]);
+        expect(component.subjectDomainChips()).toEqual([]);
     });
 
     it('should emit onReset when reset is pressed', () => {
@@ -826,9 +826,9 @@ describe('SearchFormExtendedComponent', () => {
         isSuperUserSubject.next(isSuperUser);
         isWriterSubject.next(isWriter);
 
-        expect(component.isAdmin).toEqual(isAdmin);
-        expect(component.isSuperUser).toEqual(isSuperUser);
-        expect(component.isWriter).toEqual(isWriter);
+        expect(component.isAdmin()).toEqual(isAdmin);
+        expect(component.isSuperUser()).toEqual(isSuperUser);
+        expect(component.isWriter()).toEqual(isWriter);
     });
 
     it.each([

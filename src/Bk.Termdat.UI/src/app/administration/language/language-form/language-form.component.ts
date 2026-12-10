@@ -18,7 +18,7 @@ import {LanguageService} from '../../../shared/language.service';
     selector: 'td-language-form',
     templateUrl: './language-form.component.html',
     styleUrls: ['./language-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

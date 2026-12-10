@@ -1,7 +1,7 @@
 import {moveItemInArray} from '@angular/cdk/drag-drop';
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {NgClass} from '@angular/common';
-import {Component, Inject, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, Component, Injector, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {FormArray, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatBadge} from '@angular/material/badge';
@@ -37,7 +37,6 @@ import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
 import {ErrorService} from '../../shared/error.service';
-import {WINDOW} from '../../shared/injection.tokens';
 import {toCodeNameLabel} from '../../shared/LabelFormat';
 import {LanguageService} from '../../shared/language.service';
 import {Option} from '../../shared/Option';
@@ -58,7 +57,7 @@ import {SourceTemplateDefaults} from './source-templates/SourceTemplateDefaults'
     selector: 'td-entry-form',
     templateUrl: './entry-form.component.html',
     styleUrls: ['./entry-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatAccordion,
@@ -90,19 +89,20 @@ import {SourceTemplateDefaults} from './source-templates/SourceTemplateDefaults'
     ],
 })
 export class EntryFormComponent implements OnInit, OnDestroy {
-    offices: OfficeSummary[] = [];
-    collections: CollectionSummary[] = [];
-    canEditCollection = false;
+    readonly offices = signal<OfficeSummary[]>([]);
+    readonly collections = signal<CollectionSummary[]>([]);
+    readonly canEditCollection = signal(false);
     adminInfos: AdminInfoSummary[] = [];
-    relatedCollectionChips: Chip[] = [];
+    readonly relatedCollectionChips = signal<Chip[]>([]);
     lenochClassificationChips: Chip[] = [];
-    glossaryChips: Chip[] = [];
-    adminInfoChips: Chip[] = [];
-    states: Option[] = [];
+    readonly glossaryChips = signal<Chip[]>([]);
+    readonly adminInfoChips = signal<Chip[]>([]);
+    readonly states = signal<Option[]>([]);
     languages: LanguageSummary[] = [];
-    reliabilities: Option[] = [];
-    languageMap: {[languageId: number]: LanguageSummary} = {};
-    sourceTemplateLanguageMap: {[key: number]: keyof SourceTemplateDefaults} = {};
+    readonly reliabilities = signal<Option[]>([]);
+    readonly languageMap = signal<{[languageId: number]: LanguageSummary}>({});
+    readonly sourceTemplateLanguageMap = signal<{[key: number]: keyof SourceTemplateDefaults}>({});
+    readonly languageForms = signal<FormGroup[]>([]);
     pictureChange: PictureChange | null = null;
     pictureDeleted = false;
     headForm!: FormGroup;
@@ -122,7 +122,7 @@ export class EntryFormComponent implements OnInit, OnDestroy {
         }
     }
 
-    conceptSystemPositions: AutocompleteOption[] = [];
+    readonly conceptSystemPositions = signal<AutocompleteOption[]>([]);
 
     private get languagesForm(): FormGroup[] {
         return (this.form.controls.languages as FormArray).controls as FormGroup[];
@@ -143,7 +143,7 @@ export class EntryFormComponent implements OnInit, OnDestroy {
         private readonly entryFormService: EntryFormService,
         private readonly collectionService: CollectionService,
         private readonly glossaryService: GlossaryService,
-        @Inject(WINDOW) private readonly window: Window
+        private readonly injector: Injector
     ) {}
 
     ngOnInit(): void {
@@ -171,44 +171,44 @@ export class EntryFormComponent implements OnInit, OnDestroy {
                 ),
                 takeUntil(this.unsubscribe),
                 tap(({collections, relatedCollections, offices, glossaries, states, reliabilities, languages, adminInfos}) => {
-                    this.offices = offices;
-                    this.states = states;
+                    this.offices.set(offices);
+                    this.states.set(states);
                     this.adminInfos = adminInfos;
                     this.lenochClassificationChips = this._formEntry?.lenochClassifications.map(lc => new Chip(lc.code, toCodeNameLabel(lc), lc.id)) ?? [];
 
-                    this.collections = collections;
-
                     if (this._formEntry?.collection.deleted) {
                         this._formEntry.collection.name += ` (${this.translateService.instant('field.deleted')})`;
-                        this.collections.push(this._formEntry.collection);
+                        collections.push(this._formEntry.collection);
                     }
 
                     if (!this._formEntry?.collection.active && this._formEntry?.collection) {
                         this._formEntry.collection.name += ` (${this.translateService.instant('field.inactive')})`;
-                        this.collections.push(this._formEntry.collection);
+                        collections.push(this._formEntry.collection);
                     }
 
                     // When updating, writers can have access to entries but not the assigned collection.
                     // In order to save, it still needs to be selectable
-                    if (this._formEntry?.collection && !this.collections.some(c => c.id === this._formEntry?.collection.id)) {
+                    if (this._formEntry?.collection && !collections.some(c => c.id === this._formEntry?.collection.id)) {
                         if (!this.isNullOrEmpty(this._formEntry?.collection.code)) {
-                            this.collections.push(this._formEntry.collection);
+                            collections.push(this._formEntry.collection);
                         } else {
-                            this._formEntry.collection = this.collections[0];
+                            this._formEntry.collection = collections[0];
                         }
                     }
-                    this.collections.forEach(collection => this.appendCollectionMarkers(collection));
+                    collections.forEach(collection => this.appendCollectionMarkers(collection));
                     relatedCollections.forEach(collection => this.appendCollectionMarkers(collection));
+                    this.collections.set(collections);
 
-                    this.relatedCollectionChips = relatedCollections.map(collection => new Chip(collection.code, toCodeNameLabel(collection), collection.id));
+                    const relatedCollectionChips = relatedCollections.map(collection => new Chip(collection.code, toCodeNameLabel(collection), collection.id));
 
                     this._formEntry?.relatedCollections
                         ?.filter(rc => rc.deleted || !rc.active)
                         .forEach(rc => {
                             rc.name += ` (${this.translateService.instant(rc.deleted ? 'field.deleted' : 'field.inactive')})`;
                             this.appendCollectionMarkers(rc);
-                            this.relatedCollectionChips.push(new Chip(rc.code, toCodeNameLabel(rc), rc.id, true));
+                            relatedCollectionChips.push(new Chip(rc.code, toCodeNameLabel(rc), rc.id, true));
                         });
+                    this.relatedCollectionChips.set(relatedCollectionChips);
 
                     // When updating, writers can have access to entries but not the assigned glossary.
                     // In order to save, it still needs to be selectable
@@ -219,27 +219,16 @@ export class EntryFormComponent implements OnInit, OnDestroy {
                             }
                         });
                     }
-                    this.glossaryChips = glossaries.map(glossary => new Chip(glossary.code, toCodeNameLabel(glossary), glossary.id));
-                    this.adminInfoChips = adminInfos.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id));
-                    this.reliabilities = reliabilities;
+                    this.glossaryChips.set(glossaries.map(glossary => new Chip(glossary.code, toCodeNameLabel(glossary), glossary.id)));
+                    this.adminInfoChips.set(adminInfos.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id)));
+                    this.reliabilities.set(reliabilities);
                     this.languages = languages;
                 })
             )
             .subscribe(({langChangeEvent}) => {
                 if (!langChangeEvent?.lang) {
-                    // Angular must render the corresponding child components before patching new values
-                    this.window.setTimeout(() => {
-                        this.headForm.controls.office.setValue(this._formEntry?.office?.id ?? null);
-                        this.headForm.controls.collection.setValue(this._formEntry?.collection?.id ?? null);
-                        const lenochClassificationIds = this._formEntry?.lenochClassifications?.map(lc => lc.id) ?? [];
-                        this.headForm.controls.lenochClassifications.setValue(lenochClassificationIds);
-                        const relatedCollectionIds = this._formEntry?.relatedCollections?.map(col => col.id) ?? [];
-                        this.headForm.controls.relatedCollections.setValue(relatedCollectionIds);
-                        const glossaryIds = this._formEntry?.glossaries?.map(glossary => glossary.id) ?? [];
-                        this.headForm.controls.glossaries.setValue(glossaryIds);
-                        const adminInfoIds = this._formEntry?.adminInfos?.map(adminInfo => adminInfo.id) ?? [];
-                        this.headForm.controls.adminInfos.setValue(adminInfoIds);
-                    }, 25);
+                    // The child components must have rendered the new options and chips before they get the selected values
+                    afterNextRender(() => this.patchSelections(), {injector: this.injector});
                 }
 
                 this.createLanguagesForm(this._formEntry?.languageDetails);
@@ -274,9 +263,9 @@ export class EntryFormComponent implements OnInit, OnDestroy {
                 )
             )
             .subscribe(options => {
-                this.conceptSystemPositions = options;
+                this.conceptSystemPositions.set(options);
 
-                if (!this.conceptSystemPositions.length) {
+                if (!options.length) {
                     this.headForm.controls.conceptSystemPosition.patchValue(null);
                     this.headForm.controls.conceptSystemPosition.disable();
                     return;
@@ -284,10 +273,8 @@ export class EntryFormComponent implements OnInit, OnDestroy {
 
                 this.headForm.controls.conceptSystemPosition.enable();
                 const id = this._formEntry?.conceptSystemPosition?.id;
-                this.window.setTimeout(() => {
-                    // Angular must render the corresponding components before patching new values
-                    this.headForm.controls.conceptSystemPosition.setValue(id);
-                }, 25);
+                // The autocomplete must have rendered the new options before it gets the selected value
+                afterNextRender(() => this.headForm.controls.conceptSystemPosition.setValue(id), {injector: this.injector});
             });
     }
 
@@ -324,6 +311,7 @@ export class EntryFormComponent implements OnInit, OnDestroy {
 
                 forms.markAsTouched();
                 forms.markAsDirty();
+                this.languageForms.set([...this.languagesForm]);
             });
     }
 
@@ -347,12 +335,13 @@ export class EntryFormComponent implements OnInit, OnDestroy {
         if (formArray.length === 0) {
             const languageId = this.languagesForm[translationFormIndex].value.languageId as number;
 
-            if (this.languageMap[languageId]?.isUiLanguage) {
+            if (this.languageMap()[languageId]?.isUiLanguage) {
                 return;
             }
 
             const languages = this.form.controls.languages as FormArray;
             languages.removeAt(translationFormIndex);
+            this.languageForms.set([...this.languagesForm]);
         }
     }
 
@@ -545,7 +534,7 @@ export class EntryFormComponent implements OnInit, OnDestroy {
             conceptSystemPosition: entry.conceptSystemPosition?.id,
         });
 
-        this.canEditCollection = (entry.id === undefined || entry.canEditCollection) ?? false;
+        this.canEditCollection.set((entry.id === undefined || entry.canEditCollection) ?? false);
         this.createLanguagesForm(entry.languageDetails);
     }
 
@@ -563,10 +552,12 @@ export class EntryFormComponent implements OnInit, OnDestroy {
 
         const existingLanguages = this.form.controls.languages as FormArray;
         const existingLanguageControls = (existingLanguages?.controls ?? []) as FormGroup[];
+        const languageMap = {...this.languageMap()};
+        const sourceTemplateLanguageMap = {...this.sourceTemplateLanguageMap()};
 
         this.languages.forEach(language => {
-            this.languageMap[language.id] = language;
-            this.sourceTemplateLanguageMap[language.id] = EntryFormComponent.getSourceTemplateCode(language);
+            languageMap[language.id] = language;
+            sourceTemplateLanguageMap[language.id] = EntryFormComponent.getSourceTemplateCode(language);
 
             const hasGroupedEntry = !!groupedDetails[language.id];
             const existingFormGroup = existingLanguageControls.filter(formGroup => formGroup.controls.languageId.value === language.id) ?? [];
@@ -583,7 +574,19 @@ export class EntryFormComponent implements OnInit, OnDestroy {
             }
         });
 
+        this.languageMap.set(languageMap);
+        this.sourceTemplateLanguageMap.set(sourceTemplateLanguageMap);
         this.entryFormService.setupLanguagesForm(this.form, formGroups);
+        this.languageForms.set([...this.languagesForm]);
+    }
+
+    private patchSelections(): void {
+        this.headForm.controls.office.setValue(this._formEntry?.office?.id ?? null);
+        this.headForm.controls.collection.setValue(this._formEntry?.collection?.id ?? null);
+        this.headForm.controls.lenochClassifications.setValue(this._formEntry?.lenochClassifications?.map(lc => lc.id) ?? []);
+        this.headForm.controls.relatedCollections.setValue(this._formEntry?.relatedCollections?.map(col => col.id) ?? []);
+        this.headForm.controls.glossaries.setValue(this._formEntry?.glossaries?.map(glossary => glossary.id) ?? []);
+        this.headForm.controls.adminInfos.setValue(this._formEntry?.adminInfos?.map(adminInfo => adminInfo.id) ?? []);
     }
 
     private isNullOrEmpty(value: string | number | undefined | null): boolean {

@@ -11,7 +11,7 @@ import {ExternalLinkMode} from './external-link-entry/ExternalLinkMode';
     selector: 'td-external-links-form',
     imports: [NgClass, ReactiveFormsModule, TranslatePipe, ExternalLinkEntryComponent],
     templateUrl: './external-links-form.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './external-links-form.component.scss',
 })
 export class ExternalLinksFormComponent implements OnInit {

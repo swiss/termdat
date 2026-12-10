@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {AbstractControl} from '@angular/forms';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {Subject} from 'rxjs';
@@ -8,7 +8,7 @@ import {takeUntil} from 'rxjs/operators';
     selector: 'td-select-all',
     templateUrl: './select-all.component.html',
     styleUrls: ['./select-all.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatCheckbox],
 })
 export class SelectAllComponent implements OnInit, OnDestroy {
@@ -16,8 +16,8 @@ export class SelectAllComponent implements OnInit, OnDestroy {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Input() values: any[] = [];
 
-    isChecked = false;
-    isIndeterminate = false;
+    readonly isChecked = signal(false);
+    readonly isIndeterminate = signal(false);
 
     @ViewChild(MatCheckbox) checkbox!: MatCheckbox;
 
@@ -48,12 +48,9 @@ export class SelectAllComponent implements OnInit, OnDestroy {
     }
 
     private calculateState() {
-        this.isChecked = !!(this.selectControl.value && this.values.length && this.selectControl.value.length === this.values.length);
-        this.isIndeterminate = !!(
-            this.selectControl.value &&
-            this.values.length &&
-            this.selectControl.value.length &&
-            this.selectControl.value.length < this.values.length
+        this.isChecked.set(!!(this.selectControl.value && this.values.length && this.selectControl.value.length === this.values.length));
+        this.isIndeterminate.set(
+            !!(this.selectControl.value && this.values.length && this.selectControl.value.length && this.selectControl.value.length < this.values.length)
         );
     }
 }

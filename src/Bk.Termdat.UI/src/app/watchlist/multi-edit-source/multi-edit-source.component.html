@@ -13,8 +13,8 @@
         <mat-form-field>
             <mat-label>{{ 'search.criteria.language' | translate }}</mat-label>
             <mat-select multiple formControlName="language">
-                <td-select-all [selectControl]="languageControl" [values]="languageOptionValues">{{ 'common.selectAllOrNone' | translate }}</td-select-all>
-                @for (language of languageOptions; track language.id) {
+                <td-select-all [selectControl]="languageControl" [values]="languageOptionValues()">{{ 'common.selectAllOrNone' | translate }}</td-select-all>
+                @for (language of languageOptions(); track language.id) {
                     <mat-option [value]="language.id">{{ language.name }}</mat-option>
                 }
             </mat-select>

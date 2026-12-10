@@ -1,7 +1,7 @@
 <div class="layout">
     <div class="header two-column-grid">
         <h1>{{ 'navigation.statistic' | translate }}</h1>
-        @if (dateFilterChanged) {
+        @if (dateFilterChanged()) {
             <div class="buttons">
                 <button type="button" mat-button obButton="primary" (click)="bulkDelete()">
                     {{ 'statistic.selectionDelete' | translate }}
@@ -24,23 +24,23 @@
 
                     <mat-form-field>
                         <mat-label>{{ 'statistic.dateRange.start' | translate }}</mat-label>
-                        <input [matDatepicker]="fromDate" [min]="fromDateMin" [max]="fromDateMax" formControlName="fromDate" matInput />
+                        <input [matDatepicker]="fromDate" [min]="fromDateMin" [max]="fromDateMax()" formControlName="fromDate" matInput />
                         <mat-datepicker-toggle [for]="fromDate" matSuffix />
                         <mat-datepicker #fromDate />
                     </mat-form-field>
 
                     <mat-form-field>
                         <mat-label>{{ 'statistic.dateRange.end' | translate }}</mat-label>
-                        <input [matDatepicker]="toDate" [min]="toDateMin" [max]="toDateMax" formControlName="toDate" matInput />
+                        <input [matDatepicker]="toDate" [min]="toDateMin()" [max]="toDateMax" formControlName="toDate" matInput />
                         <mat-datepicker-toggle [for]="toDate" matSuffix />
                         <mat-datepicker #toDate />
                     </mat-form-field>
                 </div>
             </form>
             <mat-paginator
-                [length]="searchResult?.totalCount"
+                [length]="searchResult()?.totalCount"
                 [pageSize]="defaultPageSize"
-                [pageIndex]="pagination?.pageIndex"
+                [pageIndex]="pagination()?.pageIndex"
                 [pageSizeOptions]="pageSizeOptions"
                 [showFirstLastButtons]="true"
                 (page)="page($event)"

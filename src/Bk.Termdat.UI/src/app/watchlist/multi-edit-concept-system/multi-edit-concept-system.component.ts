@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule, MatLabel} from '@angular/material/form-field';
@@ -32,7 +32,7 @@ import {WatchlistService} from '../watchlist.service';
         AutocompleteComponent,
     ],
     templateUrl: './multi-edit-concept-system.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './multi-edit-concept-system.component.scss',
 })
 export class MultiEditConceptSystemComponent implements OnInit, OnDestroy {
@@ -42,7 +42,7 @@ export class MultiEditConceptSystemComponent implements OnInit, OnDestroy {
 
     idsToModify: number[] = [];
     collectionId?: number;
-    conceptSystemPositions: AutocompleteOption[] = [];
+    readonly conceptSystemPositions = signal<AutocompleteOption[]>([]);
     private readonly unsubscribe = new Subject<void>();
     constructor(
         private readonly entryService: EntryService,
@@ -77,7 +77,7 @@ export class MultiEditConceptSystemComponent implements OnInit, OnDestroy {
                 )
             )
             .subscribe(conceptSystemPositions => {
-                this.conceptSystemPositions = conceptSystemPositions;
+                this.conceptSystemPositions.set(conceptSystemPositions);
             });
     }
 

@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
@@ -16,13 +16,13 @@ import {MultiEditChipInputComponent} from '../multi-edit-chip-input.component';
     selector: 'td-multi-edit-admininfos',
     templateUrl: './multi-edit-admininfos.component.html',
     styleUrls: ['./multi-edit-admininfos.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MultiEditChipInputComponent],
 })
 export class MultiEditAdminInfosComponent implements OnInit, OnDestroy {
     @Input() ids!: number[];
 
-    adminInfoChips: Chip[] = [];
+    readonly adminInfoChips = signal<Chip[]>([]);
 
     private readonly unsubscribe = new Subject<void>();
 
@@ -41,7 +41,7 @@ export class MultiEditAdminInfosComponent implements OnInit, OnDestroy {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(result => {
-                this.adminInfoChips = result.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id));
+                this.adminInfoChips.set(result.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id)));
             });
     }
 

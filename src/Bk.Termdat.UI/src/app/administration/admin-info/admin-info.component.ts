@@ -39,7 +39,7 @@ import {AdminInfoService} from './admin-info.service';
     selector: 'td-admin-info',
     templateUrl: './admin-info.component.html',
     styleUrls: ['./admin-info.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

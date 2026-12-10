@@ -64,7 +64,7 @@ import {NewsService} from './news.service';
         MatPaginator,
     ],
     templateUrl: './news.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './news.component.scss',
 })
 export class NewsComponent implements OnInit, AfterViewInit {

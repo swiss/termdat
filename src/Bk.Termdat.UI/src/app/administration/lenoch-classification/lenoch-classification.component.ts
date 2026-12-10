@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {AfterViewInit, ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
 import {MatInput} from '@angular/material/input';
@@ -34,7 +34,7 @@ import {sortLenochClassificationDetails} from './LenochClassificationSort';
     selector: 'td-lenoch-classification',
     templateUrl: './lenoch-classification.component.html',
     styleUrls: ['./lenoch-classification.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatFormField,
         MatLabel,
@@ -68,7 +68,7 @@ export class LenochClassificationComponent implements OnInit, AfterViewInit, OnD
     @ViewChild(MatPaginator) paginator!: MatPaginator;
     @ViewChild(MatSort) sort!: MatSort;
 
-    rowSpans: {[column: string]: number[]} = {};
+    readonly rowSpans = signal<{[column: string]: number[]}>({});
 
     private readonly unsubscribe = new Subject<void>();
     private readonly filterSubject = new Subject<void>();
@@ -98,7 +98,7 @@ export class LenochClassificationComponent implements OnInit, AfterViewInit, OnD
 
                 this.dataSource.data = data;
 
-                this.rowSpans = this.generateRowSpans();
+                this.rowSpans.set(this.generateRowSpans());
 
                 this.dataSource.language = currentLang(this.translateService);
             });
@@ -124,7 +124,7 @@ export class LenochClassificationComponent implements OnInit, AfterViewInit, OnD
         merge(this.paginator.page, this.sort.sortChange, this.filterSubject)
             .pipe(takeUntil(this.unsubscribe))
             .subscribe(() => {
-                this.rowSpans = this.generateRowSpans();
+                this.rowSpans.set(this.generateRowSpans());
             });
     }
 

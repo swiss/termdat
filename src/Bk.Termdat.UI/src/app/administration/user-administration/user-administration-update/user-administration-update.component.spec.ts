@@ -4,6 +4,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
@@ -13,6 +14,7 @@ import {MockComponent, MockDirectives, MockModule} from 'ng-mocks';
 import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../../../shared/autocomplete/autocomplete.component';
+import {Chip} from '../../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ErrorService} from '../../../shared/error.service';
 import {UserAccountService} from '../user-account.service';
@@ -132,6 +134,24 @@ describe('UserAdministrationUpdateComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should pass chips loaded after the first render to the chiplists', async () => {
+        const reloadedCollections = new Subject<CollectionSummary[]>();
+        extendedSearchFiltersServiceMock.getCollections.mockReturnValue(reloadedCollections);
+        extendedSearchFiltersServiceMock.getGlossaries.mockReturnValue(of(glossaries));
+        userAccountServiceMock.get.mockReturnValue(of(userAccountDetailWriter));
+
+        langChangeSubject.next({});
+        reloadedCollections.next([collections[1]]);
+        reloadedCollections.complete();
+        await fixture.whenStable();
+
+        const [collectionChiplist, glossaryChiplist] = fixture.debugElement
+            .queryAll(By.directive(ChiplistAutocompleteComponent))
+            .map(debugElement => debugElement.componentInstance as ChiplistAutocompleteComponent);
+        expect(collectionChiplist.chips).toEqual([Chip.fromOption(collections[1])]);
+        expect(glossaryChiplist.chips).toEqual(glossaries.map(Chip.fromOption));
     });
 
     it('should update on save', () => {

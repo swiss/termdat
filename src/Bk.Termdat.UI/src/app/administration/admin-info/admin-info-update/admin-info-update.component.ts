@@ -1,4 +1,4 @@
-import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {AdminInfoModification} from 'api/AdminInfoModification';
@@ -12,11 +12,11 @@ import {AdminInfoService} from '../admin-info.service';
     selector: 'td-admin-info-update',
     templateUrl: './admin-info-update.component.html',
     styleUrls: ['./admin-info-update.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [AdminInfoFormComponent],
 })
 export class AdminInfoUpdateComponent implements OnInit {
-    public adminInfo!: AdminInfoModification;
+    readonly adminInfo = signal<AdminInfoModification | undefined>(undefined);
 
     constructor(
         private readonly adminInfoService: AdminInfoService,
@@ -41,7 +41,7 @@ export class AdminInfoUpdateComponent implements OnInit {
                     return this.adminInfoService.get(adminInfoId).pipe(
                         tap({
                             next: data => {
-                                this.adminInfo = data;
+                                this.adminInfo.set(data);
                             },
                             error: error => {
                                 this.errorService.handleHttpError(error, 'collection.notification.saveError');
@@ -55,7 +55,7 @@ export class AdminInfoUpdateComponent implements OnInit {
     }
 
     save(update: AdminInfoModification): void {
-        const adminInfoUpdate = {...this.adminInfo, ...update};
+        const adminInfoUpdate = {...this.adminInfo(), ...update};
         this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
         this.adminInfoService.update(adminInfoUpdate).subscribe({
             next: () => {

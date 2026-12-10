@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
@@ -25,7 +25,7 @@ import {ReferenceEntryMode} from './ReferenceEntryMode';
     selector: 'td-reference-entry',
     templateUrl: './reference-entry.component.html',
     styleUrls: ['./reference-entry.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatFormField,
@@ -43,11 +43,11 @@ import {ReferenceEntryMode} from './ReferenceEntryMode';
     ],
 })
 export class ReferenceEntryComponent implements OnInit, OnDestroy {
-    referenceTypes: Option[] = [];
-    text = '';
+    readonly referenceTypes = signal<Option[]>([]);
+    readonly text = signal('');
     languages: EntryReferenceLanguageDetail[] = [];
     REFERENCE_ENTRY_MODE = ReferenceEntryMode;
-    loading = false;
+    readonly loading = signal(false);
 
     @Input() mode: ReferenceEntryMode = ReferenceEntryMode.Create;
     @Input() _form!: UntypedFormGroup;
@@ -56,7 +56,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
         this._entryReference = value;
         this.reset();
         this.languages = value?.languages ?? [];
-        this.text = this.getTextFromLanguages();
+        this.text.set(this.getTextFromLanguages());
 
         if (this.form) {
             this.setupForm(value);
@@ -100,18 +100,18 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
                 switchMap(() => this.entryService.getReferenceTypes()),
                 takeUntil(this.unsubscribe)
             )
-            .subscribe(options => (this.referenceTypes = options));
+            .subscribe(options => this.referenceTypes.set(options));
 
-        this.translateService.onLangChange.pipe(takeUntil(this.unsubscribe)).subscribe(() => (this.text = this.getTextFromLanguages()));
+        this.translateService.onLangChange.pipe(takeUntil(this.unsubscribe)).subscribe(() => this.text.set(this.getTextFromLanguages()));
 
         this.form.controls.entryId.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(() => {
-            this.text = '';
+            this.text.set('');
             this.languages = [];
         });
 
         this.form.controls.entryId.valueChanges
             .pipe(
-                tap(() => (this.loading = true)),
+                tap(() => this.loading.set(true)),
                 debounceTime(300),
                 switchMap(value => {
                     const id = parseInt(value, 10);
@@ -134,7 +134,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(({entry, error}) => {
-                this.loading = false;
+                this.loading.set(false);
                 if (error === true) {
                     this.form.controls.entryId.setErrors({unknownEntryId: true});
                     // mat-error only shows if control is touched
@@ -144,11 +144,11 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
                 }
 
                 if (!entry?.languages?.length) {
-                    this.text = '';
+                    this.text.set('');
                     this.languages = [];
                 } else {
                     this.languages = entry.languages;
-                    this.text = this.getTextFromLanguages();
+                    this.text.set(this.getTextFromLanguages());
                 }
             });
     }
@@ -214,7 +214,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
     }
 
     private reset(): void {
-        this.text = '';
+        this.text.set('');
         this.languages = [];
 
         if (!this.form) {

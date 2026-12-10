@@ -342,19 +342,27 @@ describe('CollectionsComponent', () => {
         expect(collectionServiceMock.delete).toHaveBeenCalledTimes(0);
     });
 
-    it('can restore collection', () => {
-        const restoreCollection = {id: 10} as CollectionDetail;
+    it('can restore collection', async () => {
+        const restoreCollection = {...collections[0], deleted: true};
+        component.dataSource.data = [restoreCollection, ...collections.slice(1)];
+        await fixture.whenStable();
+        const firstRow = () => fixture.nativeElement.querySelector('tr.mat-mdc-row') as HTMLElement;
+        expect(firstRow().classList).toContain('deleted');
+
         component.restore(restoreCollection);
 
         expect(collectionServiceMock.restore).toHaveBeenCalledTimes(1);
-        expect(collectionServiceMock.restore).toHaveBeenCalledWith(10);
+        expect(collectionServiceMock.restore).toHaveBeenCalledWith(restoreCollection.id);
         expect(extendedSearchFiltersServiceMock.clear).toHaveBeenCalledTimes(1);
         expect(notificationServiceMock.success).toHaveBeenCalledTimes(1);
         expect(notificationServiceMock.success).toHaveBeenCalledWith({
             title: 'collection.restore.successTitle',
             message: 'collection.restore.successMessage',
         });
-        expect(restoreCollection.id).toEqual(10);
-        expect(restoreCollection.deleted).toEqual(false);
+        expect(component.dataSource.data[0]).toEqual({...restoreCollection, deleted: false});
+        expect(component.dataSource.data.slice(1)).toEqual(collections.slice(1));
+
+        await fixture.whenStable();
+        expect(firstRow().classList).not.toContain('deleted');
     });
 });

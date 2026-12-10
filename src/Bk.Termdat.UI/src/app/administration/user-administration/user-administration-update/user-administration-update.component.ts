@@ -1,6 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
-import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -23,7 +23,7 @@ import {UserAccountService} from '../user-account.service';
     selector: 'td-user-administration-update',
     templateUrl: './user-administration-update.component.html',
     styleUrls: ['./user-administration-update.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -46,8 +46,8 @@ export class UserAdministrationUpdateComponent implements OnInit, OnDestroy {
     form: UntypedFormGroup;
 
     @Input() titleTranslateKey!: string;
-    glossaryChips: Chip[] = [];
-    collectionChips: Chip[] = [];
+    readonly glossaryChips = signal<Chip[]>([]);
+    readonly collectionChips = signal<Chip[]>([]);
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
@@ -84,8 +84,8 @@ export class UserAdministrationUpdateComponent implements OnInit, OnDestroy {
                     })
                 ),
                 tap(({collections, glossaries}) => {
-                    this.collectionChips = collections.map(Chip.fromOption);
-                    this.glossaryChips = glossaries.map(Chip.fromOption);
+                    this.collectionChips.set(collections.map(Chip.fromOption));
+                    this.glossaryChips.set(glossaries.map(Chip.fromOption));
                 }),
                 mergeMap(() =>
                     this.route.paramMap.pipe(

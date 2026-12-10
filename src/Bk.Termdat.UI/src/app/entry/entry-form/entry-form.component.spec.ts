@@ -35,7 +35,6 @@ import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.comp
 import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
 import {ErrorService} from '../../shared/error.service';
-import {WINDOW} from '../../shared/injection.tokens';
 import {LanguageService} from '../../shared/language.service';
 import {OpenOnFocusDirective} from '../../shared/open-on-focus.directive';
 import {Option} from '../../shared/Option';
@@ -105,9 +104,6 @@ describe('EntryFormComponent', () => {
     let formEntryWithDefaultCollectionId: EntryModificationDetail;
     let formBuilder: FormBuilder;
     let form: FormGroup;
-    const windowMock = {
-        setTimeout: vi.fn(),
-    };
     const errorServiceMock = {
         getControlError: vi.fn(),
     };
@@ -152,7 +148,6 @@ describe('EntryFormComponent', () => {
                 {provide: GlossaryService, useValue: glossaryServiceMock},
                 {provide: MatDialog, useValue: dialogMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpInterceptorEventsMock},
-                {provide: WINDOW, useValue: windowMock},
                 {provide: ErrorService, useValue: errorServiceMock},
             ],
         }).compileComponents();
@@ -256,7 +251,6 @@ describe('EntryFormComponent', () => {
         languageServiceMock.getCurrentLanguageSummaries.mockReturnValue(of(languages));
         dialogMock.open.mockReturnValue(dialogRefMock);
         dialogRefMock.afterClosed.mockReturnValue(afterClosedMock);
-        windowMock.setTimeout.mockImplementation(fn => fn());
         translateServiceMock.instant.mockImplementation(value => value);
         errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null, label: string, labelPrefix: string) => {
             if (errors === null) {
@@ -272,7 +266,7 @@ describe('EntryFormComponent', () => {
 
         fixture = TestBed.createComponent(EntryFormComponent);
         component = fixture.componentInstance;
-        component.form = form;
+        fixture.componentRef.setInput('form', form);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -295,15 +289,15 @@ describe('EntryFormComponent', () => {
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
         expect(languageServiceMock.getCurrentLanguageSummaries).toHaveBeenCalledTimes(1);
 
-        expect(component.relatedCollectionChips).toHaveLength(2);
-        expect(component.offices).toEqual(offices);
-        expect(component.collections).toEqual(collections);
-        expect(component.glossaryChips).toHaveLength(2);
-        expect(component.states).toEqual(states);
-        expect(component.reliabilities).toEqual(reliabilities);
+        expect(component.relatedCollectionChips()).toHaveLength(2);
+        expect(component.offices()).toEqual(offices);
+        expect(component.collections()).toEqual(collections);
+        expect(component.glossaryChips()).toHaveLength(2);
+        expect(component.states()).toEqual(states);
+        expect(component.reliabilities()).toEqual(reliabilities);
         expect(component.languages).toEqual(languages);
-        expect(Object.keys(component.languageMap).length).toEqual(component.languages.length);
-        expect(Object.keys(component.sourceTemplateLanguageMap).length).toEqual(component.languages.length);
+        expect(Object.keys(component.languageMap()).length).toEqual(component.languages.length);
+        expect(Object.keys(component.sourceTemplateLanguageMap()).length).toEqual(component.languages.length);
     });
 
     it('should append LINDAS and API markers to collection and related collection names', () => {
@@ -322,10 +316,10 @@ describe('EntryFormComponent', () => {
 
         langChangeSubject.next({lang: 'en'});
 
-        expect(component.collections[0].name).toEqual('Collection1 (LINDAS)');
-        expect(component.collections[1].name).toEqual('Collection2 (administration.collection.field.activeApi)');
-        expect(component.relatedCollectionChips[0].displayText).toEqual('COL3 - Collection3 (LINDAS)');
-        expect(component.relatedCollectionChips[1].displayText).toEqual('COL4 - Collection4 (administration.collection.field.activeApi)');
+        expect(component.collections()[0].name).toEqual('Collection1 (LINDAS)');
+        expect(component.collections()[1].name).toEqual('Collection2 (administration.collection.field.activeApi)');
+        expect(component.relatedCollectionChips()[0].displayText).toEqual('COL3 - Collection3 (LINDAS)');
+        expect(component.relatedCollectionChips()[1].displayText).toEqual('COL4 - Collection4 (administration.collection.field.activeApi)');
     });
 
     it('should reload required data on language change', () => {
@@ -339,15 +333,15 @@ describe('EntryFormComponent', () => {
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(2);
         expect(languageServiceMock.getCurrentLanguageSummaries).toHaveBeenCalledTimes(2);
 
-        expect(component.relatedCollectionChips).toHaveLength(2);
-        expect(component.offices).toEqual(offices);
-        expect(component.collections).toEqual(collections);
-        expect(component.glossaryChips).toHaveLength(2);
-        expect(component.states).toEqual(states);
-        expect(component.reliabilities).toEqual(reliabilities);
+        expect(component.relatedCollectionChips()).toHaveLength(2);
+        expect(component.offices()).toEqual(offices);
+        expect(component.collections()).toEqual(collections);
+        expect(component.glossaryChips()).toHaveLength(2);
+        expect(component.states()).toEqual(states);
+        expect(component.reliabilities()).toEqual(reliabilities);
         expect(component.languages).toEqual(languages);
-        expect(Object.keys(component.languageMap).length).toEqual(component.languages.length);
-        expect(Object.keys(component.sourceTemplateLanguageMap).length).toEqual(component.languages.length);
+        expect(Object.keys(component.languageMap()).length).toEqual(component.languages.length);
+        expect(Object.keys(component.sourceTemplateLanguageMap()).length).toEqual(component.languages.length);
     });
 
     it('should catch errors when data loading fails', async () => {
@@ -361,9 +355,11 @@ describe('EntryFormComponent', () => {
         entryServiceMock.getReliabilities.mockReturnValue(throwError(() => []));
         languageServiceMock.getCurrentLanguageSummaries.mockReturnValue(throwError(() => []));
 
+        // The new component sets up the same form again, so the one from beforeEach must not render it any more.
+        fixture.destroy();
         fixture = TestBed.createComponent(EntryFormComponent);
         component = fixture.componentInstance;
-        component.form = form;
+        fixture.componentRef.setInput('form', form);
         fixture.detectChanges();
 
         await fixture.whenStable();
@@ -376,19 +372,19 @@ describe('EntryFormComponent', () => {
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
         expect(languageServiceMock.getCurrentLanguageSummaries).toHaveBeenCalledTimes(1);
 
-        expect(component.relatedCollectionChips).toEqual([]);
-        expect(component.collections).toEqual([]);
-        expect(component.offices).toEqual([]);
-        expect(component.glossaryChips).toEqual([]);
-        expect(component.states).toEqual([]);
-        expect(component.reliabilities).toEqual([]);
+        expect(component.relatedCollectionChips()).toEqual([]);
+        expect(component.collections()).toEqual([]);
+        expect(component.offices()).toEqual([]);
+        expect(component.glossaryChips()).toEqual([]);
+        expect(component.states()).toEqual([]);
+        expect(component.reliabilities()).toEqual([]);
         expect(component.languages).toEqual([]);
-        expect(Object.keys(component.languageMap)).toHaveLength(0);
-        expect(Object.keys(component.sourceTemplateLanguageMap)).toHaveLength(0);
+        expect(Object.keys(component.languageMap())).toHaveLength(0);
+        expect(Object.keys(component.sourceTemplateLanguageMap())).toHaveLength(0);
     });
 
     it('should create languageMap correctly after languageLoad', () => {
-        expect(component.languageMap).toEqual({
+        expect(component.languageMap()).toEqual({
             '1': {
                 id: 1,
                 sortIndex: 1,
@@ -405,7 +401,7 @@ describe('EntryFormComponent', () => {
     });
 
     it('should create sourceTemplateLanguageMap correctly after languageLoad', () => {
-        expect(component.sourceTemplateLanguageMap).toEqual({
+        expect(component.sourceTemplateLanguageMap()).toEqual({
             '1': 'de',
             '2': 'de',
         });
@@ -417,8 +413,8 @@ describe('EntryFormComponent', () => {
         languageServiceMock.getCurrentLanguageSummaries.mockReturnValue(of(languages));
         langChangeSubject.next({lang: 'en'});
 
-        expect(component.languageMap[1].name).toEqual('German');
-        expect(component.languageMap[2].name).toEqual('English');
+        expect(component.languageMap()[1].name).toEqual('German');
+        expect(component.languageMap()[2].name).toEqual('English');
     });
 
     it('should recreate sourceTemplateLanguageMap on language change', () => {
@@ -431,7 +427,7 @@ describe('EntryFormComponent', () => {
         languageServiceMock.getCurrentLanguageSummaries.mockReturnValue(of(languages));
         langChangeSubject.next({lang: 'en'});
 
-        expect(component.sourceTemplateLanguageMap).toEqual({
+        expect(component.sourceTemplateLanguageMap()).toEqual({
             '1': 'de',
             '2': 'en',
             '3': 'de',
@@ -704,17 +700,17 @@ describe('EntryFormComponent', () => {
         it('should set canEditCollection to true', () => {
             formEntry.canEditCollection = false;
             formEntry.id = undefined;
-            component.formEntry = formEntry;
+            fixture.componentRef.setInput('formEntry', formEntry);
 
             fixture.detectChanges();
 
-            expect(component.canEditCollection).toEqual(true);
+            expect(component.canEditCollection()).toEqual(true);
         });
     });
 
     describe('update mode', () => {
         beforeEach(async () => {
-            component.formEntry = formEntry;
+            fixture.componentRef.setInput('formEntry', formEntry);
 
             fixture.detectChanges();
 
@@ -948,7 +944,7 @@ describe('EntryFormComponent', () => {
                 sourceRm: '',
             } as PictureDetail;
 
-            component.formEntry = {...formEntry, picture};
+            fixture.componentRef.setInput('formEntry', {...formEntry, picture});
 
             const entry = component.getFormEntry();
             expect(entry.picture).toEqual({
@@ -1068,10 +1064,10 @@ describe('EntryFormComponent', () => {
 
             langChangeSubject.next(true);
 
-            expect(component.collections).toHaveLength(3);
-            expect(component.collections).toContainEqual(formEntry.collection);
-            expect(component.collections).toContainEqual(updatedCollections[0]);
-            expect(component.collections).toContainEqual(updatedCollections[1]);
+            expect(component.collections()).toHaveLength(3);
+            expect(component.collections()).toContainEqual(formEntry.collection);
+            expect(component.collections()).toContainEqual(updatedCollections[0]);
+            expect(component.collections()).toContainEqual(updatedCollections[1]);
             expect(component._formEntry!.collection.id).toBe(1);
         });
 
@@ -1080,14 +1076,14 @@ describe('EntryFormComponent', () => {
                 {id: 2, name: 'Collection2', code: 'COL2'} as CollectionSummary,
                 {id: 3, name: 'Collection3', code: 'COL3'} as CollectionSummary,
             ];
-            component.formEntry = formEntryWithDefaultCollectionId;
+            fixture.componentRef.setInput('formEntry', formEntryWithDefaultCollectionId);
             collectionServiceMock.getModificationCollections.mockReturnValue(of(updatedCollections));
 
             langChangeSubject.next(true);
 
-            expect(component.collections).toHaveLength(2);
-            expect(component.collections).toContainEqual(updatedCollections[0]);
-            expect(component.collections).toContainEqual(updatedCollections[1]);
+            expect(component.collections()).toHaveLength(2);
+            expect(component.collections()).toContainEqual(updatedCollections[0]);
+            expect(component.collections()).toContainEqual(updatedCollections[1]);
             expect(component._formEntry!.collection.id).toBe(2);
         });
 
@@ -1104,25 +1100,25 @@ describe('EntryFormComponent', () => {
             glossaryServiceMock.getModificationGlossaries.mockReturnValue(of(updatedGlossaries));
 
             formEntry.glossaries = existingGlossaries;
-            component.formEntry = formEntry;
+            fixture.componentRef.setInput('formEntry', {...formEntry});
 
             langChangeSubject.next(true);
 
-            expect(component.glossaryChips).toHaveLength(3);
-            expect(component.glossaryChips.some(c => c.tag === existingGlossaries[0].code)).toEqual(true);
-            expect(component.glossaryChips.some(c => c.tag === existingGlossaries[1].code)).toEqual(true);
-            expect(component.glossaryChips.some(c => c.tag === updatedGlossaries[0].code)).toEqual(true);
+            expect(component.glossaryChips()).toHaveLength(3);
+            expect(component.glossaryChips().some(c => c.tag === existingGlossaries[0].code)).toEqual(true);
+            expect(component.glossaryChips().some(c => c.tag === existingGlossaries[1].code)).toEqual(true);
+            expect(component.glossaryChips().some(c => c.tag === updatedGlossaries[0].code)).toEqual(true);
         });
 
         it.each([{canEditCollection: true}, {canEditCollection: false}])(
             'should set collection formfield according to canEditCollection',
             ({canEditCollection}) => {
                 formEntry.canEditCollection = canEditCollection;
-                component.formEntry = formEntry;
+                fixture.componentRef.setInput('formEntry', {...formEntry});
 
                 fixture.detectChanges();
 
-                expect(component.canEditCollection).toEqual(canEditCollection);
+                expect(component.canEditCollection()).toEqual(canEditCollection);
             }
         );
     });

@@ -11,7 +11,7 @@ import {ConfirmData} from './confirm-data';
     selector: 'td-confirm-delete-dialog',
     templateUrl: './confirm-delete-dialog.component.html',
     styleUrls: ['./confirm-delete-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatDialogTitle,
         MatIconButton,

@@ -13,7 +13,7 @@ import {ErrorService} from '../../shared/error.service';
     selector: 'td-multi-edit-chip-input',
     templateUrl: './multi-edit-chip-input.component.html',
     styleUrls: ['./multi-edit-chip-input.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [ReactiveFormsModule, ChiplistAutocompleteInputComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
 })
 export class MultiEditChipInputComponent {

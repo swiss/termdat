@@ -35,7 +35,7 @@ describe('ExternalLinksFormComponent', () => {
 
         fixture = TestBed.createComponent(ExternalLinksFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formArray;
+        fixture.componentRef.setInput('formArray', formArray);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -73,7 +73,7 @@ describe('ExternalLinksFormComponent', () => {
 
     describe('provided external links', () => {
         beforeEach(async () => {
-            component.externalLinks = externalLinks;
+            fixture.componentRef.setInput('externalLinks', externalLinks);
 
             fixture.detectChanges();
             await fixture.whenStable();

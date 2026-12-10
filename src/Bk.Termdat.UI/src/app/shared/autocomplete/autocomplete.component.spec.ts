@@ -1,13 +1,15 @@
+import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {ControlContainer, FormControl, ReactiveFormsModule} from '@angular/forms';
+import {ControlContainer, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatAutocompleteModule, MatAutocompleteSelectedEvent} from '@angular/material/autocomplete';
 import {MatOptionModule} from '@angular/material/core';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatIconModule} from '@angular/material/icon';
+import {MatFormField, MatFormFieldModule} from '@angular/material/form-field';
+import {MatIcon, MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
+import {By} from '@angular/platform-browser';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObInputClearDirective} from '@oblique/oblique';
-import {MockDirective, MockModule, MockPipe} from 'ng-mocks';
+import {MockComponent, MockDirective, MockModule, MockPipe} from 'ng-mocks';
 import {AutocompleteComponent} from './autocomplete.component';
 import {Option} from './Option';
 
@@ -187,5 +189,48 @@ describe('AutocompleteComponent', () => {
         component.isDisabled = true;
 
         expect(component.input.disabled).toBe(true);
+    });
+});
+
+@Component({
+    template: `
+        <form [formGroup]="form">
+            <td-autocomplete formControlName="option" [options]="options" />
+        </form>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ReactiveFormsModule, AutocompleteComponent],
+})
+class AutocompleteHostComponent {
+    readonly form = new FormGroup({option: new FormControl<number | null>(null, Validators.required)});
+    readonly options: Option[] = [{id: 1, code: 'A', name: 'Option A'}];
+}
+
+describe('AutocompleteComponent in a form', () => {
+    let fixture: ComponentFixture<AutocompleteHostComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({imports: [AutocompleteHostComponent]})
+            .overrideComponent(AutocompleteComponent, {
+                remove: {imports: [MatIcon, ObInputClearDirective]},
+                add: {imports: [MockComponent(MatIcon), MockDirective(ObInputClearDirective)]},
+            })
+            .compileComponents();
+
+        fixture = TestBed.createComponent(AutocompleteHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    const isInvalid = () => fixture.debugElement.query(By.directive(MatFormField)).nativeElement.classList.contains('mat-form-field-invalid');
+
+    it('should show the error state when the parent marks the form as touched', async () => {
+        expect(isInvalid()).toBe(false);
+
+        fixture.componentInstance.form.markAllAsTouched();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(isInvalid()).toBe(true);
     });
 });

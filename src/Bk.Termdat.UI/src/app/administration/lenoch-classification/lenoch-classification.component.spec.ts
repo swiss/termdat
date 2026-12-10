@@ -161,13 +161,13 @@ describe('LenochClassificationComponent', () => {
     });
 
     it('should set row spans on init', () => {
-        expect(component.rowSpans).toBeDefined();
-        expect(component.rowSpans.id).toBeDefined();
-        expect(component.rowSpans.id).toHaveLength(details.length);
-        expect(component.rowSpans.subject).toBeDefined();
-        expect(component.rowSpans.subject).toHaveLength(details.length);
+        expect(component.rowSpans()).toBeDefined();
+        expect(component.rowSpans().id).toBeDefined();
+        expect(component.rowSpans().id).toHaveLength(details.length);
+        expect(component.rowSpans().subject).toBeDefined();
+        expect(component.rowSpans().subject).toHaveLength(details.length);
 
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [1, 3, 0, 0, 4, 0, 0, 0, 1],
             subject: [1, 2, 0, 1, 3, 0, 0, 1, 1],
         });
@@ -179,7 +179,7 @@ describe('LenochClassificationComponent', () => {
         await fixture.whenStable();
 
         expect(component.dataSource.filteredData).toHaveLength(3);
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [3, 0, 0],
             subject: [2, 0, 1],
         });
@@ -193,7 +193,7 @@ describe('LenochClassificationComponent', () => {
         await fixture.whenStable();
 
         expect(component.dataSource.filteredData).toHaveLength(9);
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [3, 0, 0, 1],
             subject: [2, 0, 1, 1],
         });
@@ -208,7 +208,7 @@ describe('LenochClassificationComponent', () => {
         await fixture.whenStable();
 
         expect(component.dataSource.filteredData).toHaveLength(9);
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [3, 0, 0, 1],
             subject: [2, 0, 1, 1],
         });
@@ -220,7 +220,7 @@ describe('LenochClassificationComponent', () => {
 
         expect(component.dataSource.filteredData).toHaveLength(9);
         // TODO: Von Michael interpretieren lassen ob hier was kaputt ist.
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [4, 0, 0, 0],
             subject: [3, 0, 0, 1],
         });

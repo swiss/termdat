@@ -3,8 +3,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {CollectionModification} from 'api/CollectionModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {CollectionFormComponent} from '../collection-form/collection-form.component';
@@ -100,5 +101,20 @@ describe('CollectionUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should render the form when the collection arrives after the first render', async () => {
+        const collection = new Subject<CollectionModification>();
+        collectionServiceMock.get.mockReturnValue(collection);
+        fixture = TestBed.createComponent(CollectionUpdateComponent);
+        fixture.detectChanges();
+        expect(fixture.debugElement.query(By.directive(CollectionFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as CollectionModification;
+        collection.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(CollectionFormComponent)).componentInstance as CollectionFormComponent;
+        expect(form.collection).toEqual(loaded);
     });
 });

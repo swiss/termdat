@@ -11,7 +11,7 @@ import {GlossaryService} from '../glossary.service';
     selector: 'td-glossary-create',
     templateUrl: './glossary-create.component.html',
     styleUrls: ['./glossary-create.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [GlossaryFormComponent],
 })
 export class GlossaryCreateComponent {

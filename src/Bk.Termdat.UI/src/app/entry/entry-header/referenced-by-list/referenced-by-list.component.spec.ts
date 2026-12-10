@@ -106,13 +106,13 @@ describe('ReferencedByListComponent', () => {
     });
 
     it('should update display references', async () => {
-        expect(component.displayReferences).toEqual([]);
+        expect(component.displayReferences()).toEqual([]);
 
-        component.references = references;
+        fixture.componentRef.setInput('references', references);
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.displayReferences).toEqual([
+        expect(component.displayReferences()).toEqual([
             {
                 entryId: 1,
                 text: 'Reference 1 Lang 2',
@@ -142,7 +142,7 @@ describe('ReferencedByListComponent', () => {
     });
 
     it('should update display references when onLangChange is emitted', async () => {
-        component.references = references;
+        fixture.componentRef.setInput('references', references);
 
         translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         languageServiceMock.getCurrentLanguageId.mockReturnValue(1);
@@ -151,7 +151,7 @@ describe('ReferencedByListComponent', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.displayReferences).toEqual([
+        expect(component.displayReferences()).toEqual([
             {
                 entryId: 1,
                 text: 'Reference 1 Lang 1',
@@ -177,14 +177,14 @@ describe('ReferencedByListComponent', () => {
 
     it('should handle empty or null for references', () => {
         expect(async () => {
-            component.references = [];
+            fixture.componentRef.setInput('references', []);
 
             fixture.detectChanges();
             await fixture.whenStable();
         }).not.toThrow();
 
         expect(async () => {
-            component.references = null as unknown as EntryReferenceDetail[];
+            fixture.componentRef.setInput('references', null);
 
             fixture.detectChanges();
             await fixture.whenStable();
@@ -192,12 +192,12 @@ describe('ReferencedByListComponent', () => {
     });
 
     it('should not display duplicate entries', async () => {
-        component.references = [references[0], references[0], references[1], references[2], references[1], references[0]];
+        fixture.componentRef.setInput('references', [references[0], references[0], references[1], references[2], references[1], references[0]]);
 
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.displayReferences).toEqual([
+        expect(component.displayReferences()).toEqual([
             {
                 entryId: 1,
                 text: 'Reference 1 Lang 2',

@@ -14,7 +14,7 @@ import {AdminInfoModification} from 'api/AdminInfoModification';
     selector: 'td-admin-info-form',
     templateUrl: './admin-info-form.component.html',
     styleUrls: ['./admin-info-form.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,

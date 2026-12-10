@@ -1,10 +1,10 @@
-@if (canCreateAndDeleteAndUpdate) {
-    @if (currentEntry && currentEntry.locked && isAdmin) {
+@if (canCreateAndDeleteAndUpdate()) {
+    @if (currentEntry && currentEntry.locked && isAdmin()) {
         <button mat-button obButton="primary" type="button" (click)="unlock(currentEntry!.id)" tdFocusRemover>
             {{ 'entry.unlock' | translate }}
         </button>
     }
-    @if (canCreate) {
+    @if (canCreate()) {
         <button
             mat-button
             obButton="primary"

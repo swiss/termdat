@@ -54,7 +54,7 @@ type CollectionColumnKey = CollectionColumn['key'];
     selector: 'td-collections',
     templateUrl: './collections.component.html',
     styleUrls: ['./collections.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -225,7 +225,8 @@ export class CollectionsComponent implements OnInit, AfterViewInit, OnDestroy {
 
     restore(collection: CollectionDetail) {
         this.collectionService.restore(collection.id).subscribe(() => {
-            collection.deleted = false;
+            // The table only re-renders a row for a new object, not for one changed in place.
+            this.dataSource.data = this.dataSource.data.map(item => (item.id === collection.id ? {...item, deleted: false} : item));
 
             this.extendedSearchFilterService.clear();
 

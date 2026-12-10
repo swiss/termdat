@@ -11,7 +11,7 @@ import {OfficeService} from '../office.service';
     selector: 'td-office-create',
     templateUrl: './office-create.component.html',
     styleUrls: ['./office-create.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [OfficeFormComponent],
 })
 export class OfficeCreateComponent {

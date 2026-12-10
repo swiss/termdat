@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
 import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDatepicker, MatDatepickerInput, MatDatepickerToggle} from '@angular/material/datepicker';
@@ -43,7 +43,7 @@ import {StatisticService} from './statistic.service';
     selector: 'td-statistic',
     templateUrl: './statistic.component.html',
     styleUrls: ['./statistic.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -85,23 +85,23 @@ export class StatisticComponent implements OnInit, OnDestroy {
     fromDateMin = new Date(new Date().setFullYear(new Date().getFullYear() - 1));
     toDateMax = new Date(new Date().setDate(new Date().getDate() + 1));
 
-    fromDateMax?: Date;
-    toDateMin?: Date;
+    readonly fromDateMax = signal<Date | undefined>(undefined);
+    readonly toDateMin = signal<Date | undefined>(undefined);
 
     fromDate?: Date;
     toDate?: Date;
 
-    dateFilterChanged = false;
+    readonly dateFilterChanged = signal(false);
 
     events: string[] = [];
 
     statistics?: StatisticSummary[] | undefined;
-    searchResult?: StatisticSearchResult;
+    readonly searchResult = signal<StatisticSearchResult | undefined>(undefined);
 
     displayedColumns: string[] = ['id', 'searchText', 'languages', 'searchFields', 'numberOfSearches', 'dateLastSearch', 'action'];
     dataSource: TdMatTableDataSource<StatisticSummary> = new TdMatTableDataSource();
 
-    pagination?: Pagination;
+    readonly pagination = signal<Pagination | undefined>(undefined);
     sortState?: Sort;
     sortField = '-dateLastSearch';
 
@@ -142,10 +142,7 @@ export class StatisticComponent implements OnInit, OnDestroy {
             )
             .subscribe(result => {
                 this.updateDatePickerMinMaxValues();
-                this.searchResult = result;
-                this.dataSource.data = result.statistics;
-                this.statistics = result.statistics;
-                this.dataSource.language = currentLang(this.translateService);
+                this.showResult(result);
             });
 
         this.reload.next();
@@ -158,36 +155,26 @@ export class StatisticComponent implements OnInit, OnDestroy {
     }
 
     loadPagination() {
-        this.pagination = this.defaultPagination();
+        this.pagination.set(this.defaultPagination());
     }
 
     sort(sort: Sort): void {
         this.sortState = sort;
 
-        this.search().subscribe(result => {
-            this.searchResult = result;
-            this.dataSource.data = result.statistics;
-            this.statistics = result.statistics;
-            this.dataSource.language = currentLang(this.translateService);
-        });
+        this.search().subscribe(result => this.showResult(result));
     }
 
     page(pageEvent: PageEvent) {
-        this.pagination = mapToPagination(pageEvent);
+        this.pagination.set(mapToPagination(pageEvent));
 
-        this.search().subscribe(result => {
-            this.searchResult = result;
-            this.dataSource.data = result.statistics;
-            this.statistics = result.statistics;
-            this.dataSource.language = currentLang(this.translateService);
-        });
+        this.search().subscribe(result => this.showResult(result));
     }
 
     search(): Observable<StatisticSearchResult> {
         this.sortField = mapToSortString(this.sortState!);
 
         return this.statisticService.getStatisticsBySearchQuery(
-            this.pagination!,
+            this.pagination()!,
             this.sortField,
             this.filterTextControl.value,
             this.fromDateControl.value,
@@ -261,7 +248,7 @@ export class StatisticComponent implements OnInit, OnDestroy {
             .afterClosed()
             .pipe(
                 filter(confirmed => !!confirmed),
-                switchMap(() => this.statisticService.deleteSelection(this.pagination!, this.sortField, phrase, fromDate, toDate)),
+                switchMap(() => this.statisticService.deleteSelection(this.pagination()!, this.sortField, phrase, fromDate, toDate)),
                 catchError(error => this.errorService.handleHttpError(error, 'statistic.notification.deleteError')),
                 finalize(() => {
                     this.reload.next();
@@ -275,8 +262,15 @@ export class StatisticComponent implements OnInit, OnDestroy {
             );
     }
 
+    private showResult(result: StatisticSearchResult): void {
+        this.searchResult.set(result);
+        this.dataSource.data = result.statistics;
+        this.statistics = result.statistics;
+        this.dataSource.language = currentLang(this.translateService);
+    }
+
     private updateDatePickerMinMaxValues() {
-        this.dateFilterChanged = true;
+        this.dateFilterChanged.set(true);
 
         const dateFrom = this.fromDateControl.valid ? this.fromDateControl.value : undefined;
         const dateTo = this.toDateControl.valid ? this.toDateControl.value : undefined;
@@ -284,15 +278,15 @@ export class StatisticComponent implements OnInit, OnDestroy {
         this.fromDate = dateFrom;
         this.toDate = dateTo;
 
-        this.fromDateMax = dateTo;
-        this.toDateMin = dateFrom;
+        this.fromDateMax.set(dateTo);
+        this.toDateMin.set(dateFrom);
     }
 
     private setupForm(): void {
         this.formGroup.reset();
 
-        this.fromDateMax?.setDate(this.toDateMax.getDate() - 1);
-        this.toDateMin?.setDate(this.fromDateMin.getDate() + 1);
+        this.fromDateMax()?.setDate(this.toDateMax.getDate() - 1);
+        this.toDateMin()?.setDate(this.fromDateMin.getDate() + 1);
 
         this.formGroup.setControl('filterText', this.formBuilder.control(null));
         this.formGroup.setControl('fromDate', this.formBuilder.control(this.fromDateMin ?? null));
