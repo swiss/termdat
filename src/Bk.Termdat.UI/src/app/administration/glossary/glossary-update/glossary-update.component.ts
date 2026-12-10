@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {GlossaryModification} from 'api/GlossaryModification';
@@ -12,6 +12,7 @@ import {GlossaryService} from '../glossary.service';
     selector: 'td-glossary-update',
     templateUrl: './glossary-update.component.html',
     styleUrls: ['./glossary-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [GlossaryFormComponent],
 })
 export class GlossaryUpdateComponent implements OnInit {

@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {GlossaryModification} from 'api/GlossaryModification';
@@ -11,6 +11,7 @@ import {GlossaryService} from '../glossary.service';
     selector: 'td-glossary-create',
     templateUrl: './glossary-create.component.html',
     styleUrls: ['./glossary-create.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [GlossaryFormComponent],
 })
 export class GlossaryCreateComponent {

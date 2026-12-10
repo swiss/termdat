@@ -1,6 +1,6 @@
 import {SelectionModel} from '@angular/cdk/collections';
 import {AsyncPipe, NgClass} from '@angular/common';
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatDialog} from '@angular/material/dialog';
@@ -34,6 +34,7 @@ import {ConceptSystemService} from '../../administration/concept-system/concept-
 import {AuthService} from '../../auth/auth.service';
 import {EntryService} from '../../entry/entry.service';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {authenticatedPageSize} from '../../shared/PaginationMapper';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 import {WatchlistService} from '../watchlist.service';
@@ -43,6 +44,7 @@ import {WatchlistExtendedEntry} from '../WatchlistExtendedEntry';
     selector: 'td-watchlist-form',
     templateUrl: './watchlist-form.component.html',
     styleUrls: ['./watchlist-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -163,7 +165,7 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
                     };
                 });
 
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
 
                 this.pageSizeOptions = authenticatedPageSize;
                 if (this.dataSource.data.length > authenticatedPageSize[authenticatedPageSize.length - 1]) {

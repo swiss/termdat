@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
 import {MatInput} from '@angular/material/input';
@@ -24,6 +24,7 @@ import {LenochClassificationDetail} from 'api/LenochClassificationDetail';
 import {get, uniqWith} from 'lodash';
 import {merge, of, Subject} from 'rxjs';
 import {switchMap, takeUntil} from 'rxjs/operators';
+import {currentLang} from '../../shared/current-lang';
 import {authenticatedPageSize} from '../../shared/PaginationMapper';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 import {LenochClassificationService} from './lenoch-classification.service';
@@ -33,6 +34,7 @@ import {sortLenochClassificationDetails} from './LenochClassificationSort';
     selector: 'td-lenoch-classification',
     templateUrl: './lenoch-classification.component.html',
     styleUrls: ['./lenoch-classification.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatFormField,
         MatLabel,
@@ -92,13 +94,13 @@ export class LenochClassificationComponent implements OnInit, AfterViewInit, OnD
                     return lc;
                 });
 
-                data.sort((a, b) => sortLenochClassificationDetails(a, b, this.translateService.getCurrentLang()));
+                data.sort((a, b) => sortLenochClassificationDetails(a, b, currentLang(this.translateService)));
 
                 this.dataSource.data = data;
 
                 this.rowSpans = this.generateRowSpans();
 
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
 
         this.dataSource.filterPredicate = (data, filterTerm: string): boolean => {

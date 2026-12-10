@@ -1,4 +1,4 @@
-import {Component, Input, OnChanges} from '@angular/core';
+import {Component, Input, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {
     MatCell,
     MatCellDef,
@@ -19,6 +19,7 @@ import {TdMatTableDataSource} from '../../../shared/td-mat-table-data-source';
     selector: 'td-file-import-error',
     templateUrl: './file-import-error.component.html',
     styleUrls: ['./file-import-error.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ObAlertComponent,
         MatTable,

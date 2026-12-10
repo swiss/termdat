@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -13,7 +13,7 @@ import {EntryModificationDetail} from 'api/EntryModificationDetail';
 import {LockResult} from 'api/LockResult';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {firstValueFrom, of, Subject, throwError} from 'rxjs';
+import {EMPTY, firstValueFrom, of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
@@ -43,7 +43,7 @@ describe('EntryUpdateComponent', () => {
         warning: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: vi.fn(),
+        handleHttpError: vi.fn(() => EMPTY),
     };
     const unsavedChangesServiceMock = {
         watch: vi.fn(),
@@ -111,7 +111,7 @@ describe('EntryUpdateComponent', () => {
                 {provide: EntryLockedService, useValue: entryLockedServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFilterServiceMock},
                 {provide: MatDialog, useValue: dialogMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         }).compileComponents();

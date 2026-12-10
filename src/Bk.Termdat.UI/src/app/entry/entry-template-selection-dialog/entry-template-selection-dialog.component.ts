@@ -1,5 +1,5 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton, MatIconButton} from '@angular/material/button';
@@ -16,6 +16,7 @@ import {EntryTemplateService} from '../../shared/entry-template/entry-template.s
     selector: 'td-entry-template-selection-dialog',
     templateUrl: './entry-template-selection-dialog.component.html',
     styleUrls: ['./entry-template-selection-dialog.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatDialogTitle,
         MatIconButton,

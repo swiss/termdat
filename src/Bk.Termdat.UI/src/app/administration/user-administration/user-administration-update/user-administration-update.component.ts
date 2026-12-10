@@ -1,6 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -23,6 +23,7 @@ import {UserAccountService} from '../user-account.service';
     selector: 'td-user-administration-update',
     templateUrl: './user-administration-update.component.html',
     styleUrls: ['./user-administration-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatButton,
         ObButtonDirective,

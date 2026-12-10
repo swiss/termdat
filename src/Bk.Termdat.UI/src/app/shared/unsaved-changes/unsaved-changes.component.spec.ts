@@ -2,7 +2,7 @@ import {DebugElement} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatDialogActions, MatDialogContent, MatDialogModule, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
 import {UnsavedChangeAction} from './unsaved-change-action';
 import {UnsavedChangesComponent} from './unsaved-changes.component';
@@ -16,8 +16,8 @@ describe('UnsavedChangesComponent', () => {
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-            providers: [{provide: MatDialogRef, useValue: dialogRefMock}],
-            imports: [MockModule(MatDialogModule), TranslateModule.forRoot(), UnsavedChangesComponent],
+            providers: [{provide: MatDialogRef, useValue: dialogRefMock}, provideTranslateService()],
+            imports: [MockModule(MatDialogModule), UnsavedChangesComponent],
         }).compileComponents();
     });
 

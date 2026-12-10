@@ -5,7 +5,7 @@ import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatMenuModule} from '@angular/material/menu';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
 import {SourceTemplateFormComponent} from './source-template-form.component';
 
@@ -25,16 +25,14 @@ describe('SourceTemplateFormComponent', () => {
         await TestBed.configureTestingModule({
             imports: [
                 MockModule(MatMenuModule),
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatButtonModule),
                 MockModule(MatInputModule),
-                MockModule(TranslateModule),
                 FormsModule,
                 ReactiveFormsModule,
                 SourceTemplateFormComponent,
             ],
-            providers: [{provide: MatDialog, useValue: dialogMock}],
+            providers: [provideTranslateService(), {provide: MatDialog, useValue: dialogMock}],
         }).compileComponents();
 
         formBuilder = new FormBuilder();

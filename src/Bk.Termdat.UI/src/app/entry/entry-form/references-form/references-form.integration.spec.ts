@@ -8,7 +8,7 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, RouterModule} from '@angular/router';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceType} from 'api/ReferenceType';
@@ -41,13 +41,13 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
                 MockModule(MatIconModule),
                 MockModule(MatInputModule),
                 MockModule(MatButtonModule),
-                TranslateModule.forRoot(),
                 MockModule(MatTooltipModule),
                 ReactiveFormsModule,
                 RouterModule,
                 ReferencesFormComponent,
             ],
             providers: [
+                provideTranslateService(),
                 {provide: ActivatedRoute, useValue: {snapshot: {queryParams: {}}}},
                 {provide: LanguageService, useValue: {getCurrentLanguageId: () => 1}},
                 {provide: ErrorService, useValue: {getControlError: vi.fn()}},

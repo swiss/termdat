@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
@@ -10,12 +10,14 @@ import {SubjectSummary} from 'api/SubjectSummary';
 import {Subject} from 'rxjs';
 import {catchError, switchMap, takeUntil} from 'rxjs/operators';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
+import {currentLang} from '../current-lang';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
 
 @Component({
     selector: 'td-subject-form',
     templateUrl: './subject-form.component.html',
     styleUrls: ['./subject-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SubjectEntryComponent, ReactiveFormsModule, MatIconButton, ObButtonDirective, MatTooltip, MatIcon, TranslatePipe],
 })
 export class SubjectFormComponent implements OnInit, OnDestroy {
@@ -42,7 +44,7 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
                 takeUntil(this.unsubscribe)
             )
             .subscribe(subjects => {
-                this.subjects = subjects.sort((a, b) => a.name.localeCompare(b.name, this.translateService.getCurrentLang(), {sensitivity: 'accent'}));
+                this.subjects = subjects.sort((a, b) => a.name.localeCompare(b.name, currentLang(this.translateService), {sensitivity: 'accent'}));
                 this.setupForm(this.entrySubjects);
             });
 

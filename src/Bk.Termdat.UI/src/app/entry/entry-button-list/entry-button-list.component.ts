@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, RouterLink} from '@angular/router';
@@ -17,6 +17,7 @@ import {EntryService} from '../entry.service';
     selector: 'td-entry-button-list',
     templateUrl: './entry-button-list.component.html',
     styleUrls: ['./entry-button-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, TranslatePipe],
 })
 export class EntryButtonListComponent implements OnInit, OnDestroy {

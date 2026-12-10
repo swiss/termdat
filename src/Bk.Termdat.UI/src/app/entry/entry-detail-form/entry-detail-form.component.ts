@@ -1,5 +1,5 @@
 import {NgClass} from '@angular/common';
-import {AfterViewChecked, ChangeDetectorRef, Component, OnDestroy, OnInit} from '@angular/core';
+import {AfterViewChecked, ChangeDetectorRef, Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatCheckbox} from '@angular/material/checkbox';
@@ -24,6 +24,7 @@ import {EntryDetailComponent} from './entry-detail/entry-detail.component';
     selector: 'td-entry-detail-form',
     templateUrl: './entry-detail-form.component.html',
     styleUrls: ['./entry-detail-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ReactiveFormsModule,
         MatCheckbox,

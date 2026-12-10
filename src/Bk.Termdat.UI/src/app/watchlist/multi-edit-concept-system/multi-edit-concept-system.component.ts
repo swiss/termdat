@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule, MatLabel} from '@angular/material/form-field';
@@ -32,6 +32,7 @@ import {WatchlistService} from '../watchlist.service';
         AutocompleteComponent,
     ],
     templateUrl: './multi-edit-concept-system.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './multi-edit-concept-system.component.scss',
 })
 export class MultiEditConceptSystemComponent implements OnInit, OnDestroy {

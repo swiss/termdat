@@ -3,7 +3,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
 import {NoteTemplatesDataService} from './note-templates-data.service';
 import {NoteTemplatesComponent} from './note-templates.component';
@@ -57,15 +57,8 @@ describe('NoteTemplatesComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [
-                MockModule(MatIconModule),
-                MockModule(MatMenuModule),
-                MockModule(MatButtonModule),
-                MockModule(MatTooltipModule),
-                MockModule(TranslateModule),
-                NoteTemplatesComponent,
-            ],
-            providers: [{provide: NoteTemplatesDataService, useValue: noteTemplatesDataServiceMock}],
+            imports: [MockModule(MatIconModule), MockModule(MatMenuModule), MockModule(MatButtonModule), MockModule(MatTooltipModule), NoteTemplatesComponent],
+            providers: [provideTranslateService(), {provide: NoteTemplatesDataService, useValue: noteTemplatesDataServiceMock}],
         }).compileComponents();
 
         fixture = TestBed.createComponent(NoteTemplatesComponent);

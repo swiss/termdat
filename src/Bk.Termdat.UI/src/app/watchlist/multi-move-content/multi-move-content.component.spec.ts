@@ -1,4 +1,5 @@
 import {Location} from '@angular/common';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -9,7 +10,7 @@ import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {BrowserModule} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
 import {MockComponent, MockDirectives, MockModule} from 'ng-mocks';
@@ -27,6 +28,7 @@ describe('MultiMoveContentComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
@@ -79,7 +81,6 @@ describe('MultiMoveContentComponent', () => {
                 ReactiveFormsModule,
                 FormsModule,
                 BrowserModule,
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatFormFieldModule),
                 MockModule(MatInputModule),

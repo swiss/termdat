@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule, FormControl, FormGroup} from '@angular/forms';
 import {ConfigsService} from '../../config.service';
@@ -7,6 +7,7 @@ import {RichTextEditorComponent} from './rich-text-editor.component';
 @Component({
     standalone: true,
     imports: [ReactiveFormsModule, RichTextEditorComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
     template: `
         <form [formGroup]="form">
             <td-rich-text-editor [controlName]="'text'" />

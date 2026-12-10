@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {
     AbstractControl,
     FormGroup,
@@ -50,6 +50,7 @@ import {WatchlistService} from '../watchlist.service';
         ObUnsavedChangesDirective,
     ],
     templateUrl: './multi-edit-source.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './multi-edit-source.component.scss',
 })
 export class MultiEditSourceComponent implements OnInit, OnDestroy {

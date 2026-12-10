@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -31,6 +31,7 @@ import {merge, Subject} from 'rxjs';
 import {catchError, filter, switchMap, takeUntil} from 'rxjs/operators';
 import {ConfirmData} from '../../shared/confirm-delete-dialog/confirm-data';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {ErrorService} from '../../shared/error.service';
 import {TermdatClassificationService} from './termdat-classification.service';
 
@@ -38,6 +39,7 @@ import {TermdatClassificationService} from './termdat-classification.service';
     selector: 'td-termdat-classification',
     templateUrl: './termdat-classification.component.html',
     styleUrls: ['./termdat-classification.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -115,9 +117,9 @@ export class TermdatClassificationComponent implements OnInit, AfterViewInit, On
                         data.domainId?.toString().includes(search) ||
                         data.domainName?.toLocaleLowerCase().includes(search) ||
                         data.entryCount.toString().includes(search) ||
-                        data.created?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                        data.created?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                         data.createdBy?.toLocaleLowerCase().includes(search) ||
-                        data.modified?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                        data.modified?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                         data.modifiedBy?.toLocaleLowerCase().includes(search)
                     );
                 };
@@ -134,7 +136,7 @@ export class TermdatClassificationComponent implements OnInit, AfterViewInit, On
                 return data;
             }
 
-            const intlCollator = new Intl.Collator(this.translateService.getCurrentLang(), {sensitivity: 'base'});
+            const intlCollator = new Intl.Collator(currentLang(this.translateService), {sensitivity: 'base'});
             const isAsc = sort.direction === 'asc';
 
             data.sort((a, b) => {

@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {CollectionModification} from 'api/CollectionModification';
@@ -12,6 +12,7 @@ import {CollectionService} from '../collection.service';
     selector: 'td-collection-update',
     templateUrl: './collection-update.component.html',
     styleUrls: ['./collection-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [CollectionFormComponent],
 })
 export class CollectionUpdateComponent implements OnInit {

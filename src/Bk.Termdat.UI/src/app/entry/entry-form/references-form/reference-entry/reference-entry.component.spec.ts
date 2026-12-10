@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -8,7 +9,7 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, RouterModule} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceType} from 'api/ReferenceType';
@@ -32,6 +33,7 @@ describe('ReferenceEntryComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
@@ -71,7 +73,6 @@ describe('ReferenceEntryComponent', () => {
                 MockModule(MatIconModule),
                 MockModule(MatInputModule),
                 MockModule(MatButtonModule),
-                MockModule(TranslateModule),
                 MockModule(MatTooltipModule),
                 ReactiveFormsModule,
                 RouterModule,

@@ -9,7 +9,7 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
 import {OfficeDetail} from 'api/OfficeDetail';
 import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
@@ -43,6 +43,7 @@ describe('OfficesComponent', () => {
     };
     const notificationServiceMock = {
         warning: vi.fn(),
+        success: vi.fn(),
     };
 
     let offices: OfficeDetail[] = [];
@@ -68,7 +69,6 @@ describe('OfficesComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 OfficesComponent,
                 MockComponent(ConfirmDeleteDialogComponent),
@@ -296,6 +296,8 @@ describe('OfficesComponent', () => {
         const error = {error: {}};
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         officeServiceMock.delete.mockReturnValue(throwError(() => error));
+        // The real ErrorService rethrows, which delete() leaves unhandled; returning EMPTY keeps the error out of the test run.
+        errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);
         const office = {
             id: 1,
             code: 'CODE',

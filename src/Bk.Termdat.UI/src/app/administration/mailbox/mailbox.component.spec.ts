@@ -2,7 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
 import {ConfigsService} from '../../config.service';
 import {MailboxComponent} from './mailbox.component';
@@ -19,8 +19,8 @@ describe('MailboxComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [ReactiveFormsModule, MockModule(TranslateModule), MockModule(MatFormFieldModule), MailboxComponent],
-            providers: [{provide: ConfigsService, useValue: configServiceMock}],
+            imports: [ReactiveFormsModule, MockModule(MatFormFieldModule), MailboxComponent],
+            providers: [provideTranslateService(), {provide: ConfigsService, useValue: configServiceMock}],
         }).compileComponents();
     });
 

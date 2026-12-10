@@ -1,5 +1,17 @@
 import {AsyncPipe, NgClass} from '@angular/common';
-import {AfterViewInit, ChangeDetectorRef, Component, Inject, OnDestroy, OnInit, ViewChild, DOCUMENT, signal, DestroyRef} from '@angular/core';
+import {
+    AfterViewInit,
+    ChangeDetectorRef,
+    Component,
+    Inject,
+    OnDestroy,
+    OnInit,
+    ViewChild,
+    DOCUMENT,
+    signal,
+    DestroyRef,
+    ChangeDetectionStrategy,
+} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
@@ -21,7 +33,7 @@ import {NewsItemSummary} from 'api/NewsItemSummary';
 import {SearchPage} from 'api/SearchPage';
 import {SearchQuery} from 'api/SearchQuery';
 import {combineLatest, EMPTY, merge, Observable, of, Subject} from 'rxjs';
-import {catchError, debounceTime, delay, distinctUntilChanged, filter, first, map, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {catchError, debounceTime, delay, distinctUntilChanged, filter, map, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {NewsItemBlockComponent} from '../../administration/news/news-item-block/news-item-block.component';
 import {NewsService} from '../../administration/news/news.service';
 import {AuthService} from '../../auth/auth.service';
@@ -44,6 +56,7 @@ import {SearchFormService} from './search-form.service';
     selector: 'td-search-form',
     templateUrl: './search-form.component.html',
     styleUrls: ['./search-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         NgClass,
         ReactiveFormsModule,
@@ -102,7 +115,6 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     @ViewChild(MatAutocompleteTrigger) recommendation!: MatAutocompleteTrigger;
     @ViewChild(ObColumnLayoutComponent) columnLayout?: ObColumnLayoutComponent;
     public enablePagination = true;
-    public isLeftColumnVisible = true;
 
     private static readonly RECOMMENDATION_MIN_LENGTH = 4;
     private readonly unsubscribe = new Subject<void>();
@@ -279,9 +291,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
                 if (navigationEnd instanceof NavigationEnd && navigationEnd.url === '/search') {
                     this.results = [];
                     this.resultLength = 0;
-                    if (this.isLeftColumnVisible) {
-                        this.columnLayout?.toggleLeft();
-                    }
+                    this.columnLayout?.leftCollapsed.set(true);
                 }
             });
 
@@ -299,14 +309,6 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     ngAfterViewInit() {
-        this.columnLayout?.toggleLeftIcon$.pipe(takeUntil(this.unsubscribe)).subscribe((direction: string) => {
-            this.isLeftColumnVisible = direction === 'left';
-        });
-
-        this.columnLayout?.toggleLeftIcon$.pipe(first()).subscribe(() => {
-            this.columnLayout?.toggleLeft();
-        });
-
         this.initComplete.next();
     }
 
@@ -488,9 +490,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         return this.searchService.getSearchResult(phrase, mapToPagingParameters(this.pagination), sourceLanguage, targetLanguage, extendedSearchValues).pipe(
             tap(page => {
                 this.hasSearched.set(true);
-                if (!this.isLeftColumnVisible) {
-                    this.columnLayout?.toggleLeft();
-                }
+                this.columnLayout?.leftCollapsed.set(false);
                 this.results = page.searchEntries;
                 this.resultLength = page.totalEntryCount;
 

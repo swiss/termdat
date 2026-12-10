@@ -1,10 +1,10 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
 import {SubjectSummary} from '../../../api/SubjectSummary';
@@ -33,18 +33,11 @@ describe('SubjectFormComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [
-                MockModule(MatTooltipModule),
-                MockModule(TranslateModule),
-                MockModule(MatIconModule),
-                ReactiveFormsModule,
-                SubjectFormComponent,
-                MockComponent(SubjectEntryComponent),
-            ],
+            imports: [MockModule(MatTooltipModule), MockModule(MatIconModule), ReactiveFormsModule, SubjectFormComponent, MockComponent(SubjectEntryComponent)],
             providers: [
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: TermdatClassificationService, useValue: termdatClassificationServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         }).compileComponents();

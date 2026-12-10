@@ -6,7 +6,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {of} from 'rxjs';
 import {SubjectSummary} from '../../../api/SubjectSummary';
@@ -36,11 +36,11 @@ describe('SubjectFormComponent with SubjectEntryComponent', () => {
                 MockModule(MatIconModule),
                 MockModule(MatButtonModule),
                 MockModule(MatTooltipModule),
-                TranslateModule.forRoot(),
                 ReactiveFormsModule,
                 SubjectFormComponent,
             ],
             providers: [
+                provideTranslateService(),
                 {provide: TermdatClassificationService, useValue: {getSubjects: () => of(subjects)}},
                 {provide: ErrorService, useValue: {getControlError: vi.fn()}},
                 {provide: WINDOW, useValue: window},

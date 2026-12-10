@@ -3,7 +3,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
 import {of} from 'rxjs';
 import {SourceTemplatesComponent} from './source-templates.component';
@@ -35,10 +35,9 @@ describe('SourceTemplatesComponent', () => {
                 MockModule(MatMenuModule),
                 MockModule(MatButtonModule),
                 MockModule(MatTooltipModule),
-                MockModule(TranslateModule),
                 SourceTemplatesComponent,
             ],
-            providers: [{provide: SourceTemplatesService, useValue: sourceTemplatesServiceMock}],
+            providers: [provideTranslateService(), {provide: SourceTemplatesService, useValue: sourceTemplatesServiceMock}],
         }).compileComponents();
 
         fixture = TestBed.createComponent(SourceTemplatesComponent);

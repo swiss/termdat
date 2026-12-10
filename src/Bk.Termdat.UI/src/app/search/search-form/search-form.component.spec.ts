@@ -1,5 +1,5 @@
 import {AsyncPipe, NgClass} from '@angular/common';
-import {EventEmitter, ProviderToken} from '@angular/core';
+import {EventEmitter, ProviderToken, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteModule} from '@angular/material/autocomplete';
@@ -168,12 +168,8 @@ describe('SearchFormComponent', () => {
         pageSize$: pageSizeSubject.asObservable(),
     };
 
-    const toggleLeftIconSubject = new BehaviorSubject('right');
     const columnLayoutMock = {
-        left: true,
-        right: false,
-        toggleLeft: vi.fn(),
-        toggleLeftIcon$: toggleLeftIconSubject.asObservable(),
+        leftCollapsed: signal(true),
     };
 
     const resetExtendedSearchSubject = new Subject<void>();
@@ -469,11 +465,9 @@ describe('SearchFormComponent', () => {
         );
     });
 
-    it('should toggle layout if left column is closed', () => {
+    it('should open the left column on search when it is closed', () => {
         component.columnLayout = columnLayoutMock as unknown as ObColumnLayoutComponent;
-
-        // eslint-disable-next-line dot-notation
-        component['isLeftColumnVisible'] = false;
+        columnLayoutMock.leftCollapsed.set(true);
 
         component.form.get('phrase')?.patchValue(phrase);
         component.form.get('targetLanguage')?.patchValue(targetLanguageIds);
@@ -481,20 +475,20 @@ describe('SearchFormComponent', () => {
 
         component.search();
 
-        expect(columnLayoutMock.toggleLeft).toHaveBeenCalledTimes(1);
+        expect(columnLayoutMock.leftCollapsed()).toBe(false);
     });
 
-    it('should not toggle layout if left column already open', () => {
+    it('should keep the left column open on search when it is already open', () => {
         component.columnLayout = columnLayoutMock as unknown as ObColumnLayoutComponent;
+        columnLayoutMock.leftCollapsed.set(false);
 
         component.form.get('phrase')?.patchValue(phrase);
         component.form.get('targetLanguage')?.patchValue(targetLanguageIds);
         component.form.get('sourceLanguage')?.patchValue(sourceLanguageIds);
-        component.isLeftColumnVisible = true;
 
         component.search();
 
-        expect(columnLayoutMock.toggleLeft).toHaveBeenCalledTimes(0);
+        expect(columnLayoutMock.leftCollapsed()).toBe(false);
     });
 
     it('should search for a phrase in all fields when fields is dirty', () => {
@@ -1036,14 +1030,13 @@ describe('SearchFormComponent', () => {
             {id: 4} as unknown as EntrySummary,
         ];
         component.resultLength = 4;
-        // eslint-disable-next-line dot-notation
-        component['isLeftColumnVisible'] = true;
+        columnLayoutMock.leftCollapsed.set(false);
 
         routerEventsSubject.next(new NavigationEnd(1, '/search', '/search'));
 
         expect(component.results).toEqual([]);
         expect(component.resultLength).toEqual(0);
-        expect(columnLayoutMock.toggleLeft).toHaveBeenCalledTimes(1);
+        expect(columnLayoutMock.leftCollapsed()).toBe(true);
     });
 
     it('should add all entries to watchlist', () => {

@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle} from '@angular/material/expansion';
@@ -31,6 +31,7 @@ import {TdMatTableDataSource} from '../../../shared/td-mat-table-data-source';
     selector: 'td-entry-template-list',
     templateUrl: './entry-template-list.component.html',
     styleUrls: ['./entry-template-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatExpansionPanel,
         MatExpansionPanelHeader,

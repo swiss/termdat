@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -9,11 +10,11 @@ import {MatSortModule, SortDirection} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
 import {TermdatClassificationDetail} from 'api/TermdatClassificationDetail';
 import {MockDirective, MockModule} from 'ng-mocks';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, of, Subject, throwError} from 'rxjs';
 import {ErrorService} from '../../shared/error.service';
 import {TermdatClassificationComponent} from './termdat-classification.component';
 import {TermdatClassificationService} from './termdat-classification.service';
@@ -24,6 +25,7 @@ describe('TermdatClassificationComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
     };
@@ -76,7 +78,6 @@ describe('TermdatClassificationComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 TermdatClassificationComponent,
                 MockDirective(RouterLink),
@@ -372,6 +373,8 @@ describe('TermdatClassificationComponent', () => {
 
     it('should handle http error on delete domain', async () => {
         termdatClassificationServiceMock.deleteDomain.mockReturnValueOnce(throwError(() => 'Error'));
+        // The real ErrorService rethrows, which the delete leaves unhandled; returning EMPTY keeps the error out of the test run.
+        errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);
         const tClassification: TermdatClassificationDetail = {
             id: 1,
             subjectName: 'Subject',
@@ -390,6 +393,8 @@ describe('TermdatClassificationComponent', () => {
 
     it('should handle http error on delete subject', async () => {
         termdatClassificationServiceMock.deleteSubject.mockReturnValueOnce(throwError(() => 'Error'));
+        // The real ErrorService rethrows, which the delete leaves unhandled; returning EMPTY keeps the error out of the test run.
+        errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);
         const tClassification: TermdatClassificationDetail = {
             id: 1,
             subjectName: 'Subject',

@@ -5,10 +5,10 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, Router, RouterModule} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {ObDocumentMetaService, ObMasterLayoutConfig, ObMasterLayoutModule, ObNotificationService} from '@oblique/oblique';
+import {ObDocumentMetaService, ObMasterLayoutComponent, ObMasterLayoutConfig, ObNotificationService} from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
-import {MockModule, MockPipe, MockService} from 'ng-mocks';
-import {BehaviorSubject, firstValueFrom} from 'rxjs';
+import {MockComponent, MockModule, MockPipe, MockService} from 'ng-mocks';
+import {BehaviorSubject, firstValueFrom, Subject} from 'rxjs';
 import {AppComponent} from './app.component';
 import {AuthService} from './auth/auth.service';
 import {Role} from './auth/Role';
@@ -37,7 +37,8 @@ describe('AppComponent', () => {
         } as LanguageSummary,
     ];
 
-    const langChangeSubject = new BehaviorSubject<{lang: string}>({lang: 'de'});
+    // Like TranslateService.onLangChange, it does not replay a language change made before subscribing.
+    const langChangeSubject = new Subject<{lang: string}>();
     const translateServiceMock = {
         getCurrentLang: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
@@ -86,10 +87,6 @@ describe('AppComponent', () => {
         shouldConfirmUnload: vi.fn(),
     };
     const obMasterLayoutConfigMock = {
-        locale: {
-            disabled: false,
-            locales: [],
-        },
         layout: {},
         header: {},
         footer: {},
@@ -106,7 +103,7 @@ describe('AppComponent', () => {
             declarations: [AppComponent],
             imports: [
                 MockModule(RouterModule),
-                MockModule(ObMasterLayoutModule),
+                MockComponent(ObMasterLayoutComponent),
                 MockModule(MatButtonModule),
                 MockModule(MatIconModule),
                 MockModule(MatTooltipModule),
@@ -143,6 +140,7 @@ describe('AppComponent', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+        translateServiceMock.getCurrentLang.mockReset();
         document.head.querySelectorAll('script[src]').forEach(script => script.remove());
         delete (windowMock as {_mtm?: object[]})._mtm;
         configServiceMock.frontendConfig.analytics = {};
@@ -231,6 +229,19 @@ describe('AppComponent', () => {
         await fixture.whenStable();
 
         expect(component.currentLanguage).toBe('en');
+    });
+
+    it('should link footer and help to the language set before the app started', async () => {
+        // Oblique sets the language during app initialization, before AppComponent subscribes to onLangChange.
+        translateServiceMock.getCurrentLang.mockReturnValue('fr');
+        fixture = TestBed.createComponent(AppComponent);
+        component = fixture.componentInstance;
+        await fixture.whenStable();
+
+        component.showHelp();
+
+        expect(component.currentLanguage).toBe('fr');
+        expect(windowMock.open).toHaveBeenCalledWith('https://www.bk.admin.ch/fr/termdat-aide', '_blank');
     });
 
     it('should open help in new tab/window', async () => {

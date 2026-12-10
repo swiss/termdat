@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatLabel} from '@angular/material/form-field';
@@ -13,6 +13,7 @@ import {ErrorService} from '../../shared/error.service';
     selector: 'td-multi-edit-chip-input',
     templateUrl: './multi-edit-chip-input.component.html',
     styleUrls: ['./multi-edit-chip-input.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, ChiplistAutocompleteInputComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
 })
 export class MultiEditChipInputComponent {

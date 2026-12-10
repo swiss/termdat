@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {ActivatedRoute, ParamMap, Router} from '@angular/router';
@@ -23,6 +23,7 @@ import {EntryService} from '../entry.service';
     selector: 'td-entry-template',
     templateUrl: './entry-template.component.html',
     styleUrls: ['./entry-template.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
 export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDeactivate {

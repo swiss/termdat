@@ -1,5 +1,5 @@
 ﻿import {HttpErrorResponse} from '@angular/common/http';
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {FormBuilder, FormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -26,6 +26,7 @@ import {EntryService} from '../entry.service';
     selector: 'td-entry-update',
     templateUrl: './entry-update.component.html',
     styleUrls: ['./entry-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, EntryFormComponent, TranslatePipe],
 })
 export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeactivate, CanLockedComponentDeactivate {

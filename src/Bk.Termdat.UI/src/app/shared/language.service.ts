@@ -7,6 +7,7 @@ import {LanguageModification} from 'api/LanguageModification';
 import {LanguageSummary} from 'api/LanguageSummary';
 import {BehaviorSubject, merge, Observable, of, Subject} from 'rxjs';
 import {distinctUntilChanged, filter, map, switchMap, take, takeUntil, tap} from 'rxjs/operators';
+import {currentLang} from './current-lang';
 
 @Injectable({
     providedIn: 'root',
@@ -88,15 +89,11 @@ export class LanguageService implements OnDestroy {
     }
 
     getCurrentLanguageSummaries(): Observable<LanguageSummary[]> {
-        const currentLang = this.translateService.getCurrentLang();
-
-        return this.getLanguage(currentLang);
+        return this.getLanguage(currentLang(this.translateService));
     }
 
     updateLanguageSummaries(): void {
-        const currentLang = this.translateService.getCurrentLang();
-
-        this.getLanguage(currentLang)
+        this.getLanguage(currentLang(this.translateService))
             .pipe(take(1))
             .subscribe(translations => {
                 this.currentLanguageSummaries = translations;
@@ -113,8 +110,8 @@ export class LanguageService implements OnDestroy {
     }
 
     getCurrentLanguageId(): number {
-        const currentLang = this.currentLanguageSummaries.find(lang => lang.isoCode.toUpperCase() === this.translateService.getCurrentLang().toUpperCase());
-        return currentLang ? currentLang.id : 0;
+        const currentLanguage = this.currentLanguageSummaries.find(lang => lang.isoCode.toUpperCase() === currentLang(this.translateService).toUpperCase());
+        return currentLanguage ? currentLanguage.id : 0;
     }
 
     private static createDates(data: LanguageDetail) {

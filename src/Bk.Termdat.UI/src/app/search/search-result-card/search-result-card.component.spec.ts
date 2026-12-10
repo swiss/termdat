@@ -1,10 +1,9 @@
-import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {RouterModule} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
-import {ObIconModule} from '@oblique/oblique';
 import {EntrySummary} from 'api/EntrySummary';
 import {Status} from 'api/Status';
 import {MockModule, MockPipe} from 'ng-mocks';
@@ -87,7 +86,6 @@ describe('SearchResultCardComponent', () => {
         await TestBed.configureTestingModule({
             imports: [
                 RouterModule,
-                MockModule(ObIconModule),
                 MockModule(MatIconModule),
                 MockModule(MatTooltipModule),
                 MockModule(MatCheckboxModule),
@@ -110,6 +108,7 @@ describe('SearchResultCardComponent', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+        vi.useRealTimers();
     });
 
     it('should create', () => {
@@ -170,7 +169,8 @@ describe('SearchResultCardComponent', () => {
         expect(await firstValueFrom(component.isAuthenticated$)).toBe(false);
     });
 
-    it('should unsubscribe and resubscribe when changing the entry', fakeAsync(() => {
+    it('should unsubscribe and resubscribe when changing the entry', () => {
+        vi.useFakeTimers();
         vi.spyOn(component['unsubscribe'], 'next');
 
         component.result = searchResultAch;
@@ -181,15 +181,13 @@ describe('SearchResultCardComponent', () => {
         isAuthSubject.next(true);
         isWatchlistItemMockSubject.next(true);
 
-        tick(300);
-        fixture.whenStable();
+        vi.advanceTimersByTime(300);
         expect(watchlistServiceMock.isWatchlistItem).toHaveBeenCalled();
         expect(component.isWatchlistItem).toBe(true);
 
         // isAuth and not isWatchlistItem
         isWatchlistItemMockSubject.next(false);
-        tick(300);
-        fixture.whenStable();
+        vi.advanceTimersByTime(300);
         expect(component.isWatchlistItem).toBe(false);
 
         // not isAuth
@@ -197,11 +195,10 @@ describe('SearchResultCardComponent', () => {
         isAuthSubject.next(false);
         isWatchlistItemMockSubject.next(true);
 
-        tick(300);
-        fixture.whenStable();
+        vi.advanceTimersByTime(300);
         expect(watchlistServiceMock.isWatchlistItem).not.toHaveBeenCalled();
         expect(component.isWatchlistItem).toBe(false);
-    }));
+    });
 
     it('should add to watchlist on toggle', () => {
         component.isWatchlistItem = false;

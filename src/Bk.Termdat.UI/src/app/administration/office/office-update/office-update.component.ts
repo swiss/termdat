@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {switchMap, tap} from 'rxjs/operators';
@@ -12,6 +12,7 @@ import {OfficeService} from '../office.service';
     selector: 'td-office-update',
     templateUrl: './office-update.component.html',
     styleUrls: ['./office-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [OfficeFormComponent],
 })
 export class OfficeUpdateComponent implements OnInit {

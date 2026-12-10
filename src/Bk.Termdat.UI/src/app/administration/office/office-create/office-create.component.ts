@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {OfficeModification} from '../../../../api/OfficeModification';
@@ -11,6 +11,7 @@ import {OfficeService} from '../office.service';
     selector: 'td-office-create',
     templateUrl: './office-create.component.html',
     styleUrls: ['./office-create.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [OfficeFormComponent],
 })
 export class OfficeCreateComponent {

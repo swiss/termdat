@@ -1,5 +1,5 @@
 import {AsyncPipe, KeyValuePipe} from '@angular/common';
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
@@ -17,6 +17,7 @@ import {map, startWith} from 'rxjs/operators';
     selector: 'td-classification-domain-form',
     templateUrl: './domain-form.component.html',
     styleUrls: ['./domain-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ReactiveFormsModule,
         MatFormField,

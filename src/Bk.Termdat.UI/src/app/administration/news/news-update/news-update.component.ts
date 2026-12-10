@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
@@ -13,6 +13,7 @@ import {NewsService} from '../news.service';
     selector: 'td-news-update',
     imports: [NewsFormComponent],
     templateUrl: './news-update.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './news-update.component.scss',
 })
 export class NewsUpdateComponent implements OnInit {

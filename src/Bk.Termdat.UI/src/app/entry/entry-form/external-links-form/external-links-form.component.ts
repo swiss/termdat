@@ -1,5 +1,5 @@
 import {NgClass} from '@angular/common';
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
@@ -11,6 +11,7 @@ import {ExternalLinkMode} from './external-link-entry/ExternalLinkMode';
     selector: 'td-external-links-form',
     imports: [NgClass, ReactiveFormsModule, TranslatePipe, ExternalLinkEntryComponent],
     templateUrl: './external-links-form.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './external-links-form.component.scss',
 })
 export class ExternalLinksFormComponent implements OnInit {

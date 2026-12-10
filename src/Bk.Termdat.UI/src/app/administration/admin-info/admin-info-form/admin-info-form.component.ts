@@ -1,5 +1,5 @@
 import {KeyValuePipe} from '@angular/common';
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -14,6 +14,7 @@ import {AdminInfoModification} from 'api/AdminInfoModification';
     selector: 'td-admin-info-form',
     templateUrl: './admin-info-form.component.html',
     styleUrls: ['./admin-info-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatButton,
         ObButtonDirective,

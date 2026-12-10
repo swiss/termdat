@@ -1,6 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
-import {Component, effect, EventEmitter, input, Input, Output} from '@angular/core';
+import {Component, effect, EventEmitter, input, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDatepickerModule, MatDatepickerToggle, MatDateRangeInput, MatDateRangePicker, MatEndDate, MatStartDate} from '@angular/material/datepicker';
@@ -42,6 +42,7 @@ import {RichTextEditorComponent} from '../../../shared/rich-text-editor/rich-tex
         RichTextEditorComponent,
     ],
     templateUrl: './news-form.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './news-form.component.scss',
 })
 export class NewsFormComponent {

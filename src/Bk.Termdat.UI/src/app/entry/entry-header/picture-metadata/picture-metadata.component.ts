@@ -1,4 +1,4 @@
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {PictureDetail} from 'api/PictureDetail';
 
@@ -6,6 +6,7 @@ import {PictureDetail} from 'api/PictureDetail';
     selector: 'td-picture-metadata',
     templateUrl: './picture-metadata.component.html',
     styleUrls: ['./picture-metadata.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [TranslatePipe],
 })
 export class PictureMetadataComponent {

@@ -6,7 +6,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObAlertModule, ObTranslateParamsModule} from '@oblique/oblique';
 import {PictureDetail} from 'api/PictureDetail';
 import {MockDirective, MockModule, MockPipe} from 'ng-mocks';
@@ -47,7 +47,6 @@ describe('EntryFormPictureComponent', () => {
                 MockModule(MatProgressBarModule),
                 MockModule(ObAlertModule),
                 MockModule(ObTranslateParamsModule),
-                MockModule(TranslateModule),
                 MockModule(TextFieldModule),
                 EntryFormPictureComponent,
                 MockDirective(DragAndDropUploadDirective),

@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {EventEmitter} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
@@ -69,7 +69,7 @@ describe('LanguageService', () => {
             providers: [
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         });

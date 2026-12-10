@@ -1,5 +1,5 @@
 import {AsyncPipe, KeyValuePipe} from '@angular/common';
-import {AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -26,6 +26,7 @@ import {AuthService} from '../../../auth/auth.service';
 import {EntryService} from '../../../entry/entry.service';
 import {Chip} from '../../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
+import {currentLang} from '../../../shared/current-lang';
 import {SESSION_STORAGE, WINDOW} from '../../../shared/injection.tokens';
 import {toCodeNameLabel} from '../../../shared/LabelFormat';
 import {Option} from '../../../shared/Option';
@@ -37,6 +38,7 @@ import {SearchFormService} from '../search-form.service';
     selector: 'td-search-form-extended',
     templateUrl: './search-form-extended.component.html',
     styleUrls: ['./search-form-extended.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ReactiveFormsModule,
         MatFormField,
@@ -255,7 +257,7 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
             ];
         });
 
-        mapped.sort((a, b) => a.displayText.localeCompare(b.displayText, this.translateService.getCurrentLang(), {sensitivity: 'accent'}));
+        mapped.sort((a, b) => a.displayText.localeCompare(b.displayText, currentLang(this.translateService), {sensitivity: 'accent'}));
 
         return mapped;
     }

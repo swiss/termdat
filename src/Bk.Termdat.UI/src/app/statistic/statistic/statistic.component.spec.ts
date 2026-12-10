@@ -11,7 +11,7 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {StatisticSearchResult} from 'api/StatisticSearchResult';
 import {StatisticSummary} from 'api/StatisticSummary';
@@ -45,6 +45,7 @@ describe('StatisticComponent', () => {
     };
     const notificationServiceMock = {
         warning: vi.fn(),
+        success: vi.fn(),
     };
 
     let statisticSummaries: StatisticSummary[] = [];
@@ -73,7 +74,6 @@ describe('StatisticComponent', () => {
                 MockModule(MatTooltipModule),
                 MockModule(MatButtonModule),
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 ReactiveFormsModule,
                 StatisticComponent,

@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, Inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, Inject, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -27,6 +27,7 @@ import {WatchlistService} from '../watchlist.service';
     selector: 'td-watchlist-multiple-search-and-replace',
     templateUrl: './watchlist-multiple-search-and-replace.component.html',
     styleUrls: ['./watchlist-multiple-search-and-replace.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatButton,
         ObButtonDirective,

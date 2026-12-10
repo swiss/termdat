@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
@@ -33,6 +33,7 @@ import {DuplicateCheckService} from './duplicate-check.service';
         MatSelect,
     ],
     templateUrl: './duplicate-check.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './duplicate-check.component.scss',
 })
 export class DuplicateCheckComponent implements OnInit {

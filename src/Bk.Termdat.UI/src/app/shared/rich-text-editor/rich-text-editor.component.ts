@@ -1,5 +1,5 @@
 import 'froala-editor/js/plugins/link.min.js';
-import {Component, computed, input} from '@angular/core';
+import {Component, computed, input, ChangeDetectionStrategy} from '@angular/core';
 import {ControlContainer, FormGroupDirective, ReactiveFormsModule} from '@angular/forms';
 import {FroalaEditorModule} from 'angular-froala-wysiwyg';
 import {ConfigsService} from '../../config.service';
@@ -15,6 +15,7 @@ import {ConfigsService} from '../../config.service';
     ],
     templateUrl: './rich-text-editor.component.html',
     styleUrl: './rich-text-editor.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: true,
 })
 export class RichTextEditorComponent {

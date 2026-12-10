@@ -9,7 +9,7 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObInputClearModule, ObNotificationService} from '@oblique/oblique';
 import {GlossaryDetail} from 'api/GlossaryDetail';
 import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
@@ -65,7 +65,6 @@ describe('GlossariesComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 GlossariesComponent,
                 MockDirective(RouterLink),

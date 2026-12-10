@@ -1,5 +1,5 @@
 import {KeyValuePipe, NgClass} from '@angular/common';
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {TranslatePipe} from '@ngx-translate/core';
 import {EntryDetail} from 'api/EntryDetail';
 import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
@@ -14,6 +14,7 @@ import {LanguageDetailComponent} from '../language-detail/language-detail.compon
     selector: 'td-entry-detail',
     templateUrl: './entry-detail.component.html',
     styleUrls: ['./entry-detail.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [NgClass, LanguageDetailComponent, TranslatePipe, KeyValuePipe],
 })
 export class EntryDetailComponent implements OnInit, OnDestroy {

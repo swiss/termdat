@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -51,7 +51,7 @@ describe('CreateComponent', () => {
         deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const routerMock = {
-        navigate: vi.fn(),
+        navigate: vi.fn(() => Promise.resolve(true)),
         getCurrentNavigation: vi.fn(),
         currentNavigation: vi.fn(() => ({extras: {queryParams: {}}})),
     };
@@ -99,7 +99,7 @@ describe('CreateComponent', () => {
                 {provide: Router, useValue: routerMock},
                 {provide: MatDialog, useValue: dialogMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFilterServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
                 {provide: ConfigsService, useValue: configServiceMock},
             ],

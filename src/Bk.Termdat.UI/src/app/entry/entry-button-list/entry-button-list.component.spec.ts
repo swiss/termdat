@@ -2,7 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryDetail} from 'api/EntryDetail';
@@ -73,7 +73,7 @@ describe('EntryButtonListComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [MockModule(MatButtonModule), MockModule(TranslateModule), EntryButtonListComponent],
+            imports: [MockModule(MatButtonModule), EntryButtonListComponent],
             providers: [
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: AuthService, useValue: authServiceMock},

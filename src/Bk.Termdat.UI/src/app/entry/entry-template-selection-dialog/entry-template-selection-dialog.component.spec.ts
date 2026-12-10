@@ -8,7 +8,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatSelectModule} from '@angular/material/select';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {MockModule, MockPipe} from 'ng-mocks';
-import {BehaviorSubject} from 'rxjs';
+import {of, Subject} from 'rxjs';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {EntryTemplateSelectionDialogComponent} from './entry-template-selection-dialog.component';
 
@@ -20,12 +20,12 @@ describe('EntryTemplateSelectionDialogComponent', () => {
     const dialogRefMock = {
         close: vi.fn(),
     };
-    const langChangeSubject = new BehaviorSubject<{lang: string}>({lang: 'de'});
+    const langChangeSubject = new Subject<{lang: string}>();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
     };
     const entryTemplateServiceMock = {
-        getEntryTemplates: vi.fn(),
+        getEntryTemplates: vi.fn(() => of([])),
     };
 
     beforeEach(async () => {
@@ -60,14 +60,15 @@ describe('EntryTemplateSelectionDialogComponent', () => {
         fixture.detectChanges();
     });
 
+    afterEach(() => {
+        vi.clearAllMocks();
+    });
+
     it('should create', () => {
         expect(component).toBeTruthy();
     });
 
     it('should initialize templates', () => {
-        vi.resetAllMocks();
-        component.ngOnInit();
-
         expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalledTimes(1);
     });
 

@@ -12,7 +12,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
 import {CollectionSummary} from 'api/CollectionSummary';
@@ -118,7 +118,6 @@ describe('EntryFormComponent', () => {
                 MockModule(MatButtonModule),
                 MockModule(MatInputModule),
                 MockModule(MatAutocompleteModule),
-                MockModule(TranslateModule),
                 MockModule(MatBadgeModule),
                 MockModule(MatIconModule),
                 MockModule(MatSelectModule),

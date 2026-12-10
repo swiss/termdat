@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {FormsModule, ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
@@ -38,6 +38,7 @@ import {ExternalLinkMode} from './ExternalLinkMode';
         TranslatePipe,
     ],
     templateUrl: './external-link-entry.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './external-link-entry.component.scss',
 })
 export class ExternalLinkEntryComponent implements OnInit, OnDestroy {

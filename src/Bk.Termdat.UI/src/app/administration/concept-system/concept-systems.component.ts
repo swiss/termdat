@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -29,6 +29,7 @@ import {EMPTY, merge, Subject} from 'rxjs';
 import {catchError, filter, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {ErrorService} from '../../shared/error.service';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 import {ConceptSystemService} from './concept-system.service';
@@ -37,6 +38,7 @@ import {ConceptSystemService} from './concept-system.service';
     selector: 'td-concept-systems',
     templateUrl: './concept-systems.component.html',
     styleUrls: ['./concept-systems.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -98,7 +100,7 @@ export class ConceptSystemsComponent implements OnInit, AfterViewInit, OnDestroy
             )
             .subscribe(conceptSystems => {
                 this.dataSource.data = conceptSystems;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
 
         this.dataSource.filterPredicate = (data, filterTerm: string): boolean => {
@@ -109,9 +111,9 @@ export class ConceptSystemsComponent implements OnInit, AfterViewInit, OnDestroy
                 data.id.toString().includes(search) ||
                 data.title.toLocaleLowerCase().includes(search) ||
                 data.collection.toLocaleLowerCase().includes(search) ||
-                data.created?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                data.created?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                 data.createdBy?.toLocaleLowerCase().includes(search) ||
-                data.modified?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                data.modified?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                 data.modifiedBy?.toLocaleLowerCase().includes(search)
             );
         };

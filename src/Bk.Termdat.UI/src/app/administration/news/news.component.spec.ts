@@ -1,9 +1,10 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {MatPaginator} from '@angular/material/paginator';
 import {ActivatedRoute, Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService, WINDOW} from '@oblique/oblique';
 import {NewsItemSummary} from 'api/NewsItemSummary';
 import {MockModule} from 'ng-mocks';
@@ -14,7 +15,7 @@ import {NewsComponent} from './news.component';
 import {NewsService} from './news.service';
 
 const newsService = {
-    getNewsSummaries: vi.fn(),
+    getNewsSummaries: vi.fn(() => of<NewsItemSummary[]>([])),
     delete: vi.fn(),
     moveUp: vi.fn(),
     moveDown: vi.fn(),
@@ -30,6 +31,7 @@ const routeMock = {
 };
 
 const translateService = {
+    translate: vi.fn((key: string) => signal(key)),
     getCurrentLang: vi.fn().mockReturnValue('de'),
     onLangChange: new Subject(),
     get: vi.fn((key: string) => of(key)),
@@ -54,7 +56,7 @@ describe('NewsComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [NewsComponent, MockModule(MatIconModule), MockModule(TranslateModule)],
+            imports: [NewsComponent, MockModule(MatIconModule)],
             providers: [
                 {provide: NewsService, useValue: newsService},
                 {provide: Router, useValue: router},
@@ -214,6 +216,8 @@ describe('NewsComponent', () => {
 
             component.dataSource.paginator = {
                 firstPage,
+                page: EMPTY,
+                initialized: EMPTY,
             } as unknown as MatPaginator;
 
             component.clearFilter();
@@ -227,6 +231,8 @@ describe('NewsComponent', () => {
 
             component.dataSource.paginator = {
                 firstPage,
+                page: EMPTY,
+                initialized: EMPTY,
             } as unknown as MatPaginator;
 
             const event = {
@@ -246,6 +252,8 @@ describe('NewsComponent', () => {
 
             component.dataSource.paginator = {
                 firstPage,
+                page: EMPTY,
+                initialized: EMPTY,
             } as unknown as MatPaginator;
 
             const event = {

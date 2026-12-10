@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {AbstractControl} from '@angular/forms';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {Subject} from 'rxjs';
@@ -8,6 +8,7 @@ import {takeUntil} from 'rxjs/operators';
     selector: 'td-select-all',
     templateUrl: './select-all.component.html',
     styleUrls: ['./select-all.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatCheckbox],
 })
 export class SelectAllComponent implements OnInit, OnDestroy {

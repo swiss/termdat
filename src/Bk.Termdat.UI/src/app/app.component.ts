@@ -1,5 +1,5 @@
 import {AsyncPipe} from '@angular/common';
-import {Component, Inject, OnDestroy, OnInit} from '@angular/core';
+import {Component, Inject, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {MatAnchor, MatIconButton} from '@angular/material/button';
 import {DateAdapter} from '@angular/material/core';
 import {MatIcon} from '@angular/material/icon';
@@ -13,16 +13,18 @@ import {
     ObHttpApiInterceptorConfig,
     ObHttpApiInterceptorEvents,
     ObINavigationLink,
+    ObMasterLayoutComponent,
     ObMasterLayoutConfig,
-    ObMasterLayoutModule,
     ObNotificationConfig,
     ObNotificationService,
+    ObOutlineDirective,
 } from '@oblique/oblique';
 import {Observable, Subject, zip} from 'rxjs';
 import {map, takeUntil} from 'rxjs/operators';
 import {AuthService} from './auth/auth.service';
 import {ConfigsService, FrontendConfig} from './config.service';
 import {InformationService} from './information.service';
+import {currentLang} from './shared/current-lang';
 import {EasterEggService} from './shared/easter-egg-dialog/easter-egg.service';
 import {WINDOW} from './shared/injection.tokens';
 import {LanguageService} from './shared/language.service';
@@ -36,9 +38,11 @@ interface I18nLinks {
     selector: 'td-app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatTooltip,
-        ObMasterLayoutModule,
+        ObMasterLayoutComponent,
+        ObOutlineDirective,
         TranslatePipe,
         AsyncPipe,
         RouterLink,
@@ -59,7 +63,7 @@ export class AppComponent implements OnInit, OnDestroy {
             isExternal: false,
         },
     ];
-    currentLanguage = 'de';
+    currentLanguage: string;
     currentYear = new Date().getFullYear();
 
     isAuthenticated = false;
@@ -184,7 +188,9 @@ export class AppComponent implements OnInit, OnDestroy {
         dateAdapter: DateAdapter<Date>,
         readonly configService: ConfigsService
     ) {
-        dateAdapter.setLocale(`${translateService.getCurrentLang()}`);
+        // Oblique sets the language during app initialization, before the onLangChange subscription below.
+        this.currentLanguage = currentLang(translateService);
+        dateAdapter.setLocale(`${currentLang(translateService)}`);
 
         translateService.onLangChange.subscribe(data => {
             dateAdapter.setLocale(`${data.lang}`);

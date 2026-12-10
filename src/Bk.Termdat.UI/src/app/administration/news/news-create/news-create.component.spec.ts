@@ -1,7 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatIconModule} from '@angular/material/icon';
 import {ActivatedRoute, Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
 import {MockComponent, MockModule} from 'ng-mocks';
@@ -56,7 +56,7 @@ describe('NewsCreateComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [NewsCreateComponent, MockComponent(NewsFormComponent), MockModule(MatIconModule), MockModule(TranslateModule)],
+            imports: [NewsCreateComponent, MockComponent(NewsFormComponent), MockModule(MatIconModule)],
             providers: [
                 {provide: NewsService, useValue: newsService},
                 {provide: Router, useValue: router},

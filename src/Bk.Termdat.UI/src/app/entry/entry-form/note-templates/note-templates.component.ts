@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output, OnChanges} from '@angular/core';
+import {Component, EventEmitter, Input, Output, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
@@ -13,6 +13,7 @@ import {TemplateMenu} from './TemplateMenu';
     selector: 'td-note-templates',
     imports: [MatIcon, MatIconButton, MatMenu, MatMenuItem, MatTooltip, ObButtonDirective, TranslatePipe, MatMenuTrigger],
     templateUrl: './note-templates.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './note-templates.component.scss',
 })
 export class NoteTemplatesComponent implements OnChanges {

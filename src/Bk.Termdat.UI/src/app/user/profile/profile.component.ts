@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {TranslatePipe} from '@ngx-translate/core';
 import {Subject, combineLatest, merge} from 'rxjs';
 import {switchMap, takeUntil} from 'rxjs/operators';
@@ -13,6 +13,7 @@ import {SourceTemplateListComponent} from './source-template-list/source-templat
     selector: 'td-profile',
     templateUrl: './profile.component.html',
     styleUrls: ['./profile.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [SourceTemplateListComponent, EntryTemplateListComponent, TranslatePipe],
 })
 export class ProfileComponent implements OnInit, OnDestroy {

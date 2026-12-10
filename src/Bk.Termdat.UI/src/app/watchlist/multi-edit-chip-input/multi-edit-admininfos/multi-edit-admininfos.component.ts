@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
@@ -16,6 +16,7 @@ import {MultiEditChipInputComponent} from '../multi-edit-chip-input.component';
     selector: 'td-multi-edit-admininfos',
     templateUrl: './multi-edit-admininfos.component.html',
     styleUrls: ['./multi-edit-admininfos.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MultiEditChipInputComponent],
 })
 export class MultiEditAdminInfosComponent implements OnInit, OnDestroy {

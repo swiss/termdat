@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
 import {MatOptionModule} from '@angular/material/core';
@@ -10,7 +10,7 @@ import {MatRadioModule} from '@angular/material/radio';
 import {MatSelectModule} from '@angular/material/select';
 import {BrowserModule} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryHeaderModification} from 'api/EntryHeaderModification';
@@ -88,7 +88,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
                 ReactiveFormsModule,
                 FormsModule,
                 BrowserModule,
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatOptionModule),
                 MockModule(MatFormFieldModule),
@@ -111,7 +110,7 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
                 {provide: WatchlistService, useValue: watchlistServiceMock},
                 {provide: CollectionService, useValue: collectionServiceMock},
                 {provide: Location, useValue: locationMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
             ],
         }).compileComponents();
         collectionServiceMock.getModificationCollections.mockReturnValue(of({}));

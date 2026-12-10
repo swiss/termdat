@@ -7,7 +7,7 @@ import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatSelectChange} from '@angular/material/select';
 import {ActivatedRoute, convertToParamMap} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryDetail} from 'api/EntryDetail';
 import {Status} from 'api/Status';
@@ -74,7 +74,6 @@ describe('EntryDetailFormComponent', () => {
                 ReactiveFormsModule,
                 MockModule(MatButtonModule),
                 MockModule(MatCheckboxModule),
-                MockModule(TranslateModule),
                 MockModule(MatOptionModule),
                 MockModule(MatFormFieldModule),
                 EntryDetailFormComponent,

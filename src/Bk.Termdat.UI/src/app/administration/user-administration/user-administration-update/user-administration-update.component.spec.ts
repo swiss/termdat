@@ -1,10 +1,11 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {UserAccountDetail} from 'api/UserAccountDetail';
@@ -23,6 +24,7 @@ describe('UserAdministrationUpdateComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
         instant: vi.fn(),
@@ -94,7 +96,6 @@ describe('UserAdministrationUpdateComponent', () => {
                 ReactiveFormsModule,
                 MockModule(MatFormFieldModule),
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 UserAdministrationUpdateComponent,
                 MockComponent(ChiplistAutocompleteComponent),
                 MockComponent(AutocompleteComponent),

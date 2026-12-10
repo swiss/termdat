@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
@@ -6,7 +6,6 @@ import {ObNotificationService} from '@oblique/oblique';
 import {EntryMultipleUpdateInfo} from 'api/EntryMultipleUpdateInfo';
 import {firstValueFrom} from 'rxjs';
 import {skip} from 'rxjs/operators';
-import * as downloadHelper from '../shared/download.helper';
 import {LOCAL_STORAGE} from '../shared/injection.tokens';
 import {WatchlistService} from './watchlist.service';
 
@@ -40,7 +39,7 @@ describe('WatchlistService', () => {
                     {provide: LOCAL_STORAGE, useValue: localStorageMock},
                     {provide: ObNotificationService, useValue: notificationServiceMock},
                     {provide: TranslateService, useValue: translateServiceMock},
-                    provideHttpClient(withInterceptorsFromDi()),
+                    provideHttpClient(withXhr(), withInterceptorsFromDi()),
                     provideHttpClientTesting(),
                 ],
             });
@@ -226,7 +225,7 @@ describe('WatchlistService', () => {
                     {provide: LOCAL_STORAGE, useValue: localStorageMock},
                     {provide: ObNotificationService, useValue: notificationServiceMock},
                     {provide: TranslateService, useValue: translateServiceMock},
-                    provideHttpClient(withInterceptorsFromDi()),
+                    provideHttpClient(withXhr(), withInterceptorsFromDi()),
                     provideHttpClientTesting(),
                 ],
             });
@@ -273,7 +272,7 @@ describe('WatchlistService', () => {
                     {provide: LOCAL_STORAGE, useValue: localStorageMock},
                     {provide: ObNotificationService, useValue: notificationServiceMock},
                     {provide: TranslateService, useValue: translateServiceMock},
-                    provideHttpClient(withInterceptorsFromDi()),
+                    provideHttpClient(withXhr(), withInterceptorsFromDi()),
                     provideHttpClientTesting(),
                 ],
             });
@@ -285,6 +284,7 @@ describe('WatchlistService', () => {
         afterEach(() => {
             httpMock.verify();
             vi.clearAllMocks();
+            vi.restoreAllMocks();
         });
 
         it('should be created', () => {
@@ -313,8 +313,8 @@ describe('WatchlistService', () => {
             await result;
         });
 
-        it('should export entry ids to txt', () => {
-            const downloadTxtFileSpy = vi.spyOn(downloadHelper, 'downloadTxtFile').mockImplementation(() => undefined);
+        it('should export entry ids to txt', async () => {
+            const download = spyOnDownload();
             translateServiceMock.instant.mockReturnValue('Eintrags-IDs_20260702.txt');
 
             service.createExportTxt([1, 2, 3]);
@@ -324,8 +324,9 @@ describe('WatchlistService', () => {
                 'watchList.exportEntryIdsTxtFilename',
                 expect.objectContaining({date: expect.stringMatching(/^\d{8}$/)})
             );
-            expect(downloadTxtFileSpy).toHaveBeenCalledTimes(1);
-            expect(downloadTxtFileSpy).toHaveBeenCalledWith('1,2,3', 'Eintrags-IDs_20260702.txt');
+            expect(download.count()).toBe(1);
+            expect(download.fileName()).toBe('Eintrags-IDs_20260702.txt');
+            expect(await download.content()).toBe('1,2,3');
         });
     });
 
@@ -350,7 +351,7 @@ describe('WatchlistService', () => {
                     {provide: LOCAL_STORAGE, useValue: localStorageMock},
                     {provide: ObNotificationService, useValue: notificationServiceMock},
                     {provide: TranslateService, useValue: translateServiceMock},
-                    provideHttpClient(withInterceptorsFromDi()),
+                    provideHttpClient(withXhr(), withInterceptorsFromDi()),
                     provideHttpClientTesting(),
                 ],
             });
@@ -436,3 +437,14 @@ describe('WatchlistService', () => {
         });
     });
 });
+
+// ES module exports cannot be spied on in Vitest, so the download is captured where it reaches the DOM.
+function spyOnDownload() {
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL');
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    return {
+        count: () => click.mock.calls.length,
+        fileName: () => (click.mock.contexts[0] as HTMLAnchorElement).download,
+        content: () => (createObjectURL.mock.calls[0][0] as Blob).text(),
+    };
+}

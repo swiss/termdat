@@ -4,7 +4,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {LanguageSummary} from 'api/LanguageSummary';
 import {MockModule} from 'ng-mocks';
 import {AddLanguageDialogComponent} from './add-language-dialog.component';
@@ -21,18 +21,8 @@ describe('AddLanguageDialogComponent', () => {
         data = [{id: 1, name: 'German'} as LanguageSummary, {id: 2, name: 'French'} as LanguageSummary, {id: 3, name: 'Italian'} as LanguageSummary];
 
         await TestBed.configureTestingModule({
-            imports: [
-                ReactiveFormsModule,
-                MockModule(MatCheckboxModule),
-                MockModule(MatDialogModule),
-                MockModule(MatButtonModule),
-                MockModule(TranslateModule),
-                AddLanguageDialogComponent,
-            ],
-            providers: [
-                {provide: MatDialogRef, useValue: dialogRefMock},
-                {provide: MAT_DIALOG_DATA, useValue: data},
-            ],
+            imports: [ReactiveFormsModule, MockModule(MatCheckboxModule), MockModule(MatDialogModule), MockModule(MatButtonModule), AddLanguageDialogComponent],
+            providers: [provideTranslateService(), {provide: MatDialogRef, useValue: dialogRefMock}, {provide: MAT_DIALOG_DATA, useValue: data}],
         }).compileComponents();
     });
 

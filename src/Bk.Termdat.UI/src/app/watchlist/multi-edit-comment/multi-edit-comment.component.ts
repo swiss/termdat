@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -17,6 +17,7 @@ import {WatchlistService} from '../watchlist.service';
     selector: 'td-multi-edit-comment',
     templateUrl: './multi-edit-comment.component.html',
     styleUrls: ['./multi-edit-comment.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatButton, ObButtonDirective, TranslatePipe, MatIcon, RouterLink],
 })
 export class MultiEditCommentComponent implements OnInit {

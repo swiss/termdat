@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -8,7 +8,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatTableModule} from '@angular/material/table';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {of, Subject, throwError} from 'rxjs';
@@ -72,7 +72,6 @@ describe('SourceTemplateListComponent', () => {
                 MockModule(MatButtonModule),
                 MockModule(MatInputModule),
                 MockModule(MatTableModule),
-                MockModule(TranslateModule),
                 MockModule(MatMenuModule),
                 ReactiveFormsModule,
                 SourceTemplateListComponent,
@@ -86,7 +85,7 @@ describe('SourceTemplateListComponent', () => {
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
                 {provide: SourceTemplatesService, useValue: sourceTemplatesServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
             ],
         }).compileComponents();
 

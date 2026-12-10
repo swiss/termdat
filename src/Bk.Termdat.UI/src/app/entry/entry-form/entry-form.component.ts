@@ -1,7 +1,7 @@
 import {moveItemInArray} from '@angular/cdk/drag-drop';
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {NgClass} from '@angular/common';
-import {Component, Inject, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Inject, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {FormArray, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatBadge} from '@angular/material/badge';
@@ -58,6 +58,7 @@ import {SourceTemplateDefaults} from './source-templates/SourceTemplateDefaults'
     selector: 'td-entry-form',
     templateUrl: './entry-form.component.html',
     styleUrls: ['./entry-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ReactiveFormsModule,
         MatAccordion,

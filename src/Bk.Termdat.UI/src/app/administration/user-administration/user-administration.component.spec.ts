@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatChipsModule} from '@angular/material/chips';
@@ -9,7 +10,7 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObInputClearModule} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {UserAccountDetail} from 'api/UserAccountDetail';
@@ -24,6 +25,7 @@ describe('UserAdministrationComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
     };
@@ -51,7 +53,6 @@ describe('UserAdministrationComponent', () => {
                 MockModule(MatIconModule),
                 MockModule(MatButtonModule),
                 MockModule(ObInputClearModule),
-                MockModule(TranslateModule),
                 UserAdministrationComponent,
             ],
             providers: [

@@ -1,7 +1,8 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, RouterModule} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {EntryReferenceSummary} from 'api/EntryReferenceSummary';
 import {ReferenceType} from 'api/ReferenceType';
 import {MockModule} from 'ng-mocks';
@@ -18,12 +19,13 @@ describe('ReferenceListComponent', () => {
     };
 
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         getCurrentLang: vi.fn(() => 'de'),
     };
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [RouterModule, MockModule(TranslateModule), MockModule(MatTooltipModule), ReferenceListComponent],
+            imports: [RouterModule, MockModule(MatTooltipModule), ReferenceListComponent],
             providers: [
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: TranslateService, useValue: translateServiceMock},

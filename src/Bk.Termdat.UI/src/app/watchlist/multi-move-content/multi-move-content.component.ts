@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -37,6 +37,7 @@ import {WatchlistService} from '../watchlist.service';
         ObUnsavedChangesDirective,
     ],
     templateUrl: './multi-move-content.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './multi-move-content.component.scss',
 })
 export class MultiMoveContentComponent implements OnInit, OnDestroy {

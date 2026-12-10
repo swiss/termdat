@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
@@ -21,6 +21,7 @@ import {EntryFormComponent} from '../entry-form/entry-form.component';
     selector: 'td-entry-template-update',
     templateUrl: './entry-template-update.component.html',
     styleUrls: ['./entry-template-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
 export class EntryTemplateUpdateComponent implements OnInit, OnDestroy, CanComponentDeactivate {

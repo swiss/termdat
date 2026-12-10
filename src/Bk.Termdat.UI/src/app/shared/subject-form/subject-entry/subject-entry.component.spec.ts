@@ -6,7 +6,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatSelect, MatSelectChange, MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {SubjectSummary} from 'api/SubjectSummary';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {AutocompleteComponent} from '../../autocomplete/autocomplete.component';
@@ -34,7 +34,6 @@ describe('SubjectEntryComponent', () => {
         await TestBed.configureTestingModule({
             imports: [
                 MockModule(MatFormFieldModule),
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatSelectModule),
                 MockModule(MatTooltipModule),
@@ -44,10 +43,7 @@ describe('SubjectEntryComponent', () => {
                 MockComponent(ChiplistAutocompleteComponent),
                 MockComponent(MatChip),
             ],
-            providers: [
-                {provide: ErrorService, useValue: errorServiceMock},
-                {provide: WINDOW, useValue: windowMock},
-            ],
+            providers: [provideTranslateService(), {provide: ErrorService, useValue: errorServiceMock}, {provide: WINDOW, useValue: windowMock}],
         }).compileComponents();
 
         subjects = [

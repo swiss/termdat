@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDatepicker, MatDatepickerInput, MatDatepickerToggle} from '@angular/material/datepicker';
@@ -31,6 +31,7 @@ import {merge, Observable, Subject} from 'rxjs';
 import {catchError, filter, finalize, switchMap, takeUntil} from 'rxjs/operators';
 import {ConfirmData} from '../../shared/confirm-delete-dialog/confirm-data';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {ErrorService} from '../../shared/error.service';
 import {Pagination} from '../../shared/Pagination';
 import {mapToPagination} from '../../shared/PaginationMapper';
@@ -42,6 +43,7 @@ import {StatisticService} from './statistic.service';
     selector: 'td-statistic',
     templateUrl: './statistic.component.html',
     styleUrls: ['./statistic.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -143,7 +145,7 @@ export class StatisticComponent implements OnInit, OnDestroy {
                 this.searchResult = result;
                 this.dataSource.data = result.statistics;
                 this.statistics = result.statistics;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
 
         this.reload.next();
@@ -166,7 +168,7 @@ export class StatisticComponent implements OnInit, OnDestroy {
             this.searchResult = result;
             this.dataSource.data = result.statistics;
             this.statistics = result.statistics;
-            this.dataSource.language = this.translateService.getCurrentLang();
+            this.dataSource.language = currentLang(this.translateService);
         });
     }
 
@@ -177,7 +179,7 @@ export class StatisticComponent implements OnInit, OnDestroy {
             this.searchResult = result;
             this.dataSource.data = result.statistics;
             this.statistics = result.statistics;
-            this.dataSource.language = this.translateService.getCurrentLang();
+            this.dataSource.language = currentLang(this.translateService);
         });
     }
 

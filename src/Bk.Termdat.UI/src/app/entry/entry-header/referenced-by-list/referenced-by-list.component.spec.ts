@@ -1,9 +1,9 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, RouterModule} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceType} from 'api/ReferenceType';
-import {MockModule} from 'ng-mocks';
 import {Subject} from 'rxjs';
 import {LanguageService} from '../../../shared/language.service';
 import {ReferencedByListComponent} from './referenced-by-list.component';
@@ -20,6 +20,7 @@ describe('ReferencedByListComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
@@ -31,7 +32,7 @@ describe('ReferencedByListComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [RouterModule, MockModule(TranslateModule), ReferencedByListComponent],
+            imports: [RouterModule, ReferencedByListComponent],
             providers: [
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: TranslateService, useValue: translateServiceMock},

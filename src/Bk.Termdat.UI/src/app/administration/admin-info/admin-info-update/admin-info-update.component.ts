@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {AdminInfoModification} from 'api/AdminInfoModification';
@@ -12,6 +12,7 @@ import {AdminInfoService} from '../admin-info.service';
     selector: 'td-admin-info-update',
     templateUrl: './admin-info-update.component.html',
     styleUrls: ['./admin-info-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [AdminInfoFormComponent],
 })
 export class AdminInfoUpdateComponent implements OnInit {

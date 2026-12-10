@@ -5,8 +5,8 @@ import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
-import {TranslateModule, TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {ObIconModule, ObNotificationService} from '@oblique/oblique';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+import {ObNotificationService} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryDetail} from 'api/EntryDetail';
 import {OfficeSummary} from 'api/OfficeSummary';
@@ -67,8 +67,6 @@ describe('EntryDetailMetadataComponent', () => {
         await TestBed.configureTestingModule({
             imports: [
                 MockModule(MatIconModule),
-                MockModule(ObIconModule),
-                MockModule(TranslateModule),
                 MockModule(MatTooltipModule),
                 EntryHeaderComponent,
                 MockPipe(TranslatePipe),

@@ -1,10 +1,9 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
 import {ExternalLinkType} from 'api/ExternalLinkType';
-import {MockComponent, MockModule} from 'ng-mocks';
+import {MockComponent} from 'ng-mocks';
 import {ExternalLinkEntryComponent} from './external-link-entry/external-link-entry.component';
 import {ExternalLinkMode} from './external-link-entry/ExternalLinkMode';
 import {ExternalLinksFormComponent} from './external-links-form.component';
@@ -19,7 +18,7 @@ describe('ExternalLinksFormComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [ExternalLinksFormComponent, MockModule(TranslateModule), ReactiveFormsModule, MockComponent(ExternalLinkEntryComponent)],
+            imports: [ExternalLinksFormComponent, ReactiveFormsModule, MockComponent(ExternalLinkEntryComponent)],
         }).compileComponents();
 
         formBuilder = TestBed.inject(FormBuilder);

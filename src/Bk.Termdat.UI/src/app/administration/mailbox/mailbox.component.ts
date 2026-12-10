@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {FormControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatInput} from '@angular/material/input';
@@ -9,6 +9,7 @@ import {ConfigsService} from '../../config.service';
     selector: 'td-mailbox',
     templateUrl: './mailbox.component.html',
     styleUrls: ['./mailbox.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, TranslatePipe],
 })
 export class MailboxComponent {

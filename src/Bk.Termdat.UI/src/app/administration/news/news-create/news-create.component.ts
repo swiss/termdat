@@ -1,4 +1,4 @@
-import {Component, Signal} from '@angular/core';
+import {Component, Signal, ChangeDetectionStrategy} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
@@ -12,6 +12,7 @@ import {NewsService} from '../news.service';
     selector: 'td-news-create',
     imports: [NewsFormComponent],
     templateUrl: './news-create.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './news-create.component.scss',
 })
 export class NewsCreateComponent {

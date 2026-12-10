@@ -1,7 +1,8 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormGroup} from '@angular/forms';
 import {MatSelectModule} from '@angular/material/select';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService, WINDOW} from '@oblique/oblique';
 import {DuplicateCheckRequest} from 'api/DuplicateCheckRequest';
 import {DuplicateCheckResponse} from 'api/DuplicateCheckResponse';
@@ -20,6 +21,7 @@ describe('DuplicateCheckComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         instant: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
@@ -55,7 +57,7 @@ describe('DuplicateCheckComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [DuplicateCheckComponent, MockModule(MatSelectModule), MockModule(TranslateModule), MockComponent(AutocompleteComponent)],
+            imports: [DuplicateCheckComponent, MockModule(MatSelectModule), MockComponent(AutocompleteComponent)],
             providers: [
                 {provide: DuplicateCheckService, useValue: duplicateCheckServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFilterServiceMock},

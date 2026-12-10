@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {AfterViewInit, Component, DestroyRef, inject, OnInit, signal, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, DestroyRef, inject, OnInit, signal, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -29,6 +29,7 @@ import {merge, Subject} from 'rxjs';
 import {catchError, filter, finalize, switchMap} from 'rxjs/operators';
 import {ConfirmData} from '../../shared/confirm-delete-dialog/confirm-data';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {ErrorService} from '../../shared/error.service';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 import {NewsService} from './news.service';
@@ -63,6 +64,7 @@ import {NewsService} from './news.service';
         MatPaginator,
     ],
     templateUrl: './news.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './news.component.scss',
 })
 export class NewsComponent implements OnInit, AfterViewInit {
@@ -96,7 +98,7 @@ export class NewsComponent implements OnInit, AfterViewInit {
             )
             .subscribe(newsItems => {
                 this.dataSource.data = newsItems;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
         this.reload.next();
     }

@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {LanguageModification} from 'api/LanguageModification';
@@ -11,6 +11,7 @@ import {LanguageFormComponent} from '../language-form/language-form.component';
     selector: 'td-language-update',
     templateUrl: './language-update.component.html',
     styleUrls: ['./language-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [LanguageFormComponent],
 })
 export class LanguageUpdateComponent implements OnInit {

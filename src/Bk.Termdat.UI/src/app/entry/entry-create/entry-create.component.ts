@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, ViewChild} from '@angular/core';
+import {Component, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -30,6 +30,7 @@ import {EntryService} from '../entry.service';
     selector: 'td-create',
     templateUrl: './entry-create.component.html',
     styleUrls: ['./entry-create.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, EntryFormComponent, TranslatePipe],
 })
 export class EntryCreateComponent implements OnDestroy, CanComponentDeactivate {

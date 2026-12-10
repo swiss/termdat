@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
@@ -11,7 +12,7 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
 import {ConceptSystemDetail} from 'api/ConceptSystemDetail';
 import {Status} from 'api/Status';
@@ -34,6 +35,7 @@ describe('WatchlistFormComponent', () => {
 
     const onLangChangeSubject = new Subject<void>();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
         getCurrentLang: vi.fn(),
@@ -212,7 +214,6 @@ describe('WatchlistFormComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
-                MockModule(TranslateModule),
                 MockModule(MatFormFieldModule),
                 MockModule(MatInputModule),
                 MockModule(MatSortModule),

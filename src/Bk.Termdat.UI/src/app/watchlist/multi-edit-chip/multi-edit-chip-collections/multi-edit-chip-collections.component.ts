@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {EntryChipFieldUpdate} from 'api/EntryChipFieldUpdate';
@@ -16,6 +16,7 @@ import {MultiEditChipComponent} from '../multi-edit-chip.component';
     selector: 'td-multi-edit-chip-collections',
     templateUrl: './multi-edit-chip-collections.component.html',
     styleUrls: ['./multi-edit-chip-collections.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MultiEditChipComponent],
 })
 export class MultiEditChipCollectionsComponent implements OnInit {

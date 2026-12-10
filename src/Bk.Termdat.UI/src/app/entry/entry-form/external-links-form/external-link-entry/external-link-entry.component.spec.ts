@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -6,7 +7,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {ActivatedRoute, RouterModule} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ExternalLinkType} from 'api/ExternalLinkType';
 import {MockModule} from 'ng-mocks';
 import {Subject} from 'rxjs';
@@ -31,6 +32,7 @@ describe('ExternalLinkEntryComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
@@ -49,7 +51,6 @@ describe('ExternalLinkEntryComponent', () => {
                 RouterModule,
                 ReactiveFormsModule,
                 MockModule(MatFormFieldModule),
-                MockModule(TranslateModule),
                 MockModule(MatSelectModule),
                 MockModule(MatInputModule),
                 MockModule(MatButtonModule),

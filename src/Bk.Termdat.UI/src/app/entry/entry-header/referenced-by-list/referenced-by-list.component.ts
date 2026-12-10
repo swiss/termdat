@@ -1,16 +1,18 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {EntryReferenceSummary} from 'api/EntryReferenceSummary';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
+import {currentLang} from '../../../shared/current-lang';
 import {LanguageService} from '../../../shared/language.service';
 
 @Component({
     selector: 'td-referenced-by-list',
     templateUrl: './referenced-by-list.component.html',
     styleUrls: ['./referenced-by-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [RouterLink, TranslatePipe],
 })
 export class ReferencedByListComponent implements OnInit, OnDestroy {
@@ -64,7 +66,7 @@ export class ReferencedByListComponent implements OnInit, OnDestroy {
         const mappedReferences = Object.values(referenceMap);
 
         mappedReferences.sort((a, b) => {
-            return a.text.localeCompare(b.text, this.translateService.getCurrentLang(), {sensitivity: 'accent'});
+            return a.text.localeCompare(b.text, currentLang(this.translateService), {sensitivity: 'accent'});
         });
 
         return mappedReferences;

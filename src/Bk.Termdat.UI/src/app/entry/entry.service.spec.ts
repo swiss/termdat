@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
@@ -34,7 +34,11 @@ describe('EntryService', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [],
-            providers: [{provide: TranslateService, useValue: translateServiceMock}, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+            providers: [
+                {provide: TranslateService, useValue: translateServiceMock},
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
+                provideHttpClientTesting(),
+            ],
         });
         translateServiceMock.instant.mockImplementation(value => value);
         service = TestBed.inject(EntryService);

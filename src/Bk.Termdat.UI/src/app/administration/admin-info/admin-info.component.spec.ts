@@ -9,11 +9,11 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
 import {AdminInfoDetail} from 'api/AdminInfoDetail';
 import {MockComponent, MockModule} from 'ng-mocks';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
 import {ErrorService} from '../../shared/error.service';
@@ -43,6 +43,7 @@ describe('AdminInfoComponent', () => {
     };
     const notificationServiceMock = {
         warning: vi.fn(),
+        success: vi.fn(),
     };
 
     let adminInfos: AdminInfoDetail[] = [];
@@ -69,7 +70,6 @@ describe('AdminInfoComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 AdminInfoComponent,
                 MockComponent(ConfirmDeleteDialogComponent),
@@ -272,6 +272,8 @@ describe('AdminInfoComponent', () => {
         const error = {error: {}};
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         adminInfoServiceMock.delete.mockReturnValue(throwError(() => error));
+        // The real ErrorService rethrows, which delete() leaves unhandled; returning EMPTY keeps the error out of the test run.
+        errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);
         const adminInfo = {
             id: 1,
             code: 'CODE',

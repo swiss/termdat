@@ -9,7 +9,7 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObInputClearModule, ObNotificationService} from '@oblique/oblique';
 import {CollectionDetail} from 'api/CollectionDetail';
 import {MockComponent, MockDirective, MockModule, MockPipe} from 'ng-mocks';
@@ -71,7 +71,6 @@ describe('CollectionsComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 CollectionsComponent,
                 MockPipe(HyperlinkPipe),

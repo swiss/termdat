@@ -1,6 +1,6 @@
 import {Clipboard} from '@angular/cdk/clipboard';
 import {DatePipe, NgClass} from '@angular/common';
-import {Component, Inject, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Inject, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatIcon} from '@angular/material/icon';
@@ -16,6 +16,7 @@ import {combineLatest, from, of, Subject} from 'rxjs';
 import {map, mergeAll, takeUntil} from 'rxjs/operators';
 import {AuthService} from '../../auth/auth.service';
 import {ConfigsService} from '../../config.service';
+import {currentLang} from '../../shared/current-lang';
 import {WINDOW} from '../../shared/injection.tokens';
 import {PictureDialogComponent} from './picture-dialog/picture-dialog.component';
 import {PictureMetadataComponent} from './picture-metadata/picture-metadata.component';
@@ -25,6 +26,7 @@ import {ReferencedByListComponent} from './referenced-by-list/referenced-by-list
     selector: 'td-entry-header',
     templateUrl: './entry-header.component.html',
     styleUrls: ['./entry-header.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatIconButton, ObButtonDirective, MatTooltip, MatIcon, NgClass, PictureMetadataComponent, ReferencedByListComponent, TranslatePipe, DatePipe],
 })
 export class EntryHeaderComponent implements OnInit, OnDestroy {
@@ -68,9 +70,7 @@ export class EntryHeaderComponent implements OnInit, OnDestroy {
                 }
 
                 if (this.entry.picture) {
-                    const descriptionKey = `description${this.translateService.getCurrentLang()[0].toLocaleUpperCase()}${this.translateService
-                        .getCurrentLang()
-                        .slice(1)}`;
+                    const descriptionKey = `description${currentLang(this.translateService)[0].toLocaleUpperCase()}${currentLang(this.translateService).slice(1)}`;
                     this.translatedPictureAltText =
                         (this.entry.picture[descriptionKey as keyof PictureDetail] as string) ??
                         this.translateService.instant('entry.picture.descriptionNotSet');

@@ -5,7 +5,11 @@ import tsPlugin from '@typescript-eslint/eslint-plugin';
 import {defineConfig, globalIgnores} from 'eslint/config';
 import prettierConfig from 'eslint-config-prettier';
 import prettierPlugin from 'eslint-plugin-prettier';
+import angular from 'angular-eslint';
 import importPlugin from 'eslint-plugin-import';
+
+// The angular-eslint plugins only ship rules; the recommended rule sets live in the angular-eslint package.
+const rulesOf = configs => Object.assign({}, ...configs.map(config => config.rules));
 
 export default defineConfig([
     globalIgnores(['projects/**/coverage/*', 'coverage/*', '**/tests']),
@@ -37,7 +41,7 @@ export default defineConfig([
         },
         processor: angularTemplatePlugin.processors['extract-inline-html'],
         rules: {
-            ...angularPlugin.configs.recommended.rules,
+            ...rulesOf(angular.configs.tsRecommended),
             ...prettierConfig.rules,
             'prettier/prettier': 'error',
 
@@ -72,6 +76,8 @@ export default defineConfig([
             '@angular-eslint/relative-url-prefix': 'error',
             '@angular-eslint/use-component-selector': 'error',
             '@angular-eslint/no-empty-lifecycle-method': 'off',
+            // Off until the components are migrated from ChangeDetectionStrategy.Eager to OnPush together with zoneless.
+            '@angular-eslint/prefer-on-push-component-change-detection': 'off',
             '@typescript-eslint/array-type': 'error',
             '@typescript-eslint/ban-tslint-comment': 'error',
             '@typescript-eslint/consistent-type-assertions': 'error',
@@ -199,7 +205,7 @@ export default defineConfig([
             '@angular-eslint/template': angularTemplatePlugin,
         },
         rules: {
-            ...angularTemplatePlugin.configs.recommended.rules,
+            ...rulesOf(angular.configs.templateRecommended),
             '@angular-eslint/template/prefer-self-closing-tags': 'error',
             '@angular-eslint/template/prefer-control-flow': 'error',
         },

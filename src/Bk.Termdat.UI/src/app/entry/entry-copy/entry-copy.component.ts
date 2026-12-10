@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
@@ -21,6 +21,7 @@ import {EntryService} from '../entry.service';
     selector: 'td-entry-copy',
     templateUrl: './entry-copy.component.html',
     styleUrls: ['./entry-copy.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
 export class EntryCopyComponent implements OnInit, OnDestroy, CanComponentDeactivate {

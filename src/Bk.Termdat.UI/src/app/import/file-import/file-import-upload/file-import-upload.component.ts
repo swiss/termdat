@@ -1,5 +1,5 @@
 import {NgClass} from '@angular/common';
-import {Component, ElementRef, EventEmitter, Input, Output, ViewChild} from '@angular/core';
+import {Component, ElementRef, EventEmitter, Input, Output, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatIcon} from '@angular/material/icon';
 import {MatProgressBar} from '@angular/material/progress-bar';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
@@ -12,6 +12,7 @@ import {FileSizePipe} from '../../../shared/file-size.pipe';
     templateUrl: './file-import-upload.component.html',
     styleUrls: ['./file-import-upload.component.scss'],
     imports: [ObAlertComponent, MatIcon, NgClass, TranslatePipe, MatProgressBar, DragAndDropUploadDirective],
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [FileSizePipe, ObTranslateParamsPipe],
 })
 export class FileImportUploadComponent {
