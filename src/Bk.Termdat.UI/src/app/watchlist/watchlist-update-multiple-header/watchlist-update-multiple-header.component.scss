@@ -2,9 +2,9 @@
 @use 'src/styles/variables.scss' as *;
 
 @include td-form-with-descriptions;
-    form {
-            max-width: 1292px !important;
-    }
+form {
+    max-width: 1292px !important;
+}
 .two-column-grid {
     gap: $ob-spacing-default;
 }
