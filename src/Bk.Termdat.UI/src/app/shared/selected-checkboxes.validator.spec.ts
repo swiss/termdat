@@ -28,7 +28,7 @@ describe('selectedCheckboxesValidator', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should return null when at least one control has value true', () => {

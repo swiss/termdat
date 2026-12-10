@@ -67,48 +67,48 @@ describe('EntryFormComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
     };
     const collectionServiceMock = {
-        getActiveCollections: jest.fn(),
-        getModificationCollections: jest.fn(),
+        getActiveCollections: vi.fn(),
+        getModificationCollections: vi.fn(),
     };
     const extendedSearchServiceMock = {
-        getOffices: jest.fn(),
-        getStates: jest.fn(),
-        getAdminInfos: jest.fn(),
+        getOffices: vi.fn(),
+        getStates: vi.fn(),
+        getAdminInfos: vi.fn(),
     };
     const languageServiceMock = {
-        getCurrentLanguageSummaries: jest.fn(),
+        getCurrentLanguageSummaries: vi.fn(),
     };
     const glossaryServiceMock = {
-        getModificationGlossaries: jest.fn(),
+        getModificationGlossaries: vi.fn(),
     };
     const entryServiceMock = {
-        create: jest.fn(),
-        getReliabilities: jest.fn(),
-        getConceptSystemPositions: jest.fn(),
+        create: vi.fn(),
+        getReliabilities: vi.fn(),
+        getConceptSystemPositions: vi.fn(),
     };
     const afterClosedMock = new EventEmitter<LanguageSummary[]>();
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
     const httpInterceptorEventsMock = {
-        deactivateSpinnerOnNextAPICalls: jest.fn(),
+        deactivateSpinnerOnNextAPICalls: vi.fn(),
     };
     let formEntry: EntryModificationDetail;
     let formEntryWithDefaultCollectionId: EntryModificationDetail;
     let formBuilder: FormBuilder;
     let form: FormGroup;
     const windowMock = {
-        setTimeout: jest.fn(),
+        setTimeout: vi.fn(),
     };
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -279,7 +279,7 @@ describe('EntryFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -351,7 +351,7 @@ describe('EntryFormComponent', () => {
     });
 
     it('should catch errors when data loading fails', async () => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
         collectionServiceMock.getActiveCollections.mockReturnValue(throwError(() => []));
         collectionServiceMock.getModificationCollections.mockReturnValue(throwError(() => []));
         extendedSearchServiceMock.getOffices.mockReturnValue(throwError(() => []));

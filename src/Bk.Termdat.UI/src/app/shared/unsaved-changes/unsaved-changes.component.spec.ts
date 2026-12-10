@@ -11,7 +11,7 @@ describe('UnsavedChangesComponent', () => {
     let component: UnsavedChangesComponent;
     let fixture: ComponentFixture<UnsavedChangesComponent>;
     const dialogRefMock = {
-        close: jest.fn(),
+        close: vi.fn(),
     };
 
     beforeEach(() => {

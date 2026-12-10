@@ -10,7 +10,7 @@ import {EntryModificationDetail} from 'api/EntryModificationDetail';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {of, Subject} from 'rxjs';
+import {firstValueFrom, of, Subject} from 'rxjs';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
@@ -23,23 +23,23 @@ describe('EntryTemplateComponent', () => {
     let fixture: ComponentFixture<EntryTemplateComponent>;
 
     const entryServiceMock = {
-        create: jest.fn(),
+        create: vi.fn(),
     };
     const notificationServiceMock = {
-        error: jest.fn(),
-        success: jest.fn(),
-        warning: jest.fn(),
+        error: vi.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const unsavedChangesServiceMock = {
-        watch: jest.fn(),
-        unwatch: jest.fn(),
-        createDeactivateConfirmDialog: jest.fn(),
+        watch: vi.fn(),
+        unwatch: vi.fn(),
+        createDeactivateConfirmDialog: vi.fn(),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     let entry: EntryModificationDetail;
     const paramMapSubject = new Subject();
@@ -52,16 +52,16 @@ describe('EntryTemplateComponent', () => {
         onLangChange: langChangeSubject.asObservable(),
     };
     const formComponent = {
-        getFormEntry: jest.fn(),
-        getValidationNotifications: jest.fn(),
+        getFormEntry: vi.fn(),
+        getValidationNotifications: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        getCurrentNavigation: jest.fn(),
-        currentNavigation: jest.fn(() => ({extras: {queryParams: {}}})),
+        navigate: vi.fn(),
+        getCurrentNavigation: vi.fn(),
+        currentNavigation: vi.fn(() => ({extras: {queryParams: {}}})),
     };
     const entryTemplateServiceMock = {
-        getTemplateById: jest.fn(),
+        getTemplateById: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -131,7 +131,7 @@ describe('EntryTemplateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should watch for unsaved changes', () => {
@@ -154,11 +154,9 @@ describe('EntryTemplateComponent', () => {
         expect(component.canUnload()).toEqual(false);
     });
 
-    it('returns true on canDeactivate when no change has been made', done => {
-        component.canDeactivate().subscribe(canDeactivate => {
-            expect(canDeactivate).toEqual(true);
-            done();
-        });
+    it('returns true on canDeactivate when no change has been made', async () => {
+        const canDeactivate = await firstValueFrom(component.canDeactivate());
+        expect(canDeactivate).toEqual(true);
     });
 
     it('should create', () => {

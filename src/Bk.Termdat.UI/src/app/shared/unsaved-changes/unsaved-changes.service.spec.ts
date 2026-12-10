@@ -4,8 +4,7 @@ import {AbstractControl} from '@angular/forms';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {TranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
-import {of} from 'rxjs';
-import {finalize} from 'rxjs/operators';
+import {lastValueFrom, of} from 'rxjs';
 import {UnsavedChangeAction} from './unsaved-change-action';
 import {UnsavedChangesComponent} from './unsaved-changes.component';
 import {UnsavedChangesService} from './unsaved-changes.service';
@@ -18,22 +17,22 @@ describe('UnsavedChangesService', () => {
         createRenderer: () => rendererMock,
     };
     const rendererMock = {
-        listen: jest.fn(),
+        listen: vi.fn(),
     };
 
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
     const openDialogMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
-    const saveMock = jest.fn();
-    const discardMock = jest.fn();
+    const saveMock = vi.fn();
+    const discardMock = vi.fn();
 
     const formMock = {
         valueChanges: of({}),
@@ -59,7 +58,7 @@ describe('UnsavedChangesService', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         register = [];
     });
 
@@ -79,8 +78,8 @@ describe('UnsavedChangesService', () => {
         expect(beforeunloadHandler[0]).toEqual('window:beforeunload');
 
         const fakeComponent = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
 
         service.watch('fake', fakeComponent, formMock);
@@ -97,8 +96,8 @@ describe('UnsavedChangesService', () => {
         expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
 
         service.watch('fake', fakeComponent, formMock);
@@ -117,13 +116,13 @@ describe('UnsavedChangesService', () => {
         expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent1 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent1.canUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent2.canUnload.mockReturnValue(false);
         service.watch('fake1', fakeComponent1, formMock);
@@ -152,13 +151,13 @@ describe('UnsavedChangesService', () => {
         expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent1 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent1.canUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent2.canUnload.mockReturnValue(true);
         service.watch('fake1', fakeComponent1, formMock);
@@ -187,13 +186,13 @@ describe('UnsavedChangesService', () => {
 
     it('should not call canUnload on unwatched components', () => {
         const fakeComponent1 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent1.canUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent2.canUnload.mockReturnValue(true);
         service.watch('fake1', fakeComponent1, formMock);
@@ -220,13 +219,13 @@ describe('UnsavedChangesService', () => {
 
     it('should not calculated hasUnsavedChanges for components', () => {
         const fakeComponent1 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent1.canUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canUnload: jest.fn(),
-            canDeactivate: jest.fn(),
+            canUnload: vi.fn(),
+            canDeactivate: vi.fn(),
         };
         fakeComponent2.canUnload.mockReturnValue(false);
 
@@ -243,48 +242,45 @@ describe('UnsavedChangesService', () => {
         expect(service.hasUnconfirmedChanges()).toBeFalsy();
     });
 
-    it('should open dialog on createDeactivateConfirmDialog and call the save observable when dialog is confirmed with save', done => {
+    it('should open dialog on createDeactivateConfirmDialog and call the save observable when dialog is confirmed with save', async () => {
         const afterClosedObservable = of(UnsavedChangeAction.SAVE);
         openDialogMock.afterClosed.mockReturnValue(afterClosedObservable);
 
         const observable = service.createDeactivateConfirmDialog(saveMock);
-        observable.pipe(finalize(() => done())).subscribe(value => {
-            expect(value).toEqual(true);
-            expect(dialogMock.open).toHaveBeenCalledTimes(1);
-            expect(dialogMock.open).toHaveBeenCalledWith(UnsavedChangesComponent);
-            expect(openDialogMock.afterClosed).toHaveBeenCalledTimes(1);
-            expect(saveMock).toHaveBeenCalled();
-            expect(discardMock).not.toHaveBeenCalled();
-        });
+        const value = await lastValueFrom(observable);
+        expect(value).toEqual(true);
+        expect(dialogMock.open).toHaveBeenCalledTimes(1);
+        expect(dialogMock.open).toHaveBeenCalledWith(UnsavedChangesComponent);
+        expect(openDialogMock.afterClosed).toHaveBeenCalledTimes(1);
+        expect(saveMock).toHaveBeenCalled();
+        expect(discardMock).not.toHaveBeenCalled();
     });
 
-    it('should open dialog on createDeactivateConfirmDialog and not call save when discard is returned on dialog close', done => {
+    it('should open dialog on createDeactivateConfirmDialog and not call save when discard is returned on dialog close', async () => {
         const afterClosedObservable = of(UnsavedChangeAction.DISCARD);
         openDialogMock.afterClosed.mockReturnValue(afterClosedObservable);
 
         const observable = service.createDeactivateConfirmDialog(saveMock, discardMock);
-        observable.pipe(finalize(() => done())).subscribe(value => {
-            expect(value).toEqual(true);
-            expect(dialogMock.open).toHaveBeenCalledTimes(1);
-            expect(dialogMock.open).toHaveBeenCalledWith(UnsavedChangesComponent);
-            expect(openDialogMock.afterClosed).toHaveBeenCalledTimes(1);
-            expect(saveMock).not.toHaveBeenCalled();
-            expect(discardMock).toHaveBeenCalled();
-        });
+        const value = await lastValueFrom(observable);
+        expect(value).toEqual(true);
+        expect(dialogMock.open).toHaveBeenCalledTimes(1);
+        expect(dialogMock.open).toHaveBeenCalledWith(UnsavedChangesComponent);
+        expect(openDialogMock.afterClosed).toHaveBeenCalledTimes(1);
+        expect(saveMock).not.toHaveBeenCalled();
+        expect(discardMock).toHaveBeenCalled();
     });
 
-    it('should open dialog on createDeactivateConfirmDialog and return false when afterClose is not DISCARD or SAVE', done => {
+    it('should open dialog on createDeactivateConfirmDialog and return false when afterClose is not DISCARD or SAVE', async () => {
         const afterClosedObservable = of(undefined);
         openDialogMock.afterClosed.mockReturnValue(afterClosedObservable);
 
         const observable = service.createDeactivateConfirmDialog(saveMock, discardMock);
-        observable.pipe(finalize(() => done())).subscribe(value => {
-            expect(value).toEqual(false);
-            expect(dialogMock.open).toHaveBeenCalledTimes(1);
-            expect(dialogMock.open).toHaveBeenCalledWith(UnsavedChangesComponent);
-            expect(openDialogMock.afterClosed).toHaveBeenCalledTimes(1);
-            expect(saveMock).not.toHaveBeenCalled();
-            expect(discardMock).not.toHaveBeenCalled();
-        });
+        const value = await lastValueFrom(observable);
+        expect(value).toEqual(false);
+        expect(dialogMock.open).toHaveBeenCalledTimes(1);
+        expect(dialogMock.open).toHaveBeenCalledWith(UnsavedChangesComponent);
+        expect(openDialogMock.afterClosed).toHaveBeenCalledTimes(1);
+        expect(saveMock).not.toHaveBeenCalled();
+        expect(discardMock).not.toHaveBeenCalled();
     });
 });

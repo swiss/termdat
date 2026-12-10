@@ -16,26 +16,26 @@ describe('ConceptSystemUpdateComponent', () => {
     let fixture: ComponentFixture<ConceptSystemUpdateComponent>;
 
     const conceptSystemServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const param$ = new BehaviorSubject(paramMock);
     const routeMock = {
         paramMap: param$.asObservable(),
@@ -67,7 +67,7 @@ describe('ConceptSystemUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -103,7 +103,7 @@ describe('ConceptSystemUpdateComponent', () => {
     });
 
     it('should navigate back when no id-param provided', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         paramMock.get.mockReturnValue(null);
         param$.next(paramMock);

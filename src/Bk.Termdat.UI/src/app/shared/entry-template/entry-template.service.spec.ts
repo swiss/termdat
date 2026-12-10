@@ -28,7 +28,7 @@ describe('EntryTemplateService', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should be created', () => {

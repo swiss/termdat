@@ -24,7 +24,7 @@ describe('ConceptSystemFormComponent', () => {
     };
 
     const collectionServiceMock = {
-        getCollectionDetails: jest.fn(),
+        getCollectionDetails: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -58,7 +58,7 @@ describe('ConceptSystemFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -119,7 +119,7 @@ describe('ConceptSystemFormComponent', () => {
     });
 
     it('should call save on click', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.form.patchValue({
             title: 'Test Concept System Title',
@@ -132,7 +132,7 @@ describe('ConceptSystemFormComponent', () => {
     });
 
     it('should not save when invalid', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 

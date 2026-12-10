@@ -55,12 +55,12 @@ describe('LanguageService', () => {
     const langChangeEventEmitter = new EventEmitter<LangChangeEvent>();
     const translateServiceMock = {
         onLangChange: langChangeEventEmitter,
-        getCurrentLang: jest.fn(() => 'de'),
-        use: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        use: vi.fn(),
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateSpinnerOnNextAPICalls: jest.fn(),
+        deactivateSpinnerOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(() => {
@@ -73,7 +73,7 @@ describe('LanguageService', () => {
                 provideHttpClientTesting(),
             ],
         });
-        translateServiceMock.getCurrentLang = jest.fn(() => 'de');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'de');
         service = TestBed.inject(LanguageService);
         httpMock = TestBed.inject(HttpTestingController);
     });
@@ -112,8 +112,8 @@ describe('LanguageService', () => {
     });
 
     it('should destroy properly', () => {
-        jest.spyOn(service['unsubscribe'], 'next');
-        jest.spyOn(service['unsubscribe'], 'complete');
+        vi.spyOn(service['unsubscribe'], 'next');
+        vi.spyOn(service['unsubscribe'], 'complete');
         service.ngOnDestroy();
         expect(service['unsubscribe'].next).toHaveBeenCalledTimes(1);
         expect(service['unsubscribe'].complete).toHaveBeenCalledTimes(1);
@@ -218,7 +218,7 @@ describe('LanguageService', () => {
         ['de', true],
         ['fr', false],
     ])('should compare currentlang', (lang, expected) => {
-        translateServiceMock.getCurrentLang = jest.fn(() => 'de');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'de');
         const result = service.isLangActive(lang);
         expect(result).toEqual(expected);
     });

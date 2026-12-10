@@ -235,7 +235,7 @@ describe('ColumnsMenuComponent', () => {
         });
 
         it('should emit displayedColumnsChange when a column visibility changes', () => {
-            jest.spyOn(component.displayedColumnsChange, 'emit');
+            vi.spyOn(component.displayedColumnsChange, 'emit');
 
             component.setColumnVisible('name', false);
 
@@ -243,7 +243,7 @@ describe('ColumnsMenuComponent', () => {
         });
 
         it('should emit displayedColumnsChange when all columns visibility changes', () => {
-            jest.spyOn(component.displayedColumnsChange, 'emit');
+            vi.spyOn(component.displayedColumnsChange, 'emit');
 
             component.setAllColumnsVisible(false);
 
@@ -252,7 +252,7 @@ describe('ColumnsMenuComponent', () => {
 
         it('should emit with all columns when showing all', () => {
             component.setAllColumnsVisible(false);
-            jest.spyOn(component.displayedColumnsChange, 'emit');
+            vi.spyOn(component.displayedColumnsChange, 'emit');
 
             component.setAllColumnsVisible(true);
 
@@ -260,7 +260,7 @@ describe('ColumnsMenuComponent', () => {
         });
 
         it('should emit multiple times for multiple changes', () => {
-            jest.spyOn(component.displayedColumnsChange, 'emit');
+            vi.spyOn(component.displayedColumnsChange, 'emit');
 
             component.setColumnVisible('name', false);
             component.setColumnVisible('email', false);
@@ -286,7 +286,7 @@ describe('ColumnsMenuComponent', () => {
         });
 
         it('should emit displayedColumns after columns change', () => {
-            jest.spyOn(component.displayedColumnsChange, 'emit');
+            vi.spyOn(component.displayedColumnsChange, 'emit');
 
             component.columns = mockColumns;
             component.ngOnChanges({columns: new SimpleChange(undefined, mockColumns, true)});
@@ -313,7 +313,7 @@ describe('ColumnsMenuComponent', () => {
         it('should not emit if columns input does not change', () => {
             component.columns = mockColumns;
             fixture.detectChanges();
-            jest.spyOn(component.displayedColumnsChange, 'emit');
+            vi.spyOn(component.displayedColumnsChange, 'emit');
 
             component.ngOnChanges({});
 

@@ -1,25 +1,5 @@
-﻿const mock = () => {
-    let storage: {[key: string]: string} = {};
-    return {
-        getItem: (key: string) => (key in storage ? storage[key] : null),
-        setItem: (key: string, value: string) => (storage[key] = value || ''),
-        removeItem: (key: string) => delete storage[key],
-        clear: () => (storage = {}),
-    };
-};
-
-Object.defineProperty(window, 'localStorage', {value: mock()});
-Object.defineProperty(window, 'sessionStorage', {value: mock()});
-Object.defineProperty(window, 'scrollIntoView', {value: mock()});
-Object.defineProperty(window, 'getComputedStyle', {
-    value: () => ['-webkit-appearance'],
-});
-Object.defineProperty(window.URL, 'createObjectURL', {
-    writable: true,
-    value: () => 'fakeUrl',
-});
-Object.defineProperty(window.URL, 'revokeObjectURL', {
-    writable: true,
-    value: () => {},
-});
-(window as any).HTMLElement.prototype.scrollIntoView = function () {};
+﻿// jsdom implements neither URL.createObjectURL nor Element.scrollIntoView.
+// The setup file runs once per test file in the same window, so every stub must be redefinable.
+Object.defineProperty(window.URL, 'createObjectURL', {configurable: true, writable: true, value: () => 'fakeUrl'});
+Object.defineProperty(window.URL, 'revokeObjectURL', {configurable: true, writable: true, value: () => {}});
+Object.defineProperty(window.HTMLElement.prototype, 'scrollIntoView', {configurable: true, writable: true, value: () => {}});

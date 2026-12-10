@@ -41,50 +41,50 @@ describe('SearchFormExtendedComponent', () => {
     let fixture: ComponentFixture<SearchFormExtendedComponent>;
 
     const extendedSearchFiltersServiceMock = {
-        getAdminInfos: jest.fn(),
-        getClassifications: jest.fn(),
-        getCollections: jest.fn(),
-        getOffices: jest.fn(),
-        getGlossaries: jest.fn(),
-        getUserAccounts: jest.fn(),
-        getStates: jest.fn(),
-        getCommentStatusOptions: jest.fn(),
-        getSubjects: jest.fn(),
+        getAdminInfos: vi.fn(),
+        getClassifications: vi.fn(),
+        getCollections: vi.fn(),
+        getOffices: vi.fn(),
+        getGlossaries: vi.fn(),
+        getUserAccounts: vi.fn(),
+        getStates: vi.fn(),
+        getCommentStatusOptions: vi.fn(),
+        getSubjects: vi.fn(),
         resetExtendedSearch$: new Subject(),
         reloadExtendedSearchData$: new Subject(),
         cleared$: new Subject(),
     };
 
     const entryServiceMock = {
-        getReliabilities: jest.fn(),
+        getReliabilities: vi.fn(),
     };
 
     const windowMock = {
-        setTimeout: jest.fn().mockImplementation(fn => fn()),
-        matchMedia: jest.fn().mockImplementation(() => ({
+        setTimeout: vi.fn().mockImplementation(fn => fn()),
+        matchMedia: vi.fn().mockImplementation(() => ({
             matches: false,
             media: '',
             onchange: null,
-            addListener: jest.fn(),
-            removeListener: jest.fn(),
-            addEventListener: jest.fn(),
-            removeEventListener: jest.fn(),
-            dispatchEvent: jest.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
         })),
     };
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: onLangChangeSubject.asObservable(),
-        instant: jest.fn(),
-        getCurrentLang: jest.fn(() => 'de'),
+        instant: vi.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const sessionStorageMock = {
-        getItem: jest.fn().mockImplementation(() => null),
-        removeItem: jest.fn().mockImplementation(),
-        setItem: jest.fn().mockImplementation(),
-        clear: jest.fn().mockImplementation(),
+        getItem: vi.fn().mockImplementation(() => null),
+        removeItem: vi.fn(),
+        setItem: vi.fn(),
+        clear: vi.fn(),
     };
 
     const isAdminSubject = new BehaviorSubject(false);
@@ -264,7 +264,7 @@ describe('SearchFormExtendedComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -653,7 +653,7 @@ describe('SearchFormExtendedComponent', () => {
 
         await fixture.whenStable();
 
-        jest.spyOn(component, 'filterUserAccounts');
+        vi.spyOn(component, 'filterUserAccounts');
         component.form!.controls.modifiedBy.setValue('test');
         expect(component.filterUserAccounts).toHaveBeenCalledTimes(1);
         component.form!.controls.createdBy.setValue('test');

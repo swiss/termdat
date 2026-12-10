@@ -4,6 +4,7 @@ import {TestBed} from '@angular/core/testing';
 import {CollectionDetail} from 'api/CollectionDetail';
 import {CollectionModification} from 'api/CollectionModification';
 import {CollectionSummary} from 'api/CollectionSummary';
+import {firstValueFrom} from 'rxjs';
 import {CollectionService} from './collection.service';
 
 describe('CollectionService', () => {
@@ -97,24 +98,24 @@ describe('CollectionService', () => {
         expect(data!).toEqual(responseMock);
     });
 
-    it('should soft delete collection', done => {
-        service.delete(1, true).subscribe(() => {
-            done();
-        });
+    it('should soft delete collection', async () => {
+        const result = firstValueFrom(service.delete(1, true));
 
         const req = httpMock.expectOne({method: 'DELETE', url: `/api/collections/1?soft=true`});
 
         req.flush({});
+
+        await result;
     });
 
-    it('should delete collection', done => {
-        service.delete(1, false).subscribe(() => {
-            done();
-        });
+    it('should delete collection', async () => {
+        const result = firstValueFrom(service.delete(1, false));
 
         const req = httpMock.expectOne({method: 'DELETE', url: `/api/collections/1?soft=false`});
 
         req.flush({});
+
+        await result;
     });
 
     it('should restore collection', () => {

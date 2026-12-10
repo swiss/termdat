@@ -12,24 +12,24 @@ import {NewsService} from '../news.service';
 import {NewsCreateComponent} from './news-create.component';
 
 const newsService = {
-    create: jest.fn(),
-    get: jest.fn(),
+    create: vi.fn(),
+    get: vi.fn(),
 };
 
 const router = {
-    navigate: jest.fn(),
+    navigate: vi.fn(),
 };
 
 const notificationService = {
-    success: jest.fn(),
+    success: vi.fn(),
 };
 
 const httpInterceptorEvents = {
-    deactivateNotificationOnNextAPICalls: jest.fn(),
+    deactivateNotificationOnNextAPICalls: vi.fn(),
 };
 
 const errorService = {
-    handleHttpError: jest.fn(),
+    handleHttpError: vi.fn(),
 };
 
 const routeMock = {
@@ -44,10 +44,10 @@ const routeMock = {
 };
 
 const translateService = {
-    getCurrentLang: jest.fn().mockReturnValue('de'),
+    getCurrentLang: vi.fn().mockReturnValue('de'),
     onLangChange: new Subject(),
-    get: jest.fn((key: string) => of(key)),
-    instant: jest.fn((key: string) => key),
+    get: vi.fn((key: string) => of(key)),
+    instant: vi.fn((key: string) => key),
 };
 
 describe('NewsCreateComponent', () => {
@@ -73,7 +73,7 @@ describe('NewsCreateComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

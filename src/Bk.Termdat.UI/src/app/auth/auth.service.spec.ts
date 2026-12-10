@@ -3,7 +3,7 @@ import {HttpTestingController, provideHttpClientTesting} from '@angular/common/h
 import {TestBed} from '@angular/core/testing';
 import {ObNotificationService} from '@oblique/oblique';
 import {UserAccountDetail} from 'api/UserAccountDetail';
-import {of, throwError} from 'rxjs';
+import {firstValueFrom, of, throwError} from 'rxjs';
 import {first} from 'rxjs/operators';
 import {UserAccountService} from '../administration/user-administration/user-account.service';
 import {ConfigsService} from '../config.service';
@@ -31,17 +31,17 @@ describe('AuthService', () => {
     };
 
     const sessionStorageMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const locationMock = {href: '', pathname: '/watchlist', search: '?tab=details'};
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const userAccountServiceMock = {
-        createOrUpdate: jest.fn(),
+        createOrUpdate: vi.fn(),
     };
     const notificationServiceMock = {
-        error: jest.fn(),
+        error: vi.fn(),
     };
     const configServiceMock = {
         frontendConfig: {
@@ -80,7 +80,7 @@ describe('AuthService', () => {
 
     afterEach(() => {
         httpTestingController.verify();
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should be created', () => {
@@ -171,15 +171,15 @@ describe('AuthService', () => {
             req.flush({isAuthenticated: true, claims: []});
         });
 
-        it('should emit on authCompleted$ once checkAuth finishes', done => {
-            service.authCompleted$.pipe(first()).subscribe(completed => {
-                expect(completed).toBe(true);
-                done();
-            });
+        it('should emit on authCompleted$ once checkAuth finishes', async () => {
+            const completed$ = firstValueFrom(service.authCompleted$);
 
             service.checkAuth().subscribe();
             const req = httpTestingController.expectOne('/auth/user');
             req.flush({isAuthenticated: false, claims: []});
+
+            const completed = await completed$;
+            expect(completed).toBe(true);
         });
     });
 
@@ -286,8 +286,8 @@ describe('AuthService', () => {
     });
 
     it('should unsubscribe', () => {
-        jest.spyOn(service['unsubscribe'], 'next');
-        jest.spyOn(service['unsubscribe'], 'complete');
+        vi.spyOn(service['unsubscribe'], 'next');
+        vi.spyOn(service['unsubscribe'], 'complete');
 
         service.ngOnDestroy();
 

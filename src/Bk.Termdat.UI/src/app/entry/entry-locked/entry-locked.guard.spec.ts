@@ -17,8 +17,8 @@ describe('EntryLockedGuard', () => {
 
     it('should call canDeactivate on component', () => {
         const component = {
-            canLockedDeactivate: jest.fn().mockReturnValue(true),
-            canLockedUnload: jest.fn(),
+            canLockedDeactivate: vi.fn().mockReturnValue(true),
+            canLockedUnload: vi.fn(),
         } as CanLockedComponentDeactivate;
 
         const canDeactivate = guard.canDeactivate(component, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, undefined);

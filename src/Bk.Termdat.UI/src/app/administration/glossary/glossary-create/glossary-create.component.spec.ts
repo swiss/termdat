@@ -16,22 +16,22 @@ describe('GlossaryCreateComponent', () => {
     let fixture: ComponentFixture<GlossaryCreateComponent>;
 
     const glossaryServiceMock = {
-        create: jest.fn(),
+        create: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -57,7 +57,7 @@ describe('GlossaryCreateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {

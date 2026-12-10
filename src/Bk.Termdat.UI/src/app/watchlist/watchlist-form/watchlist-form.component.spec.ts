@@ -1,4 +1,4 @@
-import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
@@ -34,38 +34,38 @@ describe('WatchlistFormComponent', () => {
 
     const onLangChangeSubject = new Subject<void>();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(),
+        getCurrentLang: vi.fn(),
     };
 
     const watchlistEntryIds = [1, 2, 3];
     const watchlistEntriesSubject = new BehaviorSubject(watchlistEntryIds);
     const watchlistServiceMock = {
         watchlist$: watchlistEntriesSubject.asObservable(),
-        getEntries: jest.fn(),
-        remove: jest.fn(),
-        removeAll: jest.fn(),
-        createExportPdf: jest.fn(),
-        createExportXlsx: jest.fn(),
-        createExportTxt: jest.fn(),
-        updateSelectedItems: jest.fn(),
-        displayUpdateInfoWarning: jest.fn(),
-        readSelectedItems: jest.fn(() => []),
+        getEntries: vi.fn(),
+        remove: vi.fn(),
+        removeAll: vi.fn(),
+        createExportPdf: vi.fn(),
+        createExportXlsx: vi.fn(),
+        createExportTxt: vi.fn(),
+        updateSelectedItems: vi.fn(),
+        displayUpdateInfoWarning: vi.fn(),
+        readSelectedItems: vi.fn(() => []),
     };
 
     const conceptSystemServiceMock = {
-        getConceptSystemDetails: jest.fn(),
+        getConceptSystemDetails: vi.fn(),
     };
 
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     const notificationServiceMock = {
-        info: jest.fn(),
-        error: jest.fn(),
-        success: jest.fn(),
+        info: vi.fn(),
+        error: vi.fn(),
+        success: vi.fn(),
     };
 
     const isAdminSubject = new BehaviorSubject(false);
@@ -78,18 +78,18 @@ describe('WatchlistFormComponent', () => {
     };
 
     const entryServiceMock = {
-        deleteMultiple: jest.fn(),
-        restoreMultiple: jest.fn(),
+        deleteMultiple: vi.fn(),
+        restoreMultiple: vi.fn(),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const watchlistEntries = [
@@ -286,7 +286,8 @@ describe('WatchlistFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.useRealTimers();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -297,7 +298,7 @@ describe('WatchlistFormComponent', () => {
     });
 
     it('should apply Filter and clear Filter', () => {
-        jest.spyOn(component['filterSubject'], 'next');
+        vi.spyOn(component['filterSubject'], 'next');
 
         component.applyFilter({target: {value: 'InProgress'} as unknown} as Event);
         expect(component['filterSubject'].next).toHaveBeenCalledTimes(1);
@@ -308,18 +309,19 @@ describe('WatchlistFormComponent', () => {
         expect(component['filterSubject'].next).toHaveBeenCalledWith('');
     });
 
-    it('should subscribe to filter', fakeAsync(() => {
-        jest.spyOn(component, 'updateAreAllVisibleSelected');
-        jest.spyOn(component.dataSource.paginator!, 'firstPage');
+    it('should subscribe to filter', () => {
+        vi.useFakeTimers();
+        vi.spyOn(component, 'updateAreAllVisibleSelected');
+        vi.spyOn(component.dataSource.paginator!, 'firstPage');
 
         component['filterSubject'].next('   Second   ');
-        tick(125);
+        vi.advanceTimersByTime(125);
         fixture.detectChanges();
 
         expect(component.dataSource.filter).toBe('SECOND');
         expect(component.dataSource.paginator?.firstPage).toHaveBeenCalled();
         expect(component.updateAreAllVisibleSelected).toHaveBeenCalled();
-    }));
+    });
 
     it('should assign sortingDataAccessor with dot notation', () => {
         const item = {
@@ -456,12 +458,12 @@ describe('WatchlistFormComponent', () => {
         expect(component.selection.isEmpty()).toBeTruthy();
     });
 
-    it('should remove all items', fakeAsync(async () => {
+    it('should remove all items', () => {
         component.removeAll();
 
         expect(watchlistServiceMock.removeAll).toHaveBeenCalledTimes(1);
         expect(component.selection.isEmpty()).toBeTruthy();
-    }));
+    });
 
     it('should set boolean flags correct for selected and deleted entry', () => {
         component.selection.select(watchlistExtendedEntries[0]);
@@ -560,7 +562,7 @@ describe('WatchlistFormComponent', () => {
         });
 
         it('should clear selection after hard delete', () => {
-            jest.spyOn(component.selection, 'clear');
+            vi.spyOn(component.selection, 'clear');
             component.selection.select(watchlistExtendedEntries[0]);
             dialogRefMock.afterClosed.mockReturnValue(of(true));
 
@@ -671,7 +673,7 @@ describe('WatchlistFormComponent', () => {
         });
 
         it('should clear selection after delete', () => {
-            jest.spyOn(component.selection, 'clear');
+            vi.spyOn(component.selection, 'clear');
             component.selection.select(watchlistExtendedEntries[0]);
             dialogRefMock.afterClosed.mockReturnValue(of(true));
 
@@ -778,7 +780,7 @@ describe('WatchlistFormComponent', () => {
     });
 
     it('should clear selection after restoring', () => {
-        jest.spyOn(component.selection, 'clear');
+        vi.spyOn(component.selection, 'clear');
         component.selection.select(watchlistExtendedEntries[0]);
         dialogRefMock.afterClosed.mockReturnValue(of(true));
 

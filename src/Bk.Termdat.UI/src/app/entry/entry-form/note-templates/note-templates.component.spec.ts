@@ -52,7 +52,7 @@ describe('NoteTemplatesComponent', () => {
     };
 
     const noteTemplatesDataServiceMock = {
-        getTemplateDataContainer: jest.fn().mockReturnValue(mockTemplateData),
+        getTemplateDataContainer: vi.fn().mockReturnValue(mockTemplateData),
     };
 
     beforeEach(async () => {
@@ -75,7 +75,7 @@ describe('NoteTemplatesComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

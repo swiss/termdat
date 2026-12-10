@@ -39,7 +39,7 @@ describe('ProfileComponent', () => {
     ];
 
     const sourceTemplatesServiceMock = {
-        getSourceTemplates: jest.fn(),
+        getSourceTemplates: vi.fn(),
     };
 
     const configServiceMock = {
@@ -87,7 +87,7 @@ describe('ProfileComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -106,8 +106,8 @@ describe('ProfileComponent', () => {
 
     it('should destroy properly', () => {
         /* eslint-disable dot-notation */
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
+        vi.spyOn(component['unsubscribe'], 'next');
+        vi.spyOn(component['unsubscribe'], 'complete');
         component.ngOnDestroy();
         expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
         expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);
@@ -116,7 +116,7 @@ describe('ProfileComponent', () => {
     it.each([[true, false, false, false, 1]])(
         'should call reloadSourceTemplates with permission',
         (isAdmin, isSuperUser, isWriter, isSuperReader, expectedCalls) => {
-            const spyReload = jest.spyOn(component, 'reloadSourceTemplates');
+            const spyReload = vi.spyOn(component, 'reloadSourceTemplates');
 
             authServiceMock.isAdmin$ = of(isAdmin);
             authServiceMock.isSuperUser$ = of(isSuperUser);

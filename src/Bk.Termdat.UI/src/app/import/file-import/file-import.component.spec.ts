@@ -50,47 +50,47 @@ describe('FileImportComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
 
     const errorServiceMock = {
-        getControlError: jest.fn(),
-        handleHttpError: jest.fn(),
+        getControlError: vi.fn(),
+        handleHttpError: vi.fn(),
     };
 
     const entryServiceMock = {
-        getReliabilities: jest.fn(),
+        getReliabilities: vi.fn(),
     };
 
     const collectionServiceMock = {
-        getModificationCollections: jest.fn(),
+        getModificationCollections: vi.fn(),
     };
 
     const glossaryServiceMock = {
-        getModificationGlossaries: jest.fn(),
+        getModificationGlossaries: vi.fn(),
     };
 
     const extendedSearchFiltersServiceMock = {
-        getOffices: jest.fn(),
-        getStates: jest.fn(),
-        getAdminInfos: jest.fn(),
+        getOffices: vi.fn(),
+        getStates: vi.fn(),
+        getAdminInfos: vi.fn(),
     };
 
     const fileImportServiceMock = {
-        importFile: jest.fn(),
+        importFile: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {

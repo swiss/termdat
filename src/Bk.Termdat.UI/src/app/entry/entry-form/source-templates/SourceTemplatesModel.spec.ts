@@ -22,7 +22,7 @@ describe('SourceTemplatesModel', () => {
         } as unknown as SourceTemplateDefaults;
         model = new SourceTemplatesModel(templates);
 
-        jest.spyOn(global.Date, 'now').mockImplementationOnce(() => new Date('2021-11-30T15:01:58.135Z').valueOf());
+        vi.spyOn(global.Date, 'now').mockImplementationOnce(() => new Date('2021-11-30T15:01:58.135Z').valueOf());
     });
 
     it('can get federal law SR template', () => {

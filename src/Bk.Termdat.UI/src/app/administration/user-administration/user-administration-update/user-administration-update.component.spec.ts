@@ -24,32 +24,32 @@ describe('UserAdministrationUpdateComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
     const userAccountServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        getCollections: jest.fn(),
-        getGlossaries: jest.fn(),
+        getCollections: vi.fn(),
+        getGlossaries: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        paramMap: jest.fn(),
+        navigate: vi.fn(),
+        paramMap: vi.fn(),
     };
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const routeMock = {
         paramMap: of(paramMock),
     };
@@ -120,13 +120,13 @@ describe('UserAdministrationUpdateComponent', () => {
         fixture = TestBed.createComponent(UserAdministrationUpdateComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         await fixture.whenStable();
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {

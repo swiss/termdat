@@ -18,12 +18,12 @@ describe('SubjectFormComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
 
     const termdatClassificationServiceMock = {
-        getSubjects: jest.fn(),
+        getSubjects: vi.fn(),
     };
 
     let formBuilder: FormBuilder;

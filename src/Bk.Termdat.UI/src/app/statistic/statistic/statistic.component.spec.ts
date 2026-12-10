@@ -29,22 +29,22 @@ describe('StatisticComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
     const notificationServiceMock = {
-        warning: jest.fn(),
+        warning: vi.fn(),
     };
 
     let statisticSummaries: StatisticSummary[] = [];
@@ -52,13 +52,13 @@ describe('StatisticComponent', () => {
     let searchResult: StatisticSearchResult;
 
     const statisticServiceMock = {
-        getStatisticsBySearchQuery: jest.fn(),
-        delete: jest.fn(),
-        deleteSelection: jest.fn(),
+        getStatisticsBySearchQuery: vi.fn(),
+        delete: vi.fn(),
+        deleteSelection: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -125,7 +125,7 @@ describe('StatisticComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -197,7 +197,7 @@ describe('StatisticComponent', () => {
     });
 
     it('should delete statistic if confirmed', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         statisticServiceMock.delete.mockReturnValue(of({}));

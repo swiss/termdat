@@ -8,8 +8,7 @@ import {ObIconModule} from '@oblique/oblique';
 import {EntrySummary} from 'api/EntrySummary';
 import {Status} from 'api/Status';
 import {MockModule, MockPipe} from 'ng-mocks';
-import {BehaviorSubject} from 'rxjs';
-import {first} from 'rxjs/operators';
+import {BehaviorSubject, firstValueFrom} from 'rxjs';
 import {AuthService} from '../../auth/auth.service';
 import {WatchlistService} from '../../watchlist/watchlist.service';
 import {SearchResultCardComponent} from './search-result-card.component';
@@ -22,9 +21,9 @@ describe('SearchResultCardComponent', () => {
     const isWatchlistItemMockSubject = new BehaviorSubject<boolean>(true);
 
     const watchlistServiceMock = {
-        isWatchlistItem: jest.fn(() => isWatchlistItemMockSubject.asObservable()),
-        add: jest.fn(),
-        remove: jest.fn(),
+        isWatchlistItem: vi.fn(() => isWatchlistItemMockSubject.asObservable()),
+        add: vi.fn(),
+        remove: vi.fn(),
     };
 
     const isAuthSubject = new BehaviorSubject(true);
@@ -110,7 +109,7 @@ describe('SearchResultCardComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -154,8 +153,8 @@ describe('SearchResultCardComponent', () => {
     });
 
     it('should unsubscribe on destroy', () => {
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
+        vi.spyOn(component['unsubscribe'], 'next');
+        vi.spyOn(component['unsubscribe'], 'complete');
 
         component.ngOnDestroy();
 
@@ -163,21 +162,16 @@ describe('SearchResultCardComponent', () => {
         expect(component['unsubscribe'].complete).toHaveBeenCalled();
     });
 
-    it('should set authentication status', done => {
-        component.isAuthenticated$.pipe(first()).subscribe(isAuth => {
-            expect(isAuth).toBe(true);
-        });
+    it('should set authentication status', async () => {
+        expect(await firstValueFrom(component.isAuthenticated$)).toBe(true);
 
         isAuthSubject.next(false);
 
-        component.isAuthenticated$.pipe(first()).subscribe(isAuth => {
-            expect(isAuth).toBe(false);
-            done();
-        });
+        expect(await firstValueFrom(component.isAuthenticated$)).toBe(false);
     });
 
     it('should unsubscribe and resubscribe when changing the entry', fakeAsync(() => {
-        jest.spyOn(component['unsubscribe'], 'next');
+        vi.spyOn(component['unsubscribe'], 'next');
 
         component.result = searchResultAch;
 

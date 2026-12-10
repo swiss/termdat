@@ -12,23 +12,23 @@ describe('ErrorService', () => {
     let service: ErrorService;
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
     const notificationServiceMock = {
-        error: jest.fn(),
-        warning: jest.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
     const consoleMock = {
-        error: jest.fn(),
+        error: vi.fn(),
     };
     const matDialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
     const matDialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(() => {
@@ -51,7 +51,7 @@ describe('ErrorService', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should be created', () => {

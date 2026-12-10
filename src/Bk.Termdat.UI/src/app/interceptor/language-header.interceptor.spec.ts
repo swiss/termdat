@@ -6,21 +6,21 @@ describe('LanguageHeaderInterceptor', () => {
     let interceptor: LanguageHeaderInterceptor;
 
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'fr'),
+        getCurrentLang: vi.fn(() => 'fr'),
     };
 
     const headerMock = {
-        append: jest.fn(),
+        append: vi.fn(),
         test: '',
     };
 
     const requestMock = {
-        clone: jest.fn(),
+        clone: vi.fn(),
         headers: headerMock,
     };
 
     const nextMock = {
-        handle: jest.fn(),
+        handle: vi.fn(),
     };
 
     beforeEach(() => {
@@ -36,7 +36,7 @@ describe('LanguageHeaderInterceptor', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should be created', () => {
@@ -55,7 +55,7 @@ describe('LanguageHeaderInterceptor', () => {
     });
 
     it('should intercept and add de when no current language is set', () => {
-        translateServiceMock.getCurrentLang = jest.fn(() => '');
+        translateServiceMock.getCurrentLang = vi.fn(() => '');
 
         // eslint-disable-next-line
         interceptor.intercept(requestMock as any, nextMock);

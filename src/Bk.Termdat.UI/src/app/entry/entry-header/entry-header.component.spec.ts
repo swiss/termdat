@@ -28,20 +28,20 @@ describe('EntryDetailMetadataComponent', () => {
     let entryNotAch: EntryDetail;
 
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const onLangChangeEventEmitter = new EventEmitter<void>();
     let translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn().mockImplementation(key => key),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn().mockImplementation(key => key),
         onLangChange: onLangChangeEventEmitter,
     } as unknown as TranslateService;
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const clipboardMock = {
-        copy: jest.fn(),
+        copy: vi.fn(),
     };
     const windowMock = {
         location: {
@@ -177,7 +177,7 @@ describe('EntryDetailMetadataComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -316,7 +316,7 @@ describe('EntryDetailMetadataComponent', () => {
     it('should calculate translated picture alt text', () => {
         expect(component.translatedPictureAltText).toBe('de description');
 
-        translateServiceMock.getCurrentLang = jest.fn(() => 'fr');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         onLangChangeEventEmitter.emit();
 
         expect(component.translatedPictureAltText).toBe('fr description');
@@ -324,8 +324,8 @@ describe('EntryDetailMetadataComponent', () => {
 
     it('should destroy properly', () => {
         /* eslint-disable dot-notation */
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
+        vi.spyOn(component['unsubscribe'], 'next');
+        vi.spyOn(component['unsubscribe'], 'complete');
         component.ngOnDestroy();
         expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
         expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);
@@ -362,7 +362,7 @@ describe('EntryDetailMetadataComponent', () => {
     });
 
     it('should copy shortlink', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         clipboardMock.copy.mockReturnValue(true);
         const expectedLink = 'https://test.ch/entry/1';
 
@@ -374,7 +374,7 @@ describe('EntryDetailMetadataComponent', () => {
     });
 
     it('should not copy shortlink if entry is undefined', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         component.entry = undefined;
         clipboardMock.copy.mockReturnValue(true);
 
@@ -385,7 +385,7 @@ describe('EntryDetailMetadataComponent', () => {
     });
 
     it('should call copy on clipboard when copyToClipboard-function is called ', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         clipboardMock.copy.mockReturnValue(true);
 
         component.copyToClipboard('xyz');

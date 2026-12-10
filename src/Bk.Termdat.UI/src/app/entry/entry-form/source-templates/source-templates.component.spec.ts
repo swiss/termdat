@@ -24,8 +24,8 @@ describe('SourceTemplatesComponent', () => {
     const sourceTemplateTexts = ['TextDe1', 'TextDe2', 'TextDe3', 'TextDe4'] as string[];
 
     const sourceTemplatesServiceMock = {
-        getSourceTemplateDefaults: jest.fn().mockReturnValue(of(sourceTemplateDefaults)),
-        getSourceTemplateTexts: jest.fn().mockReturnValue(of(sourceTemplateTexts)),
+        getSourceTemplateDefaults: vi.fn().mockReturnValue(of(sourceTemplateDefaults)),
+        getSourceTemplateTexts: vi.fn().mockReturnValue(of(sourceTemplateTexts)),
     };
 
     beforeEach(async () => {
@@ -50,7 +50,7 @@ describe('SourceTemplatesComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -76,7 +76,7 @@ describe('SourceTemplatesComponent', () => {
 
     it('should destroy properly', () => {
         /* eslint-disable dot-notation */
-        jest.spyOn(component['templateSelected'], 'complete');
+        vi.spyOn(component['templateSelected'], 'complete');
         component.ngOnDestroy();
         expect(component['templateSelected'].complete).toHaveBeenCalledTimes(1);
     });

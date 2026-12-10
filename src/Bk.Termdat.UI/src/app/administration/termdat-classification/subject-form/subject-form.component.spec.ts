@@ -17,7 +17,7 @@ describe('TermdatClassificationSubjectFormComponent', () => {
     let fixture: ComponentFixture<TermdatClassificationSubjectFormComponent>;
 
     const classificationServiceMock = {
-        getDomainLanguageDescriptions: jest.fn(),
+        getDomainLanguageDescriptions: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -84,7 +84,7 @@ describe('TermdatClassificationSubjectFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -124,7 +124,7 @@ describe('TermdatClassificationSubjectFormComponent', () => {
     });
 
     it('should call save on save', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 
@@ -132,7 +132,7 @@ describe('TermdatClassificationSubjectFormComponent', () => {
     });
 
     it('should not call save when invalid', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
         component.form.patchValue({
             descriptionDe: '',
         });

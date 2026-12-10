@@ -13,7 +13,7 @@ describe('OfficeFormComponent', () => {
     let fixture: ComponentFixture<OfficeFormComponent>;
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -37,7 +37,7 @@ describe('OfficeFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -54,7 +54,7 @@ describe('OfficeFormComponent', () => {
             descriptionEn: 'en',
         });
 
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 
@@ -62,7 +62,7 @@ describe('OfficeFormComponent', () => {
     });
 
     it('should not save if form is invalid', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 

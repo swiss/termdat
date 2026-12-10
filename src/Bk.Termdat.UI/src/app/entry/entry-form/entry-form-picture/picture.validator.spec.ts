@@ -22,8 +22,8 @@ describe('pictureValidator', () => {
     let validator: Function;
     const group = {
         controls: {} as {[key: string]: AbstractControl},
-        markAllAsTouched: jest.fn(),
-        get: jest.fn(),
+        markAllAsTouched: vi.fn(),
+        get: vi.fn(),
     };
 
     beforeEach(() => {
@@ -32,9 +32,9 @@ describe('pictureValidator', () => {
         formControls = {};
         CONTROLS.map(key => {
             formControls[key] = {
-                hasError: jest.fn(),
+                hasError: vi.fn(),
                 errors: {} as object | null,
-                setErrors: jest.fn(),
+                setErrors: vi.fn(),
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 value: null as any,
             };
@@ -51,7 +51,7 @@ describe('pictureValidator', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('validates picture correctly when image has a value and at least one description entry', () => {

@@ -29,18 +29,18 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const languages: LanguageSummary[] = [
@@ -55,22 +55,22 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         languageSummaries$: languageSubject.asObservable(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        warning: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
     };
     const entryServiceMock = {
-        multipleSearchAndReplace: jest.fn(),
+        multipleSearchAndReplace: vi.fn(),
     };
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
     const localStorageMock = {
-        getItem: jest.fn(),
-        setItem: jest.fn(),
+        getItem: vi.fn(),
+        setItem: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -137,7 +137,7 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

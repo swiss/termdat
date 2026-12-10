@@ -20,12 +20,12 @@ describe('ReferencedByListComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
 
     const languageServiceMock = {
-        getCurrentLanguageId: jest.fn(),
+        getCurrentLanguageId: vi.fn(),
     };
     let references: EntryReferenceDetail[] = [];
 
@@ -39,7 +39,7 @@ describe('ReferencedByListComponent', () => {
             ],
         }).compileComponents();
 
-        translateServiceMock.getCurrentLang = jest.fn(() => 'de');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'de');
         languageServiceMock.getCurrentLanguageId.mockReturnValue(2);
 
         references = [
@@ -97,7 +97,7 @@ describe('ReferencedByListComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -143,7 +143,7 @@ describe('ReferencedByListComponent', () => {
     it('should update display references when onLangChange is emitted', async () => {
         component.references = references;
 
-        translateServiceMock.getCurrentLang = jest.fn(() => 'fr');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         languageServiceMock.getCurrentLanguageId.mockReturnValue(1);
         onLangChangeSubject.next(true);
 

@@ -26,17 +26,17 @@ describe('ExternalLinkEntryComponent', () => {
     };
 
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
 
     const entryServiceMock = {
-        getExternalLinkTypes: jest.fn(() => new Subject().asObservable()),
+        getExternalLinkTypes: vi.fn(() => new Subject().asObservable()),
     };
 
     let formBuilder: FormBuilder;

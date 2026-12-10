@@ -20,23 +20,23 @@ describe('DuplicateCheckComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
-        getControlError: jest.fn(),
+        handleHttpError: vi.fn(),
+        getControlError: vi.fn(),
     };
     const windowMock = {
         location: {
             origin: 'https://test.ch',
         },
-        setTimeout: jest.fn(),
+        setTimeout: vi.fn(),
     };
     const extendedSearchFilterServiceMock = {
-        getCollections: jest.fn(() => of([{id: '1', label: 'Collection'}])),
-        getGlossaries: jest.fn(() => of([{id: '2', label: 'Glossary'}])),
+        getCollections: vi.fn(() => of([{id: '1', label: 'Collection'}])),
+        getGlossaries: vi.fn(() => of([{id: '2', label: 'Glossary'}])),
     };
 
     const languageServiceMock = {
@@ -44,13 +44,13 @@ describe('DuplicateCheckComponent', () => {
     };
 
     const duplicateCheckServiceMock = {
-        performDuplicateCheck: jest.fn<Observable<DuplicateCheckResponse>, [DuplicateCheckRequest]>(),
-        exportDuplicateCheckXlsx: jest.fn().mockReturnValue(of(new Blob())),
-        exportDuplicateCheckTxt: jest.fn(() => of({ids: []})),
+        performDuplicateCheck: vi.fn<(request: DuplicateCheckRequest) => Observable<DuplicateCheckResponse>>(),
+        exportDuplicateCheckXlsx: vi.fn().mockReturnValue(of(new Blob())),
+        exportDuplicateCheckTxt: vi.fn(() => of({ids: []})),
     };
 
     const notificationServiceMock = {
-        error: jest.fn(),
+        error: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -78,7 +78,7 @@ describe('DuplicateCheckComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

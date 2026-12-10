@@ -12,8 +12,8 @@ describe('DuplicateCheckService', () => {
     let httpMock: HttpTestingController;
 
     const translateServiceMock = {
-        instant: jest.fn(),
-        getCurrentLang: jest.fn(() => 'de'),
+        instant: vi.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     beforeEach(() => {
@@ -69,7 +69,7 @@ describe('DuplicateCheckService', () => {
     });
 
     it('should create txt export from entry ids', () => {
-        const downloadTxtFileSpy = jest.spyOn(downloadHelper, 'downloadTxtFile').mockImplementation(() => undefined);
+        const downloadTxtFileSpy = vi.spyOn(downloadHelper, 'downloadTxtFile').mockImplementation(() => undefined);
 
         translateServiceMock.instant.mockReturnValue('Eintrags-IDs_20260702.txt');
 

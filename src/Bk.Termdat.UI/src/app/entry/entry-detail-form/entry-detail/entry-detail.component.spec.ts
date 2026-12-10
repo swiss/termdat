@@ -21,14 +21,14 @@ describe('EntryDetailComponent', () => {
 
     const languageSubject = new BehaviorSubject(languages);
     const languageServiceMock = {
-        getLanguageName: jest.fn(),
+        getLanguageName: vi.fn(),
         languageSummaries$: languageSubject.asObservable(),
     };
 
     const languageFilterSubject = new Subject();
     const searchServiceMock = {
         languageFilter$: languageFilterSubject.asObservable(),
-        getVisibleLanguages: jest.fn(),
+        getVisibleLanguages: vi.fn(),
     };
 
     let entryDetail: EntryDetail;
@@ -96,7 +96,7 @@ describe('EntryDetailComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

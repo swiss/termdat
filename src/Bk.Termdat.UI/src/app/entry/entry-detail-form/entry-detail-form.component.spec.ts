@@ -32,8 +32,8 @@ describe('EntryDetailFormComponent', () => {
 
     const entrySelectedSubject = new Subject();
     const entryServiceMock = {
-        get: jest.fn(),
-        delete: jest.fn(),
+        get: vi.fn(),
+        delete: vi.fn(),
         entrySelected$: entrySelectedSubject.asObservable(),
     };
     const roles: Role[] = [];
@@ -42,8 +42,8 @@ describe('EntryDetailFormComponent', () => {
         roles$: roleSubject.asObservable(),
     };
     const displayServiceMock = {
-        setDisplayMode: jest.fn(),
-        getDisplayMode: jest.fn(),
+        setDisplayMode: vi.fn(),
+        getDisplayMode: vi.fn(),
     };
 
     const paramMapSubject = new Subject();
@@ -57,15 +57,15 @@ describe('EntryDetailFormComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     const searchServiceMock = {
-        getSourceLanguages: jest.fn(),
-        getTargetLanguages: jest.fn(),
+        getSourceLanguages: vi.fn(),
+        getTargetLanguages: vi.fn(),
     };
     const changeDetectorRefMock = {
-        detectChanges: jest.fn(),
+        detectChanges: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -132,7 +132,7 @@ describe('EntryDetailFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -298,12 +298,12 @@ describe('EntryDetailFormComponent', () => {
         [new Date('2023-05-25T12:23:31Z'), 1],
         [new Date('2023-05-25T12:26:00Z'), 1],
     ])('should get minutes since entry was locked for %s', (date, expectedMinutes) => {
-        jest.useFakeTimers();
-        jest.setSystemTime(new Date('2023-05-25T12:25:00Z'));
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2023-05-25T12:25:00Z'));
 
         const minutes = component.getLockedMinutes(date);
         expect(minutes).toEqual(expectedMinutes);
 
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 });

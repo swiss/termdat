@@ -4,7 +4,7 @@ import {OpenOnFocusDirective} from './open-on-focus.directive';
 describe('OpenOnFocusDirective', () => {
     let directive: OpenOnFocusDirective;
     const matSelectMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     it('should create an instance', () => {

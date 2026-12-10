@@ -10,6 +10,7 @@ import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ObAlertModule, ObTranslateParamsModule} from '@oblique/oblique';
 import {PictureDetail} from 'api/PictureDetail';
 import {MockDirective, MockModule, MockPipe} from 'ng-mocks';
+import {firstValueFrom} from 'rxjs';
 import {DragAndDropUploadDirective} from '../../../shared/drag-and-drop-upload.directive';
 import {ErrorService} from '../../../shared/error.service';
 import {FileSizePipe} from '../../../shared/file-size.pipe';
@@ -22,13 +23,13 @@ describe('EntryFormPictureComponent', () => {
     let fixture: ComponentFixture<EntryFormPictureComponent>;
 
     const translateServiceMock = {
-        instant: jest.fn().mockImplementation(v => v),
+        instant: vi.fn().mockImplementation(v => v),
     };
     const consoleMock = {
-        error: jest.fn(),
+        error: vi.fn(),
     };
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
     let formBuilder: FormBuilder;
     let picture: PictureDetail;
@@ -65,7 +66,7 @@ describe('EntryFormPictureComponent', () => {
         // @ts-ignore
         files = {
             length: 1,
-            item: jest.fn().mockReturnValue(file),
+            item: vi.fn().mockReturnValue(file),
         };
 
         form = formBuilder.group({});
@@ -95,7 +96,7 @@ describe('EntryFormPictureComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -147,86 +148,74 @@ describe('EntryFormPictureComponent', () => {
         });
     });
 
-    it('can delete picture', done => {
+    it('can delete picture', async () => {
         expect(form.touched).toEqual(false);
         expect(form.dirty).toEqual(false);
         expect(component._picture?.entryId).toBeDefined();
 
-        component.pictureChanged.subscribe(value => {
-            expect(component.error).toBeUndefined();
-            expect(component.loading).toBeFalsy();
-            expect(value).toBeNull();
-
-            done();
-        });
+        const value$ = firstValueFrom(component.pictureChanged);
 
         component.deletePicture();
 
         expect(form.touched).toEqual(true);
         expect(form.dirty).toEqual(true);
         expect(component._picture?.entryId).not.toBeDefined();
+
+        const value = await value$;
+        expect(component.error).toBeUndefined();
+        expect(component.loading).toBeFalsy();
+        expect(value).toBeNull();
     });
 
-    it('can delete picture data', done => {
+    it('can delete picture data', async () => {
         expect(form.touched).toEqual(false);
         expect(form.dirty).toEqual(false);
         expect(component._picture).toBeDefined();
 
-        component.pictureChanged.subscribe(value => {
-            expect(component.error).toBeUndefined();
-            expect(component.loading).toBeFalsy();
-            expect(value).toBeNull();
-
-            done();
-        });
+        const value$ = firstValueFrom(component.pictureChanged);
 
         component.deletePictureData();
 
         expect(form.touched).toEqual(true);
         expect(form.dirty).toEqual(true);
         expect(component._picture).toBeUndefined();
+
+        const value = await value$;
+        expect(component.error).toBeUndefined();
+        expect(component.loading).toBeFalsy();
+        expect(value).toBeNull();
     });
 
     it('can get picture', () => {
         expect(component._picture).toEqual(picture);
     });
 
-    it('can drop picture', done => {
+    it('can drop picture', async () => {
         const oldTimestamp = component.timestamp;
         expect(oldTimestamp).toBeGreaterThan(0);
         expect(component.error).toBeUndefined();
 
-        component.pictureChanged.subscribe(value => {
-            expect(component.error).toBeUndefined();
-            expect(component.loading).toBeFalsy();
-            expect(component.timestamp).toBeGreaterThanOrEqual(oldTimestamp);
-            expect(value).not.toBeNull();
-            expect(value!.data).toMatch(/^data:image\//);
-            expect(value!.file).toEqual(file);
-
-            done();
-        });
+        const value$ = firstValueFrom(component.pictureChanged);
 
         component.onFileDropped(files);
 
         expect(component.loading).toEqual(true);
+
+        const value = await value$;
+        expect(component.error).toBeUndefined();
+        expect(component.loading).toBeFalsy();
+        expect(component.timestamp).toBeGreaterThanOrEqual(oldTimestamp);
+        expect(value).not.toBeNull();
+        expect(value!.data).toMatch(/^data:image\//);
+        expect(value!.file).toEqual(file);
     });
 
-    it('can choose picture', done => {
+    it('can choose picture', async () => {
         const oldTimestamp = component.timestamp;
         expect(oldTimestamp).toBeGreaterThan(0);
         expect(component.error).toBeUndefined();
 
-        component.pictureChanged.subscribe(value => {
-            expect(component.error).toBeUndefined();
-            expect(component.loading).toBeFalsy();
-            expect(component.timestamp).toBeGreaterThanOrEqual(oldTimestamp);
-            expect(value).not.toBeNull();
-            expect(value!.data).toMatch(/^data:image\//);
-            expect(value!.file).toEqual(file);
-
-            done();
-        });
+        const value$ = firstValueFrom(component.pictureChanged);
 
         component.onFileChange({
             target: {
@@ -235,6 +224,14 @@ describe('EntryFormPictureComponent', () => {
         } as unknown as Event);
 
         expect(component.loading).toEqual(true);
+
+        const value = await value$;
+        expect(component.error).toBeUndefined();
+        expect(component.loading).toBeFalsy();
+        expect(component.timestamp).toBeGreaterThanOrEqual(oldTimestamp);
+        expect(value).not.toBeNull();
+        expect(value!.data).toMatch(/^data:image\//);
+        expect(value!.file).toEqual(file);
     });
 
     it('adds general error when chosen image event is undefined', () => {
@@ -291,7 +288,7 @@ describe('EntryFormPictureComponent', () => {
             target: {
                 files: {
                     length: 1,
-                    item: jest.fn().mockReturnValue(newFile),
+                    item: vi.fn().mockReturnValue(newFile),
                 },
             },
         } as unknown as Event);
@@ -311,7 +308,7 @@ describe('EntryFormPictureComponent', () => {
             target: {
                 files: {
                     length: 1,
-                    item: jest.fn().mockReturnValue(newFile),
+                    item: vi.fn().mockReturnValue(newFile),
                 },
             },
         } as unknown as Event);

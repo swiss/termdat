@@ -13,8 +13,8 @@ describe('SelectAllComponent', () => {
     let selectControl: FormControl;
 
     const clickEventMock = {
-        stopPropagation: jest.fn(),
-        preventDefault: jest.fn(),
+        stopPropagation: vi.fn(),
+        preventDefault: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -34,7 +34,7 @@ describe('SelectAllComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

@@ -50,9 +50,9 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
             providers: [
                 {provide: ActivatedRoute, useValue: {snapshot: {queryParams: {}}}},
                 {provide: LanguageService, useValue: {getCurrentLanguageId: () => 1}},
-                {provide: ErrorService, useValue: {getControlError: jest.fn()}},
-                {provide: EntryService, useValue: {getReferenceTypes: () => of([]), getReferenceEntry: jest.fn()}},
-                {provide: ObHttpApiInterceptorEvents, useValue: {deactivateOnNextAPICalls: jest.fn()}},
+                {provide: ErrorService, useValue: {getControlError: vi.fn()}},
+                {provide: EntryService, useValue: {getReferenceTypes: () => of([]), getReferenceEntry: vi.fn()}},
+                {provide: ObHttpApiInterceptorEvents, useValue: {deactivateOnNextAPICalls: vi.fn()}},
             ],
         }).compileComponents();
 

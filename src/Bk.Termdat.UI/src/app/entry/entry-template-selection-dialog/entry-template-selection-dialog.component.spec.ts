@@ -18,14 +18,14 @@ describe('EntryTemplateSelectionDialogComponent', () => {
     let formBuilder: FormBuilder;
 
     const dialogRefMock = {
-        close: jest.fn(),
+        close: vi.fn(),
     };
     const langChangeSubject = new BehaviorSubject<{lang: string}>({lang: 'de'});
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
     };
     const entryTemplateServiceMock = {
-        getEntryTemplates: jest.fn(),
+        getEntryTemplates: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -65,7 +65,7 @@ describe('EntryTemplateSelectionDialogComponent', () => {
     });
 
     it('should initialize templates', () => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
         component.ngOnInit();
 
         expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalledTimes(1);

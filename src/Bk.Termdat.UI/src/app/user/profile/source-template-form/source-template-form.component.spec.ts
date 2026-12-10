@@ -15,10 +15,10 @@ describe('SourceTemplateFormComponent', () => {
     let formBuilder: FormBuilder;
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
 
     beforeEach(async () => {
@@ -48,7 +48,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it('should call create event', () => {
-        const spy = jest.spyOn(component.create, 'emit');
+        const spy = vi.spyOn(component.create, 'emit');
 
         component.form = formBuilder.group({
             textDe: 'Text DE',
@@ -71,7 +71,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it.each([true, false])('should not call event if empty, updateMode %s', inUpdateMode => {
-        const spy = jest.spyOn(component.create, 'emit');
+        const spy = vi.spyOn(component.create, 'emit');
 
         component.form = formBuilder.group({
             textDe: '',
@@ -88,7 +88,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it('should call update event', () => {
-        const spy = jest.spyOn(component.update, 'emit');
+        const spy = vi.spyOn(component.update, 'emit');
         component.sourceTemplate = {
             id: 1,
             textDe: 'Old Text DE',
@@ -137,7 +137,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it('should call delete event', () => {
-        const spy = jest.spyOn(component.delete, 'emit');
+        const spy = vi.spyOn(component.delete, 'emit');
         component.sourceTemplate = {
             id: 1,
             textDe: 'Old Text DE',

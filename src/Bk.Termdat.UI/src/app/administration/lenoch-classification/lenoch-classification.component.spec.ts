@@ -21,14 +21,14 @@ describe('LenochClassificationComponent', () => {
 
     let details: LenochClassificationDetail[] = [];
     const lenochClassificationServiceMock = {
-        getLenochClassificationDetails: jest.fn(),
+        getLenochClassificationDetails: vi.fn(),
     };
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -129,7 +129,7 @@ describe('LenochClassificationComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

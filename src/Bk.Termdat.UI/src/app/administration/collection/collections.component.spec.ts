@@ -29,35 +29,35 @@ describe('CollectionsComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     let collections: CollectionDetail[] = [];
     const collectionServiceMock = {
-        getCollectionDetails: jest.fn(),
-        delete: jest.fn(),
-        restore: jest.fn(),
+        getCollectionDetails: vi.fn(),
+        delete: vi.fn(),
+        restore: vi.fn(),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -138,7 +138,7 @@ describe('CollectionsComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

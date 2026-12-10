@@ -9,7 +9,7 @@ describe('AuthErrorInterceptor', () => {
     let httpTestingController: HttpTestingController;
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
         url: '/watchlist',
     };
 
@@ -25,7 +25,7 @@ describe('AuthErrorInterceptor', () => {
 
     afterEach(() => {
         httpTestingController.verify();
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('redirects to unauthorized for 401 API errors on protected routes', () => {

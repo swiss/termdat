@@ -3,18 +3,18 @@ import {FormControl, ValidatorFn} from '@angular/forms';
 import {dependencyValidator} from './dependency.validator';
 
 describe('dependencyValidator', () => {
-    const validator = jest.fn();
+    const validator = vi.fn();
     let dependency: Function;
     const sourceControl = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
         value: 'test',
     };
     const requiredControl = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
     };
 
     beforeEach(() => {
@@ -29,7 +29,7 @@ describe('dependencyValidator', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should return null when sourceControl has no value', () => {

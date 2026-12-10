@@ -71,8 +71,8 @@ describe('UnauthorizedComponent', () => {
     });
 
     it('should unsubscribe', () => {
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
+        vi.spyOn(component['unsubscribe'], 'next');
+        vi.spyOn(component['unsubscribe'], 'complete');
 
         component.ngOnDestroy();
 

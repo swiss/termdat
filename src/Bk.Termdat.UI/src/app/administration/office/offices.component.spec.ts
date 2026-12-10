@@ -27,34 +27,34 @@ describe('OfficesComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
     const notificationServiceMock = {
-        warning: jest.fn(),
+        warning: vi.fn(),
     };
 
     let offices: OfficeDetail[] = [];
     const officeServiceMock = {
-        getOfficeDetails: jest.fn(),
-        delete: jest.fn(() => of({})),
+        getOfficeDetails: vi.fn(),
+        delete: vi.fn(() => of({})),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -129,7 +129,7 @@ describe('OfficesComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -265,7 +265,7 @@ describe('OfficesComponent', () => {
     });
 
     it('should delete office if confirmed', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         officeServiceMock.delete.mockReturnValue(of({}));
@@ -291,7 +291,7 @@ describe('OfficesComponent', () => {
     });
 
     it('should handle delete office http error', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         const error = {error: {}};
         dialogRefMock.afterClosed.mockReturnValue(of(true));

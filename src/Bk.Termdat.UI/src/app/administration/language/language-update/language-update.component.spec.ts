@@ -15,28 +15,28 @@ describe('LanguageUpdateComponent', () => {
     let fixture: ComponentFixture<LanguageUpdateComponent>;
 
     const languageServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
-        updateLanguageSummaries: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
+        updateLanguageSummaries: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        paramMap: jest.fn(),
+        navigate: vi.fn(),
+        paramMap: vi.fn(),
     };
 
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const routeMock = {
         paramMap: of(paramMock),
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -64,7 +64,7 @@ describe('LanguageUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {

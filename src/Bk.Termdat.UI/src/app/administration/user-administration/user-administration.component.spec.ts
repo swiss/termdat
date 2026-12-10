@@ -25,15 +25,15 @@ describe('UserAdministrationComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const userAccountServiceMock = {
-        getUserAccountDetails: jest.fn(),
+        getUserAccountDetails: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     let userAccountDetails: UserAccountDetail[] = [];
@@ -115,7 +115,7 @@ describe('UserAdministrationComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

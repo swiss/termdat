@@ -13,7 +13,7 @@ describe('AddLanguageDialogComponent', () => {
     let component: AddLanguageDialogComponent;
     let fixture: ComponentFixture<AddLanguageDialogComponent>;
     const dialogRefMock = {
-        close: jest.fn(),
+        close: vi.fn(),
     };
     let data: LanguageSummary[] = [];
 
@@ -43,7 +43,7 @@ describe('AddLanguageDialogComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {

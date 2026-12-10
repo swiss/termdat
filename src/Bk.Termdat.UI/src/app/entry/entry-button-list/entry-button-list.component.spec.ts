@@ -47,26 +47,26 @@ describe('EntryButtonListComponent', () => {
         userAccountDetail$: userAccountDetailSubject.asObservable(),
     };
     const entryServiceMock = {
-        delete: jest.fn(),
-        restore: jest.fn(),
-        unlock: jest.fn(),
+        delete: vi.fn(),
+        restore: vi.fn(),
+        unlock: vi.fn(),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        warning: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
     };
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     const activatedRouteMock = {};
@@ -116,7 +116,7 @@ describe('EntryButtonListComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     beforeEach(() => {

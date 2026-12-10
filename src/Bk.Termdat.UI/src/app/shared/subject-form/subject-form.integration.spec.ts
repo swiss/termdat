@@ -42,7 +42,7 @@ describe('SubjectFormComponent with SubjectEntryComponent', () => {
             ],
             providers: [
                 {provide: TermdatClassificationService, useValue: {getSubjects: () => of(subjects)}},
-                {provide: ErrorService, useValue: {getControlError: jest.fn()}},
+                {provide: ErrorService, useValue: {getControlError: vi.fn()}},
                 {provide: WINDOW, useValue: window},
             ],
         })

@@ -8,7 +8,7 @@ describe('PictureMetadataComponent', () => {
     let fixture: ComponentFixture<PictureMetadataComponent>;
 
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     beforeEach(async () => {

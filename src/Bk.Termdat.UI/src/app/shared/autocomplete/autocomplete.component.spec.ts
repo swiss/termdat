@@ -26,7 +26,7 @@ describe('AutocompleteComponent', () => {
 
     const controlContainerMock = {
         control: {
-            get: jest.fn(fcn => (fcn === formControlName ? formControl : null)),
+            get: vi.fn(fcn => (fcn === formControlName ? formControl : null)),
         },
     };
 
@@ -58,7 +58,7 @@ describe('AutocompleteComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -96,7 +96,7 @@ describe('AutocompleteComponent', () => {
     });
 
     it('should set value when triggered by (optionSelected)', () => {
-        jest.spyOn(component, 'setValue');
+        vi.spyOn(component, 'setValue');
 
         const eventMock = {option: {value: 234}} as MatAutocompleteSelectedEvent;
 
@@ -125,7 +125,7 @@ describe('AutocompleteComponent', () => {
     });
 
     it('should call filter when input value changes', () => {
-        jest.spyOn(component, 'filter');
+        vi.spyOn(component, 'filter');
         component.input.setValue('test');
         expect(component.filter).toHaveBeenCalledTimes(1);
     });
@@ -145,7 +145,7 @@ describe('AutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    writeValue: jest.fn(),
+                    writeValue: vi.fn(),
                 },
             },
         });
@@ -159,7 +159,7 @@ describe('AutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnChange: jest.fn(),
+                    registerOnChange: vi.fn(),
                 },
             },
         });
@@ -173,7 +173,7 @@ describe('AutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnTouched: jest.fn(),
+                    registerOnTouched: vi.fn(),
                 },
             },
         });

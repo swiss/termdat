@@ -7,11 +7,11 @@ describe('UnsavedChangesAndEntryLockedGuard', () => {
     let sut: UnsavedChangesAndEntryLockedGuard;
 
     const unsavedChangesGuardMock = {
-        canDeactivate: jest.fn(),
+        canDeactivate: vi.fn(),
     };
 
     const entryLockedGuard = {
-        canDeactivate: jest.fn(),
+        canDeactivate: vi.fn(),
     };
 
     beforeEach(() => {
@@ -22,7 +22,7 @@ describe('UnsavedChangesAndEntryLockedGuard', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should be created', () => {

@@ -13,35 +13,35 @@ import {NewsService} from '../news.service';
 import {NewsUpdateComponent} from './news-update.component';
 
 const newsService = {
-    get: jest.fn(),
-    update: jest.fn(),
+    get: vi.fn(),
+    update: vi.fn(),
 };
 
 const router = {
-    navigate: jest.fn(),
+    navigate: vi.fn(),
 };
 
 const notificationService = {
-    success: jest.fn(),
+    success: vi.fn(),
 };
 
 const httpInterceptorEvents = {
-    deactivateNotificationOnNextAPICalls: jest.fn(),
+    deactivateNotificationOnNextAPICalls: vi.fn(),
 };
 
 const extendedSearchFilterService = {
-    clear: jest.fn(),
+    clear: vi.fn(),
 };
 
 const errorService = {
-    handleHttpError: jest.fn(),
+    handleHttpError: vi.fn(),
 };
 
 const translateService = {
-    getCurrentLang: jest.fn().mockReturnValue('de'),
+    getCurrentLang: vi.fn().mockReturnValue('de'),
     onLangChange: new Subject(),
-    get: jest.fn((key: string) => of(key)),
-    instant: jest.fn((key: string) => key),
+    get: vi.fn((key: string) => of(key)),
+    instant: vi.fn((key: string) => key),
 };
 
 describe('NewsUpdateComponent', () => {
@@ -78,7 +78,7 @@ describe('NewsUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {

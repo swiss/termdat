@@ -27,35 +27,35 @@ describe('AdminInfoComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
     const notificationServiceMock = {
-        warning: jest.fn(),
+        warning: vi.fn(),
     };
 
     let adminInfos: AdminInfoDetail[] = [];
 
     const adminInfoServiceMock = {
-        getAdminInfoDetails: jest.fn(),
-        delete: jest.fn(() => of({})),
+        getAdminInfoDetails: vi.fn(),
+        delete: vi.fn(() => of({})),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -128,7 +128,7 @@ describe('AdminInfoComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -241,7 +241,7 @@ describe('AdminInfoComponent', () => {
     });
 
     it('should delete admininfo if confirmed', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         adminInfoServiceMock.delete.mockReturnValue(of({}));
@@ -267,7 +267,7 @@ describe('AdminInfoComponent', () => {
     });
 
     it('should handle delete admininfo http error', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         const error = {error: {}};
         dialogRefMock.afterClosed.mockReturnValue(of(true));

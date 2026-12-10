@@ -72,30 +72,30 @@ describe('SearchFormComponent', () => {
 
     const languageFilterSubject = new Subject();
     const searchServiceMock = {
-        getSearchResult: jest.fn(),
-        getRecommendation: jest.fn(),
-        changeSourceLanguages: jest.fn(),
-        changeTargetLanguages: jest.fn(),
-        getVisibleLanguages: jest.fn(),
+        getSearchResult: vi.fn(),
+        getRecommendation: vi.fn(),
+        changeSourceLanguages: vi.fn(),
+        changeTargetLanguages: vi.fn(),
+        getVisibleLanguages: vi.fn(),
         languageFilter$: languageFilterSubject.asObservable(),
     };
 
     const watchlistServiceMock = {
-        add: jest.fn(),
-        remove: jest.fn(),
+        add: vi.fn(),
+        remove: vi.fn(),
     };
 
     const sessionStorageMock = {
-        getItem: jest.fn(),
-        setItem: jest.fn(),
-        clear: jest.fn(),
-        removeItem: jest.fn(),
+        getItem: vi.fn(),
+        setItem: vi.fn(),
+        clear: vi.fn(),
+        removeItem: vi.fn(),
     };
 
     const localStorageMock = {
-        getItem: jest.fn(),
-        setItem: jest.fn(),
-        clear: jest.fn(),
+        getItem: vi.fn(),
+        setItem: vi.fn(),
+        clear: vi.fn(),
     };
 
     const langChange$ = new Subject<{lang: string}>();
@@ -104,7 +104,7 @@ describe('SearchFormComponent', () => {
     } as TranslateService;
 
     const newsServiceMock = {
-        getActiveNewsSummaries: jest.fn().mockReturnValue(of([])),
+        getActiveNewsSummaries: vi.fn().mockReturnValue(of([])),
     };
 
     const entryDeletedSubject = new Subject<number>();
@@ -112,35 +112,35 @@ describe('SearchFormComponent', () => {
     const entryServiceMock = {
         entryDeleted$: entryDeletedSubject.asObservable(),
         entryUpdated$: entryUpdatedSubject.asObservable(),
-        selectEntry: jest.fn(),
+        selectEntry: vi.fn(),
     };
 
     const languageSubject = new Subject();
     const languageServiceMock = {
-        getLanguageName: jest.fn(),
+        getLanguageName: vi.fn(),
         languageSummaries$: languageSubject.asObservable(),
     };
 
     const routerEventsSubject = new Subject();
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
         events: routerEventsSubject,
-        createUrlTree: jest.fn(),
+        createUrlTree: vi.fn(),
     };
 
     const queryParamMap = new EventEmitter<ParamMap>();
     const activatedRouteMock = {
         snapshot: {
             queryParamMap: {
-                get: jest.fn(),
-                has: jest.fn(),
+                get: vi.fn(),
+                has: vi.fn(),
             },
         },
         queryParamMap,
     };
 
     const documentMock = {
-        querySelector: jest.fn().mockReturnValue({scrollTo: jest.fn()}),
+        querySelector: vi.fn().mockReturnValue({scrollTo: vi.fn()}),
     };
 
     const roles: Role[] = [];
@@ -160,7 +160,7 @@ describe('SearchFormComponent', () => {
     };
 
     const httpApiInterceptorMock = {
-        deactivateSpinnerOnNextAPICalls: jest.fn(),
+        deactivateSpinnerOnNextAPICalls: vi.fn(),
     };
 
     const pageSizeSubject = new BehaviorSubject([25, 50]);
@@ -172,7 +172,7 @@ describe('SearchFormComponent', () => {
     const columnLayoutMock = {
         left: true,
         right: false,
-        toggleLeft: jest.fn(),
+        toggleLeft: vi.fn(),
         toggleLeftIcon$: toggleLeftIconSubject.asObservable(),
     };
 
@@ -193,7 +193,7 @@ describe('SearchFormComponent', () => {
     window.ResizeObserver = ResizeObserver;
 
     beforeAll(() => {
-        window.HTMLElement.prototype.scrollTo = jest.fn();
+        window.HTMLElement.prototype.scrollTo = vi.fn();
     });
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -326,16 +326,16 @@ describe('SearchFormComponent', () => {
         component.columnLayout = columnLayoutMock as unknown as ObColumnLayoutComponent;
         activatedRouteMock.snapshot.queryParamMap.has.mockReturnValue(false);
 
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         fixture.detectChanges();
         languageSubject.next(languages);
-        jest.clearAllTimers();
+        vi.clearAllTimers();
     });
 
     afterEach(() => {
         component.ngOnDestroy();
-        jest.resetAllMocks();
-        jest.useRealTimers();
+        vi.resetAllMocks();
+        vi.useRealTimers();
     });
 
     it('should create', () => {
@@ -971,7 +971,7 @@ describe('SearchFormComponent', () => {
     it('can get recommendations based on search input', () => {
         component.form.controls.phrase.setValue('test');
 
-        jest.advanceTimersByTime(400);
+        vi.advanceTimersByTime(400);
         fixture.detectChanges();
 
         const autoComplete = fixture.debugElement.query(By.directive(MatAutocomplete));
@@ -984,7 +984,7 @@ describe('SearchFormComponent', () => {
 
         component.form.controls.phrase.setValue('   tes     ');
 
-        jest.advanceTimersByTime(400);
+        vi.advanceTimersByTime(400);
         fixture.detectChanges();
 
         options = autoComplete.queryAll(By.directive(MatOption));
@@ -996,7 +996,7 @@ describe('SearchFormComponent', () => {
         component.form.controls.sourceLanguage.setValue([1, 2, 3]);
         component.form.controls.phrase.setValue('test');
 
-        jest.advanceTimersByTime(400);
+        vi.advanceTimersByTime(400);
 
         expect(searchServiceMock.getRecommendation).toHaveBeenCalledTimes(1);
         expect(searchServiceMock.getRecommendation).toHaveBeenCalledWith('test', [1, 2, 3]);
@@ -1004,14 +1004,14 @@ describe('SearchFormComponent', () => {
 
     it('re-enables recommendations when typing after a search', () => {
         component.form.controls.phrase.setValue('test');
-        jest.advanceTimersByTime(400);
+        vi.advanceTimersByTime(400);
 
         component.search();
 
         expect(component.suppressRecommendationPanel()).toBe(true);
 
         component.form.controls.phrase.setValue('test2');
-        jest.advanceTimersByTime(400);
+        vi.advanceTimersByTime(400);
 
         expect(component.suppressRecommendationPanel()).toBe(false);
         expect(searchServiceMock.getRecommendation).toHaveBeenCalledTimes(2);
@@ -1194,7 +1194,7 @@ describe('SearchFormComponent', () => {
         languages.push({id: 5, sortIndex: 5, name: 'none ui 1', isUiLanguage: false} as LanguageSummary);
         languageSubject.next(languages);
 
-        jest.advanceTimersByTime(25);
+        vi.advanceTimersByTime(25);
 
         expect(searchServiceMock.changeSourceLanguages).toHaveBeenLastCalledWith([1, 2, 3, 4]);
         expect(searchServiceMock.changeTargetLanguages).toHaveBeenLastCalledWith([1, 2, 3, 4]);

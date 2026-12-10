@@ -3,27 +3,27 @@ import {ValidatorFn} from '@angular/forms';
 import {atLeastOneValidator} from './at-least-one.validator';
 
 describe('atLeastOneValidator', () => {
-    const validator = jest.fn();
+    const validator = vi.fn();
     let atLeastOne: Function;
     const control1 = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
     };
     const control2 = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
     };
     const control3 = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
     };
     const control4 = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
     };
     const group = {
         controls: {
@@ -49,7 +49,7 @@ describe('atLeastOneValidator', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should return null when given controls validate successfully', () => {

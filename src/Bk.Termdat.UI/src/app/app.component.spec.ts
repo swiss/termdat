@@ -8,8 +8,7 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObDocumentMetaService, ObMasterLayoutConfig, ObMasterLayoutModule, ObNotificationService} from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
 import {MockModule, MockPipe, MockService} from 'ng-mocks';
-import {BehaviorSubject} from 'rxjs';
-import {first} from 'rxjs/operators';
+import {BehaviorSubject, firstValueFrom} from 'rxjs';
 import {AppComponent} from './app.component';
 import {AuthService} from './auth/auth.service';
 import {Role} from './auth/Role';
@@ -40,33 +39,33 @@ describe('AppComponent', () => {
 
     const langChangeSubject = new BehaviorSubject<{lang: string}>({lang: 'de'});
     const translateServiceMock = {
-        getCurrentLang: jest.fn(),
+        getCurrentLang: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
     };
 
     const languageServiceMock = {
-        init: jest.fn(),
-        getLanguageName: jest.fn(),
-        getLanguageTranslations: jest.fn(),
-        isLangActive: jest.fn(),
-        changeLang: jest.fn(),
+        init: vi.fn(),
+        getLanguageName: vi.fn(),
+        getLanguageTranslations: vi.fn(),
+        isLangActive: vi.fn(),
+        changeLang: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const queryParamsSubject = new BehaviorSubject({});
     const routeMock = {
         queryParams: queryParamsSubject.asObservable(),
     };
     const notificationServiceMock = {
-        info: jest.fn(),
+        info: vi.fn(),
     };
     const informationServiceMock = {
-        loadApplicationVersion: jest.fn(),
+        loadApplicationVersion: vi.fn(),
     };
     const windowMock = {
-        setTimeout: jest.fn().mockImplementation(fn => fn()),
-        open: jest.fn(),
+        setTimeout: vi.fn().mockImplementation(fn => fn()),
+        open: vi.fn(),
     };
     const userInfo$Subject = new BehaviorSubject<UserInfo>({name: 'fancy name'});
     const checkAuthSubject = new BehaviorSubject(true);
@@ -84,7 +83,7 @@ describe('AppComponent', () => {
     };
 
     const unsavedChangesServiceMock = {
-        shouldConfirmUnload: jest.fn(),
+        shouldConfirmUnload: vi.fn(),
     };
     const obMasterLayoutConfigMock = {
         locale: {
@@ -117,7 +116,7 @@ describe('AppComponent', () => {
                 {provide: UnsavedChangesService, useValue: unsavedChangesServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
-                {provide: EasterEggService, useValue: {init: jest.fn()}},
+                {provide: EasterEggService, useValue: {init: vi.fn()}},
                 {provide: AuthService, useValue: authServiceMock},
                 {provide: ActivatedRoute, useValue: routeMock},
                 {provide: Router, useValue: routerMock},
@@ -143,7 +142,7 @@ describe('AppComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         document.head.querySelectorAll('script[src]').forEach(script => script.remove());
         delete (windowMock as {_mtm?: object[]})._mtm;
         configServiceMock.frontendConfig.analytics = {};
@@ -154,20 +153,13 @@ describe('AppComponent', () => {
         expect(languageServiceMock.init).toHaveBeenCalled();
     });
 
-    it('should have userName$ observable', done => {
-        component.userName$.pipe(first()).subscribe(name => {
-            expect(name).toBe('fancy name');
-        });
+    it('should have userName$ observable', async () => {
+        expect(await firstValueFrom(component.userName$)).toBe('fancy name');
 
         userInfo$Subject.next({name: 'no fancy name'});
-        component.userName$.pipe(first()).subscribe(name => {
-            expect(name).toBe('no fancy name');
-        });
+        expect(await firstValueFrom(component.userName$)).toBe('no fancy name');
         userInfo$Subject.next({});
-        component.userName$.pipe(first()).subscribe(name => {
-            expect(name).toBe('');
-            done();
-        });
+        expect(await firstValueFrom(component.userName$)).toBe('');
     });
 
     it.each([{isAuthenticated: true}, {isAuthenticated: false}])(`should set isAuthenticated`, async ({isAuthenticated}) => {

@@ -22,10 +22,10 @@ describe('EntryFormSynonymComponent', () => {
     let fixture: ComponentFixture<EntryFormSynonymComponent>;
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
     let entryFormService: EntryFormService;
     let detail: EntryLanguageDetail;
@@ -92,7 +92,7 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

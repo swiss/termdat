@@ -38,7 +38,7 @@ describe('GlossaryFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -46,7 +46,7 @@ describe('GlossaryFormComponent', () => {
     });
 
     it('cannot save when invalid', async () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 

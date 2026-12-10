@@ -21,7 +21,7 @@ describe('CollectionFormComponent', () => {
     const onLangChangeSubject = new Subject<void>();
     const translateServiceMock = {
         onLangChange: onLangChangeSubject.asObservable(),
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     const classifications: ClassificationSummary[] = [
@@ -42,7 +42,7 @@ describe('CollectionFormComponent', () => {
         },
     ];
     const classificationServiceMock = {
-        getClassifications: jest.fn(),
+        getClassifications: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -75,7 +75,7 @@ describe('CollectionFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -87,7 +87,7 @@ describe('CollectionFormComponent', () => {
     });
 
     it('should reload master data after language change', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         onLangChangeSubject.next();
 
@@ -95,7 +95,7 @@ describe('CollectionFormComponent', () => {
     });
 
     it('should call save on click', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.form.patchValue({
             code: '123',
@@ -112,7 +112,7 @@ describe('CollectionFormComponent', () => {
     });
 
     it('cannot save when invalid', async () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 

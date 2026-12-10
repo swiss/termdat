@@ -32,7 +32,7 @@ describe('UserAccountService', () => {
 
     afterEach(() => {
         httpMock.verify();
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should be created', () => {

@@ -32,36 +32,36 @@ describe('SourceTemplateListComponent', () => {
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
     };
 
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
 
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     const sourceTemplatesServiceMock = {
-        create: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -100,7 +100,7 @@ describe('SourceTemplateListComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create component', () => {
@@ -124,7 +124,7 @@ describe('SourceTemplateListComponent', () => {
 
     it('should delete when confirmed', () => {
         dialogRefMock.afterClosed.mockReturnValue(of(true));
-        jest.spyOn(component.reload, 'next');
+        vi.spyOn(component.reload, 'next');
 
         component.delete(sourceTemplateDto);
 
@@ -163,7 +163,7 @@ describe('SourceTemplateListComponent', () => {
     });
 
     it('should update', () => {
-        jest.spyOn(component.reload, 'next');
+        vi.spyOn(component.reload, 'next');
 
         component.update(sourceTemplateDto);
 
@@ -190,7 +190,7 @@ describe('SourceTemplateListComponent', () => {
     });
 
     it('should create', () => {
-        jest.spyOn(component.reload, 'next');
+        vi.spyOn(component.reload, 'next');
 
         component.create(sourceTemplateDto);
 

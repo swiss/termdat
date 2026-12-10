@@ -25,7 +25,7 @@ describe('ChiplistAutocompleteComponent', () => {
 
     const controlContainerMock = {
         control: {
-            get: jest.fn(),
+            get: vi.fn(),
         },
     };
 
@@ -60,7 +60,7 @@ describe('ChiplistAutocompleteComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -80,7 +80,7 @@ describe('ChiplistAutocompleteComponent', () => {
     it('should ensure autocomplete', () => {
         const autocompleteMock = {
             panelOpen: false,
-            openPanel: jest.fn(),
+            openPanel: vi.fn(),
         } as unknown as MatAutocompleteTrigger;
 
         component.ensureOpenAutocomplete(autocompleteMock);
@@ -89,7 +89,7 @@ describe('ChiplistAutocompleteComponent', () => {
     });
 
     it('should add Item when triggered by (matChipInputTokenEnd)', () => {
-        jest.spyOn(component, 'addInputToSelectedValues');
+        vi.spyOn(component, 'addInputToSelectedValues');
 
         const eventMock = {value: chipTag, chipInput: {clear: () => {}}} as MatChipInputEvent;
 
@@ -99,7 +99,7 @@ describe('ChiplistAutocompleteComponent', () => {
     });
 
     it('should select Item when triggered by (optionSelected)', () => {
-        jest.spyOn(component, 'addInputToSelectedValues');
+        vi.spyOn(component, 'addInputToSelectedValues');
 
         const eventMock = {option: {value: chipValue}} as MatAutocompleteSelectedEvent;
 
@@ -134,7 +134,7 @@ describe('ChiplistAutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    writeValue: jest.fn(),
+                    writeValue: vi.fn(),
                 },
             },
         });
@@ -148,7 +148,7 @@ describe('ChiplistAutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnChange: jest.fn(),
+                    registerOnChange: vi.fn(),
                 },
             },
         });
@@ -162,7 +162,7 @@ describe('ChiplistAutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnTouched: jest.fn(),
+                    registerOnTouched: vi.fn(),
                 },
             },
         });

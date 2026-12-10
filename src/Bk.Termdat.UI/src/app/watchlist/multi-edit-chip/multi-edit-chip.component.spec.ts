@@ -12,7 +12,7 @@ describe('MultiEditChipComponent', () => {
     let fixture: ComponentFixture<MultiEditChipComponent>;
 
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -39,7 +39,7 @@ describe('MultiEditChipComponent', () => {
     });
 
     it('should emit add', () => {
-        jest.spyOn(component.addEvent, 'emit');
+        vi.spyOn(component.addEvent, 'emit');
         component.form.controls.multiSelect.setValue('2');
 
         component.add();
@@ -49,7 +49,7 @@ describe('MultiEditChipComponent', () => {
     });
 
     it('should emit set', () => {
-        jest.spyOn(component.setEvent, 'emit');
+        vi.spyOn(component.setEvent, 'emit');
         component.form.controls.multiSelect.setValue('14');
 
         component.set();
@@ -59,7 +59,7 @@ describe('MultiEditChipComponent', () => {
     });
 
     it('should emit remove', () => {
-        jest.spyOn(component.removeEvent, 'emit');
+        vi.spyOn(component.removeEvent, 'emit');
         component.form.controls.multiSelect.setValue('1');
 
         component.remove();

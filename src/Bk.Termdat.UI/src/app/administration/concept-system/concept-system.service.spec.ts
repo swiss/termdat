@@ -3,6 +3,7 @@ import {HttpTestingController, provideHttpClientTesting} from '@angular/common/h
 import {TestBed} from '@angular/core/testing';
 import {ConceptSystemDetail} from 'api/ConceptSystemDetail';
 import {ConceptSystemModification} from 'api/ConceptSystemModification';
+import {firstValueFrom} from 'rxjs';
 import {ConceptSystemSummary} from '../../../api/ConceptSystemSummary';
 import {ConceptSystemService} from './concept-system.service';
 
@@ -27,7 +28,7 @@ describe('ConceptSystemService', () => {
         expect(service).toBeTruthy();
     });
 
-    it('should get concept system by id', done => {
+    it('should get concept system by id', async () => {
         const data: ConceptSystemModification = {
             id: 2,
             title: 'Test Concept Syste Title',
@@ -35,18 +36,17 @@ describe('ConceptSystemService', () => {
             positions: [],
         };
 
-        service.get(2).subscribe(response => {
-            expect(response).toEqual(data);
-
-            done();
-        });
+        const response$ = firstValueFrom(service.get(2));
 
         const req = httpMock.expectOne({method: 'GET', url: '/api/concept-systems/2'});
 
         req.flush(data);
+
+        const response = await response$;
+        expect(response).toEqual(data);
     });
 
-    it('should get concept systems', done => {
+    it('should get concept systems', async () => {
         const data: ConceptSystemSummary[] = [
             {
                 id: 1,
@@ -54,20 +54,19 @@ describe('ConceptSystemService', () => {
             },
         ];
 
-        service.getConceptSystems().subscribe(response => {
-            expect(response).toBeDefined();
-            expect(response).toHaveLength(1);
-            expect(response[0].id).toEqual(1);
-
-            done();
-        });
+        const response$ = firstValueFrom(service.getConceptSystems());
 
         const req = httpMock.expectOne({method: 'GET', url: `/api/concept-systems/`});
 
         req.flush(data);
+
+        const response = await response$;
+        expect(response).toBeDefined();
+        expect(response).toHaveLength(1);
+        expect(response[0].id).toEqual(1);
     });
 
-    it('should get concept system details', done => {
+    it('should get concept system details', async () => {
         const data: ConceptSystemDetail[] = [
             {
                 id: 1,
@@ -76,21 +75,20 @@ describe('ConceptSystemService', () => {
             } as ConceptSystemDetail,
         ];
 
-        service.getConceptSystemDetails().subscribe(response => {
-            expect(response).toBeDefined();
-            expect(response).toHaveLength(1);
-            expect(response[0].created).toBeInstanceOf(Date);
-            expect(response[0].modified).toBeInstanceOf(Date);
-
-            done();
-        });
+        const response$ = firstValueFrom(service.getConceptSystemDetails());
 
         const req = httpMock.expectOne({method: 'GET', url: `/api/concept-systems/details`});
 
         req.flush(data);
+
+        const response = await response$;
+        expect(response).toBeDefined();
+        expect(response).toHaveLength(1);
+        expect(response[0].created).toBeInstanceOf(Date);
+        expect(response[0].modified).toBeInstanceOf(Date);
     });
 
-    it('should update concept system', done => {
+    it('should update concept system', async () => {
         const data: ConceptSystemModification = {
             id: 2,
             title: 'Test Concept System Update Title',
@@ -98,16 +96,7 @@ describe('ConceptSystemService', () => {
             positions: [{value: '1. Test Position'}],
         };
 
-        service.update(data).subscribe(response => {
-            expect(response).toBeDefined();
-            expect(response.id).toEqual(data.id);
-            expect(response.title).toEqual(data.title);
-            expect(response.collection).toEqual('Test Collection Code');
-            expect(response.created).toBeInstanceOf(Date);
-            expect(response.modified).toBeInstanceOf(Date);
-
-            done();
-        });
+        const response$ = firstValueFrom(service.update(data));
 
         const req = httpMock.expectOne({method: 'PUT', url: `/api/concept-systems/2`});
 
@@ -120,25 +109,24 @@ describe('ConceptSystemService', () => {
             modified: '2013-02-23T23:05:05.78' as unknown as Date,
             modifiedBy: 'user@test.ch',
         });
+
+        const response = await response$;
+        expect(response).toBeDefined();
+        expect(response.id).toEqual(data.id);
+        expect(response.title).toEqual(data.title);
+        expect(response.collection).toEqual('Test Collection Code');
+        expect(response.created).toBeInstanceOf(Date);
+        expect(response.modified).toBeInstanceOf(Date);
     });
 
-    it('should create new concept system', done => {
+    it('should create new concept system', async () => {
         const data: ConceptSystemModification = {
             title: 'New Test Concept System',
             collectionId: 11,
             positions: [],
         };
 
-        service.create(data).subscribe(response => {
-            expect(response).toBeDefined();
-            expect(response.id).toEqual(7);
-            expect(response.title).toEqual(data.title);
-            expect(response.collection).toEqual('Test Collection Code');
-            expect(response.created).toBeInstanceOf(Date);
-            expect(response.modified).toBeInstanceOf(Date);
-
-            done();
-        });
+        const response$ = firstValueFrom(service.create(data));
 
         const req = httpMock.expectOne({method: 'POST', url: `/api/concept-systems`});
 
@@ -151,15 +139,23 @@ describe('ConceptSystemService', () => {
             modified: '2013-02-23T23:05:05.78' as unknown as Date,
             modifiedBy: 'user@test.ch',
         });
+
+        const response = await response$;
+        expect(response).toBeDefined();
+        expect(response.id).toEqual(7);
+        expect(response.title).toEqual(data.title);
+        expect(response.collection).toEqual('Test Collection Code');
+        expect(response.created).toBeInstanceOf(Date);
+        expect(response.modified).toBeInstanceOf(Date);
     });
 
-    it('should delete concept system', done => {
-        service.delete(5).subscribe(() => {
-            done();
-        });
+    it('should delete concept system', async () => {
+        const result = firstValueFrom(service.delete(5));
 
         const req = httpMock.expectOne({method: 'DELETE', url: `/api/concept-systems/5`});
 
         req.flush(null);
+
+        await result;
     });
 });

@@ -41,45 +41,45 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const extendedSearchFiltersServiceMock = {
-        getOffices: jest.fn(),
-        getStates: jest.fn(),
+        getOffices: vi.fn(),
+        getStates: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const entryServiceMock = {
-        getModification: jest.fn(),
-        getReliabilities: jest.fn(),
-        updateMandatoryHeaderFields: jest.fn(),
+        getModification: vi.fn(),
+        getReliabilities: vi.fn(),
+        updateMandatoryHeaderFields: vi.fn(),
     };
     const collectionServiceMock = {
-        getModificationCollections: jest.fn(),
+        getModificationCollections: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const routeMock = {
-        paramMap: of({get: jest.fn()}),
+        paramMap: of({get: vi.fn()}),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
-        getControlError: jest.fn(),
+        handleHttpError: vi.fn(),
+        getControlError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
-        warning: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -163,7 +163,7 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

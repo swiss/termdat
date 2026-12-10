@@ -19,27 +19,27 @@ describe('MultiEditCommentComponent', () => {
     let fixture: ComponentFixture<MultiEditCommentComponent>;
 
     const entryServiceMock = {
-        updateMultipleComment: jest.fn(),
+        updateMultipleComment: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
-        warning: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
 
     const translateServiceMock = {
-        instant: jest.fn(),
-        getCurrentLang: jest.fn(() => 'de'),
+        instant: vi.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -78,7 +78,7 @@ describe('MultiEditCommentComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should call update service for remove', async () => {

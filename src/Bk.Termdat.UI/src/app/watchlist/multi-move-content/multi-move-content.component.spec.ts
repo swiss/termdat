@@ -27,21 +27,21 @@ describe('MultiMoveContentComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
 
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
     const languages: LanguageSummary[] = [
         {id: 1, isoCode: 'DE', name: 'German', sortIndex: 1, isUiLanguage: true},
@@ -57,21 +57,21 @@ describe('MultiMoveContentComponent', () => {
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        warning: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
     };
 
     const entryServiceMock = {
-        moveContent: jest.fn(),
+        moveContent: vi.fn(),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -120,7 +120,7 @@ describe('MultiMoveContentComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

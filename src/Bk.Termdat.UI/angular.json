@@ -113,18 +113,15 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular-builders/jest:run",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "config": "tests/jest.config.js",
+            "runner": "vitest",
+            "runnerConfig": "vitest.config.ts",
             "tsConfig": "tsconfig.spec.json",
-            "watch": false,
-            "zoneless": false
-          },
-          "configurations": {
-            "production": {
-              "watch": false,
-              "verbose": false
-            }
+            "setupFiles": [
+              "tests/test-setup.ts"
+            ],
+            "watch": false
           }
         },
         "lint": {

@@ -5,7 +5,7 @@ import {RedirectGuard} from './redirect.guard';
 describe('RedirectGuard', () => {
     let guard: RedirectGuard;
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const routeMock = {
         params: {

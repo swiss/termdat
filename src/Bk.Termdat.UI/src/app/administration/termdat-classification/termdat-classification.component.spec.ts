@@ -25,33 +25,33 @@ describe('TermdatClassificationComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const notificationServiceMock = {
-        warning: jest.fn(),
-        success: jest.fn(),
+        warning: vi.fn(),
+        success: vi.fn(),
     };
 
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
 
     let classifications: TermdatClassificationDetail[] = [];
     const termdatClassificationServiceMock = {
-        getSubjectDetails: jest.fn(),
-        deleteSubject: jest.fn(() => of({})),
-        deleteDomain: jest.fn(() => of({})),
+        getSubjectDetails: vi.fn(),
+        deleteSubject: vi.fn(() => of({})),
+        deleteDomain: vi.fn(() => of({})),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const changeTracking = {
@@ -62,7 +62,7 @@ describe('TermdatClassificationComponent', () => {
     };
 
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -171,7 +171,7 @@ describe('TermdatClassificationComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

@@ -20,10 +20,10 @@ describe('SubjectEntryComponent', () => {
     let fixture: ComponentFixture<SubjectEntryComponent>;
 
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
     const windowMock = {
-        setTimeout: jest.fn(),
+        setTimeout: vi.fn(),
     };
 
     let formBuilder: FormBuilder;
@@ -83,7 +83,7 @@ describe('SubjectEntryComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

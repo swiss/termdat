@@ -19,31 +19,31 @@ describe('EntryTemplateListComponent', () => {
     let fixture: ComponentFixture<EntryTemplateListComponent>;
 
     const entryTemplateServiceMock = {
-        update: jest.fn(),
-        delete: jest.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const langChangeSubject = new BehaviorSubject<{lang: string}>({lang: 'de'});
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({}))),
+        handleHttpError: vi.fn(() => throwError(() => ({}))),
     };
     const entryTemplate = {
         id: 1,
@@ -73,7 +73,7 @@ describe('EntryTemplateListComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -104,7 +104,7 @@ describe('EntryTemplateListComponent', () => {
 
     it('should delete when confirmed', () => {
         dialogRefMock.afterClosed.mockReturnValue(of(true));
-        jest.spyOn(component.reload, 'next');
+        vi.spyOn(component.reload, 'next');
 
         component.delete(entryTemplate);
 

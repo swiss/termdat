@@ -13,7 +13,7 @@ describe('AdminInfoFormComponent', () => {
     let fixture: ComponentFixture<AdminInfoFormComponent>;
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -40,7 +40,7 @@ describe('AdminInfoFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -53,7 +53,7 @@ describe('AdminInfoFormComponent', () => {
             description: 'de',
         });
 
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 
@@ -61,7 +61,7 @@ describe('AdminInfoFormComponent', () => {
     });
 
     it('should not save if form is invalid', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 

@@ -1,4 +1,4 @@
-import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -32,25 +32,25 @@ describe('ReferenceEntryComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
 
     const languageServiceMock = {
-        getCurrentLanguageId: jest.fn(),
+        getCurrentLanguageId: vi.fn(),
     };
 
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
 
     const entryServiceMock = {
-        getReferenceTypes: jest.fn(),
-        getReferenceEntry: jest.fn(),
+        getReferenceTypes: vi.fn(),
+        getReferenceEntry: vi.fn(),
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateOnNextAPICalls: jest.fn(),
+        deactivateOnNextAPICalls: vi.fn(),
     };
 
     let formBuilder: FormBuilder;
@@ -115,7 +115,8 @@ describe('ReferenceEntryComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.useRealTimers();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -150,13 +151,14 @@ describe('ReferenceEntryComponent', () => {
         expect(component.languages).toEqual([]);
     });
 
-    it('should load reference entry on entryId value changes', fakeAsync(() => {
+    it('should load reference entry on entryId value changes', () => {
+        vi.useFakeTimers();
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
         component.form.controls.entryId.setValue('123', {emitEvent: true});
 
-        tick(500);
+        vi.advanceTimersByTime(500);
 
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(1);
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledWith(1);
@@ -167,15 +169,16 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.touched).toEqual(false);
         expect(component.languages).toEqual(entryReferenceDetail.languages);
         expect(component.text).toEqual(entryReferenceDetail.languages[1].text);
-    }));
+    });
 
-    it('should not load reference entry on invalid entryId', fakeAsync(() => {
+    it('should not load reference entry on invalid entryId', () => {
+        vi.useFakeTimers();
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
         component.form.controls.entryId.setValue('abc', {emitEvent: true});
 
-        tick(500);
+        vi.advanceTimersByTime(500);
 
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
@@ -184,15 +187,16 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.touched).toEqual(false);
         expect(component.languages).toEqual([]);
         expect(component.text).toEqual('');
-    }));
+    });
 
-    it('should not load reference entry on empty entryId', fakeAsync(() => {
+    it('should not load reference entry on empty entryId', () => {
+        vi.useFakeTimers();
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
         component.form.controls.entryId.setValue('', {emitEvent: true});
 
-        tick(500);
+        vi.advanceTimersByTime(500);
 
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
@@ -201,9 +205,10 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.touched).toEqual(false);
         expect(component.languages).toEqual([]);
         expect(component.text).toEqual('');
-    }));
+    });
 
-    it('should catch error while loading reference entry', fakeAsync(() => {
+    it('should catch error while loading reference entry', () => {
+        vi.useFakeTimers();
         entryServiceMock.getReferenceEntry.mockReturnValue(throwError(() => new Error('SHOULD NOT BE THROWN')));
 
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
@@ -211,7 +216,7 @@ describe('ReferenceEntryComponent', () => {
 
         component.form.controls.entryId.setValue(123, {emitEvent: true});
 
-        tick(500);
+        vi.advanceTimersByTime(500);
 
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(1);
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledWith(1);
@@ -222,7 +227,7 @@ describe('ReferenceEntryComponent', () => {
         expect(component.form.controls.entryId.touched).toEqual(true);
         expect(component.languages).toEqual([]);
         expect(component.text).toEqual('');
-    }));
+    });
 
     describe('edit mode', () => {
         let entryReferenceUpdate: EntryReferenceDetail;

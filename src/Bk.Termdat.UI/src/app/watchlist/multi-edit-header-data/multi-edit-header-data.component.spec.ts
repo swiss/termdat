@@ -15,10 +15,10 @@ describe('MultiEditHeaderDataComponent', () => {
     let fixture: ComponentFixture<MultiEditHeaderDataComponent>;
 
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -49,7 +49,7 @@ describe('MultiEditHeaderDataComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

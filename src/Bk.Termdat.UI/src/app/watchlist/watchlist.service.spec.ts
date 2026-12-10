@@ -4,6 +4,7 @@ import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {EntryMultipleUpdateInfo} from 'api/EntryMultipleUpdateInfo';
+import {firstValueFrom} from 'rxjs';
 import {skip} from 'rxjs/operators';
 import * as downloadHelper from '../shared/download.helper';
 import {LOCAL_STORAGE} from '../shared/injection.tokens';
@@ -18,18 +19,18 @@ describe('WatchlistService', () => {
 
     describe('WatchlistService.HasValues', () => {
         const localStorageMock = {
-            getItem: jest.fn(() => '1,2,3'),
-            setItem: jest.fn(),
-            removeItem: jest.fn(),
+            getItem: vi.fn(() => '1,2,3'),
+            setItem: vi.fn(),
+            removeItem: vi.fn(),
         };
 
         const notificationServiceMock = {
-            warning: jest.fn(),
+            warning: vi.fn(),
         };
 
         const translateServiceMock = {
-            instant: jest.fn(),
-            getCurrentLang: jest.fn(() => 'de'),
+            instant: vi.fn(),
+            getCurrentLang: vi.fn(() => 'de'),
         };
 
         beforeEach(() => {
@@ -49,7 +50,7 @@ describe('WatchlistService', () => {
         });
 
         afterEach(() => {
-            jest.clearAllMocks();
+            vi.clearAllMocks();
         });
 
         it('should be created', () => {
@@ -69,15 +70,12 @@ describe('WatchlistService', () => {
             httpMock.verify();
         });
 
-        it('should return entries', done => {
-            service.watchlist$.subscribe(watchlist => {
-                expect(watchlist).toMatchObject([1, 2, 3]);
+        it('should return entries', async () => {
+            const watchlist = await firstValueFrom(service.watchlist$);
+            expect(watchlist).toMatchObject([1, 2, 3]);
 
-                expect(localStorageMock.getItem).toHaveBeenCalledTimes(1);
-                expect(localStorageMock.getItem).toHaveBeenCalledWith(watchlistLocalStorageName);
-
-                done();
-            });
+            expect(localStorageMock.getItem).toHaveBeenCalledTimes(1);
+            expect(localStorageMock.getItem).toHaveBeenCalledWith(watchlistLocalStorageName);
         });
 
         it.each([
@@ -208,17 +206,17 @@ describe('WatchlistService', () => {
 
     describe('WatchlistService.HasNoValues', () => {
         const localStorageMock = {
-            getItem: jest.fn(() => undefined as string | undefined),
-            setItem: jest.fn(),
+            getItem: vi.fn(() => undefined as string | undefined),
+            setItem: vi.fn(),
         };
 
         const notificationServiceMock = {
-            warning: jest.fn(),
+            warning: vi.fn(),
         };
 
         const translateServiceMock = {
-            instant: jest.fn(),
-            getCurrentLang: jest.fn(() => 'de'),
+            instant: vi.fn(),
+            getCurrentLang: vi.fn(() => 'de'),
         };
 
         beforeEach(() => {
@@ -237,38 +235,35 @@ describe('WatchlistService', () => {
         });
 
         afterEach(() => {
-            jest.clearAllMocks();
+            vi.clearAllMocks();
         });
 
         it('should be created', () => {
             expect(service).toBeTruthy();
         });
 
-        it('should return empty array on missing watchlist', done => {
-            service.watchlist$.subscribe(watchlist => {
-                expect(watchlist).toMatchObject([]);
+        it('should return empty array on missing watchlist', async () => {
+            const watchlist = await firstValueFrom(service.watchlist$);
+            expect(watchlist).toMatchObject([]);
 
-                expect(localStorageMock.getItem).toHaveBeenCalledTimes(1);
-                expect(localStorageMock.getItem).toHaveBeenCalledWith(watchlistLocalStorageName);
-
-                done();
-            });
+            expect(localStorageMock.getItem).toHaveBeenCalledTimes(1);
+            expect(localStorageMock.getItem).toHaveBeenCalledWith(watchlistLocalStorageName);
         });
     });
 
     describe('WatchlistService.Export', () => {
         const localStorageMock = {
-            getItem: jest.fn(),
-            setItem: jest.fn(),
+            getItem: vi.fn(),
+            setItem: vi.fn(),
         };
 
         const notificationServiceMock = {
-            warning: jest.fn(),
+            warning: vi.fn(),
         };
 
         const translateServiceMock = {
-            instant: jest.fn(),
-            getCurrentLang: jest.fn(() => 'de'),
+            instant: vi.fn(),
+            getCurrentLang: vi.fn(() => 'de'),
         };
 
         beforeEach(() => {
@@ -289,37 +284,37 @@ describe('WatchlistService', () => {
 
         afterEach(() => {
             httpMock.verify();
-            jest.clearAllMocks();
+            vi.clearAllMocks();
         });
 
         it('should be created', () => {
             expect(service).toBeTruthy();
         });
 
-        it('should request pdf export', done => {
-            service.createExportPdf([1, 2, 3]).subscribe(() => {
-                done();
-            });
+        it('should request pdf export', async () => {
+            const result = firstValueFrom(service.createExportPdf([1, 2, 3]));
 
             const req = httpMock.expectOne({method: 'POST', url: '/api/watchlist/export:pdf'});
             expect(req.request.body).toEqual({entryIds: [1, 2, 3]});
 
             req.flush(new Blob());
+
+            await result;
         });
 
-        it('should request xlsx export', done => {
-            service.createExportXlsx([1, 2, 3]).subscribe(() => {
-                done();
-            });
+        it('should request xlsx export', async () => {
+            const result = firstValueFrom(service.createExportXlsx([1, 2, 3]));
 
             const req = httpMock.expectOne({method: 'POST', url: '/api/watchlist/export:xlsx'});
             expect(req.request.body).toEqual({entryIds: [1, 2, 3]});
 
             req.flush(new Blob());
+
+            await result;
         });
 
         it('should export entry ids to txt', () => {
-            const downloadTxtFileSpy = jest.spyOn(downloadHelper, 'downloadTxtFile').mockImplementation(() => undefined);
+            const downloadTxtFileSpy = vi.spyOn(downloadHelper, 'downloadTxtFile').mockImplementation(() => undefined);
             translateServiceMock.instant.mockReturnValue('Eintrags-IDs_20260702.txt');
 
             service.createExportTxt([1, 2, 3]);
@@ -336,16 +331,16 @@ describe('WatchlistService', () => {
 
     describe('WatchlistService.DisplayUpdateInfoWarning', () => {
         const localStorageMock = {
-            getItem: jest.fn(() => '1,2,3'),
+            getItem: vi.fn(() => '1,2,3'),
         };
 
         const notificationServiceMock = {
-            warning: jest.fn(),
+            warning: vi.fn(),
         };
 
         const translateServiceMock = {
-            instant: jest.fn(),
-            getCurrentLang: jest.fn(() => 'de'),
+            instant: vi.fn(),
+            getCurrentLang: vi.fn(() => 'de'),
         };
 
         beforeEach(() => {
@@ -365,7 +360,7 @@ describe('WatchlistService', () => {
         });
 
         afterEach(() => {
-            jest.clearAllMocks();
+            vi.clearAllMocks();
         });
 
         it('should show warning for locked entries', () => {

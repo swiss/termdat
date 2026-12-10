@@ -21,33 +21,33 @@ describe('MultiEditConceptSystemComponent', () => {
     let fixture: ComponentFixture<MultiEditConceptSystemComponent>;
 
     const entryServiceMock = {
-        getConceptSystemPositions: jest.fn(),
-        updateMultipleConceptSystemPosition: jest.fn(),
+        getConceptSystemPositions: vi.fn(),
+        updateMultipleConceptSystemPosition: vi.fn(),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
-        warning: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -87,7 +87,7 @@ describe('MultiEditConceptSystemComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
