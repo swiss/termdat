@@ -2,11 +2,10 @@ import {AsyncPipe, NgClass} from '@angular/common';
 import {EventEmitter, ProviderToken, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
-import {MatAutocomplete, MatAutocompleteModule} from '@angular/material/autocomplete';
+import {MatAutocomplete, MatAutocompleteModule, MatAutocompleteTrigger} from '@angular/material/autocomplete';
 import {MatBadgeModule} from '@angular/material/badge';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
-import {MatOption} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
@@ -968,9 +967,12 @@ describe('SearchFormComponent', () => {
         vi.advanceTimersByTime(400);
         fixture.detectChanges();
 
-        const autoComplete = fixture.debugElement.query(By.directive(MatAutocomplete));
-        let options = autoComplete.queryAll(By.directive(MatOption));
-        expect(options.length).toEqual(3);
+        // The options are rendered in the overlay panel, which only exists while the panel is open.
+        fixture.debugElement.query(By.directive(MatAutocompleteTrigger)).injector.get(MatAutocompleteTrigger).openPanel();
+        fixture.detectChanges();
+
+        const autoComplete = fixture.debugElement.query(By.directive(MatAutocomplete)).componentInstance as MatAutocomplete;
+        expect(autoComplete.options.length).toEqual(3);
 
         expect(httpApiInterceptorMock.deactivateSpinnerOnNextAPICalls).toHaveBeenCalledTimes(1);
         expect(searchServiceMock.getRecommendation).toHaveBeenCalledTimes(1);
@@ -981,8 +983,7 @@ describe('SearchFormComponent', () => {
         vi.advanceTimersByTime(400);
         fixture.detectChanges();
 
-        options = autoComplete.queryAll(By.directive(MatOption));
-        expect(options.length).toEqual(0);
+        expect(autoComplete.options.length).toEqual(0);
         expect(searchServiceMock.getRecommendation).toHaveBeenCalledTimes(1);
     });
 

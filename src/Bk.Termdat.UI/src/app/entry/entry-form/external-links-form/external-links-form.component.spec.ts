@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {By} from '@angular/platform-browser';
+import {provideTranslateService} from '@ngx-translate/core';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
 import {ExternalLinkType} from 'api/ExternalLinkType';
 import {MockComponent} from 'ng-mocks';
@@ -19,6 +20,7 @@ describe('ExternalLinksFormComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [ExternalLinksFormComponent, ReactiveFormsModule, MockComponent(ExternalLinkEntryComponent)],
+            providers: [provideTranslateService()],
         }).compileComponents();
 
         formBuilder = TestBed.inject(FormBuilder);

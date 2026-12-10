@@ -11,7 +11,7 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule} from '@oblique/oblique';
+import {ObInputClearModule, WINDOW} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {UserAccountDetail} from 'api/UserAccountDetail';
 import {MockModule} from 'ng-mocks';
@@ -56,6 +56,7 @@ describe('UserAdministrationComponent', () => {
                 UserAdministrationComponent,
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: UserAccountService, useValue: userAccountServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: Router, useValue: routerMock},

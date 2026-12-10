@@ -1,5 +1,6 @@
 import {readFileSync} from 'fs';
 import {TextFieldModule} from '@angular/cdk/text-field';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -23,6 +24,7 @@ describe('EntryFormPictureComponent', () => {
     let fixture: ComponentFixture<EntryFormPictureComponent>;
 
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         instant: vi.fn().mockImplementation(v => v),
     };
     const consoleMock = {

@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {By} from '@angular/platform-browser';
+import {provideTranslateService} from '@ngx-translate/core';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceType} from 'api/ReferenceType';
 import {MockComponent} from 'ng-mocks';
@@ -19,6 +20,7 @@ describe('ReferencesFormComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [ReactiveFormsModule, ReferencesFormComponent, MockComponent(ReferenceEntryComponent)],
+            providers: [provideTranslateService()],
         }).compileComponents();
 
         formBuilder = TestBed.inject(FormBuilder);

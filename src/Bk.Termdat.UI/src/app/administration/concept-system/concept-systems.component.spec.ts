@@ -11,7 +11,7 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {ConceptSystemDetail} from 'api/ConceptSystemDetail';
 import {MockDirective, MockModule} from 'ng-mocks';
 import {of, Subject, throwError} from 'rxjs';
@@ -80,6 +80,7 @@ describe('ConcepSystemsComponent', () => {
                 ConceptSystemsComponent,
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: Router, useValue: routerMock},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: ConceptSystemService, useValue: conceptSystemServiceMock},

@@ -1,5 +1,6 @@
 import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
@@ -18,6 +19,7 @@ describe('SubjectFormComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };

@@ -1,5 +1,5 @@
 import {TextFieldModule} from '@angular/cdk/text-field';
-import {EventEmitter} from '@angular/core';
+import {EventEmitter, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
 import {MatAutocompleteModule} from '@angular/material/autocomplete';
@@ -67,6 +67,7 @@ describe('EntryFormComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         instant: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
     };

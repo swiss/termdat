@@ -1,4 +1,4 @@
-import {ChangeDetectorRef} from '@angular/core';
+import {ChangeDetectorRef, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -56,6 +56,7 @@ describe('EntryDetailFormComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
         instant: vi.fn(),
     };

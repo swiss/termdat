@@ -1,5 +1,6 @@
 import {Location} from '@angular/common';
 import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
 import {MatOptionModule} from '@angular/material/core';
@@ -41,6 +42,7 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),

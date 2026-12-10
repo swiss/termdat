@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -10,7 +11,7 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {AdminInfoDetail} from 'api/AdminInfoDetail';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {EMPTY, of, Subject, throwError} from 'rxjs';
@@ -26,6 +27,7 @@ describe('AdminInfoComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
     };
@@ -75,6 +77,7 @@ describe('AdminInfoComponent', () => {
                 MockComponent(ConfirmDeleteDialogComponent),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: AdminInfoService, useValue: adminInfoServiceMock},
                 {provide: ErrorService, useValue: errorServiceMock},

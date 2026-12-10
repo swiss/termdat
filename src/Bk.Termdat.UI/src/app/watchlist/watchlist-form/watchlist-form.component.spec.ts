@@ -11,13 +11,13 @@ import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {ConceptSystemDetail} from 'api/ConceptSystemDetail';
 import {Status} from 'api/Status';
 import {WatchlistEntry} from 'api/WatchlistEntry';
-import {MockModule} from 'ng-mocks';
+import {MockDirective, MockModule} from 'ng-mocks';
 import {BehaviorSubject, of, Subject, throwError} from 'rxjs';
 import {ConceptSystemService} from '../../administration/concept-system/concept-system.service';
 import {AuthService} from '../../auth/auth.service';
@@ -229,6 +229,7 @@ describe('WatchlistFormComponent', () => {
                 WatchlistFormComponent,
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: WatchlistService, useValue: watchlistServiceMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpInterceptorEventsMock},
@@ -239,7 +240,10 @@ describe('WatchlistFormComponent', () => {
                 {provide: Router, useValue: routerMock},
                 {provide: ConceptSystemService, useValue: conceptSystemServiceMock},
             ],
-        }).compileComponents();
+        })
+            // The Router is a mock, so the real RouterLink in the table cells cannot be created.
+            .overrideComponent(WatchlistFormComponent, {remove: {imports: [RouterLink]}, add: {imports: [MockDirective(RouterLink)]}})
+            .compileComponents();
 
         const conceptSystems = [
             {

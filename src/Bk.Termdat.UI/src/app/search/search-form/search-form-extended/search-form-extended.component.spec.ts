@@ -5,7 +5,7 @@ import {MatAutocompleteModule} from '@angular/material/autocomplete';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatChipsModule} from '@angular/material/chips';
-import {MatDatepickerModule} from '@angular/material/datepicker';
+import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
@@ -14,7 +14,7 @@ import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule} from '@oblique/oblique';
+import {ObInputClearModule, WINDOW as OB_WINDOW} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
 import {ClassificationSummary} from 'api/ClassificationSummary';
 import {CollectionSummary} from 'api/CollectionSummary';
@@ -33,6 +33,7 @@ import {Chip} from '../../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {SESSION_STORAGE, WINDOW} from '../../../shared/injection.tokens';
 import {Option} from '../../../shared/Option';
+import {TD_DATE_FORMATS, TdDateAdapter} from '../../../shared/td-date-adapter';
 import {ExtendedSearchFiltersService} from '../../extended-search-filters.service';
 import {SearchFormExtendedComponent} from './search-form-extended.component';
 
@@ -128,7 +129,6 @@ describe('SearchFormExtendedComponent', () => {
                 MockModule(MatCheckboxModule),
                 MockModule(MatIconModule),
                 MockModule(MatChipsModule),
-                MockModule(MatDatepickerModule),
                 MockModule(MatTooltipModule),
                 MockModule(MatSlideToggleModule),
                 MockModule(ObInputClearModule),
@@ -138,6 +138,9 @@ describe('SearchFormExtendedComponent', () => {
                 AsyncPipe,
             ],
             providers: [
+                {provide: OB_WINDOW, useValue: window},
+                {provide: DateAdapter, useClass: TdDateAdapter},
+                {provide: MAT_DATE_FORMATS, useValue: TD_DATE_FORMATS},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},

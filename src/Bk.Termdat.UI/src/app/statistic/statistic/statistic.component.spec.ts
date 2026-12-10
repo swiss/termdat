@@ -1,7 +1,8 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
-import {MatDatepickerModule} from '@angular/material/datepicker';
+import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
 import {MatDialog} from '@angular/material/dialog';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -12,13 +13,14 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, ObUnsavedChangesDirective, WINDOW} from '@oblique/oblique';
 import {StatisticSearchResult} from 'api/StatisticSearchResult';
 import {StatisticSummary} from 'api/StatisticSummary';
 import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
 import {EMPTY, of, Subject, throwError} from 'rxjs';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
 import {ErrorService} from '../../shared/error.service';
+import {TD_DATE_FORMATS, TdDateAdapter} from '../../shared/td-date-adapter';
 import {StatisticComponent} from './statistic.component';
 import {StatisticService} from './statistic.service';
 
@@ -28,6 +30,7 @@ describe('StatisticComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
     };
@@ -66,7 +69,6 @@ describe('StatisticComponent', () => {
         await TestBed.configureTestingModule({
             imports: [
                 MockModule(MatPaginatorModule),
-                MockModule(MatDatepickerModule),
                 MockModule(MatFormFieldModule),
                 MockModule(MatTableModule),
                 MockModule(MatInputModule),
@@ -81,6 +83,9 @@ describe('StatisticComponent', () => {
                 MockDirective(ObUnsavedChangesDirective),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
+                {provide: DateAdapter, useClass: TdDateAdapter},
+                {provide: MAT_DATE_FORMATS, useValue: TD_DATE_FORMATS},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: StatisticService, useValue: statisticServiceMock},
                 {provide: ErrorService, useValue: errorServiceMock},

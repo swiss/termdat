@@ -9,7 +9,7 @@ import {MatSortable, MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule} from '@oblique/oblique';
+import {ObInputClearModule, WINDOW} from '@oblique/oblique';
 import {LenochClassificationDetail} from 'api/LenochClassificationDetail';
 import {MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
@@ -48,6 +48,7 @@ describe('LenochClassificationComponent', () => {
                 LenochClassificationComponent,
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: LenochClassificationService, useValue: lenochClassificationServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
             ],

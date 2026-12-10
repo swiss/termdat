@@ -11,7 +11,7 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {TermdatClassificationDetail} from 'api/TermdatClassificationDetail';
 import {MockDirective, MockModule} from 'ng-mocks';
 import {EMPTY, of, Subject, throwError} from 'rxjs';
@@ -83,6 +83,7 @@ describe('TermdatClassificationComponent', () => {
                 MockDirective(RouterLink),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: TermdatClassificationService, useValue: termdatClassificationServiceMock},
                 {provide: MatDialog, useValue: dialogMock},

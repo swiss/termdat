@@ -10,7 +10,7 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule} from '@oblique/oblique';
+import {ObInputClearModule, WINDOW} from '@oblique/oblique';
 import {LanguageDetail} from 'api/LanguageDetail';
 import {MockDirective, MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
@@ -53,6 +53,7 @@ describe('LanguagesComponent', () => {
                 MockDirective(RouterLink),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
                 {provide: Router, useValue: routerMock},

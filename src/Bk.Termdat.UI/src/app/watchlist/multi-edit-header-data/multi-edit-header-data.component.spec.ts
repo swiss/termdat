@@ -3,6 +3,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {Router, RouterLink} from '@angular/router';
+import {provideTranslateService} from '@ngx-translate/core';
 import {ObButtonModule} from '@oblique/oblique';
 import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
 import {MultiEditChipCollectionsComponent} from '../multi-edit-chip/multi-edit-chip-collections/multi-edit-chip-collections.component';
@@ -33,10 +34,7 @@ describe('MultiEditHeaderDataComponent', () => {
                 MockModule(MatIconModule),
                 MockDirective(RouterLink),
             ],
-            providers: [
-                {provide: Location, useValue: locationMock},
-                {provide: Router, useValue: routerMock},
-            ],
+            providers: [provideTranslateService(), {provide: Location, useValue: locationMock}, {provide: Router, useValue: routerMock}],
         }).compileComponents();
 
         locationMock.getState.mockReturnValue({ids: [1, 2]});

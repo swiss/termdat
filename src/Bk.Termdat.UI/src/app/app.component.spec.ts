@@ -1,3 +1,4 @@
+import {AsyncPipe} from '@angular/common';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {DateAdapter} from '@angular/material/core';
@@ -5,9 +6,17 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, Router, RouterModule} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {ObDocumentMetaService, ObMasterLayoutComponent, ObMasterLayoutConfig, ObNotificationService} from '@oblique/oblique';
+import {
+    ObButtonDirective,
+    ObDocumentMetaService,
+    ObExternalLinkDirective,
+    ObMasterLayoutComponent,
+    ObMasterLayoutConfig,
+    ObNotificationService,
+    ObOutlineDirective,
+} from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
-import {MockComponent, MockModule, MockPipe, MockService} from 'ng-mocks';
+import {MockComponent, MockDirective, MockModule, MockPipe, MockService} from 'ng-mocks';
 import {BehaviorSubject, firstValueFrom, Subject} from 'rxjs';
 import {AppComponent} from './app.component';
 import {AuthService} from './auth/auth.service';
@@ -100,15 +109,7 @@ describe('AppComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [AppComponent],
-            imports: [
-                MockModule(RouterModule),
-                MockComponent(ObMasterLayoutComponent),
-                MockModule(MatButtonModule),
-                MockModule(MatIconModule),
-                MockModule(MatTooltipModule),
-                MockPipe(TranslatePipe),
-            ],
+            imports: [AppComponent],
             providers: [
                 {provide: UnsavedChangesService, useValue: unsavedChangesServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
@@ -125,7 +126,25 @@ describe('AppComponent', () => {
                 {provide: InformationService, useValue: informationServiceMock},
                 {provide: WINDOW, useValue: windowMock},
             ],
-        }).compileComponents();
+        })
+            // Render only the template of AppComponent: replace its standalone imports with mocks.
+            .overrideComponent(AppComponent, {
+                set: {
+                    imports: [
+                        AsyncPipe,
+                        MockModule(RouterModule),
+                        MockComponent(ObMasterLayoutComponent),
+                        MockDirective(ObOutlineDirective),
+                        MockDirective(ObButtonDirective),
+                        MockDirective(ObExternalLinkDirective),
+                        MockModule(MatButtonModule),
+                        MockModule(MatIconModule),
+                        MockModule(MatTooltipModule),
+                        MockPipe(TranslatePipe),
+                    ],
+                },
+            })
+            .compileComponents();
 
         languageServiceMock.getLanguageName.mockImplementation(
             languageId => languageTranslations.find(languageTranslation => languageTranslation.id === languageId)?.name

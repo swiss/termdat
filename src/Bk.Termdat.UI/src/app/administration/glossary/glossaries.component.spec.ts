@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -10,7 +11,7 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {GlossaryDetail} from 'api/GlossaryDetail';
 import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
@@ -26,6 +27,7 @@ describe('GlossariesComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
     };
@@ -71,6 +73,7 @@ describe('GlossariesComponent', () => {
                 MockComponent(ColumnsMenuComponent),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: GlossaryService, useValue: glossaryServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
