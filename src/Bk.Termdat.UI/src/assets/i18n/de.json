@@ -94,6 +94,7 @@
   "unsavedChanges.save": "Änderungen speichern",
   "field.deleted": "Gelöscht",
   "common.delete": "Löschen",
+  "common.clear": "Eingabe löschen",
   "search.result.deleted.successTitle": "Eintrag gelöscht",
   "search.result.deleted.successMessage": "Der Eintrag wurde als gelöscht markiert.",
   "search.extended.collections": "Terminologiesammlungen",

@@ -59,6 +59,7 @@ export class MultiEditConceptSystemComponent implements OnInit, OnDestroy {
         this.collectionId = state?.collectionId;
         if (this.idsToModify.length === 0 || !this.collectionId) {
             void this.router.navigate(['watchlist']);
+            return;
         }
 
         merge(of(true), this.translateService.onLangChange)

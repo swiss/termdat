@@ -91,6 +91,7 @@
   "unsavedChanges.save": "Salva modifiche",
   "field.deleted": "Eliminata",
   "common.delete": "Elimina",
+  "common.clear": "Cancella l'immissione",
   "search.result.deleted.successTitle": "Scheda eliminata",
   "search.result.deleted.successMessage": "La scheda è stata contrassegnata come \"eliminata\".",
   "search.extended.collections": "Raccolte terminologiche",

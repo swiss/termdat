@@ -186,7 +186,8 @@ export class EntryFormComponent implements OnInit, OnDestroy {
                         collections.push(this._formEntry.collection);
                     }
 
-                    if (!this._formEntry?.collection.active && this._formEntry?.collection) {
+                    // A new entry knows only the id of the default collection, without its active flag.
+                    if (this._formEntry?.collection?.active === false) {
                         this._formEntry.collection.name += ` (${this.translateService.instant('field.inactive')})`;
                         collections.push(this._formEntry.collection);
                     }

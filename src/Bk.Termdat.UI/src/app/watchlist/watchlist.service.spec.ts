@@ -109,6 +109,17 @@ describe('WatchlistService', () => {
         });
 
         it.each([
+            [[2], '1,2,3'],
+            [[3, 4, 4], '1,2,3,4'],
+        ])('should add only ids not yet in the watchlist', (idsToAdd: number[], expected: string) => {
+            localStorageMock.getItem.mockReturnValue('1,2,3');
+
+            service.add(...idsToAdd);
+
+            expect(localStorageMock.setItem).toHaveBeenCalledWith(watchlistLocalStorageName, expected);
+        });
+
+        it.each([
             [[1], '2,3'],
             [[1, 2, 2, 5], '3'],
             [[9999, 1234567890], '1,2,3,1'],

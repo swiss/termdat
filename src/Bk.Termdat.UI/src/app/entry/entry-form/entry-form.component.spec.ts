@@ -233,7 +233,8 @@ describe('EntryFormComponent', () => {
             status: Status.InProgress,
             reliability: Reliability.FirstDraft,
             office: {id: 1} as OfficeSummary,
-            collection: {id: 1, active: true} as CollectionSummary,
+            // EntryCreateComponent knows only the id of the configured default collection.
+            collection: {id: 1} as CollectionSummary,
             lenochClassifications: [{id: 1} as LenochClassificationSummary],
             relatedCollections: [{id: 1, active: true} as CollectionSummary],
             glossaries: [{id: 1} as GlossarySummary],
@@ -1064,21 +1065,28 @@ describe('EntryFormComponent', () => {
             expect(component._formEntry!.collection.id).toBe(1);
         });
 
-        it('should not add default collection to selectable collections and select first entry when is not contained in provided collections', () => {
-            const updatedCollections = [
-                {id: 2, name: 'Collection2', code: 'COL2'} as CollectionSummary,
-                {id: 3, name: 'Collection3', code: 'COL3'} as CollectionSummary,
-            ];
-            fixture.componentRef.setInput('formEntry', formEntryWithDefaultCollectionId);
-            collectionServiceMock.getModificationCollections.mockReturnValue(of(updatedCollections));
+        it.each([
+            {selectable: false, expectedCollectionId: 2},
+            {selectable: true, expectedCollectionId: 1},
+        ])(
+            'should neither mark as inactive nor add the default collection of a new entry (selectable: $selectable)',
+            async ({selectable, expectedCollectionId}) => {
+                const modificationCollections = [
+                    ...(selectable ? [{id: 1, name: 'Collection1', code: 'COL1', active: true} as CollectionSummary] : []),
+                    {id: 2, name: 'Collection2', code: 'COL2', active: true} as CollectionSummary,
+                    {id: 3, name: 'Collection3', code: 'COL3', active: true} as CollectionSummary,
+                ];
+                fixture.componentRef.setInput('formEntry', formEntryWithDefaultCollectionId);
+                // A copy: the component adds to the array it receives.
+                collectionServiceMock.getModificationCollections.mockReturnValue(of([...modificationCollections]));
 
-            langChangeSubject.next(true);
+                langChangeSubject.next(true);
+                await fixture.whenStable();
 
-            expect(component.collections()).toHaveLength(2);
-            expect(component.collections()).toContainEqual(updatedCollections[0]);
-            expect(component.collections()).toContainEqual(updatedCollections[1]);
-            expect(component._formEntry!.collection.id).toBe(2);
-        });
+                expect(component.collections()).toEqual(modificationCollections);
+                expect(component._formEntry!.collection.id).toBe(expectedCollectionId);
+            }
+        );
 
         it('should add glossaries to selectable glossaries whenever assigned glossary is not contained in provided glossaries', () => {
             const existingGlossaries = [

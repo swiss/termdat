@@ -100,6 +100,20 @@ describe('MultiEditConceptSystemComponent', () => {
         expect(component.collectionId).toBe(4);
     });
 
+    it.each([
+        {state: undefined, description: 'without state'},
+        {state: {ids: [], collectionId: 4}, description: 'without ids'},
+        {state: {ids: [1, 2, 3]}, description: 'without collection'},
+    ])('should go back to the watchlist without loading concept system positions when opened $description', ({state}) => {
+        vi.clearAllMocks();
+        locationMock.getState.mockReturnValue(state);
+
+        TestBed.createComponent(MultiEditConceptSystemComponent).detectChanges();
+
+        expect(routerMock.navigate).toHaveBeenCalledWith(['watchlist']);
+        expect(entryServiceMock.getConceptSystemPositions).not.toHaveBeenCalled();
+    });
+
     it('should load concept system position list', () => {
         expect(component.conceptSystemPositions().length).toBe(2);
     });
