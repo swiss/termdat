@@ -1,4 +1,4 @@
-import {AsyncPipe, NgClass} from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {
     AfterViewInit,
     ChangeDetectionStrategy,
@@ -69,7 +69,6 @@ export type SearchForm = FormGroup<{
     styleUrls: ['./search-form.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        NgClass,
         ReactiveFormsModule,
         MatFormField,
         MatLabel,

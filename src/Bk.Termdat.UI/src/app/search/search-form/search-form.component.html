@@ -1,4 +1,4 @@
-<div class="layout" [ngClass]="{'no-results': !results()?.length}">
+<div class="layout" [class]="{'no-results': !results()?.length}">
     <!-- Search header -->
     <header class="search-header">
         @if (form) {
@@ -74,7 +74,7 @@
                                 mat-button
                                 obButton="secondary"
                                 (click)="toggleExtendedSearch()"
-                                [ngClass]="{active: extendedSearchDirty()}"
+                                [class]="{active: extendedSearchDirty()}"
                                 [attr.aria-label]="'search.criteria.extendSearch' | translate"
                                 matBadge="✓"
                                 matBadgeColor="primary"
@@ -95,7 +95,7 @@
     <!-- Results -->
     <ob-column-layout class="ob-full-height" left="CLOSED" right="NONE">
         <div column-left-content>
-            <div class="result-header" [ngClass]="{'has-watchlist-menu': (isAuthenticated$ | async)}">
+            <div class="result-header" [class]="{'has-watchlist-menu': (isAuthenticated$ | async)}">
                 <mat-paginator
                     [length]="resultLength() || 0"
                     [pageSize]="pagination().pageSize"
@@ -142,7 +142,7 @@
         </div>
         <div column-main-content class="content">
             <!-- Extended search -->
-            <td-search-form-extended class="extended-search" (searched)="search()" [form]="extendedSearchForm" [ngClass]="{hidden: !extendSearch()}" />
+            <td-search-form-extended class="extended-search" (searched)="search()" [form]="extendedSearchForm" [class]="{hidden: !extendSearch()}" />
 
             @if (!hasSearched() && !currentEntry() && !isEntryRoute()) {
                 <section class="news-list">

@@ -1,4 +1,3 @@
-import {NgClass} from '@angular/common';
 import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
 import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
@@ -36,7 +35,6 @@ import {EntryDetailComponent} from './entry-detail/entry-detail.component';
         ObAlertComponent,
         EntryHeaderComponent,
         EntryDetailComponent,
-        NgClass,
         TranslatePipe,
     ],
 })
@@ -80,7 +78,7 @@ export class EntryDetailFormComponent implements OnInit, OnDestroy {
             this.translateService.onLangChange.pipe(switchMap(() => of(this.currentEntry()?.id ?? 0))),
             // This observable is used to reload the current entry, since filters for languages could have changed when search button is pressed
             // Reason: Angular does not re-emit on paramMap if the parameter has not changed on .navigate()
-            this.entryService.entrySelected$.pipe(filter((id: number) => !!this.currentEntry() && this.currentEntry()!.id === id))
+            this.entryService.entrySelected$.pipe(filter((id: number) => this.currentEntry()?.id === id))
         )
             .pipe(
                 takeUntil(this.unsubscribe),

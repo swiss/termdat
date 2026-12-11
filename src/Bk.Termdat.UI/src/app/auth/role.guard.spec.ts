@@ -65,12 +65,12 @@ describe('RoleGuard', () => {
         const result = guard.canActivate(routeMock, stateMock) as Observable<boolean>;
         let emitted = false;
 
-        const value$ = firstValueFrom(result.pipe(tap(() => (emitted = true))));
+        const valuePromise = firstValueFrom(result.pipe(tap(() => (emitted = true))));
 
         expect(emitted).toBe(false);
         authCompletedSubject.next(true);
 
-        const value = await value$;
+        const value = await valuePromise;
         expect(value).toBe(true);
         expect(routerMock.createUrlTree).not.toHaveBeenCalled();
     });

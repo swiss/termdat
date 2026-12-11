@@ -41,7 +41,7 @@
         }
         @if (entry.collection) {
             <p class="title">{{ 'field.collection' | translate }}</p>
-            <p [ngClass]="{obsolete: entry.collection.isObsolete}">
+            <p [class]="{obsolete: entry.collection.isObsolete}">
                 {{ entry.collection.code }} - {{ entry.collection.name }}&nbsp;&nbsp;
                 @if (!entry.collection.active) {
                     <span class="collectionInactive">{{ 'field.inactive' | translate }}</span>
@@ -68,7 +68,7 @@
         }
         <p class="title">{{ 'field.status' | translate }}</p>
         <p>
-            <span class="chip" [ngClass]="{status: !isMainOffice(), validated: isValidated() && isMainOffice(), pending: !isValidated() && isMainOffice()}">
+            <span class="chip" [class]="{status: !isMainOffice(), validated: isValidated() && isMainOffice(), pending: !isValidated() && isMainOffice()}">
                 {{ 'field.status.' + statusName() | translate }}
             </span>
         </p>
@@ -91,7 +91,7 @@
             <dl>
                 <dt>{{ 'field.relatedCollections' | translate }}</dt>
                 @for (collection of entry.relatedCollections; track collection.id) {
-                    <dd [ngClass]="{obsolete: collection.isObsolete}">{{ collection.code }} - {{ collection.name }}</dd>
+                    <dd [class]="{obsolete: collection.isObsolete}">{{ collection.code }} - {{ collection.name }}</dd>
                 }
             </dl>
         }

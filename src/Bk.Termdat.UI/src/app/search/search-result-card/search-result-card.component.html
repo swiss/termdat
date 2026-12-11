@@ -1,6 +1,6 @@
 <div
     class="result"
-    [ngClass]="{
+    [class]="{
         deleted: result.deleted,
         validated: isValidated && isMainOffice,
         pending: !isValidated && isMainOffice,
@@ -27,7 +27,7 @@
         <ul>
             @for (term of result.terms; track $index) {
                 <li
-                    [ngClass]="{
+                    [class]="{
                         obsolete: term.isObsolete,
                         rare: term.isRare,
                         avoid: term.shouldAvoid,

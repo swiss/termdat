@@ -1,4 +1,4 @@
-import {AsyncPipe, NgClass} from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {EventEmitter, ProviderToken, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
@@ -219,7 +219,6 @@ describe('SearchFormComponent', () => {
                 MockComponent(SearchFormExtendedComponent),
                 MockComponent(SelectAllComponent),
                 MockDirectives(RouterLink),
-                NgClass,
                 AsyncPipe,
             ],
             providers: [

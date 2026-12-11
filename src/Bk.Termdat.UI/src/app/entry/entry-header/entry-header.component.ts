@@ -1,5 +1,5 @@
 import {Clipboard} from '@angular/cdk/clipboard';
-import {DatePipe, NgClass} from '@angular/common';
+import {DatePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, Inject, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -27,7 +27,7 @@ import {ReferencedByListComponent} from './referenced-by-list/referenced-by-list
     templateUrl: './entry-header.component.html',
     styleUrls: ['./entry-header.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatIconButton, ObButtonDirective, MatTooltip, MatIcon, NgClass, PictureMetadataComponent, ReferencedByListComponent, TranslatePipe, DatePipe],
+    imports: [MatIconButton, ObButtonDirective, MatTooltip, MatIcon, PictureMetadataComponent, ReferencedByListComponent, TranslatePipe, DatePipe],
 })
 export class EntryHeaderComponent implements OnInit, OnDestroy {
     @Input() set entryDetail(entry: EntryDetail | undefined) {

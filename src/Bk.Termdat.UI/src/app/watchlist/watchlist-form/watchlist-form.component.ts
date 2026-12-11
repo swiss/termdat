@@ -1,5 +1,5 @@
 import {SelectionModel} from '@angular/cdk/collections';
-import {AsyncPipe, NgClass} from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
@@ -68,7 +68,6 @@ import {WatchlistExtendedEntry} from '../WatchlistExtendedEntry';
         MatCell,
         MatSortHeader,
         RouterLink,
-        NgClass,
         MatHeaderRowDef,
         MatHeaderRow,
         MatRowDef,
@@ -129,7 +128,7 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
     // The selection also changes after a reload, so the template reads it through a signal.
     readonly selectedEntries = signal<WatchlistExtendedEntry[]>([]);
     readonly hasSelection = computed(() => this.selectedEntries().length > 0);
-    private readonly selectedEntrySet = computed(() => new Set(this.selectedEntries()));
+    readonly selectedEntrySet = computed(() => new Set(this.selectedEntries()));
     private readonly reload = new Subject<void>();
     private readonly filterSubject = new Subject<string>();
     private readonly unsubscribe = new Subject<void>();
@@ -251,10 +250,6 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
 
     clearFilter(): void {
         this.filterSubject.next('');
-    }
-
-    isSelected(row: WatchlistExtendedEntry): boolean {
-        return this.selectedEntrySet().has(row);
     }
 
     masterToggle(): void {

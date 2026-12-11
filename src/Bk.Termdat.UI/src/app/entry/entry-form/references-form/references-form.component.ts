@@ -1,4 +1,3 @@
-import {NgClass} from '@angular/common';
 import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {FormArray} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
@@ -12,7 +11,7 @@ import {createReferenceForm, ReferenceForm} from './reference-form';
     templateUrl: './references-form.component.html',
     styleUrls: ['./references-form.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [NgClass, ReferenceEntryComponent, TranslatePipe],
+    imports: [ReferenceEntryComponent, TranslatePipe],
 })
 export class ReferencesFormComponent implements OnInit {
     REFERENCE_ENTRY_MODE = ReferenceEntryMode;

@@ -68,6 +68,7 @@ export class AppComponent implements OnInit {
     currentYear = new Date().getFullYear();
 
     readonly isAuthenticated = signal(false);
+    readonly applicationVersion: Signal<string | undefined>;
     userName$: Observable<string>;
 
     readonly helpLinks: I18nLinks = {
@@ -187,9 +188,10 @@ export class AppComponent implements OnInit {
         dateAdapter: DateAdapter<Date>,
         readonly configService: ConfigsService
     ) {
+        this.applicationVersion = informationService.applicationVersion;
         // Oblique sets the language during app initialization, before this subscription: start from the current language.
         this.currentLanguage = toSignal(translateService.onLangChange.pipe(map(event => event.lang)), {initialValue: currentLang(translateService)});
-        dateAdapter.setLocale(`${currentLang(translateService)}`);
+        dateAdapter.setLocale(currentLang(translateService));
 
         translateService.onLangChange.subscribe(data => {
             dateAdapter.setLocale(`${data.lang}`);
@@ -282,10 +284,6 @@ export class AppComponent implements OnInit {
             }
             this.navigation.set(navigation);
         });
-    }
-
-    applicationVersion(): string | undefined {
-        return this.informationService.applicationVersion();
     }
 
     login() {

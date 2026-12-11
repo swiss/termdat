@@ -4,7 +4,7 @@
         @if (this.form.controls.head) {
             <mat-expansion-panel
                 [expanded]="true"
-                [ngClass]="{
+                [class]="{
                     invalid:
                         (headForm.invalid &&
                             !!(
@@ -187,7 +187,7 @@
                 @for (formLanguage of languageForms(); track formLanguage.controls.languageId.value; let i = $index) {
                     <mat-expansion-panel
                         [formGroupName]="i"
-                        [ngClass]="{invalid: formLanguage.touched && (formLanguage.invalid || languages.errors?.language)}"
+                        [class]="{invalid: formLanguage.touched && (formLanguage.invalid || languages.errors?.language)}"
                         [expanded]="true"
                     >
                         <mat-expansion-panel-header>

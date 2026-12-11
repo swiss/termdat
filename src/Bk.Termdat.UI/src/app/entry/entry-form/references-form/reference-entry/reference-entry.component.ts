@@ -84,7 +84,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
     private readonly unsubscribe = new Subject<void>();
 
     /** `setupForm` adds the control before anything reads it. */
-    protected get entryIdControl() {
+    private get entryIdControl() {
         return this.form.controls.entryId!;
     }
 

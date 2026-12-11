@@ -20,9 +20,9 @@ import {Status} from 'api/Status';
 import {catchError, EMPTY, forkJoin, merge, of, Subject, switchMap, takeUntil, tap} from 'rxjs';
 import {CollectionService} from '../../administration/collection/collection.service';
 import {GlossaryService} from '../../administration/glossary/glossary.service';
-import {toAdminInfos} from '../../entry/entry-form/entry-form.service';
 import {EntryService} from '../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
+import {toAdminInfos} from '../../shared/admin-infos';
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
 import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent, ChiplistAutocompleteValue} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
@@ -34,7 +34,7 @@ import {ErrorService} from '../../shared/error.service';
 import {FileSizePipe} from '../../shared/file-size.pipe';
 import {toCodeNameLabel} from '../../shared/LabelFormat';
 import {Option} from '../../shared/Option';
-import {createSubjectFormArray, SubjectFormArray} from '../../shared/subject-form/subject-form';
+import {createSubjectFormArray, SubjectFormArray, toDomainIds} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {FileImportErrorComponent} from './file-import-error/file-import-error.component';
 import {FileImportUploadComponent} from './file-import-upload/file-import-upload.component';
@@ -202,7 +202,7 @@ export class FileImportComponent implements OnInit, OnDestroy {
             comment: importData.comment,
 
             subjectIds: importData.subjectDomains.map(sub => sub.subject),
-            domainIds: importData.subjectDomains.flatMap(sub => sub.domains),
+            domainIds: toDomainIds(importData.subjectDomains),
             glossaryIds: importData.glossaries,
             adminInfos: toAdminInfos(importData.adminInfos),
 

@@ -4,5 +4,5 @@ import {TranslateService} from '@ngx-translate/core';
 export const DEFAULT_LANGUAGE = 'de';
 
 export function currentLang(translateService: TranslateService): string {
-    return translateService.getCurrentLang() ?? DEFAULT_LANGUAGE;
+    return translateService.getCurrentLang() || DEFAULT_LANGUAGE;
 }

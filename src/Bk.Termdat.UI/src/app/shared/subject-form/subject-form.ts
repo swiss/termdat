@@ -12,6 +12,11 @@ export type SubjectFormArray = FormArray<SubjectForm>;
 /** Raw value of one row; `subjectFormArray.getRawValue()` returns `SubjectFormValue[]`. */
 export type SubjectFormValue = ReturnType<SubjectForm['getRawValue']>;
 
+/** The domain ids of all rows, as the API expects them; a row without domains adds none. */
+export function toDomainIds(rows: SubjectFormValue[]): number[] {
+    return rows.flatMap(row => row.domains ?? []);
+}
+
 /**
  * Creates an empty array for `td-subject-form`.
  * Pass the same `required` as the `[required]` input of the component: when true, the array needs at least one row.

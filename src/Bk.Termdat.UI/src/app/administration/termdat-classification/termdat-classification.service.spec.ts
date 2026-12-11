@@ -37,13 +37,13 @@ describe('TermdatClassificationService', () => {
             {id: 2, name: 'Test Name 2', domains: []},
         ];
 
-        const response$ = firstValueFrom(service.getSubjects());
+        const responsePromise = firstValueFrom(service.getSubjects());
 
         const req = httpMock.expectOne({method: 'GET', url: '/api/subjects'});
 
         req.flush(data);
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response).toHaveLength(2);
     });
@@ -71,14 +71,14 @@ describe('TermdatClassificationService', () => {
             ],
         };
 
-        const result$ = firstValueFrom(service.getSubjectDetails());
+        const resultPromise = firstValueFrom(service.getSubjectDetails());
 
         const req = httpMock.expectOne(`/api/subjects/details`);
         expect(req.request.method).toBe('GET');
 
         req.flush([detailMock]);
 
-        const result: TermdatClassificationDetail[] = await result$;
+        const result: TermdatClassificationDetail[] = await resultPromise;
         expect(result).toBeDefined();
         expect(result).toHaveLength(2);
         const [tClassificationSubject, tClassifacation] = result;
@@ -103,13 +103,13 @@ describe('TermdatClassificationService', () => {
             domains: [],
         };
 
-        const response$ = firstValueFrom(service.getSubject(2));
+        const responsePromise = firstValueFrom(service.getSubject(2));
 
         const req = httpMock.expectOne({method: 'GET', url: '/api/subjects/2'});
 
         req.flush(data);
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response.id).toEqual(2);
         expect(response.descriptionDe).toEqual(data.descriptionDe);
         expect(response.descriptionFr).toEqual(data.descriptionFr);
@@ -137,7 +137,7 @@ describe('TermdatClassificationService', () => {
             ],
         };
 
-        const response$ = firstValueFrom(service.createSubject(data));
+        const responsePromise = firstValueFrom(service.createSubject(data));
 
         const req = httpMock.expectOne({method: 'POST', url: `/api/subjects`});
 
@@ -152,7 +152,7 @@ describe('TermdatClassificationService', () => {
             modifiedBy: 'user@test.ch',
         });
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response.id).toEqual(42);
         expect(response.name).toEqual(data.descriptionDe);
@@ -172,7 +172,7 @@ describe('TermdatClassificationService', () => {
             domains: [],
         };
 
-        const response$ = firstValueFrom(service.updateSubject(data));
+        const responsePromise = firstValueFrom(service.updateSubject(data));
 
         const req = httpMock.expectOne({method: 'PUT', url: `/api/subjects/${data.id}`});
 
@@ -187,7 +187,7 @@ describe('TermdatClassificationService', () => {
             domains: [],
         });
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response.id).toEqual(data.id);
         expect(response.name).toEqual(data.descriptionDe);
@@ -229,13 +229,13 @@ describe('TermdatClassificationService', () => {
             },
         ];
 
-        const response$ = firstValueFrom(service.getDomainLanguageDescriptions());
+        const responsePromise = firstValueFrom(service.getDomainLanguageDescriptions());
 
         const req = httpMock.expectOne({method: 'GET', url: '/api/domains/descriptions'});
 
         req.flush(data);
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response).toHaveLength(3);
     });
@@ -250,7 +250,7 @@ describe('TermdatClassificationService', () => {
             descriptionIt: 'IT Domain Description 200',
         };
 
-        const response$ = firstValueFrom(service.updateDomain(data));
+        const responsePromise = firstValueFrom(service.updateDomain(data));
 
         const req = httpMock.expectOne({method: 'PUT', url: `/api/domains/${data.id}`});
 
@@ -265,7 +265,7 @@ describe('TermdatClassificationService', () => {
             modifiedBy: 'user@test.ch',
         });
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response.id).toEqual(data.id);
         expect(response.subjectId).toEqual(-1);

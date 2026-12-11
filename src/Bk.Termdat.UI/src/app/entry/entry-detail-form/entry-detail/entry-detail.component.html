@@ -5,7 +5,7 @@
             @for (translatedEntry of detail.value; track translatedEntry.id) {
                 <div
                     class="section"
-                    [ngClass]="{
+                    [class]="{
                         obsolete: translatedEntry.isObsolete,
                         rare: translatedEntry.isRare,
                         avoid: translatedEntry.shouldAvoid,

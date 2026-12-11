@@ -1,6 +1,5 @@
 import {moveItemInArray} from '@angular/cdk/drag-drop';
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
-import {NgClass} from '@angular/common';
 import {afterNextRender, ChangeDetectionStrategy, Component, Injector, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {FormArray, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
@@ -30,6 +29,7 @@ import {catchError, distinctUntilChanged, first, map, switchMap, takeUntil, tap}
 import {CollectionService} from '../../administration/collection/collection.service';
 import {GlossaryService} from '../../administration/glossary/glossary.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
+import {toAdminInfos} from '../../shared/admin-infos';
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
 import {Option as AutocompleteOption} from '../../shared/autocomplete/Option';
 import {Chip} from '../../shared/chiplist-autocomplete/Chip';
@@ -39,7 +39,7 @@ import {ErrorService} from '../../shared/error.service';
 import {toCodeNameLabel} from '../../shared/LabelFormat';
 import {LanguageService} from '../../shared/language.service';
 import {Option} from '../../shared/Option';
-import {SubjectFormArray} from '../../shared/subject-form/subject-form';
+import {SubjectFormArray, toDomainIds} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {EntryService} from '../entry.service';
 import {AddLanguageDialogComponent} from './add-language-dialog/add-language-dialog.component';
@@ -48,7 +48,7 @@ import {PictureForm} from './entry-form-picture/picture-form';
 import {PictureChange} from './entry-form-picture/PictureChange';
 import {EntryFormSynonymComponent} from './entry-form-synonym/entry-form-synonym.component';
 import {SynonymMoveDirection} from './entry-form-synonym/SynonymMoveDirection';
-import {EntryForm, EntryFormService, EntryHeadForm, EntryLanguageForm, EntryLanguagesFormArray, getAdminInfoIds, toAdminInfos} from './entry-form.service';
+import {EntryForm, EntryFormService, EntryHeadForm, EntryLanguageForm, EntryLanguagesFormArray, getAdminInfoIds} from './entry-form.service';
 import {ExternalLinkForm} from './external-links-form/external-link-form';
 import {ExternalLinksFormComponent} from './external-links-form/external-links-form.component';
 import {ReferenceForm} from './references-form/reference-form';
@@ -65,7 +65,6 @@ import {SourceTemplateDefaults} from './source-templates/SourceTemplateDefaults'
         ReactiveFormsModule,
         MatAccordion,
         MatExpansionPanel,
-        NgClass,
         MatExpansionPanelHeader,
         MatExpansionPanelTitle,
         MatBadge,
@@ -381,7 +380,7 @@ export class EntryFormComponent implements OnInit, OnDestroy {
             collectionId: head.collection ?? null,
             lenochClassificationIds: head.lenochClassifications,
             subjectIds: head.subjectDomains.map(sub => sub.subject),
-            domainIds: head.subjectDomains.flatMap(sub => sub.domains),
+            domainIds: toDomainIds(head.subjectDomains),
             relatedCollectionIds: head.relatedCollections,
             glossaryIds: head.glossaries,
             adminInfos: toAdminInfos(head.adminInfos),

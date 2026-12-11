@@ -1,6 +1,5 @@
 import {Injectable} from '@angular/core';
 import {FormArray, FormBuilder, FormControl, FormGroup, ValidatorFn, Validators} from '@angular/forms';
-import {AdminInfoSummary} from 'api/AdminInfoSummary';
 import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
 import {EntryModificationDetail} from 'api/EntryModificationDetail';
 import {EntryModificationLanguageDetail} from 'api/EntryModificationLanguageDetail';
@@ -89,20 +88,6 @@ export function getAdminInfoIds(entry?: EntryModificationDetail): number[] {
     return entry?.adminInfos?.flatMap(adminInfo => (adminInfo.id === undefined ? [] : [adminInfo.id])) ?? [];
 }
 
-/** Maps the chips of an admin info control to the API model; ids that no chip replaced yet are left out. */
-export function toAdminInfos(value: ChiplistAutocompleteInputValue): AdminInfoSummary[] {
-    return (
-        value
-            ?.filter(info => typeof info === 'object')
-            .map(info => {
-                return {
-                    id: info.value ?? undefined,
-                    code: info.displayText,
-                } as AdminInfoSummary;
-            }) ?? []
-    );
-}
-
 @Injectable({
     providedIn: 'root',
 })
@@ -155,7 +140,6 @@ export class EntryFormService {
         );
     }
 
-    /** Adds the head and an empty picture group to the form and returns the head. */
     setupHeadForm(form: EntryForm, formEntry?: EntryModificationDetail): EntryHeadForm {
         const lenochClassifications = formEntry?.lenochClassifications?.map(lc => lc.id) ?? [];
         const relatedCollections = formEntry?.relatedCollections?.map(col => col.id) ?? [];

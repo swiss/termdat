@@ -1,4 +1,4 @@
-import {AsyncPipe, NgClass} from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, Input, OnDestroy, signal} from '@angular/core';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatTooltip} from '@angular/material/tooltip';
@@ -17,7 +17,7 @@ import {WatchlistService} from '../../watchlist/watchlist.service';
     templateUrl: './search-result-card.component.html',
     styleUrls: ['./search-result-card.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLinkActive, NgClass, MatCheckbox, MatTooltip, AsyncPipe, TranslatePipe],
+    imports: [RouterLinkActive, MatCheckbox, MatTooltip, AsyncPipe, TranslatePipe],
 })
 export class SearchResultCardComponent implements OnDestroy {
     readonly separator = ' — ';

@@ -23,7 +23,7 @@ import {ExtendedSearchFiltersService} from '../../search/extended-search-filters
 import {AutocompleteComponent, AutocompleteValue} from '../../shared/autocomplete/autocomplete.component';
 import {ErrorService} from '../../shared/error.service';
 import {Option} from '../../shared/Option';
-import {createSubjectFormArray, SubjectFormArray} from '../../shared/subject-form/subject-form';
+import {createSubjectFormArray, SubjectFormArray, toDomainIds} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {WatchlistService} from '../watchlist.service';
 
@@ -157,10 +157,6 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
         }
     }
 
-    get subjectDomains(): SubjectFormArray {
-        return this.form.controls.subjectDomains;
-    }
-
     getFormEntry(): EntryHeaderModification {
         const formValues = this.form.getRawValue();
 
@@ -172,7 +168,7 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
             collectionId: formValues.collection ?? null,
             replaceSubjects: formValues.replaceSubjects ?? false,
             subjectIds: formValues.subjectDomains.map(sub => sub.subject),
-            domainIds: formValues.subjectDomains.flatMap(sub => sub.domains ?? []),
+            domainIds: toDomainIds(formValues.subjectDomains),
         };
     }
 }

@@ -74,7 +74,8 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
 
     readonly collectionOptions = signal<Option[]>([]);
 
-    form: ConceptSystemForm;
+    readonly form: ConceptSystemForm;
+    readonly positions: FormArray<ConceptSystemPositionForm>;
 
     private readonly unsubscribe = new Subject<void>();
 
@@ -91,6 +92,7 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
             collectionId: this.formBuilder.control<number | null>(null),
             positions: this.formBuilder.array<ConceptSystemPositionForm>([]),
         });
+        this.positions = this.form.controls.positions;
     }
 
     ngOnInit(): void {
@@ -116,10 +118,6 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
         this.unsubscribe.complete();
     }
 
-    get positions(): FormArray<ConceptSystemPositionForm> {
-        return this.form.controls.positions;
-    }
-
     save(): void {
         if (this.form.invalid) {
             return;
@@ -129,7 +127,7 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
         const conceptSystem: ConceptSystemModification = {
             id: values.id,
             title: values.title,
-            // Sent as null when no collection is selected; the API answers with a validation error.
+            // SMELL: sent as null when no collection is selected, although the type says number; the API answers with a validation error.
             collectionId: values.collectionId as ConceptSystemModification['collectionId'],
             positions: values.positions.filter(item => item.value.length),
         };

@@ -1,4 +1,3 @@
-import {NgClass} from '@angular/common';
 import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {FormArray, FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
@@ -10,7 +9,7 @@ import {ExternalLinkForm} from './external-link-form';
 
 @Component({
     selector: 'td-external-links-form',
-    imports: [NgClass, ReactiveFormsModule, TranslatePipe, ExternalLinkEntryComponent],
+    imports: [ReactiveFormsModule, TranslatePipe, ExternalLinkEntryComponent],
     templateUrl: './external-links-form.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './external-links-form.component.scss',

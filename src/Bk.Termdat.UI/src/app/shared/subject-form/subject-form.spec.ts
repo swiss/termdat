@@ -1,4 +1,4 @@
-import {createSubjectForm, createSubjectFormArray} from './subject-form';
+import {createSubjectForm, createSubjectFormArray, toDomainIds} from './subject-form';
 
 describe('subject form', () => {
     describe('createSubjectFormArray', () => {
@@ -36,6 +36,18 @@ describe('subject form', () => {
             const form = createSubjectForm(null, [], required);
 
             expect(form.controls.subject.errors).toEqual(errors);
+        });
+    });
+
+    describe('toDomainIds', () => {
+        it('should collect the domains of all rows and skip rows without domains', () => {
+            const domainIds = toDomainIds([
+                {subject: 1, domains: [11, 12]},
+                {subject: 2, domains: null},
+                {subject: 3, domains: [31]},
+            ]);
+
+            expect(domainIds).toEqual([11, 12, 31]);
         });
     });
 });

@@ -1,6 +1,7 @@
 @if (canCreateAndDeleteAndUpdate()) {
-    @if (currentEntry && currentEntry.locked && isAdmin()) {
-        <button mat-button obButton="primary" type="button" (click)="unlock(currentEntry!.id)" tdFocusRemover>
+    @let current = entry();
+    @if (current && current.locked && isAdmin()) {
+        <button mat-button obButton="primary" type="button" (click)="unlock(current.id)" tdFocusRemover>
             {{ 'entry.unlock' | translate }}
         </button>
     }
@@ -16,41 +17,41 @@
             {{ 'search.criteria.newEntry' | translate }}
         </button>
     }
-    @if (currentEntry && currentEntry.canEdit) {
+    @if (current && current.canEdit) {
         <button
             mat-button
             obButton="primary"
             tdFocusRemover
-            [routerLink]="['/search/entry', currentEntry.id, 'copy']"
+            [routerLink]="['/search/entry', current.id, 'copy']"
             [queryParams]="activatedRoute.snapshot.queryParams"
         >
             {{ 'entry.copy' | translate }}
         </button>
     }
-    @if (currentEntry && !currentEntry.locked && currentEntry.canEdit) {
+    @if (current && !current.locked && current.canEdit) {
         <button
             mat-button
             obButton="primary"
             tdFocusRemover
-            [routerLink]="['/search/entry', currentEntry.id, 'update']"
+            [routerLink]="['/search/entry', current.id, 'update']"
             [queryParams]="activatedRoute.snapshot.queryParams"
-            [disabled]="currentEntry.deleted"
+            [disabled]="current.deleted"
         >
             {{ 'common.update' | translate }}
         </button>
     }
-    @if (currentEntry && !currentEntry.locked && currentEntry.canDelete && !currentEntry.deleted) {
-        <button mat-button obButton="primary" type="button" (click)="softDeleteEntry(currentEntry!.id)" tdFocusRemover>
+    @if (current && !current.locked && current.canDelete && !current.deleted) {
+        <button mat-button obButton="primary" type="button" (click)="softDeleteEntry(current.id)" tdFocusRemover>
             {{ 'common.delete' | translate }}
         </button>
     }
-    @if (currentEntry && !currentEntry.locked && currentEntry.canRestore && currentEntry.deleted) {
-        <button mat-button obButton="primary" type="button" (click)="restoreEntry(currentEntry!.id)" tdFocusRemover>
+    @if (current && !current.locked && current.canRestore && current.deleted) {
+        <button mat-button obButton="primary" type="button" (click)="restoreEntry(current.id)" tdFocusRemover>
             {{ 'common.restore' | translate }}
         </button>
     }
-    @if (currentEntry && !currentEntry.locked && currentEntry.canDelete && currentEntry.deleted) {
-        <button mat-button obButton="primary" type="button" (click)="hardDeleteEntry(currentEntry!.id)" tdFocusRemover>
+    @if (current && !current.locked && current.canDelete && current.deleted) {
+        <button mat-button obButton="primary" type="button" (click)="hardDeleteEntry(current.id)" tdFocusRemover>
             {{ 'entry.hardDelete.title' | translate }}
         </button>
     }

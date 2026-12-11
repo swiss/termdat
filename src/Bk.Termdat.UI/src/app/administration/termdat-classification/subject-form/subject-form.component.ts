@@ -71,6 +71,7 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
     @Output() readonly canceled = new EventEmitter<void>();
 
     readonly form: TermdatClassificationSubjectForm;
+    readonly domains: FormArray<TermdatClassificationDomainForm>;
     readonly descriptions$: Observable<LanguageDescription[]>;
 
     constructor(
@@ -86,6 +87,7 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
             descriptionIt: this.formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
             domains: this.formBuilder.array<TermdatClassificationDomainForm>([]),
         });
+        this.domains = this.form.controls.domains;
 
         this.descriptions$ = this.termdatClassificationService.getDomainLanguageDescriptions().pipe(
             catchError(() => of([])),
@@ -98,10 +100,6 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
 
     ngOnChanges(): void {
         this.handleFormState();
-    }
-
-    get domains(): FormArray<TermdatClassificationDomainForm> {
-        return this.form.controls.domains;
     }
 
     toUppercase(event: Event, controlsName: keyof LanguageDescription) {

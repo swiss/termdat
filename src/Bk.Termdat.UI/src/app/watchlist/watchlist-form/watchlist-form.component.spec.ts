@@ -350,8 +350,8 @@ describe('WatchlistFormComponent', () => {
 
         expect(component.hasSelection()).toBe(true);
         expect(component.selectedEntries().map(entry => entry.entryId)).toEqual([2]);
-        expect(component.isSelected(component.dataSource.data[1])).toBe(true);
-        expect(component.isSelected(component.dataSource.data[0])).toBe(false);
+        expect(component.selectedEntrySet().has(component.dataSource.data[1])).toBe(true);
+        expect(component.selectedEntrySet().has(component.dataSource.data[0])).toBe(false);
     });
 
     it('should show the role specific actions after the roles were loaded', () => {

@@ -1,5 +1,4 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
-import {NgClass} from '@angular/common';
 import {ChangeDetectionStrategy, Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, ValidatorFn} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
@@ -27,7 +26,6 @@ import {PictureChange} from './PictureChange';
     styleUrls: ['./entry-form-picture.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        NgClass,
         MatButton,
         ObButtonDirective,
         MatIcon,

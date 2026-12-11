@@ -5,6 +5,7 @@ import {MatError, MatLabel} from '@angular/material/form-field';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
+import {toAdminInfos} from '../../shared/admin-infos';
 import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
 import {ErrorService} from '../../shared/error.service';
@@ -34,26 +35,14 @@ export class MultiEditChipInputComponent {
     constructor(public readonly errorService: ErrorService) {}
 
     add() {
-        this.addEvent.emit(this.selectedAdminInfos());
+        this.addEvent.emit(toAdminInfos(this.form.controls.multiSelect.value));
     }
 
     set() {
-        this.setEvent.emit(this.selectedAdminInfos());
+        this.setEvent.emit(toAdminInfos(this.form.controls.multiSelect.value));
     }
 
     remove() {
         this.removeEvent.emit();
-    }
-
-    private selectedAdminInfos(): AdminInfoSummary[] {
-        return (
-            this.form.controls.multiSelect.value?.map(
-                info =>
-                    ({
-                        id: info.value ?? undefined,
-                        code: info.displayText,
-                    }) as AdminInfoSummary
-            ) ?? []
-        );
     }
 }

@@ -1,5 +1,5 @@
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
-import {AsyncPipe, NgClass} from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, DoCheck, ElementRef, Input, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
 import {
     AbstractControl,
@@ -53,7 +53,6 @@ export type ChiplistAutocompleteInputValue = (Chip | ChipValue)[] | null;
         MatChipInput,
         MatAutocomplete,
         MatOption,
-        NgClass,
         MatError,
         AsyncPipe,
     ],

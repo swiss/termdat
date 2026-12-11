@@ -90,7 +90,6 @@ function spyOnDownload() {
     const createObjectURL = vi.spyOn(URL, 'createObjectURL');
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     return {
-        count: () => click.mock.calls.length,
         fileName: () => (click.mock.contexts[0] as HTMLAnchorElement).download,
         content: () => (createObjectURL.mock.calls[0][0] as Blob).text(),
     };

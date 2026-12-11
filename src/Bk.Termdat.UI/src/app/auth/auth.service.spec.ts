@@ -172,13 +172,13 @@ describe('AuthService', () => {
         });
 
         it('should emit on authCompleted$ once checkAuth finishes', async () => {
-            const completed$ = firstValueFrom(service.authCompleted$);
+            const completedPromise = firstValueFrom(service.authCompleted$);
 
             service.checkAuth().subscribe();
             const req = httpTestingController.expectOne('/auth/user');
             req.flush({isAuthenticated: false, claims: []});
 
-            const completed = await completed$;
+            const completed = await completedPromise;
             expect(completed).toBe(true);
         });
     });

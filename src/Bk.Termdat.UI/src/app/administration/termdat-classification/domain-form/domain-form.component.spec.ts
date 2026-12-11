@@ -116,56 +116,56 @@ describe('TermdatClassificationDomainFormComponent', () => {
     });
 
     it('should filter de-descriptions', async () => {
-        const values$ = firstValueFrom(component.filteredDescriptionsDe$.pipe(skip(1)));
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsDe$.pipe(skip(1)));
 
         component.form.controls.descriptionDe.patchValue('de_a');
 
-        const values = await values$;
+        const values = await valuesPromise;
         expect(values).toEqual(['de_a']);
     });
 
     it('should filter fr-descriptions', async () => {
-        const values$ = firstValueFrom(component.filteredDescriptionsFr$.pipe(skip(1)));
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsFr$.pipe(skip(1)));
 
         component.form.controls.descriptionFr.patchValue('');
 
-        const values = await values$;
+        const values = await valuesPromise;
         expect(values).toEqual(['fr_a', 'fr_b', 'fr_c']);
     });
 
     it('should filter en-descriptions', async () => {
-        const values$ = firstValueFrom(component.filteredDescriptionsEn$.pipe(skip(1)));
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsEn$.pipe(skip(1)));
 
         component.form.controls.descriptionEn.patchValue('en_a');
 
-        const values = await values$;
+        const values = await valuesPromise;
         expect(values).toEqual(['en_a']);
     });
 
     it('should filter rm-descriptions', async () => {
-        const values$ = firstValueFrom(component.filteredDescriptionsRm$.pipe(skip(1)));
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsRm$.pipe(skip(1)));
 
         component.form.controls.descriptionRm.patchValue('rm_');
 
-        const values = await values$;
+        const values = await valuesPromise;
         expect(values).toEqual(['rm_a', 'rm_b', 'rm_c']);
     });
 
     it('should filter it-descriptions', async () => {
-        const values$ = firstValueFrom(component.filteredDescriptionsIt$.pipe(skip(1)));
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsIt$.pipe(skip(1)));
 
         component.form.controls.descriptionIt.patchValue('it_b');
 
-        const values = await values$;
+        const values = await valuesPromise;
         expect(values).toEqual(['it_b']);
     });
 
     it('should show all descriptions after a reset', async () => {
-        const values$ = firstValueFrom(component.filteredDescriptionsDe$.pipe(skip(1)));
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsDe$.pipe(skip(1)));
 
         component.form.controls.descriptionDe.reset();
 
-        const values = await values$;
+        const values = await valuesPromise;
         expect(values).toEqual(['de_a', 'de_b', 'de_c']);
     });
 });

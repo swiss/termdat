@@ -149,7 +149,7 @@
                     <mat-checkbox
                         (click)="$event.stopPropagation()"
                         (change)="toggleRow(row)"
-                        [checked]="isSelected(row)"
+                        [checked]="selectedEntrySet().has(row)"
                         [matTooltip]="'watchlist.select' | translate"
                         [matTooltipDisabled]="row.locked"
                         matTooltipPosition="right"
@@ -233,7 +233,7 @@
                 <td mat-cell *matCellDef="let row" [attr.data-title]="'field.status' | translate">
                     <span
                         class="chip"
-                        [ngClass]="{
+                        [class]="{
                             status: !row.isMainOffice,
                             validated: row.isValidated && row.isMainOffice,
                             pending: !row.isValidated && row.isMainOffice,

@@ -36,13 +36,13 @@ describe('ConceptSystemService', () => {
             positions: [],
         };
 
-        const response$ = firstValueFrom(service.get(2));
+        const responsePromise = firstValueFrom(service.get(2));
 
         const req = httpMock.expectOne({method: 'GET', url: '/api/concept-systems/2'});
 
         req.flush(data);
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toEqual(data);
     });
 
@@ -54,13 +54,13 @@ describe('ConceptSystemService', () => {
             },
         ];
 
-        const response$ = firstValueFrom(service.getConceptSystems());
+        const responsePromise = firstValueFrom(service.getConceptSystems());
 
         const req = httpMock.expectOne({method: 'GET', url: `/api/concept-systems/`});
 
         req.flush(data);
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response).toHaveLength(1);
         expect(response[0].id).toEqual(1);
@@ -75,13 +75,13 @@ describe('ConceptSystemService', () => {
             } as ConceptSystemDetail,
         ];
 
-        const response$ = firstValueFrom(service.getConceptSystemDetails());
+        const responsePromise = firstValueFrom(service.getConceptSystemDetails());
 
         const req = httpMock.expectOne({method: 'GET', url: `/api/concept-systems/details`});
 
         req.flush(data);
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response).toHaveLength(1);
         expect(response[0].created).toBeInstanceOf(Date);
@@ -96,7 +96,7 @@ describe('ConceptSystemService', () => {
             positions: [{value: '1. Test Position'}],
         };
 
-        const response$ = firstValueFrom(service.update(data));
+        const responsePromise = firstValueFrom(service.update(data));
 
         const req = httpMock.expectOne({method: 'PUT', url: `/api/concept-systems/2`});
 
@@ -110,7 +110,7 @@ describe('ConceptSystemService', () => {
             modifiedBy: 'user@test.ch',
         });
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response.id).toEqual(data.id);
         expect(response.title).toEqual(data.title);
@@ -126,7 +126,7 @@ describe('ConceptSystemService', () => {
             positions: [],
         };
 
-        const response$ = firstValueFrom(service.create(data));
+        const responsePromise = firstValueFrom(service.create(data));
 
         const req = httpMock.expectOne({method: 'POST', url: `/api/concept-systems`});
 
@@ -140,7 +140,7 @@ describe('ConceptSystemService', () => {
             modifiedBy: 'user@test.ch',
         });
 
-        const response = await response$;
+        const response = await responsePromise;
         expect(response).toBeDefined();
         expect(response.id).toEqual(7);
         expect(response.title).toEqual(data.title);

@@ -64,7 +64,7 @@
             </mat-form-field>
         </div>
 
-        <td-subject-form [formArray]="subjectDomains" [required]="false" />
+        <td-subject-form [formArray]="form.controls.subjectDomains" [required]="false" />
         <mat-radio-group formControlName="replaceSubjects">
             <mat-radio-button name="add" [value]="false">{{ 'entry.editHeaderDataMandatoryFields.add' | translate }}</mat-radio-button>
             <mat-radio-button name="replace" [value]="true">{{ 'entry.editHeaderDataMandatoryFields.set' | translate }}</mat-radio-button>

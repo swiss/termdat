@@ -35,7 +35,7 @@
         @if (!hideHeadData()) {
             <td-entry-header class="head-data" [entryDetail]="entry" />
         }
-        <td-entry-detail #details class="result-details" [ngClass]="{'hide-head-data': hideHeadData()}" [entry]="entry" [currentDisplay]="currentDisplay()" />
+        <td-entry-detail #details class="result-details" [class]="{'hide-head-data': hideHeadData()}" [entry]="entry" [currentDisplay]="currentDisplay()" />
     </section>
 }
 @if (!currentEntry()) {

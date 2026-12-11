@@ -27,7 +27,8 @@ export interface FrontendConfig {
     froalaKey: string;
 }
 
-// Read by the master layout; set once the frontend configuration is loaded during app initialization.
+// SMELL: module-level state outside DI. provideObliqueConfiguration takes the banner before the configuration is loaded,
+// so it gets this signal, which ConfigsService sets during app initialization.
 export const frontendBanner = signal<ObIBanner | undefined>(undefined);
 
 @Injectable({providedIn: 'root'})

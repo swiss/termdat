@@ -13,7 +13,6 @@ import {LanguageDescription} from 'api/LanguageDescription';
 import {EMPTY, Observable} from 'rxjs';
 import {map, startWith} from 'rxjs/operators';
 
-/** One domain of a subject, built by the subject form. */
 export type TermdatClassificationDomainForm = FormGroup<{
     id: FormControl<number | null | undefined>;
     subjectId: FormControl<number | null | undefined>;

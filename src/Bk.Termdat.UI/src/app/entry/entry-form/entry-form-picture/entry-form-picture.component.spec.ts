@@ -154,7 +154,7 @@ describe('EntryFormPictureComponent', () => {
         expect(form.dirty).toEqual(false);
         expect(component._picture?.entryId).toBeDefined();
 
-        const value$ = firstValueFrom(component.pictureChanged);
+        const valuePromise = firstValueFrom(component.pictureChanged);
 
         component.deletePicture();
 
@@ -162,7 +162,7 @@ describe('EntryFormPictureComponent', () => {
         expect(form.dirty).toEqual(true);
         expect(component._picture?.entryId).not.toBeDefined();
 
-        const value = await value$;
+        const value = await valuePromise;
         expect(component.error()).toBeUndefined();
         expect(component.loading()).toBeFalsy();
         expect(value).toBeNull();
@@ -173,7 +173,7 @@ describe('EntryFormPictureComponent', () => {
         expect(form.dirty).toEqual(false);
         expect(component._picture).toBeDefined();
 
-        const value$ = firstValueFrom(component.pictureChanged);
+        const valuePromise = firstValueFrom(component.pictureChanged);
 
         component.deletePictureData();
 
@@ -181,7 +181,7 @@ describe('EntryFormPictureComponent', () => {
         expect(form.dirty).toEqual(true);
         expect(component._picture).toBeUndefined();
 
-        const value = await value$;
+        const value = await valuePromise;
         expect(component.error()).toBeUndefined();
         expect(component.loading()).toBeFalsy();
         expect(value).toBeNull();
@@ -196,13 +196,13 @@ describe('EntryFormPictureComponent', () => {
         expect(oldTimestamp).toBeGreaterThan(0);
         expect(component.error()).toBeUndefined();
 
-        const value$ = firstValueFrom(component.pictureChanged);
+        const valuePromise = firstValueFrom(component.pictureChanged);
 
         component.onFileDropped(files);
 
         expect(component.loading()).toEqual(true);
 
-        const value = await value$;
+        const value = await valuePromise;
         expect(component.error()).toBeUndefined();
         expect(component.loading()).toBeFalsy();
         expect(component.timestamp()).toBeGreaterThanOrEqual(oldTimestamp);
@@ -216,7 +216,7 @@ describe('EntryFormPictureComponent', () => {
         expect(oldTimestamp).toBeGreaterThan(0);
         expect(component.error()).toBeUndefined();
 
-        const value$ = firstValueFrom(component.pictureChanged);
+        const valuePromise = firstValueFrom(component.pictureChanged);
 
         component.onFileChange({
             target: {
@@ -226,7 +226,7 @@ describe('EntryFormPictureComponent', () => {
 
         expect(component.loading()).toEqual(true);
 
-        const value = await value$;
+        const value = await valuePromise;
         expect(component.error()).toBeUndefined();
         expect(component.loading()).toBeFalsy();
         expect(component.timestamp()).toBeGreaterThanOrEqual(oldTimestamp);
