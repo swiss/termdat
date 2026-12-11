@@ -1,9 +1,13 @@
 import {Component, ChangeDetectionStrategy} from '@angular/core';
-import {FormControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatInput} from '@angular/material/input';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ConfigsService} from '../../config.service';
+
+export type MailboxForm = FormGroup<{
+    email: FormControl<string | null>;
+}>;
 
 @Component({
     selector: 'td-mailbox',
@@ -13,14 +17,14 @@ import {ConfigsService} from '../../config.service';
     imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, TranslatePipe],
 })
 export class MailboxComponent {
-    form: UntypedFormGroup;
+    form: MailboxForm;
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         readonly configService: ConfigsService
     ) {
         this.form = this.formBuilder.group({
-            email: new FormControl({value: '', disabled: true}),
+            email: this.formBuilder.control<string | null>({value: '', disabled: true}),
         });
 
         this.form.controls.email.setValue(configService.frontendConfig.feedbackEmail);

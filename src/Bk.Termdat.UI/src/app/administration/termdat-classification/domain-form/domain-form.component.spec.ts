@@ -34,12 +34,13 @@ describe('TermdatClassificationDomainFormComponent', () => {
         fixture = TestBed.createComponent(TermdatClassificationDomainFormComponent);
         component = fixture.componentInstance;
         component.form = formBuilder.group({
-            id: {value: undefined, disabled: true},
-            descriptionDe: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionFr: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionEn: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionRm: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionIt: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
+            id: formBuilder.control<number | undefined>({value: undefined, disabled: true}),
+            subjectId: formBuilder.control<number | undefined>({value: undefined, disabled: true}),
+            descriptionDe: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionFr: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionEn: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionRm: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionIt: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
         });
         component.descriptions = [
             {
@@ -157,5 +158,14 @@ describe('TermdatClassificationDomainFormComponent', () => {
 
         const values = await values$;
         expect(values).toEqual(['it_b']);
+    });
+
+    it('should show all descriptions after a reset', async () => {
+        const values$ = firstValueFrom(component.filteredDescriptionsDe$.pipe(skip(1)));
+
+        component.form.controls.descriptionDe.reset();
+
+        const values = await values$;
+        expect(values).toEqual(['de_a', 'de_b', 'de_c']);
     });
 });

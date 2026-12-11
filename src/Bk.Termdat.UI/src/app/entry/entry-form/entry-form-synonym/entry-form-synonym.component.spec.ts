@@ -180,11 +180,11 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should only add selected source template if control exists', () => {
-        expect(component._form.value?.superSource).toBeUndefined();
+        expect('superSource' in component._form.value).toBe(false);
 
         component.sourceTemplateSelected('MY TEMPLATE', 'superSource');
 
-        expect(component._form.value?.superSource).toBeUndefined();
+        expect('superSource' in component._form.value).toBe(false);
     });
 
     it('should update fieldVisibility when visibilityChanged is emitted', () => {

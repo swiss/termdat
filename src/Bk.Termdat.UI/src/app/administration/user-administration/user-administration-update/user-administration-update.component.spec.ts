@@ -136,6 +136,20 @@ describe('UserAdministrationUpdateComponent', () => {
         expect(component).toBeTruthy();
     });
 
+    it('should fill the form with the loaded account and the ids of its collections and glossaries', () => {
+        expect(component.form.getRawValue()).toEqual({
+            id: 1,
+            firstName: 'Herbert',
+            lastName: 'Herrmann',
+            email: '',
+            role: 'Writer',
+            lastAction: null,
+            collections: [1],
+            glossaries: [1],
+            information: null,
+        });
+    });
+
     it('should pass chips loaded after the first render to the chiplists', async () => {
         const reloadedCollections = new Subject<CollectionSummary[]>();
         extendedSearchFiltersServiceMock.getCollections.mockReturnValue(reloadedCollections);

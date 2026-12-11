@@ -4,7 +4,7 @@
         <div>
             @if (subjects()) {
                 <td-subject-entry
-                    [formGroup]="$any(control)"
+                    [formGroup]="control"
                     [entrySubject]="entrySubjects[$index]"
                     [subjects]="subjects()"
                     (subjectRemoved)="removeSubject($index)"

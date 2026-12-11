@@ -1,5 +1,4 @@
 import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, Signal, signal, ViewChild} from '@angular/core';
-import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
@@ -16,6 +15,7 @@ import {FocusRemoverDirective} from '../../shared/focus-remover.directive';
 import {CanComponentDeactivate} from '../../shared/unsaved-changes/CanComponentDeactivate';
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
 import {EntryFormComponent} from '../entry-form/entry-form.component';
+import {createEntryForm, EntryForm} from '../entry-form/entry-form.service';
 import {formPristine} from '../form-pristine';
 
 @Component({
@@ -26,7 +26,7 @@ import {formPristine} from '../form-pristine';
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
 export class EntryTemplateUpdateComponent implements OnInit, OnDestroy, CanComponentDeactivate {
-    form: UntypedFormGroup;
+    form: EntryForm;
     readonly pristine: Signal<boolean>;
     readonly entry = signal<EntryModificationDetail | undefined>(undefined);
     templateId = 0;
@@ -38,7 +38,6 @@ export class EntryTemplateUpdateComponent implements OnInit, OnDestroy, CanCompo
 
     constructor(
         public readonly activatedRoute: ActivatedRoute,
-        private readonly formBuilder: UntypedFormBuilder,
         private readonly notificationService: ObNotificationService,
         private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
         private readonly errorService: ErrorService,
@@ -46,7 +45,7 @@ export class EntryTemplateUpdateComponent implements OnInit, OnDestroy, CanCompo
         private readonly router: Router,
         private readonly entryTemplateService: EntryTemplateService
     ) {
-        this.form = this.formBuilder.group({});
+        this.form = createEntryForm();
         this.pristine = formPristine(this.form);
         this.unsavedChangesService.watch(EntryTemplateUpdateComponent.ID, this, this.form);
     }

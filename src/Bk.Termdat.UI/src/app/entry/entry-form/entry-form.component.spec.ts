@@ -1,7 +1,7 @@
 import {TextFieldModule} from '@angular/cdk/text-field';
 import {EventEmitter, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
 import {MatAutocompleteModule} from '@angular/material/autocomplete';
 import {MatBadgeModule} from '@angular/material/badge';
 import {MatButtonModule} from '@angular/material/button';
@@ -38,6 +38,7 @@ import {ErrorService} from '../../shared/error.service';
 import {LanguageService} from '../../shared/language.service';
 import {OpenOnFocusDirective} from '../../shared/open-on-focus.directive';
 import {Option} from '../../shared/Option';
+import {createSubjectForm} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {ReferenceListComponent} from '../entry-detail-form/reference-list/reference-list.component';
 import {EntryService} from '../entry.service';
@@ -46,9 +47,10 @@ import {EntryFormPictureComponent} from './entry-form-picture/entry-form-picture
 import {EntryFormSynonymComponent} from './entry-form-synonym/entry-form-synonym.component';
 import {SynonymMoveDirection} from './entry-form-synonym/SynonymMoveDirection';
 import {EntryFormComponent} from './entry-form.component';
-import {EntryFormService} from './entry-form.service';
+import {createEntryForm, EntryForm, EntryFormService} from './entry-form.service';
 import {ExternalLinkEntryComponent} from './external-links-form/external-link-entry/external-link-entry.component';
 import {ExternalLinksFormComponent} from './external-links-form/external-links-form.component';
+import {ReferenceForm} from './references-form/reference-form';
 import {ReferencesFormComponent} from './references-form/references-form.component';
 
 describe('EntryFormComponent', () => {
@@ -102,8 +104,7 @@ describe('EntryFormComponent', () => {
     };
     let formEntry: EntryModificationDetail;
     let formEntryWithDefaultCollectionId: EntryModificationDetail;
-    let formBuilder: FormBuilder;
-    let form: FormGroup;
+    let form: EntryForm;
     const errorServiceMock = {
         getControlError: vi.fn(),
     };
@@ -261,8 +262,7 @@ describe('EntryFormComponent', () => {
             return `${labelPrefix}.${errorKeys[0]}`;
         });
 
-        formBuilder = TestBed.inject(FormBuilder);
-        form = formBuilder.group({});
+        form = createEntryForm();
 
         fixture = TestBed.createComponent(EntryFormComponent);
         component = fixture.componentInstance;
@@ -413,8 +413,8 @@ describe('EntryFormComponent', () => {
         languageServiceMock.getCurrentLanguageSummaries.mockReturnValue(of(languages));
         langChangeSubject.next({lang: 'en'});
 
-        expect(component.languageMap()[1].name).toEqual('German');
-        expect(component.languageMap()[2].name).toEqual('English');
+        expect(component.languageMap()[1]?.name).toEqual('German');
+        expect(component.languageMap()[2]?.name).toEqual('English');
     });
 
     it('should recreate sourceTemplateLanguageMap on language change', () => {
@@ -435,7 +435,7 @@ describe('EntryFormComponent', () => {
     });
 
     it('should create languages form after language load correctly', () => {
-        const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
+        const languagesForm = component.form.controls.languages!.controls;
         expect(languagesForm).toHaveLength(1);
 
         const form1 = languagesForm[0];
@@ -445,7 +445,7 @@ describe('EntryFormComponent', () => {
     });
 
     it('should not recreate languages form on language change', () => {
-        let languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
+        let languagesForm = component.form.controls.languages!.controls;
         expect(languagesForm).toHaveLength(1);
 
         const form1 = languagesForm[0];
@@ -459,7 +459,7 @@ describe('EntryFormComponent', () => {
         languageServiceMock.getCurrentLanguageSummaries.mockReturnValue(of(languages));
         langChangeSubject.next({lang: 'en'});
 
-        languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
+        languagesForm = component.form.controls.languages!.controls;
         expect(languagesForm).toHaveLength(2);
         expect(languagesForm[0].dirty).toBeTruthy();
         expect(languagesForm[1].dirty).toBeFalsy();
@@ -517,14 +517,14 @@ describe('EntryFormComponent', () => {
         expect(dialogMock.open).toHaveBeenCalledTimes(1);
         expect(dialogMock.open).toHaveBeenCalledWith(AddLanguageDialogComponent, {data: [{id: 2, sortIndex: 2, name: 'Englisch'}]});
 
-        expect(component.form.controls.languages.dirty).toBeFalsy();
-        expect(component.form.controls.languages.touched).toBeFalsy();
+        expect(component.form.controls.languages!.dirty).toBeFalsy();
+        expect(component.form.controls.languages!.touched).toBeFalsy();
 
         afterClosedMock.next([languages[1]]);
 
-        const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
+        const languagesForm = component.form.controls.languages!.controls;
         expect(languagesForm.length).toEqual(2);
-        expect(component.form.controls.languages.value).toEqual([
+        expect(component.form.controls.languages!.value).toEqual([
             {
                 entries: [],
                 languageId: 1,
@@ -555,13 +555,13 @@ describe('EntryFormComponent', () => {
                 languageId: 2,
             },
         ]);
-        expect(component.form.controls.languages.dirty).toBeTruthy();
-        expect(component.form.controls.languages.touched).toBeTruthy();
+        expect(component.form.controls.languages!.dirty).toBeTruthy();
+        expect(component.form.controls.languages!.touched).toBeTruthy();
     });
 
     it('should add new entry languages', () => {
-        const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
-        const languageEntries = languagesForm[0].controls.entries as FormArray;
+        const languagesForm = component.form.controls.languages!.controls;
+        const languageEntries = languagesForm[0].controls.entries;
         expect(languageEntries.controls).toHaveLength(0);
         expect(languageEntries.dirty).toBeFalsy();
         expect(languageEntries.touched).toBeFalsy();
@@ -575,8 +575,8 @@ describe('EntryFormComponent', () => {
     });
 
     it('should delete entry languages', () => {
-        const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
-        const languageEntries = languagesForm[0].controls.entries as FormArray;
+        const languagesForm = component.form.controls.languages!.controls;
+        const languageEntries = languagesForm[0].controls.entries;
         component.createEntryLanguage(0);
         expect(languageEntries.controls).toHaveLength(1);
         languageEntries.markAsUntouched();
@@ -593,10 +593,10 @@ describe('EntryFormComponent', () => {
         component.openAddLanguageDialog();
         afterClosedMock.next([languages[1]]);
 
-        const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
+        const languagesForm = component.form.controls.languages!.controls;
         expect(languagesForm).toHaveLength(2);
-        const language1Entries = languagesForm[0].controls.entries as FormArray;
-        const language2Entries = languagesForm[1].controls.entries as FormArray;
+        const language1Entries = languagesForm[0].controls.entries;
+        const language2Entries = languagesForm[1].controls.entries;
 
         component.createEntryLanguage(0);
         component.createEntryLanguage(1);
@@ -656,8 +656,8 @@ describe('EntryFormComponent', () => {
             expect(component.headForm.controls.conceptSystemPosition.disabled).toEqual(true);
             expect(component.headForm.controls.conceptSystemPosition.valid).toEqual(false);
 
-            expect(component.form.controls.languages.valid).toEqual(false);
-            const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
+            expect(component.form.controls.languages!.valid).toEqual(false);
+            const languagesForm = component.form.controls.languages!.controls;
             expect(languagesForm[0].valid).toEqual(true);
         });
 
@@ -714,11 +714,7 @@ describe('EntryFormComponent', () => {
 
             fixture.detectChanges();
 
-            const formGroup = formBuilder.group({
-                subject: formBuilder.control(1),
-                domains: formBuilder.control([]),
-            });
-            component.subjectDomainsForm.push(formGroup);
+            component.subjectDomainsForm.push(createSubjectForm(1, [], true));
             await fixture.whenStable();
         });
 
@@ -826,8 +822,8 @@ describe('EntryFormComponent', () => {
             expect(component.headForm.controls.conceptSystemPosition.valid).toEqual(true);
             expect(component.headForm.controls.conceptSystemPosition.disabled).toEqual(false);
 
-            expect(component.form.controls.languages.valid).toEqual(true);
-            const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
+            expect(component.form.controls.languages!.valid).toEqual(true);
+            const languagesForm = component.form.controls.languages!.controls;
             expect(languagesForm[0].valid).toEqual(true);
             expect(languagesForm[1].valid).toEqual(true);
         });
@@ -975,8 +971,8 @@ describe('EntryFormComponent', () => {
             expect(form.dirty).toEqual(true);
             expect(form.touched).toEqual(true);
 
-            const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
-            const entries = (languagesForm[0].controls.entries as FormArray).controls as FormGroup[];
+            const languagesForm = component.form.controls.languages!.controls;
+            const entries = languagesForm[0].controls.entries.controls;
             expect(entries[0].value.terminus).toEqual('synonym');
             expect(entries[1].value.terminus).toEqual('terminus');
         });
@@ -990,8 +986,8 @@ describe('EntryFormComponent', () => {
             expect(form.dirty).toEqual(true);
             expect(form.touched).toEqual(true);
 
-            const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
-            const entries = (languagesForm[0].controls.entries as FormArray).controls as FormGroup[];
+            const languagesForm = component.form.controls.languages!.controls;
+            const entries = languagesForm[0].controls.entries.controls;
             expect(entries[0].value.terminus).toEqual('synonym');
             expect(entries[1].value.terminus).toEqual('terminus');
         });
@@ -1005,29 +1001,30 @@ describe('EntryFormComponent', () => {
             expect(form.dirty).toEqual(true);
             expect(form.touched).toEqual(true);
 
-            const languagesForm = (component.form.controls.languages as FormArray).controls as FormGroup[];
-            let entries = (languagesForm[0].controls.entries as FormArray).controls as FormGroup[];
+            const languagesForm = component.form.controls.languages!.controls;
+            let entries = languagesForm[0].controls.entries.controls;
             expect(entries[0].value.terminus).toEqual('synonym');
             expect(entries[1].value.terminus).toEqual('terminus');
 
             component.sortEntryLanguage(0, 1, SynonymMoveDirection.Up);
 
-            entries = (languagesForm[0].controls.entries as FormArray).controls as FormGroup[];
+            entries = languagesForm[0].controls.entries.controls;
             expect(entries[0].value.terminus).toEqual('terminus');
             expect(entries[1].value.terminus).toEqual('synonym');
         });
 
         it('should get references on getFormEntry', () => {
             // form values for references are set by references-form.component, so behavior is simulated here
-            const headForm = form.controls.head as FormGroup;
-            headForm.setControl(
-                'references',
-                formBuilder.array([
-                    {id: 1, entryId: 1, type: ReferenceType.None},
-                    {id: 2, entryId: 2, type: ReferenceType.Specific},
-                    {entryId: 3, type: ReferenceType.General},
-                ])
-            );
+            const reference = (entryId: number, type: ReferenceType, id?: number): ReferenceForm =>
+                new FormGroup<ReferenceForm['controls']>({
+                    id: new FormControl<number | null | undefined>(id),
+                    entryId: new FormControl<number | string | null | undefined>(entryId),
+                    type: new FormControl<ReferenceType | null>(type),
+                });
+            const referenceForms = form.controls.head!.controls.references;
+            referenceForms.push(reference(1, ReferenceType.None, 1));
+            referenceForms.push(reference(2, ReferenceType.Specific, 2));
+            referenceForms.push(reference(3, ReferenceType.General));
 
             const {references} = component.getFormEntry();
 
@@ -1039,14 +1036,10 @@ describe('EntryFormComponent', () => {
 
         it('should get subject and domains on getFormEntry', () => {
             // form values for subjects and domains are set by subject-form.component, so behavior is simulated here
-            const headForm = form.controls.head as FormGroup;
-            headForm.setControl(
-                'subjectDomains',
-                formBuilder.array([
-                    {subject: 1, domains: [2, 3]},
-                    {subject: 5, domains: [6, 7]},
-                ])
-            );
+            const subjectDomains = form.controls.head!.controls.subjectDomains;
+            subjectDomains.clear();
+            subjectDomains.push(createSubjectForm(1, [2, 3], true));
+            subjectDomains.push(createSubjectForm(5, [6, 7], true));
             const entryModification = component.getFormEntry();
 
             expect(entryModification.domainIds).toHaveLength(4);

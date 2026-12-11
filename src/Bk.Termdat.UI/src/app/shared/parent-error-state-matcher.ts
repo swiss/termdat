@@ -1,4 +1,4 @@
-import {AbstractControl, FormGroupDirective, NgForm, UntypedFormControl} from '@angular/forms';
+import {AbstractControl, FormGroupDirective, NgForm} from '@angular/forms';
 import {ErrorStateMatcher} from '@angular/material/core';
 
 export class ParentErrorStateMatcher implements ErrorStateMatcher {
@@ -9,7 +9,7 @@ export class ParentErrorStateMatcher implements ErrorStateMatcher {
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    isErrorState(control: UntypedFormControl | null, form: FormGroupDirective | NgForm | null): boolean {
+    isErrorState(control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean {
         return this.parentControl.touched && this.parentControl.invalid;
     }
 }

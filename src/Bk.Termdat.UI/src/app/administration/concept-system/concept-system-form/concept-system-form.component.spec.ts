@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormControl, ReactiveFormsModule} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -13,7 +13,7 @@ import {MockComponent, MockDirective, MockModule, MockPipe} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
 import {AutocompleteComponent} from '../../../shared/autocomplete/autocomplete.component';
 import {CollectionService} from '../../collection/collection.service';
-import {ConceptSystemFormComponent} from './concept-system-form.component';
+import {ConceptSystemFormComponent, ConceptSystemPositionForm} from './concept-system-form.component';
 
 describe('ConceptSystemFormComponent', () => {
     let component: ConceptSystemFormComponent;
@@ -27,6 +27,12 @@ describe('ConceptSystemFormComponent', () => {
     const collectionServiceMock = {
         getCollectionDetails: vi.fn(),
     };
+
+    const createPosition = (value: string): ConceptSystemPositionForm =>
+        new FormGroup({
+            id: new FormControl<number | undefined>(undefined, {nonNullable: true}),
+            value: new FormControl(value, {nonNullable: true}),
+        });
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -162,33 +168,33 @@ describe('ConceptSystemFormComponent', () => {
 
     it('should add new position', () => {
         component.positions.clear();
-        component.positions.push(new FormControl('test0'));
-        component.positions.push(new FormControl('test5'));
+        component.positions.push(createPosition('test0'));
+        component.positions.push(createPosition('test5'));
 
         component.addPosition(0);
 
         expect(component.positions).toHaveLength(3);
-        expect(component.positions.at(0).value).toEqual('test0');
+        expect(component.positions.at(0).value.value).toEqual('test0');
         expect(component.positions.at(1).value.value).toEqual('');
-        expect(component.positions.at(2).value).toEqual('test5');
+        expect(component.positions.at(2).value.value).toEqual('test5');
     });
 
     it('should remove position', () => {
         component.positions.clear();
-        component.positions.push(new FormControl('test5'));
-        component.positions.push(new FormControl('test42'));
-        component.positions.push(new FormControl('test0'));
+        component.positions.push(createPosition('test5'));
+        component.positions.push(createPosition('test42'));
+        component.positions.push(createPosition('test0'));
 
         component.removePosition(1);
 
         expect(component.positions).toHaveLength(2);
-        expect(component.positions.at(0).value).toEqual('test5');
-        expect(component.positions.at(1).value).toEqual('test0');
+        expect(component.positions.at(0).value.value).toEqual('test5');
+        expect(component.positions.at(1).value.value).toEqual('test0');
     });
 
     it('should have empty default position after last is removed', () => {
         component.positions.clear();
-        component.positions.push(new FormControl(''));
+        component.positions.push(createPosition(''));
 
         component.removePosition(0);
 

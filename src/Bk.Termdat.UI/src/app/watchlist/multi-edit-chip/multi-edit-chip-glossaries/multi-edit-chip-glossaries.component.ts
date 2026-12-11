@@ -7,7 +7,7 @@ import {merge, of, Subject} from 'rxjs';
 import {catchError, switchMap, takeUntil} from 'rxjs/operators';
 import {GlossaryService} from '../../../administration/glossary/glossary.service';
 import {EntryService} from '../../../entry/entry.service';
-import {Chip} from '../../../shared/chiplist-autocomplete/Chip';
+import {Chip, ChipValue} from '../../../shared/chiplist-autocomplete/Chip';
 import {WatchlistService} from '../../watchlist.service';
 import {MultiEditChipComponent} from '../multi-edit-chip.component';
 
@@ -44,14 +44,14 @@ export class MultiEditChipGlossariesComponent implements OnInit {
             });
     }
 
-    add(codes: string[]) {
+    add(codes: ChipValue[]) {
         this.callUpdate(
             codes.map(y => String(y)),
             MultiEditAction.Add
         );
     }
 
-    set(codes: string[]) {
+    set(codes: ChipValue[]) {
         this.callUpdate(
             codes.map(y => String(y)),
             MultiEditAction.Set

@@ -1,6 +1,6 @@
 import {Location} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal} from '@angular/core';
-import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators} from '@angular/forms';
+import {AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -17,6 +17,13 @@ import {ErrorService} from '../../shared/error.service';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
 import {WatchlistService} from '../watchlist.service';
+
+export type MultiMoveContentForm = FormGroup<{
+    language: FormControl<number[] | null>;
+    sourceField: FormControl<string | null>;
+    destinationField: FormControl<string | null>;
+    forAllSynonyms: FormControl<boolean | null>;
+}>;
 
 @Component({
     selector: 'td-multi-move-content',
@@ -41,8 +48,8 @@ import {WatchlistService} from '../watchlist.service';
     styleUrl: './multi-move-content.component.scss',
 })
 export class MultiMoveContentComponent implements OnInit, OnDestroy {
-    form: UntypedFormGroup;
-    languageControl: AbstractControl;
+    readonly form: MultiMoveContentForm;
+    readonly languageControl: FormControl<number[] | null>;
     readonly languageOptions = signal<LanguageSummary[]>([]);
     readonly languageOptionValues = computed(() => this.languageOptions().map(languageOption => languageOption.id));
     languageOptionDefaultValues: number[] = [];
@@ -50,7 +57,7 @@ export class MultiMoveContentComponent implements OnInit, OnDestroy {
 
     private readonly unsubscribe = new Subject<void>();
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly languageService: LanguageService,
         private readonly watchlistService: WatchlistService,
         private readonly location: Location,
@@ -63,10 +70,10 @@ export class MultiMoveContentComponent implements OnInit, OnDestroy {
     ) {
         this.form = this.formBuilder.group(
             {
-                language: new UntypedFormControl(null, {validators: [Validators.required]}),
-                sourceField: new UntypedFormControl('', {validators: [Validators.required]}),
-                destinationField: new UntypedFormControl('', {validators: [Validators.required]}),
-                forAllSynonyms: new UntypedFormControl(true, {validators: [Validators.required]}),
+                language: new FormControl<number[] | null>(null, {validators: [Validators.required]}),
+                sourceField: new FormControl<string | null>('', {validators: [Validators.required]}),
+                destinationField: new FormControl<string | null>('', {validators: [Validators.required]}),
+                forAllSynonyms: new FormControl<boolean | null>(true, {validators: [Validators.required]}),
             },
             {validators: this.sourceDestinationDifferentValidator}
         );
@@ -138,12 +145,13 @@ export class MultiMoveContentComponent implements OnInit, OnDestroy {
     getFormEntry(): EntryContentMove {
         const formValues = this.form.getRawValue();
 
+        // save only calls this for a valid form, so the required controls are set.
         return {
             ids: this.ids,
-            sourceField: formValues.sourceField,
-            destinationField: formValues.destinationField,
-            languageIds: formValues.language,
-            forAllSynonyms: formValues.forAllSynonyms,
+            sourceField: formValues.sourceField ?? '',
+            destinationField: formValues.destinationField ?? '',
+            languageIds: formValues.language ?? [],
+            forAllSynonyms: formValues.forAllSynonyms ?? true,
         };
     }
 

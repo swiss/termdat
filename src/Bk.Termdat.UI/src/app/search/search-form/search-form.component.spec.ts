@@ -1055,13 +1055,13 @@ describe('SearchFormComponent', () => {
     });
 
     it('should follow the dirty state of the extended search form', () => {
-        component.extendedSearchForm!.markAsDirty();
+        component.extendedSearchForm.markAsDirty();
         fixture.detectChanges();
 
         expect(component.extendedSearchDirty()).toBe(true);
         expect(fixture.nativeElement.querySelector('#extended-search-button').classList).toContain('active');
 
-        component.extendedSearchForm!.markAsPristine();
+        component.extendedSearchForm.markAsPristine();
         fixture.detectChanges();
 
         expect(component.extendedSearchDirty()).toBe(false);
@@ -1287,8 +1287,8 @@ describe('SearchFormComponent', () => {
         component.form.get('phrase')?.patchValue(phrase);
         component.form.get('targetLanguage')?.patchValue(targetLanguageIds);
         component.form.get('sourceLanguage')?.patchValue(sourceLanguageIds);
-        component.extendedSearchForm!.setControl('subjectDomains', formBuilder.control(['1', '1-2', '2-3', '2-4', '3']));
-        component.extendedSearchForm!.setControl('subjectDomainsPriority', formBuilder.control(true));
+        component.extendedSearchForm.setControl('subjectDomains', formBuilder.control(['1', '1-2', '2-3', '2-4', '3']));
+        component.extendedSearchForm.setControl('subjectDomainsPriority', formBuilder.control(true));
 
         component.search();
 

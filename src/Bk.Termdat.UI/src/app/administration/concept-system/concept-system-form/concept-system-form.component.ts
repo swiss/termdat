@@ -1,6 +1,6 @@
 import {KeyValuePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -16,6 +16,18 @@ import {map, switchMap, takeUntil} from 'rxjs/operators';
 import {AutocompleteComponent} from '../../../shared/autocomplete/autocomplete.component';
 import {Option} from '../../../shared/autocomplete/Option';
 import {CollectionService} from '../../collection/collection.service';
+
+export type ConceptSystemPositionForm = FormGroup<{
+    id: FormControl<number | undefined>;
+    value: FormControl<string>;
+}>;
+
+export type ConceptSystemForm = FormGroup<{
+    id: FormControl<number | undefined>;
+    title: FormControl<string>;
+    collectionId: FormControl<number | null>;
+    positions: FormArray<ConceptSystemPositionForm>;
+}>;
 
 @Component({
     selector: 'td-concept-system-form',
@@ -62,20 +74,22 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
 
     readonly collectionOptions = signal<Option[]>([]);
 
-    form: UntypedFormGroup;
+    form: ConceptSystemForm;
 
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly translateService: TranslateService,
         private readonly collectionService: CollectionService
     ) {
+        // The only reset (in the conceptSystem setter) passes every value, and it clears the positions afterwards,
+        // so non-nullable controls behave as before. collectionId stays nullable: null means no collection is selected.
         this.form = this.formBuilder.group({
-            id: {value: undefined, disabled: true},
-            title: this.formBuilder.control('', Validators.maxLength(1000)),
-            collectionId: null,
-            positions: this.formBuilder.array([]),
+            id: this.formBuilder.nonNullable.control<number | undefined>({value: undefined, disabled: true}),
+            title: this.formBuilder.nonNullable.control('', Validators.maxLength(1000)),
+            collectionId: this.formBuilder.control<number | null>(null),
+            positions: this.formBuilder.array<ConceptSystemPositionForm>([]),
         });
     }
 
@@ -102,8 +116,8 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
         this.unsubscribe.complete();
     }
 
-    get positions(): UntypedFormArray {
-        return this.form.get('positions') as UntypedFormArray;
+    get positions(): FormArray<ConceptSystemPositionForm> {
+        return this.form.controls.positions;
     }
 
     save(): void {
@@ -115,8 +129,9 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
         const conceptSystem: ConceptSystemModification = {
             id: values.id,
             title: values.title,
-            collectionId: values.collectionId,
-            positions: (values.positions as ConceptSystemPositionModification[]).filter(item => item.value.length),
+            // Sent as null when no collection is selected; the API answers with a validation error.
+            collectionId: values.collectionId as ConceptSystemModification['collectionId'],
+            positions: values.positions.filter(item => item.value.length),
         };
 
         this.saved.emit(conceptSystem);
@@ -134,10 +149,10 @@ export class ConceptSystemFormComponent implements OnInit, OnDestroy {
         }
     }
 
-    private createPositionForm(position: ConceptSystemPositionModification) {
-        return this.formBuilder.group({
-            id: this.formBuilder.control(position.id),
-            value: this.formBuilder.control(position.value, Validators.maxLength(1000)),
+    private createPositionForm(position: ConceptSystemPositionModification): ConceptSystemPositionForm {
+        return this.formBuilder.nonNullable.group({
+            id: this.formBuilder.nonNullable.control<number | undefined>(position.id),
+            value: this.formBuilder.nonNullable.control(position.value, Validators.maxLength(1000)),
         });
     }
 }

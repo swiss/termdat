@@ -47,7 +47,7 @@
             <h5>{{ 'field.conceptSystemPositions' | translate }}</h5>
 
             <ng-container formArrayName="positions">
-                @for (positionForm of $any(positions.controls); track positionForm) {
+                @for (positionForm of positions.controls; track positionForm) {
                     <div class="position-entry" [formGroup]="positionForm">
                         <mat-form-field>
                             <input
@@ -57,7 +57,7 @@
                                 formControlName="value"
                                 [placeholder]="'conceptSystem.form.positionPlaceholder' | translate"
                             />
-                            @for (error of positionForm.controls.value?.errors | keyvalue; track error.key) {
+                            @for (error of positionForm.controls.value.errors | keyvalue; track error.key) {
                                 <mat-error>
                                     {{ 'i18n.validation.' + error.key.toString() | translate: error.value }}
                                 </mat-error>

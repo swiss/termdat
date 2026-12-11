@@ -1,7 +1,7 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {NgClass} from '@angular/common';
 import {ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, Output} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -9,8 +9,8 @@ import {MatInput} from '@angular/material/input';
 import {MatTooltip} from '@angular/material/tooltip';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
-import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
 import {ErrorService} from '../../../shared/error.service';
+import {EntryLanguageDetailForm} from '../entry-form.service';
 import {FieldVisibilityDataFormComponent} from '../field-visibility-data-form/field-visibility-data-form.component';
 import {FieldVisibility} from '../field-visibility-data-form/FieldVisibility';
 import {NoteTemplatesComponent} from '../note-templates/note-templates.component';
@@ -54,10 +54,10 @@ export class EntryFormSynonymComponent {
     @Output() readonly synonymSorted = new EventEmitter<SynonymMoveDirection>();
     @Output() readonly synonymDeleted = new EventEmitter<void>();
 
-    public _form!: UntypedFormGroup;
-    @Input() set form(value: UntypedFormGroup) {
+    public _form!: EntryLanguageDetailForm;
+    @Input() set form(value: EntryLanguageDetailForm) {
         this._form = value;
-        this.fieldVisibility = EntryFormSynonymComponent.createFieldVisibility(this._form.value as EntryLanguageDetail);
+        this.fieldVisibility = EntryFormSynonymComponent.createFieldVisibility(this._form.value);
     }
 
     constructor(
@@ -106,7 +106,7 @@ export class EntryFormSynonymComponent {
         return errors.filter((v, i, a) => a.indexOf(v) === i);
     }
 
-    private static createFieldVisibility(entry: EntryLanguageDetail): FieldVisibility {
+    private static createFieldVisibility(entry: EntryLanguageDetailForm['value']): FieldVisibility {
         const visibility: FieldVisibility = {
             terminus: !!(entry.terminus || entry.terminusSource),
             name: !!(entry.name || entry.nameSource),
@@ -128,7 +128,7 @@ export class EntryFormSynonymComponent {
         return visibility;
     }
 
-    private getEntryErrors(form: UntypedFormGroup, fieldName: string): string[] {
+    private getEntryErrors(form: EntryLanguageDetailForm, fieldName: string): string[] {
         const errors = [] as string[];
         const fieldControl = form.get(fieldName);
         const sourceFieldControl = form.get(`${fieldName}Source`);

@@ -1,6 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
-import {FormArray, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -15,23 +15,42 @@ import {FileImport} from 'api/FileImport';
 import {FileImportResult} from 'api/FileImportResult';
 import {GlossarySummary} from 'api/GlossarySummary';
 import {OfficeSummary} from 'api/OfficeSummary';
+import {Reliability} from 'api/Reliability';
+import {Status} from 'api/Status';
 import {catchError, EMPTY, forkJoin, merge, of, Subject, switchMap, takeUntil, tap} from 'rxjs';
 import {CollectionService} from '../../administration/collection/collection.service';
 import {GlossaryService} from '../../administration/glossary/glossary.service';
+import {toAdminInfos} from '../../entry/entry-form/entry-form.service';
 import {EntryService} from '../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
 import {Chip} from '../../shared/chiplist-autocomplete/Chip';
-import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
-import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
+import {ChiplistAutocompleteComponent, ChiplistAutocompleteValue} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
+import {
+    ChiplistAutocompleteInputComponent,
+    ChiplistAutocompleteInputValue,
+} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
 import {ErrorService} from '../../shared/error.service';
 import {FileSizePipe} from '../../shared/file-size.pipe';
 import {toCodeNameLabel} from '../../shared/LabelFormat';
 import {Option} from '../../shared/Option';
+import {createSubjectFormArray, SubjectFormArray} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {FileImportErrorComponent} from './file-import-error/file-import-error.component';
 import {FileImportUploadComponent} from './file-import-upload/file-import-upload.component';
 import {FileImportService} from './file-import.service';
+
+/** The settings the imported entries get. */
+export type FileImportForm = FormGroup<{
+    office: FormControl<number | null>;
+    collection: FormControl<number | null>;
+    reliability: FormControl<Reliability | null>;
+    status: FormControl<Status | null>;
+    comment: FormControl<string | null>;
+    glossaries: FormControl<ChiplistAutocompleteValue>;
+    adminInfos: FormControl<ChiplistAutocompleteInputValue>;
+    subjectDomains: SubjectFormArray;
+}>;
 
 @Component({
     selector: 'td-file-import',
@@ -67,14 +86,14 @@ export class FileImportComponent implements OnInit, OnDestroy {
     readonly glossaryChips = signal<Chip[]>([]);
     readonly states = signal<Option[]>([]);
     readonly reliabilities = signal<Option[]>([]);
-    subjectDomainsForm!: FormArray;
+    subjectDomainsForm!: SubjectFormArray;
     readonly noFileSelected = signal(true);
     readonly importedFile = signal<File | undefined>(undefined);
     importResult!: FileImportResult;
     readonly displayErrors = signal(false);
     readonly errorList = signal<string[] | undefined>(undefined);
 
-    form: UntypedFormGroup;
+    form: FileImportForm;
 
     private readonly unsubscribe = new Subject<void>();
 
@@ -87,24 +106,24 @@ export class FileImportComponent implements OnInit, OnDestroy {
         private readonly collectionService: CollectionService,
         private readonly glossaryService: GlossaryService,
         private readonly notificationService: ObNotificationService,
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly router: Router,
         private readonly httpApiInterceptorEvents: ObHttpApiInterceptorEvents
     ) {
         this.form = this.formBuilder.group({
-            office: this.formBuilder.control('', Validators.required),
-            collection: this.formBuilder.control('', Validators.required),
-            reliability: this.formBuilder.control('', Validators.required),
-            status: this.formBuilder.control('', Validators.required),
-            comment: this.formBuilder.control('', Validators.maxLength(1000)),
-            glossaries: this.formBuilder.control([]),
-            adminInfos: this.formBuilder.control([]),
-            subjectDomains: this.formBuilder.array([], {validators: [Validators.required]}),
+            office: this.formBuilder.control<number | null>(null, Validators.required),
+            collection: this.formBuilder.control<number | null>(null, Validators.required),
+            reliability: this.formBuilder.control<Reliability | null>(null, Validators.required),
+            status: this.formBuilder.control<Status | null>(null, Validators.required),
+            comment: this.formBuilder.control<string | null>('', Validators.maxLength(1000)),
+            glossaries: this.formBuilder.control<ChiplistAutocompleteValue>([]),
+            adminInfos: this.formBuilder.control<ChiplistAutocompleteInputValue>([]),
+            subjectDomains: createSubjectFormArray(true),
         });
     }
 
     ngOnInit(): void {
-        this.subjectDomainsForm = this.form.controls.subjectDomains as FormArray;
+        this.subjectDomainsForm = this.form.controls.subjectDomains;
 
         merge(of({lang: null, translations: null}), this.translateService.onLangChange)
             .pipe(
@@ -182,25 +201,12 @@ export class FileImportComponent implements OnInit, OnDestroy {
             status: importData.status,
             comment: importData.comment,
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            subjectIds: importData.subjectDomains.map((sub: any) => {
-                return sub.subject;
-            }),
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            domainIds: importData.subjectDomains.flatMap((sub: any) => {
-                return sub.domains;
-            }),
+            subjectIds: importData.subjectDomains.map(sub => sub.subject),
+            domainIds: importData.subjectDomains.flatMap(sub => sub.domains),
             glossaryIds: importData.glossaries,
-            adminInfos:
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                importData.adminInfos?.map((info: any) => {
-                    return {
-                        id: info.value ?? undefined,
-                        code: info.displayText,
-                    } as AdminInfoSummary;
-                }) ?? [],
+            adminInfos: toAdminInfos(importData.adminInfos),
 
             file: this.importedFile(),
-        } as unknown as FileImport;
+        } as FileImport;
     }
 }

@@ -1,7 +1,7 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
 import {ChangeDetectionStrategy, Component, Inject, OnInit, Signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, ValidatorFn} from '@angular/forms';
+import {FormArray, FormBuilder, FormControl, ReactiveFormsModule, ValidatorFn} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MAT_DIALOG_DATA, MatDialogActions, MatDialogClose, MatDialogContent, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
@@ -30,18 +30,18 @@ import {selectedCheckboxesValidator} from '../../../shared/selected-checkboxes.v
     ],
 })
 export class AddLanguageDialogComponent implements OnInit {
-    form: UntypedFormArray;
-    checkboxes: UntypedFormControl[];
+    form: FormArray<FormControl<boolean | null>>;
+    checkboxes: FormControl<boolean | null>[];
     /** No bound control shows the state of the array itself, so the error follows its events. */
     readonly showMinLanguagesError: Signal<boolean>;
 
     constructor(
         private readonly dialogRef: MatDialogRef<AddLanguageDialogComponent>,
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         @Inject(MAT_DIALOG_DATA) public languages: LanguageSummary[]
     ) {
-        this.form = this.formBuilder.array([], selectedCheckboxesValidator(1) as ValidatorFn);
-        this.checkboxes = this.form.controls as UntypedFormControl[];
+        this.form = this.formBuilder.array<FormControl<boolean | null>>([], selectedCheckboxesValidator(1) as ValidatorFn);
+        this.checkboxes = this.form.controls;
         this.showMinLanguagesError = toSignal(this.form.events.pipe(map(() => this.form.invalid && this.form.touched)), {initialValue: false});
     }
 
@@ -59,9 +59,9 @@ export class AddLanguageDialogComponent implements OnInit {
         }
 
         const selected: LanguageSummary[] = [];
-        const values = this.form.value as boolean[];
+        const values = this.form.value;
 
-        values.forEach((value: boolean, i: number) => {
+        values.forEach((value, i) => {
             if (!value) {
                 return;
             }

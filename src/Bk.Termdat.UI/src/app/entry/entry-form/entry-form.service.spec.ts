@@ -1,5 +1,5 @@
 import {TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {ConceptSystemPositionSummary} from 'api/ConceptSystemPositionSummary';
 import {EntryModificationDetail} from 'api/EntryModificationDetail';
@@ -10,11 +10,11 @@ import {LenochClassificationSummary} from 'api/LenochClassificationSummary';
 import {OfficeSummary} from 'api/OfficeSummary';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
-import {EntryFormService} from './entry-form.service';
+import {createSubjectForm} from '../../shared/subject-form/subject-form';
+import {createEntryForm, EntryFormService} from './entry-form.service';
 
 describe('EntryFormService', () => {
     let service: EntryFormService;
-    let formBuilder: FormBuilder;
     let detail: EntryModificationLanguageDetail;
 
     beforeEach(() => {
@@ -23,7 +23,6 @@ describe('EntryFormService', () => {
             imports: [ReactiveFormsModule],
         });
         service = TestBed.inject(EntryFormService);
-        formBuilder = TestBed.inject(FormBuilder);
 
         detail = {
             abbreviation: 'abbreviation',
@@ -112,7 +111,8 @@ describe('EntryFormService', () => {
         form.get(atLeastOneField)?.setValue('test');
         expect(form.valid).toEqual(true);
 
-        form.get(`${field}Source`)?.setValue('test');
+        const sourceField: string = `${field}Source`;
+        form.get(sourceField)?.setValue('test');
         expect(form.valid).toEqual(false);
         expect(form.errors).toEqual({'dependency.required': true});
 
@@ -162,7 +162,7 @@ describe('EntryFormService', () => {
     });
 
     it('should setup empty head form', () => {
-        const group = formBuilder.group({});
+        const group = createEntryForm();
 
         service.setupHeadForm(group);
 
@@ -199,7 +199,7 @@ describe('EntryFormService', () => {
     });
 
     it('should setup head form from entry', () => {
-        const group = formBuilder.group({});
+        const group = createEntryForm();
 
         const formEntry: EntryModificationDetail = {
             id: 1,
@@ -220,17 +220,9 @@ describe('EntryFormService', () => {
             subjects: [{id: 1, name: 'name1', domains: []}],
         };
 
-        service.setupHeadForm(group, formEntry);
-
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const head = (group.controls as any).head as FormGroup;
-        head.setControl(
-            'subjectDomains',
-            formBuilder.array([
-                {subject: 1, domains: [2, 3]},
-                {subject: 5, domains: [6, 7]},
-            ])
-        );
+        const head = service.setupHeadForm(group, formEntry);
+        head.controls.subjectDomains.push(createSubjectForm(1, [2, 3], true));
+        head.controls.subjectDomains.push(createSubjectForm(5, [6, 7], true));
 
         expect(group.touched).toEqual(false);
         expect(group.pristine).toEqual(true);
@@ -262,7 +254,7 @@ describe('EntryFormService', () => {
     });
 
     it('should setup languages form', () => {
-        const baseGroup = formBuilder.group({});
+        const baseGroup = createEntryForm();
 
         service.setupLanguagesForm(baseGroup, []);
 
@@ -271,7 +263,7 @@ describe('EntryFormService', () => {
         expect(baseGroup.touched).toEqual(false);
         expect(baseGroup.pristine).toEqual(true);
         expect(baseGroup.valid).toEqual(false);
-        expect((baseGroup.get('languages') as unknown as FormArray).errors).toEqual({
+        expect(baseGroup.controls.languages?.errors).toEqual({
             language: true,
         });
     });

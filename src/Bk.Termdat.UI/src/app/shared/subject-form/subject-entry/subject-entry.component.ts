@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, EventEmitter, Inject, Input, OnInit, Output} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -14,6 +14,7 @@ import {Chip} from '../../chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../chiplist-autocomplete/chiplist-autocomplete.component';
 import {ErrorService} from '../../error.service';
 import {WINDOW} from '../../injection.tokens';
+import {SubjectForm} from '../subject-form';
 
 @Component({
     selector: 'td-subject-entry',
@@ -40,7 +41,7 @@ export class SubjectEntryComponent implements OnInit {
     domainChips: Chip[] = [];
     @Input() subjects: SubjectSummary[] = [];
     @Input() entrySubject: SubjectSummary | undefined;
-    @Input() formGroup!: UntypedFormGroup;
+    @Input() formGroup!: SubjectForm;
 
     @Output() readonly subjectRemoved = new EventEmitter<void>();
 

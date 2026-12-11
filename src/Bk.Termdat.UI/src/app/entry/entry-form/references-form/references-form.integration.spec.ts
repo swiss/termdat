@@ -87,8 +87,8 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
         const entries = editEntries();
         expect(entries.map(e => e.form.value.entryId)).toEqual([100, 300, 400]);
         expect(entries.map(e => e.text())).toEqual(['Text 100', 'Text 300', 'Text 400']);
-        expect(component.formArray.value.map((v: EntryReferenceDetail) => v.entryId)).toEqual([100, 300, 400]);
-        expect(component.formArray.value.map((v: EntryReferenceDetail) => v.id)).toEqual([1, 3, 4]);
+        expect(component.formArray.value.map(v => v.entryId)).toEqual([100, 300, 400]);
+        expect(component.formArray.value.map(v => v.id)).toEqual([1, 3, 4]);
         expect(parentForm.dirty).toBe(true);
     });
 });

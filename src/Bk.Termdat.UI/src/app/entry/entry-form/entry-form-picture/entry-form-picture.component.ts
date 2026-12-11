@@ -1,7 +1,7 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {NgClass} from '@angular/common';
 import {ChangeDetectionStrategy, Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidatorFn} from '@angular/forms';
+import {FormBuilder, ReactiveFormsModule, ValidatorFn} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -16,6 +16,7 @@ import {DragAndDropUploadDirective} from '../../../shared/drag-and-drop-upload.d
 import {ErrorService} from '../../../shared/error.service';
 import {FileSizePipe} from '../../../shared/file-size.pipe';
 import {CONSOLE} from '../../../shared/injection.tokens';
+import {PictureForm} from './picture-form';
 import {PictureUploadError} from './picture-upload-error.enum';
 import {pictureValidator} from './picture.validator';
 import {PictureChange} from './PictureChange';
@@ -45,7 +46,7 @@ import {PictureChange} from './PictureChange';
     ],
 })
 export class EntryFormPictureComponent implements OnInit, OnDestroy {
-    @Input() form!: UntypedFormGroup;
+    @Input() form!: PictureForm;
     @Output() readonly pictureChanged = new EventEmitter<PictureChange | null>();
 
     readonly loading = signal(false);
@@ -70,7 +71,7 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
 
     constructor(
         public readonly errorService: ErrorService,
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly translateService: TranslateService,
         @Inject(CONSOLE) private readonly console: Console
     ) {
@@ -81,7 +82,7 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
         this.setupForm();
 
         this.pictureChanged.pipe(takeUntil(this.unsubscribe)).subscribe(value => {
-            this.form.controls.image.setValue(value !== null);
+            this.form.controls.image!.setValue(value !== null);
             this.pictureData.set(value?.data);
 
             this.markForm();
@@ -129,7 +130,7 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
             return false;
         }
 
-        return (
+        return !!(
             this.form.value &&
             (this.form.value.sourceDe ||
                 this.form.value.descriptionDe ||

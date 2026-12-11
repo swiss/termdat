@@ -1,7 +1,7 @@
 import {Location} from '@angular/common';
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -133,7 +133,7 @@ describe('MultiEditSourceComponent', () => {
 
     it('should not update when form is invalid', async () => {
         component.form.controls.source.setValue('source');
-        (component.form.controls.sources as FormGroup).controls.noteSource.setValue(true);
+        component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([]);
 
         component.add();
@@ -144,7 +144,7 @@ describe('MultiEditSourceComponent', () => {
     it('should update an entry and show success message', async () => {
         locationMock.getState.mockReturnValue({ids: [1, 2, 3, 4, 5]});
         component.form.controls.source.setValue('source');
-        (component.form.controls.sources as FormGroup).controls.noteSource.setValue(true);
+        component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([1, 2]);
 
         component.add();
@@ -164,7 +164,7 @@ describe('MultiEditSourceComponent', () => {
 
     it('should show an error when error is thrown', async () => {
         component.form.controls.source.setValue('a');
-        (component.form.controls.sources as FormGroup).controls.noteSource.setValue(true);
+        component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([1, 2]);
 
         entryServiceMock.updateMultipleSource.mockReturnValue(throwError(() => ({error: {modelState: {'': ['just an error']}}})));
@@ -187,7 +187,7 @@ describe('MultiEditSourceComponent', () => {
         );
 
         component.form.controls.source.setValue('newSource');
-        (component.form.controls.sources as FormGroup).controls.noteSource.setValue(true);
+        component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([1, 2]);
         component.callUpdate(MultiEditAction.Set);
 
@@ -208,7 +208,7 @@ describe('MultiEditSourceComponent', () => {
         );
 
         component.form.controls.source.setValue('newSource');
-        (component.form.controls.sources as FormGroup).controls.noteSource.setValue(true);
+        component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([1, 2]);
         component.callUpdate(MultiEditAction.Set);
 
@@ -230,7 +230,7 @@ describe('MultiEditSourceComponent', () => {
         );
 
         component.form.controls.source.setValue('newSource');
-        (component.form.controls.sources as FormGroup).controls.noteSource.setValue(true);
+        component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([1, 2]);
         component.callUpdate(MultiEditAction.Set);
 

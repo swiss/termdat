@@ -16,7 +16,7 @@ import {
     WritableSignal,
 } from '@angular/core';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {AbstractControl, PristineChangeEvent, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, PristineChangeEvent, ReactiveFormsModule} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatBadge} from '@angular/material/badge';
 import {MatButton, MatIconButton} from '@angular/material/button';
@@ -53,7 +53,15 @@ import {SearchResultCardComponent} from '../search-result-card/search-result-car
 import {SearchService} from '../search.service';
 import {StorageKeys} from '../StorageKeys';
 import {SearchFormExtendedComponent} from './search-form-extended/search-form-extended.component';
-import {SearchFormService} from './search-form.service';
+import {ExtendedSearchControls, ExtendedSearchForm, SearchFormService} from './search-form.service';
+
+export type SearchForm = FormGroup<{
+    phrase: FormControl<string | null>;
+    sourceLanguage: FormControl<number[] | null>;
+    targetLanguage: FormControl<number[] | null>;
+    extendSearch: FormControl<boolean | null>;
+    extendedSearchForm: ExtendedSearchForm;
+}>;
 
 @Component({
     selector: 'td-search-form',
@@ -94,10 +102,10 @@ import {SearchFormService} from './search-form.service';
 })
 export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     hasSearched = signal(false);
-    extendedSearchForm?: UntypedFormGroup;
-    form: UntypedFormGroup;
-    sourceLanguageControl: AbstractControl;
-    targetLanguageControl: AbstractControl;
+    readonly extendedSearchForm: ExtendedSearchForm;
+    form: SearchForm;
+    sourceLanguageControl: FormControl<number[] | null>;
+    targetLanguageControl: FormControl<number[] | null>;
     isAdmin = false;
     isSuperUser = false;
     isSuperReader = false;
@@ -114,7 +122,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     filteredRecommendations!: Observable<string[]>;
     suppressRecommendationPanel = signal(false);
     readonly newsItems = signal<NewsItemSummary[]>([]);
-    readonly extendSearch: Signal<boolean>;
+    readonly extendSearch: Signal<boolean | null>;
     // The public dirty flag is not a signal, so the template reads the pristine events of the extended search form.
     readonly extendedSearchDirty: Signal<boolean>;
     readonly isEntryRoute = signal(false);
@@ -130,7 +138,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
 
     constructor(
         public readonly activatedRoute: ActivatedRoute,
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly searchService: SearchService,
         private readonly entryService: EntryService,
         private readonly watchlistService: WatchlistService,
@@ -150,12 +158,12 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         @Inject(LOCAL_STORAGE) private readonly localStorage: Storage,
         @Inject(LOCATION) private readonly location: Location
     ) {
-        this.extendedSearchForm = this.formBuilder.group({});
+        this.extendedSearchForm = new FormGroup<Partial<ExtendedSearchControls>>({});
         this.form = this.formBuilder.group({
-            phrase: null,
-            sourceLanguage: null,
-            targetLanguage: null,
-            extendSearch: false,
+            phrase: this.formBuilder.control<string | null>(null),
+            sourceLanguage: this.formBuilder.control<number[] | null>(null),
+            targetLanguage: this.formBuilder.control<number[] | null>(null),
+            extendSearch: this.formBuilder.control<boolean | null>(false),
             extendedSearchForm: this.extendedSearchForm,
         });
         this.sourceLanguageControl = this.form.controls.sourceLanguage;
@@ -194,12 +202,6 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
                           }
                 ),
                 distinctUntilChanged((a, b) => a.phrase === b.phrase && a.sourceLanguage === b.sourceLanguage && a.targetLanguage === b.targetLanguage),
-                filter(
-                    params =>
-                        this.form.controls.phrase.value !== params.phrase ||
-                        this.form.controls.sourceLanguage.value !== params.sourceLanguage ||
-                        this.form.controls.targetLanguage.value !== params.targetLanguage
-                ),
                 tap(params => {
                     this.form.controls.phrase.setValue(params.phrase, {emitEvent: false});
                     this.form.controls.sourceLanguage.setValue(
@@ -382,10 +384,8 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     resetLanguages(hard = false): void {
-        const sourceLanguageValue =
-            this.sourceLanguageControl.value == null || hard ? this.preselectedLanguageIds : (this.sourceLanguageControl.value as number[]);
-        const targetLanguageValue =
-            this.targetLanguageControl.value == null || hard ? this.preselectedLanguageIds : (this.targetLanguageControl.value as number[]);
+        const sourceLanguageValue = this.sourceLanguageControl.value == null || hard ? this.preselectedLanguageIds : this.sourceLanguageControl.value;
+        const targetLanguageValue = this.targetLanguageControl.value == null || hard ? this.preselectedLanguageIds : this.targetLanguageControl.value;
         this.sourceLanguageControl.setValue(sourceLanguageValue, {emitEvent: true});
         this.targetLanguageControl.setValue(targetLanguageValue, {emitEvent: true});
     }
@@ -471,7 +471,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         const targetLanguage = this.form.controls.targetLanguage.value;
 
         const extendedSearchValues = this.searchFormService.getSearchValues(
-            this.extendedSearchForm?.value as SearchQuery,
+            this.extendedSearchForm.value as SearchQuery,
             this.isAdmin,
             this.isSuperUser,
             this.isWriter,
@@ -491,7 +491,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
             this.localStorage.setItem('targetLanguage', targetLanguage.toString());
         }
 
-        if (extendedSearchValues && this.extendedSearchForm?.dirty) {
+        if (extendedSearchValues && this.extendedSearchForm.dirty) {
             this.sessionStorage.setItem(StorageKeys.SEARCH_SESSION_STORAGE_KEY, JSON.stringify(extendedSearchValues));
         }
 

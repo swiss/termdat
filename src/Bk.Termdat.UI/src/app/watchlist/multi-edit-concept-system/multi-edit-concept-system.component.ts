@@ -1,6 +1,6 @@
 import {Location} from '@angular/common';
 import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -12,7 +12,7 @@ import {MultiEditAction} from 'api/MultiEditAction';
 import {map, merge, of, Subject, switchMap, takeUntil} from 'rxjs';
 import {EntryConceptSystemPositionUpdate} from '../../../api/EntryConceptSystemPositionUpdate';
 import {EntryService} from '../../entry/entry.service';
-import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
+import {AutocompleteComponent, AutocompleteValue} from '../../shared/autocomplete/autocomplete.component';
 import {Option as AutocompleteOption} from '../../shared/autocomplete/Option';
 import {WatchlistService} from '../watchlist.service';
 
@@ -36,8 +36,8 @@ import {WatchlistService} from '../watchlist.service';
     styleUrl: './multi-edit-concept-system.component.scss',
 })
 export class MultiEditConceptSystemComponent implements OnInit, OnDestroy {
-    form = new UntypedFormGroup({
-        conceptSystemPosition: new UntypedFormControl(),
+    readonly form = new FormGroup({
+        conceptSystemPosition: new FormControl<AutocompleteValue>(null),
     });
 
     idsToModify: number[] = [];
@@ -95,7 +95,7 @@ export class MultiEditConceptSystemComponent implements OnInit, OnDestroy {
     }
 
     private callUpdate(action: MultiEditAction) {
-        const value: number = this.form.controls.conceptSystemPosition.value;
+        const value = this.form.controls.conceptSystemPosition.value;
 
         const update: EntryConceptSystemPositionUpdate = {
             ids: this.idsToModify,

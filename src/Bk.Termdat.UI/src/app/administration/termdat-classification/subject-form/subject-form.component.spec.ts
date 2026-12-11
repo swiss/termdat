@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatDividerModule} from '@angular/material/divider';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -154,12 +154,12 @@ describe('TermdatClassificationSubjectFormComponent', () => {
         expect(component.form.controls.descriptionRm.disabled).toBe(true);
         expect(component.form.controls.descriptionIt.disabled).toBe(true);
         component.domains.controls.forEach(item => {
-            expect((item as FormGroup).controls.id.disabled).toBe(true);
-            expect((item as FormGroup).controls.descriptionDe.disabled).toBe(false);
-            expect((item as FormGroup).controls.descriptionFr.disabled).toBe(false);
-            expect((item as FormGroup).controls.descriptionEn.disabled).toBe(false);
-            expect((item as FormGroup).controls.descriptionRm.disabled).toBe(false);
-            expect((item as FormGroup).controls.descriptionIt.disabled).toBe(false);
+            expect(item.controls.id.disabled).toBe(true);
+            expect(item.controls.descriptionDe.disabled).toBe(false);
+            expect(item.controls.descriptionFr.disabled).toBe(false);
+            expect(item.controls.descriptionEn.disabled).toBe(false);
+            expect(item.controls.descriptionRm.disabled).toBe(false);
+            expect(item.controls.descriptionIt.disabled).toBe(false);
         });
     });
 
@@ -176,12 +176,12 @@ describe('TermdatClassificationSubjectFormComponent', () => {
         expect(component.form.controls.descriptionRm.disabled).toBe(true);
         expect(component.form.controls.descriptionIt.disabled).toBe(true);
         component.domains.controls.forEach(item => {
-            expect((item as FormGroup).controls.id.disabled).toBe(true);
-            expect((item as FormGroup).controls.descriptionDe.disabled).toBe(true);
-            expect((item as FormGroup).controls.descriptionFr.disabled).toBe(true);
-            expect((item as FormGroup).controls.descriptionEn.disabled).toBe(true);
-            expect((item as FormGroup).controls.descriptionRm.disabled).toBe(true);
-            expect((item as FormGroup).controls.descriptionIt.disabled).toBe(true);
+            expect(item.controls.id.disabled).toBe(true);
+            expect(item.controls.descriptionDe.disabled).toBe(true);
+            expect(item.controls.descriptionFr.disabled).toBe(true);
+            expect(item.controls.descriptionEn.disabled).toBe(true);
+            expect(item.controls.descriptionRm.disabled).toBe(true);
+            expect(item.controls.descriptionIt.disabled).toBe(true);
         });
     });
 
@@ -217,32 +217,32 @@ describe('TermdatClassificationSubjectFormComponent', () => {
         expect(component.form.controls.descriptionEn.disabled).toBe(true);
         expect(component.form.controls.descriptionRm.disabled).toBe(true);
         expect(component.form.controls.descriptionIt.disabled).toBe(true);
-        expect((component.domains.controls[3] as FormGroup).controls.id.disabled).toBe(true);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionDe.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionFr.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionEn.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionRm.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionIt.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.id.disabled).toBe(true);
+        expect(component.domains.controls[3].controls.descriptionDe.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionFr.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionEn.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionRm.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionIt.disabled).toBe(false);
     });
 
     it('should add new domain', () => {
         component.addDomain();
 
         expect(component.domains).toHaveLength(4);
-        expect((component.domains.controls[3] as FormGroup).controls.id.value).toBeUndefined();
-        expect((component.domains.controls[3] as FormGroup).controls.id.disabled).toBe(true);
-        expect((component.domains.controls[3] as FormGroup).controls.subjectId.value).toBeUndefined();
-        expect((component.domains.controls[3] as FormGroup).controls.subjectId.disabled).toBe(true);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionDe.value).toEqual('');
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionDe.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionFr.value).toEqual('');
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionFr.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionEn.value).toEqual('');
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionEn.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionRm.value).toEqual('');
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionRm.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionIt.disabled).toBe(false);
-        expect((component.domains.controls[3] as FormGroup).controls.descriptionIt.value).toEqual('');
+        expect(component.domains.controls[3].controls.id.value).toBeUndefined();
+        expect(component.domains.controls[3].controls.id.disabled).toBe(true);
+        expect(component.domains.controls[3].controls.subjectId.value).toBeUndefined();
+        expect(component.domains.controls[3].controls.subjectId.disabled).toBe(true);
+        expect(component.domains.controls[3].controls.descriptionDe.value).toEqual('');
+        expect(component.domains.controls[3].controls.descriptionDe.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionFr.value).toEqual('');
+        expect(component.domains.controls[3].controls.descriptionFr.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionEn.value).toEqual('');
+        expect(component.domains.controls[3].controls.descriptionEn.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionRm.value).toEqual('');
+        expect(component.domains.controls[3].controls.descriptionRm.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionIt.disabled).toBe(false);
+        expect(component.domains.controls[3].controls.descriptionIt.value).toEqual('');
     });
 
     it('should remove domain entry', () => {

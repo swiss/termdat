@@ -122,7 +122,7 @@ describe('EntryFormPictureComponent', () => {
         });
         expect(component.form.valid).toBeTruthy();
 
-        component.form.controls.image.setValue(false);
+        component.form.controls.image!.setValue(false);
 
         expect(component.form.valid).toBeFalsy();
         expect(component.form.hasError('picture')).toBeTruthy();

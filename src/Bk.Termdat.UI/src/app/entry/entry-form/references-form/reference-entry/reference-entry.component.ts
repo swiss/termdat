@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -19,6 +19,7 @@ import {ErrorService} from '../../../../shared/error.service';
 import {LanguageService} from '../../../../shared/language.service';
 import {Option} from '../../../../shared/Option';
 import {EntryService} from '../../../entry.service';
+import {ReferenceForm} from '../reference-form';
 import {ReferenceEntryMode} from './ReferenceEntryMode';
 
 @Component({
@@ -50,7 +51,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
     readonly loading = signal(false);
 
     @Input() mode: ReferenceEntryMode = ReferenceEntryMode.Create;
-    @Input() _form!: UntypedFormGroup;
+    @Input() _form!: ReferenceForm;
 
     @Input() set entryReference(value: EntryReferenceDetail | undefined) {
         this._entryReference = value;
@@ -64,7 +65,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
     }
 
     @Input()
-    set form(value: UntypedFormGroup) {
+    set form(value: ReferenceForm) {
         this._form = value;
 
         if (this._entryReference !== undefined) {
@@ -72,7 +73,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
         }
     }
 
-    get form(): UntypedFormGroup {
+    get form(): ReferenceForm {
         return this._form;
     }
 
@@ -82,10 +83,15 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
     private _entryReference?: EntryReferenceDetail;
     private readonly unsubscribe = new Subject<void>();
 
+    /** `setupForm` adds the control before anything reads it. */
+    protected get entryIdControl() {
+        return this.form.controls.entryId!;
+    }
+
     constructor(
         public readonly activatedRoute: ActivatedRoute,
         public readonly errorService: ErrorService,
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly translateService: TranslateService,
         private readonly entryService: EntryService,
         private readonly languageService: LanguageService,
@@ -104,17 +110,17 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
 
         this.translateService.onLangChange.pipe(takeUntil(this.unsubscribe)).subscribe(() => this.text.set(this.getTextFromLanguages()));
 
-        this.form.controls.entryId.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(() => {
+        this.entryIdControl.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(() => {
             this.text.set('');
             this.languages = [];
         });
 
-        this.form.controls.entryId.valueChanges
+        this.entryIdControl.valueChanges
             .pipe(
                 tap(() => this.loading.set(true)),
                 debounceTime(300),
                 switchMap(value => {
-                    const id = parseInt(value, 10);
+                    const id = parseInt(String(value), 10);
 
                     if (isNaN(id)) {
                         return of({entry: null, error: undefined});
@@ -136,11 +142,11 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
             .subscribe(({entry, error}) => {
                 this.loading.set(false);
                 if (error === true) {
-                    this.form.controls.entryId.setErrors({unknownEntryId: true});
+                    this.entryIdControl.setErrors({unknownEntryId: true});
                     // mat-error only shows if control is touched
-                    this.form.controls.entryId.markAsTouched();
+                    this.entryIdControl.markAsTouched();
                 } else if (error === false) {
-                    this.form.controls.entryId.setErrors(null);
+                    this.entryIdControl.setErrors(null);
                 }
 
                 if (!entry?.languages?.length) {
@@ -204,7 +210,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
 
         this.form.setControl(
             'entryId',
-            this.formBuilder.control(reference?.entryId, {
+            this.formBuilder.control<number | string | null | undefined>(reference?.entryId, {
                 validators: [Validators.required, Validators.pattern(/[0-9]+/)],
                 updateOn: 'change',
             })

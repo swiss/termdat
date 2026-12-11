@@ -1,6 +1,14 @@
 import {AsyncPipe, NgClass} from '@angular/common';
 import {ChangeDetectionStrategy, Component, DoCheck, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import {ControlContainer, ControlValueAccessor, FormControlDirective, NG_VALUE_ACCESSOR, ReactiveFormsModule, UntypedFormControl} from '@angular/forms';
+import {
+    AbstractControl,
+    ControlContainer,
+    ControlValueAccessor,
+    FormControl,
+    FormControlDirective,
+    NG_VALUE_ACCESSOR,
+    ReactiveFormsModule,
+} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteSelectedEvent, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -10,6 +18,13 @@ import {combineLatest, Observable, Subject} from 'rxjs';
 import {map, startWith, takeUntil} from 'rxjs/operators';
 import {ParentErrorStateMatcher} from '../parent-error-state-matcher';
 import {Option} from './Option';
+
+/**
+ * Value of the form control behind `td-autocomplete`: the id of the selected option.
+ * The component writes `undefined` when the value is not one of the options (e.g. after `reset()`),
+ * so treat `null` and `undefined` alike. A typed `FormControl<number | null>` can be bound.
+ */
+export type AutocompleteValue = number | null | undefined;
 
 @Component({
     selector: 'td-autocomplete',
@@ -39,7 +54,7 @@ import {Option} from './Option';
     ],
 })
 export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, ControlValueAccessor {
-    @Input() formControl?: UntypedFormControl;
+    @Input() formControl?: FormControl<AutocompleteValue>;
     @Input() formControlName?: string;
     @Input() disableAutocompleteEllipsis = true;
 
@@ -51,7 +66,7 @@ export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, Contro
         }
     }
 
-    get control() {
+    get control(): AbstractControl<AutocompleteValue> {
         const control = this.formControl ?? this.controlContainer.control?.get(this.formControlName!);
         if (!control) {
             throw new Error('Termdat Autocomplete needs a form control.');
@@ -59,7 +74,8 @@ export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, Contro
         return control;
     }
 
-    input: UntypedFormControl = new UntypedFormControl();
+    // Holds the selected option, or the text while the user types.
+    readonly input = new FormControl<Option | string | null | undefined>(null);
 
     @Input() set options(value: Option[] | null) {
         this._options = value ?? [];
@@ -110,7 +126,7 @@ export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, Contro
         this.unsubscribe.complete();
     }
 
-    setValue(id?: number | null) {
+    setValue(id?: AutocompleteValue) {
         this.onChange(id);
         this.control.setValue(id);
     }
@@ -135,10 +151,8 @@ export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, Contro
     }
 
     // We need a function builder to properly capture this.options.
-    /* eslint-disable @typescript-eslint/no-explicit-any */
-    getDisplayFn(): (value: any) => string {
-        return (value?: any) => this.getOptionDisplay(this.options.find(o => o.id === value));
-        /* eslint-enable */
+    getDisplayFn(): (value: unknown) => string {
+        return (value: unknown) => this.getOptionDisplay(this.options.find(o => o.id === value));
     }
 
     buildFilteredOptions() {
@@ -152,7 +166,7 @@ export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, Contro
         return option ? AutocompleteComponent.toLabel(option) : '';
     }
 
-    filter(value: string | number): Option[] {
+    filter(value: Option | string | number | null | undefined): Option[] {
         if (value == null) {
             return this.options;
         }

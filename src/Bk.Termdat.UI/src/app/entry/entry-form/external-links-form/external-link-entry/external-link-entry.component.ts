@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
-import {FormsModule, ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField} from '@angular/material/form-field';
@@ -17,6 +17,7 @@ import {switchMap, takeUntil} from 'rxjs/operators';
 import {ErrorService} from '../../../../shared/error.service';
 import {Option} from '../../../../shared/Option';
 import {EntryService} from '../../../entry.service';
+import {ExternalLinkForm} from '../external-link-form';
 import {ExternalLinkMode} from './ExternalLinkMode';
 
 @Component({
@@ -46,7 +47,7 @@ export class ExternalLinkEntryComponent implements OnInit, OnDestroy {
     EXTERNAL_LINK_MODE = ExternalLinkMode;
 
     @Input() mode: ExternalLinkMode = ExternalLinkMode.Create;
-    @Input() form!: UntypedFormGroup;
+    @Input() form!: ExternalLinkForm;
     @Input() externalLink?: ExternalLinkDetail;
 
     @Output() readonly externalLinkRemoved = new EventEmitter<void>();

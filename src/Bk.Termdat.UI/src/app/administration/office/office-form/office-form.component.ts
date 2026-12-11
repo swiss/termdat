@@ -1,7 +1,7 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
 import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -10,6 +10,16 @@ import {RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {OfficeModification} from 'api/OfficeModification';
+
+export type OfficeForm = FormGroup<{
+    id: FormControl<number | null>;
+    code: FormControl<string | null>;
+    descriptionDe: FormControl<string | null>;
+    descriptionFr: FormControl<string | null>;
+    descriptionIt: FormControl<string | null>;
+    descriptionRm: FormControl<string | null>;
+    descriptionEn: FormControl<string | null>;
+}>;
 
 @Component({
     selector: 'td-office-form',
@@ -33,7 +43,7 @@ import {OfficeModification} from 'api/OfficeModification';
     ],
 })
 export class OfficeFormComponent {
-    form: UntypedFormGroup;
+    form: OfficeForm;
 
     @Input() titleTranslateKey!: string;
     @Input() set office(value: OfficeModification) {
@@ -41,15 +51,15 @@ export class OfficeFormComponent {
     }
     @Output() readonly saved = new EventEmitter<OfficeModification>();
 
-    constructor(private readonly formBuilder: UntypedFormBuilder) {
+    constructor(private readonly formBuilder: FormBuilder) {
         this.form = this.formBuilder.group({
-            id: {value: '', disabled: true},
-            code: this.formBuilder.control('', Validators.maxLength(5)),
-            descriptionDe: '',
-            descriptionFr: '',
-            descriptionIt: '',
-            descriptionRm: '',
-            descriptionEn: '',
+            id: this.formBuilder.control<number | null>({value: null, disabled: true}),
+            code: this.formBuilder.control<string | null>('', Validators.maxLength(5)),
+            descriptionDe: this.formBuilder.control<string | null>(''),
+            descriptionFr: this.formBuilder.control<string | null>(''),
+            descriptionIt: this.formBuilder.control<string | null>(''),
+            descriptionRm: this.formBuilder.control<string | null>(''),
+            descriptionEn: this.formBuilder.control<string | null>(''),
         });
     }
 

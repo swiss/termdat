@@ -1,6 +1,6 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
 import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialogActions, MatDialogClose, MatDialogContent, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
@@ -34,7 +34,7 @@ import {EntryTemplateService} from '../../shared/entry-template/entry-template.s
     ],
 })
 export class EntryTemplateSelectionDialogComponent implements OnInit {
-    templateSelectionForm!: UntypedFormGroup;
+    templateSelectionForm!: FormGroup<{entryTemplateId: FormControl<number | null>}>;
     readonly entryTemplates = signal<EntryTemplateSummary[]>([]);
 
     private readonly unsubscribe = new Subject<void>();
@@ -43,13 +43,13 @@ export class EntryTemplateSelectionDialogComponent implements OnInit {
     constructor(
         private readonly translateService: TranslateService,
         private readonly entryTemplateService: EntryTemplateService,
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly dialogRef: MatDialogRef<EntryTemplateSelectionDialogComponent>
     ) {}
 
     ngOnInit(): void {
         this.templateSelectionForm = this.formBuilder.group({
-            entryTemplateId: null,
+            entryTemplateId: this.formBuilder.control<number | null>(null),
         });
 
         merge(this.reload, this.translateService.onLangChange)
@@ -65,7 +65,7 @@ export class EntryTemplateSelectionDialogComponent implements OnInit {
     }
 
     selectTemplate(): void {
-        const templateId = this.templateSelectionForm.controls.entryTemplateId?.value as number;
+        const templateId = this.templateSelectionForm.controls.entryTemplateId.value;
 
         if (templateId !== null) {
             this.dialogRef.close(templateId);

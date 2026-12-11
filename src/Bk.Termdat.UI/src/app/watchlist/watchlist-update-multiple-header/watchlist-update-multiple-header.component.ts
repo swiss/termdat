@@ -1,6 +1,6 @@
 import {Location} from '@angular/common';
 import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -13,16 +13,29 @@ import {ObButtonDirective, ObHttpApiInterceptorEvents, ObNotificationService, Ob
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryHeaderModification} from 'api/EntryHeaderModification';
 import {OfficeSummary} from 'api/OfficeSummary';
+import {Reliability} from 'api/Reliability';
+import {Status} from 'api/Status';
 import {forkJoin, merge, of, Subject} from 'rxjs';
 import {catchError, switchMap, takeUntil, tap} from 'rxjs/operators';
 import {CollectionService} from '../../administration/collection/collection.service';
 import {EntryService} from '../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
-import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
+import {AutocompleteComponent, AutocompleteValue} from '../../shared/autocomplete/autocomplete.component';
 import {ErrorService} from '../../shared/error.service';
 import {Option} from '../../shared/Option';
+import {createSubjectFormArray, SubjectFormArray} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {WatchlistService} from '../watchlist.service';
+
+/** Every field is optional: an empty field leaves that header field of the selected entries unchanged. */
+export type MultipleHeaderForm = FormGroup<{
+    office: FormControl<AutocompleteValue>;
+    collection: FormControl<AutocompleteValue>;
+    reliability: FormControl<Reliability | null>;
+    state: FormControl<Status | null>;
+    subjectDomains: SubjectFormArray;
+    replaceSubjects: FormControl<boolean | null>;
+}>;
 
 @Component({
     selector: 'td-watchlist-update-multiple-header',
@@ -55,14 +68,20 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
     readonly reliabilities = signal<Option[]>([]);
     readonly states = signal<Option[]>([]);
 
-    form: UntypedFormGroup;
+    readonly form: MultipleHeaderForm = new FormGroup({
+        office: new FormControl<AutocompleteValue>(null),
+        collection: new FormControl<AutocompleteValue>(null),
+        reliability: new FormControl<Reliability | null>(null),
+        state: new FormControl<Status | null>(null),
+        subjectDomains: createSubjectFormArray(false),
+        replaceSubjects: new FormControl<boolean | null>(false),
+    });
 
     private readonly unsubscribe = new Subject<void>();
 
     private idsToModify: number[] = [];
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
         private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
         private readonly translateService: TranslateService,
         private readonly router: Router,
@@ -73,16 +92,7 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
         private readonly notificationService: ObNotificationService,
         public readonly errorService: ErrorService,
         private readonly location: Location
-    ) {
-        this.form = this.formBuilder.group({
-            office: [''],
-            collection: [''],
-            reliability: [''],
-            state: [''],
-            subjectDomains: this.formBuilder.array([]),
-            replaceSubjects: [false],
-        });
-    }
+    ) {}
 
     ngOnInit(): void {
         const state = this.location.getState() as {ids: number[]};
@@ -147,8 +157,8 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
         }
     }
 
-    get subjectDomains(): UntypedFormArray {
-        return this.form.get('subjectDomains') as UntypedFormArray;
+    get subjectDomains(): SubjectFormArray {
+        return this.form.controls.subjectDomains;
     }
 
     getFormEntry(): EntryHeaderModification {
@@ -158,17 +168,11 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
             ids: this.idsToModify,
             status: formValues.state,
             reliability: formValues.reliability,
-            officeId: isNaN(formValues.office) ? null : formValues.office,
-            collectionId: isNaN(formValues.collection) ? null : formValues.collection,
-            replaceSubjects: formValues.replaceSubjects,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            subjectIds: formValues.subjectDomains.map((sub: any) => {
-                return sub.subject;
-            }),
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            domainIds: formValues.subjectDomains.flatMap((sub: any) => {
-                return sub.domains;
-            }),
+            officeId: formValues.office ?? null,
+            collectionId: formValues.collection ?? null,
+            replaceSubjects: formValues.replaceSubjects ?? false,
+            subjectIds: formValues.subjectDomains.map(sub => sub.subject),
+            domainIds: formValues.subjectDomains.flatMap(sub => sub.domains ?? []),
         };
     }
 }

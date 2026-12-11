@@ -11,10 +11,10 @@ import {takeUntil} from 'rxjs/operators';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatCheckbox],
 })
-export class SelectAllComponent implements OnInit, OnDestroy {
-    @Input() selectControl!: AbstractControl;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    @Input() values: any[] = [];
+export class SelectAllComponent<T = unknown> implements OnInit, OnDestroy {
+    /** The control of a multiple select; "select all" sets it to `values`, "select none" to `[]`. */
+    @Input() selectControl!: AbstractControl<T[] | null>;
+    @Input() values: T[] = [];
 
     readonly isChecked = signal(false);
     readonly isIndeterminate = signal(false);

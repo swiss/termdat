@@ -1,6 +1,6 @@
 import {KeyValuePipe} from '@angular/common';
 import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -9,6 +9,12 @@ import {RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {AdminInfoModification} from 'api/AdminInfoModification';
+
+export type AdminInfoForm = FormGroup<{
+    id: FormControl<number | null>;
+    code: FormControl<string | null>;
+    description: FormControl<string | null>;
+}>;
 
 @Component({
     selector: 'td-admin-info-form',
@@ -31,7 +37,7 @@ import {AdminInfoModification} from 'api/AdminInfoModification';
     ],
 })
 export class AdminInfoFormComponent {
-    form: UntypedFormGroup;
+    form: AdminInfoForm;
 
     @Input() titleTranslateKey!: string;
     @Input() set adminInfo(value: AdminInfoModification) {
@@ -39,11 +45,11 @@ export class AdminInfoFormComponent {
     }
     @Output() readonly saved = new EventEmitter<AdminInfoModification>();
 
-    constructor(private readonly formBuilder: UntypedFormBuilder) {
+    constructor(private readonly formBuilder: FormBuilder) {
         this.form = this.formBuilder.group({
-            id: {value: '', disabled: true},
-            code: this.formBuilder.control('', Validators.maxLength(100)),
-            description: this.formBuilder.control('', Validators.maxLength(1000)),
+            id: this.formBuilder.control<number | null>({value: null, disabled: true}),
+            code: this.formBuilder.control<string | null>('', Validators.maxLength(100)),
+            description: this.formBuilder.control<string | null>('', Validators.maxLength(1000)),
         });
     }
 

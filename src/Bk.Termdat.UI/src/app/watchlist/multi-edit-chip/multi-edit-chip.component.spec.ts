@@ -40,31 +40,31 @@ describe('MultiEditChipComponent', () => {
 
     it('should emit add', () => {
         vi.spyOn(component.addEvent, 'emit');
-        component.form.controls.multiSelect.setValue('2');
+        component.form.controls.multiSelect.setValue(['2']);
 
         component.add();
 
         expect(component.addEvent.emit).toHaveBeenCalledTimes(1);
-        expect(component.addEvent.emit).toHaveBeenCalledWith('2');
+        expect(component.addEvent.emit).toHaveBeenCalledWith(['2']);
     });
 
     it('should emit set', () => {
         vi.spyOn(component.setEvent, 'emit');
-        component.form.controls.multiSelect.setValue('14');
+        component.form.controls.multiSelect.setValue(['14']);
 
         component.set();
 
         expect(component.setEvent.emit).toHaveBeenCalledTimes(1);
-        expect(component.setEvent.emit).toHaveBeenCalledWith('14');
+        expect(component.setEvent.emit).toHaveBeenCalledWith(['14']);
     });
 
     it('should emit remove', () => {
         vi.spyOn(component.removeEvent, 'emit');
-        component.form.controls.multiSelect.setValue('1');
+        component.form.controls.multiSelect.setValue(['1']);
 
         component.remove();
 
         expect(component.removeEvent.emit).toHaveBeenCalledTimes(1);
-        expect(component.removeEvent.emit).toHaveBeenCalledWith('1');
+        expect(component.removeEvent.emit).toHaveBeenCalledWith(['1']);
     });
 });

@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatChip} from '@angular/material/chips';
 import {MatOptionModule} from '@angular/material/core';
@@ -15,6 +15,7 @@ import {CollectionSummary} from 'api/CollectionSummary';
 import {FileImportResult} from 'api/FileImportResult';
 import {GlossarySummary} from 'api/GlossarySummary';
 import {OfficeSummary} from 'api/OfficeSummary';
+import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
 import {Subject, of} from 'rxjs';
 import {CollectionService} from '../../administration/collection/collection.service';
@@ -27,6 +28,7 @@ import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomp
 import {ErrorService} from '../../shared/error.service';
 import {FileSizePipe} from '../../shared/file-size.pipe';
 import {Option} from '../../shared/Option';
+import {createSubjectForm} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {FileImportErrorComponent} from './file-import-error/file-import-error.component';
 import {FileImportUploadComponent} from './file-import-upload/file-import-upload.component';
@@ -43,7 +45,6 @@ describe('FileImportComponent', () => {
     let reliabilities: Option[] = [];
     let adminInfos: AdminInfoSummary[] = [];
     let glossaries: GlossarySummary[] = [];
-    let formBuilder: FormBuilder;
 
     const fileImportResult: FileImportResult = {adminInfoCode: 'Test_Info'};
 
@@ -152,8 +153,6 @@ describe('FileImportComponent', () => {
         entryServiceMock.getReliabilities.mockReturnValue(of(reliabilities));
         fileImportServiceMock.importFile.mockReturnValue(of(fileImportResult));
 
-        formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(FileImportComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
@@ -173,19 +172,14 @@ describe('FileImportComponent', () => {
             office: 1,
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
         });
 
-        component.form.setControl(
-            'subjectDomains',
-            formBuilder.array([
-                {subject: 1, domains: [2, 3]},
-                {subject: 5, domains: [6, 7]},
-            ])
-        );
+        component.form.controls.subjectDomains.push(createSubjectForm(1, [2, 3], true));
+        component.form.controls.subjectDomains.push(createSubjectForm(5, [6, 7], true));
 
         component.noFileSelected.set(true);
 
@@ -200,7 +194,7 @@ describe('FileImportComponent', () => {
         component.form.patchValue({
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
@@ -220,25 +214,20 @@ describe('FileImportComponent', () => {
             office: 1,
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
         });
 
-        component.form.setControl(
-            'subjectDomains',
-            formBuilder.array([
-                {subject: 1, domains: [2, 3]},
-                {subject: 5, domains: [6, 7]},
-            ])
-        );
+        component.form.controls.subjectDomains.push(createSubjectForm(1, [2, 3], true));
+        component.form.controls.subjectDomains.push(createSubjectForm(5, [6, 7], true));
 
         expect(component.form.getRawValue()).toEqual({
             office: 1,
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
@@ -258,8 +247,8 @@ describe('FileImportComponent', () => {
     });
 
     it('should hide the chosen file after a successful import', () => {
-        component.form.patchValue({office: 1, collection: 2, reliability: 3, status: 4, comment: '5', glossaries: [], adminInfos: []});
-        component.form.setControl('subjectDomains', formBuilder.array([{subject: 1, domains: [2]}]));
+        component.form.patchValue({office: 1, collection: 2, reliability: 3, status: Status.Validated, comment: '5', glossaries: [], adminInfos: []});
+        component.form.controls.subjectDomains.push(createSubjectForm(1, [2], true));
         component.importFile(new File(['content'], 'terms.tbx'));
         fixture.detectChanges();
         expect(fixture.nativeElement.textContent).toContain('terms.tbx');

@@ -2,7 +2,7 @@ import {Location} from '@angular/common';
 import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -26,12 +26,12 @@ import {ExtendedSearchFiltersService} from '../../search/extended-search-filters
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
 import {ErrorService} from '../../shared/error.service';
 import {Option} from '../../shared/Option';
+import {createSubjectForm} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {WatchlistService} from '../watchlist.service';
 import {WatchlistUpdateMultipleHeaderComponent} from './watchlist-update-multiple-header.component';
 
 describe('WatchlistUpdateMultipleHeaderComponent', () => {
-    let formBuilder: FormBuilder;
     let component: WatchlistUpdateMultipleHeaderComponent;
     let fixture: ComponentFixture<WatchlistUpdateMultipleHeaderComponent>;
     let entry: EntryHeaderModification;
@@ -156,8 +156,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
     });
 
     beforeEach(() => {
-        formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(WatchlistUpdateMultipleHeaderComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
@@ -188,22 +186,14 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
             {subject: 2, domains: [21, 22]},
         ];
 
-        component.form.controls.state.setValue('0');
-        component.form.controls.office.setValue('12');
-        component.form.controls.reliability.setValue('3');
-        component.form.controls.collection.setValue('87');
+        component.form.controls.state.setValue(Status.InProgress);
+        component.form.controls.office.setValue(12);
+        component.form.controls.reliability.setValue(Reliability.Verified);
+        component.form.controls.collection.setValue(87);
 
-        const subjectDomainsArray = component.form.controls.subjectDomains as FormArray;
+        const subjectDomainsArray = component.form.controls.subjectDomains;
         subjectDomainsArray.clear();
-
-        subjectDomainsData.forEach(item => {
-            subjectDomainsArray.push(
-                formBuilder.group({
-                    subject: item.subject,
-                    domains: formBuilder.control(item.domains),
-                })
-            );
-        });
+        subjectDomainsData.forEach(item => subjectDomainsArray.push(createSubjectForm(item.subject, item.domains, false)));
 
         component.save();
 
@@ -211,15 +201,32 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
         expect(entryServiceMock.updateMandatoryHeaderFields).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.updateMandatoryHeaderFields).toHaveBeenCalledWith({
             ids: [1, 2, 3, 4, 5],
-            status: '0',
-            reliability: '3',
-            officeId: '12',
-            collectionId: '87',
+            status: Status.InProgress,
+            reliability: Reliability.Verified,
+            officeId: 12,
+            collectionId: 87,
             subjectIds: [1, 2],
             domainIds: [11, 12, 21, 22],
             replaceSubjects: false,
         });
         expect(notificationServiceMock.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves every header field unchanged when the form is empty', async () => {
+        await fixture.whenStable();
+
+        component.save();
+
+        expect(entryServiceMock.updateMandatoryHeaderFields).toHaveBeenCalledWith({
+            ids: [1, 2, 3, 4, 5],
+            status: null,
+            reliability: null,
+            officeId: null,
+            collectionId: null,
+            subjectIds: [],
+            domainIds: [],
+            replaceSubjects: false,
+        });
     });
 
     it('should show an error when error is thrown', async () => {

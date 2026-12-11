@@ -54,7 +54,7 @@ describe('EntryTemplateSelectionDialogComponent', () => {
         component = fixture.componentInstance;
 
         component.templateSelectionForm = formBuilder.group({
-            entryTemplateId: formBuilder.control(null),
+            entryTemplateId: formBuilder.control<number | null>(null),
         });
 
         fixture.detectChanges();

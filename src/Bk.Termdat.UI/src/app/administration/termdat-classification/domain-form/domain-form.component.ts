@@ -1,6 +1,6 @@
 import {AsyncPipe, KeyValuePipe} from '@angular/common';
 import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -12,6 +12,17 @@ import {ObButtonDirective} from '@oblique/oblique';
 import {LanguageDescription} from 'api/LanguageDescription';
 import {EMPTY, Observable} from 'rxjs';
 import {map, startWith} from 'rxjs/operators';
+
+/** One domain of a subject, built by the subject form. */
+export type TermdatClassificationDomainForm = FormGroup<{
+    id: FormControl<number | null | undefined>;
+    subjectId: FormControl<number | null | undefined>;
+    descriptionDe: FormControl<string | null>;
+    descriptionFr: FormControl<string | null>;
+    descriptionEn: FormControl<string | null>;
+    descriptionRm: FormControl<string | null>;
+    descriptionIt: FormControl<string | null>;
+}>;
 
 @Component({
     selector: 'td-classification-domain-form',
@@ -37,7 +48,7 @@ import {map, startWith} from 'rxjs/operators';
     ],
 })
 export class TermdatClassificationDomainFormComponent implements OnInit {
-    @Input() form!: UntypedFormGroup;
+    @Input() form!: TermdatClassificationDomainForm;
     @Input() descriptions: LanguageDescription[] = [];
     @Output() readonly remove = new EventEmitter<void>();
 
@@ -88,7 +99,8 @@ export class TermdatClassificationDomainFormComponent implements OnInit {
         return values.filter((value, index, self) => self.indexOf(value) === index);
     }
 
-    private filterDescriptions<Key extends keyof LanguageDescription>(language: Key, value: LanguageDescription[Key]): LanguageDescription[Key][] {
-        return this.descriptions.map(item => item[language]).filter(item => item.toLocaleLowerCase().startsWith(value.toLocaleLowerCase()));
+    private filterDescriptions<Key extends keyof LanguageDescription>(language: Key, value: string | null): LanguageDescription[Key][] {
+        const search = (value ?? '').toLocaleLowerCase();
+        return this.descriptions.map(item => item[language]).filter(item => item.toLocaleLowerCase().startsWith(search));
     }
 }

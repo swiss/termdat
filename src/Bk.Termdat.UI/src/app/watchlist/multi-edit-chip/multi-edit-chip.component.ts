@@ -1,12 +1,14 @@
 import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatLabel} from '@angular/material/form-field';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
-import {Chip} from '../../shared/chiplist-autocomplete/Chip';
-import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
+import {Chip, ChipValue} from '../../shared/chiplist-autocomplete/Chip';
+import {ChiplistAutocompleteComponent, ChiplistAutocompleteValue} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ErrorService} from '../../shared/error.service';
+
+export type MultiEditChipForm = FormGroup<{multiSelect: FormControl<ChiplistAutocompleteValue>}>;
 
 @Component({
     selector: 'td-multi-edit-chip',
@@ -20,28 +22,25 @@ export class MultiEditChipComponent {
     @Input() typeTranslateKey!: string;
     @Input() chips!: Chip[];
 
-    @Output() readonly addEvent = new EventEmitter<string[]>();
-    @Output() readonly setEvent = new EventEmitter<string[]>();
-    @Output() readonly removeEvent = new EventEmitter<string[]>();
+    @Output() readonly addEvent = new EventEmitter<ChipValue[]>();
+    @Output() readonly setEvent = new EventEmitter<ChipValue[]>();
+    @Output() readonly removeEvent = new EventEmitter<ChipValue[]>();
 
-    form = new UntypedFormGroup({
-        multiSelect: new UntypedFormControl(),
+    readonly form: MultiEditChipForm = new FormGroup({
+        multiSelect: new FormControl<ChiplistAutocompleteValue>(null),
     });
 
     constructor(public readonly errorService: ErrorService) {}
 
     add() {
-        const value: string[] = this.form.controls.multiSelect.value;
-        this.addEvent.emit(value);
+        this.addEvent.emit(this.form.controls.multiSelect.value ?? []);
     }
 
     set() {
-        const value: string[] = this.form.controls.multiSelect.value;
-        this.setEvent.emit(value);
+        this.setEvent.emit(this.form.controls.multiSelect.value ?? []);
     }
 
     remove() {
-        const value: string[] = this.form.controls.multiSelect.value;
-        this.removeEvent.emit(value);
+        this.removeEvent.emit(this.form.controls.multiSelect.value ?? []);
     }
 }

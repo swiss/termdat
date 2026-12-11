@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatChip} from '@angular/material/chips';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -13,6 +13,7 @@ import {AutocompleteComponent} from '../../autocomplete/autocomplete.component';
 import {ChiplistAutocompleteComponent} from '../../chiplist-autocomplete/chiplist-autocomplete.component';
 import {ErrorService} from '../../error.service';
 import {WINDOW} from '../../injection.tokens';
+import {createSubjectForm, SubjectForm} from '../subject-form';
 import {SubjectEntryComponent} from './subject-entry.component';
 
 describe('SubjectEntryComponent', () => {
@@ -26,8 +27,7 @@ describe('SubjectEntryComponent', () => {
         setTimeout: vi.fn(),
     };
 
-    let formBuilder: FormBuilder;
-    let formGroup: FormGroup;
+    let formGroup: SubjectForm;
     let subjects: SubjectSummary[];
 
     beforeEach(async () => {
@@ -66,8 +66,7 @@ describe('SubjectEntryComponent', () => {
             },
         ];
 
-        formBuilder = TestBed.inject(FormBuilder);
-        formGroup = formBuilder.group({subject: formBuilder.control(''), domains: formBuilder.control('')});
+        formGroup = createSubjectForm(1, [], false);
 
         fixture = TestBed.createComponent(SubjectEntryComponent);
         component = fixture.componentInstance;

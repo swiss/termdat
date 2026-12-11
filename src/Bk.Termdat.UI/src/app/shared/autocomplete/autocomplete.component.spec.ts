@@ -136,7 +136,7 @@ describe('AutocompleteComponent', () => {
         component.options = options;
         component.control.setValue(123);
         expect(component.control.value).toBe(123);
-        expect(component.input.value?.id).toBe(123);
+        expect(component.input.value).toBe(options[0]);
 
         component.control.reset();
         expect(component.control.value).toBeFalsy();

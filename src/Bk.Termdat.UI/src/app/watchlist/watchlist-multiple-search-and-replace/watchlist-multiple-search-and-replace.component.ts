@@ -1,6 +1,6 @@
 import {Location} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, Inject, OnDestroy, OnInit, signal} from '@angular/core';
-import {AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -22,6 +22,13 @@ import {LOCAL_STORAGE} from '../../shared/injection.tokens';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
 import {WatchlistService} from '../watchlist.service';
+
+export type MultipleSearchAndReplaceForm = FormGroup<{
+    searchField: FormControl<string | null>;
+    searchValue: FormControl<string | null>;
+    replaceValue: FormControl<string | null>;
+    language: FormControl<number[] | null>;
+}>;
 
 @Component({
     selector: 'td-watchlist-multiple-search-and-replace',
@@ -48,8 +55,8 @@ import {WatchlistService} from '../watchlist.service';
     ],
 })
 export class WatchlistMultipleSearchAndReplaceComponent implements OnInit, OnDestroy {
-    form: UntypedFormGroup;
-    languageControl: AbstractControl;
+    readonly form: MultipleSearchAndReplaceForm;
+    readonly languageControl: FormControl<number[] | null>;
     readonly languageOptions = signal<LanguageSummary[]>([]);
     readonly languageOptionValues = computed(() => this.languageOptions().map(languageOption => languageOption.id));
     languageOptionDefaultValues: number[] = [];
@@ -57,7 +64,7 @@ export class WatchlistMultipleSearchAndReplaceComponent implements OnInit, OnDes
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         public readonly errorService: ErrorService,
         private readonly languageService: LanguageService,
         private readonly watchlistService: WatchlistService,
@@ -69,10 +76,10 @@ export class WatchlistMultipleSearchAndReplaceComponent implements OnInit, OnDes
         @Inject(LOCAL_STORAGE) private readonly localStorage: Storage
     ) {
         this.form = this.formBuilder.group({
-            searchField: new UntypedFormControl('definition'),
-            searchValue: new UntypedFormControl('', {validators: [Validators.required]}),
-            replaceValue: '',
-            language: new UntypedFormControl(null, {validators: [Validators.required]}),
+            searchField: new FormControl<string | null>('definition'),
+            searchValue: new FormControl<string | null>('', {validators: [Validators.required]}),
+            replaceValue: new FormControl<string | null>(''),
+            language: new FormControl<number[] | null>(null, {validators: [Validators.required]}),
         });
         this.languageControl = this.form.controls.language;
         this.languageControl.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(value => {
@@ -154,12 +161,13 @@ export class WatchlistMultipleSearchAndReplaceComponent implements OnInit, OnDes
 
     getFormEntry(): EntrySearchAndReplace {
         const formValues = this.form.getRawValue();
+        // save only calls this for a valid form, and the form is never reset, so no control is null.
         return {
             ids: this.ids,
-            searchValue: formValues.searchValue,
-            replaceValue: formValues.replaceValue,
-            searchField: formValues.searchField,
-            languageIds: formValues.language,
+            searchValue: formValues.searchValue ?? '',
+            replaceValue: formValues.replaceValue ?? '',
+            searchField: formValues.searchField ?? '',
+            languageIds: formValues.language ?? [],
         };
     }
 }

@@ -1,6 +1,5 @@
 ﻿import {HttpErrorResponse} from '@angular/common/http';
 import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, Signal, signal, ViewChild} from '@angular/core';
-import {FormBuilder, FormGroup} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, ParamMap, Router} from '@angular/router';
@@ -17,6 +16,7 @@ import {FocusRemoverDirective} from '../../shared/focus-remover.directive';
 import {CanComponentDeactivate} from '../../shared/unsaved-changes/CanComponentDeactivate';
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
 import {EntryFormComponent} from '../entry-form/entry-form.component';
+import {createEntryForm, EntryForm} from '../entry-form/entry-form.service';
 import {CanLockedComponentDeactivate} from '../entry-locked/CanLockedComponentDeactivate';
 import {EntryLockedService} from '../entry-locked/entry-locked.service';
 import {EntryTemplateCreateDialogComponent} from '../entry-template-create-dialog/entry-template-create-dialog.component';
@@ -31,7 +31,7 @@ import {formPristine} from '../form-pristine';
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, EntryFormComponent, TranslatePipe],
 })
 export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeactivate, CanLockedComponentDeactivate {
-    form: FormGroup;
+    form: EntryForm;
     readonly pristine: Signal<boolean>;
     readonly entry = signal<EntryModificationDetail | undefined>(undefined);
 
@@ -48,7 +48,6 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
         public readonly activatedRoute: ActivatedRoute,
         private readonly entryService: EntryService,
         private readonly entryTemplateService: EntryTemplateService,
-        private readonly formBuilder: FormBuilder,
         private readonly notificationService: ObNotificationService,
         private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
         private readonly errorService: ErrorService,
@@ -58,7 +57,7 @@ export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeac
         private readonly router: Router,
         private readonly extendedSearchFilterService: ExtendedSearchFiltersService
     ) {
-        this.form = this.formBuilder.group({});
+        this.form = createEntryForm();
         this.pristine = formPristine(this.form);
         this.unsavedChangesService.watch(EntryUpdateComponent.ID, this, this.form);
         this.entryLockedService.watch(EntryUpdateComponent.ID, this);

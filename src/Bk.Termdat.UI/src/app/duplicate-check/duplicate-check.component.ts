@@ -1,6 +1,6 @@
 import {Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators} from '@angular/forms';
+import {AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -16,6 +16,13 @@ import {Option} from '../shared/autocomplete/Option';
 import {ErrorService} from '../shared/error.service';
 import {LanguageService} from '../shared/language.service';
 import {DuplicateCheckService} from './duplicate-check.service';
+
+/** A language and either a collection or a glossary (`exactlyOneValidator`); the other one is disabled. */
+export type DuplicateCheckForm = FormGroup<{
+    language: FormControl<number | null>;
+    collection: FormControl<number | null>;
+    glossary: FormControl<number | null>;
+}>;
 
 @Component({
     selector: 'td-duplicate-check',
@@ -40,7 +47,7 @@ export class DuplicateCheckComponent implements OnInit {
     collections = signal<Option[]>([]);
     glossaries = signal<Option[]>([]);
     languageOptions = signal<LanguageSummary[]>([]);
-    form: FormGroup;
+    form: DuplicateCheckForm;
     private readonly destroyRef = inject(DestroyRef);
 
     constructor(
@@ -55,8 +62,8 @@ export class DuplicateCheckComponent implements OnInit {
         this.form = this.formBuilder.group(
             {
                 language: this.formBuilder.control<number | null>(null, {validators: [Validators.required]}),
-                collection: this.formBuilder.control<string | null>(null),
-                glossary: this.formBuilder.control<string | null>(null),
+                collection: this.formBuilder.control<number | null>(null),
+                glossary: this.formBuilder.control<number | null>(null),
             },
             {
                 validators: exactlyOneValidator,
@@ -110,7 +117,8 @@ export class DuplicateCheckComponent implements OnInit {
 
     exportAsText() {
         const request: DuplicateCheckRequest = {
-            languageId: this.form.value.language,
+            // The export buttons are only enabled for a valid form, which has a language
+            languageId: this.form.value.language!,
             collectionId: this.form.value.collection,
             glossaryId: this.form.value.glossary,
         };
@@ -127,7 +135,8 @@ export class DuplicateCheckComponent implements OnInit {
 
     exportAsXlsx() {
         const request: DuplicateCheckRequest = {
-            languageId: this.form.value.language,
+            // The export buttons are only enabled for a valid form, which has a language
+            languageId: this.form.value.language!,
             collectionId: this.form.value.collection,
             glossaryId: this.form.value.glossary,
         };

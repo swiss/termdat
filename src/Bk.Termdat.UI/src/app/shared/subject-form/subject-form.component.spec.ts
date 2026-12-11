@@ -2,7 +2,7 @@ import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/commo
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
@@ -12,6 +12,7 @@ import {of, Subject} from 'rxjs';
 import {SubjectSummary} from '../../../api/SubjectSummary';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
+import {createSubjectForm, createSubjectFormArray, SubjectFormArray} from './subject-form';
 import {SubjectFormComponent} from './subject-form.component';
 
 describe('SubjectFormComponent', () => {
@@ -29,8 +30,7 @@ describe('SubjectFormComponent', () => {
         getSubjects: vi.fn(),
     };
 
-    let formBuilder: FormBuilder;
-    let formArray: FormArray;
+    let formArray: SubjectFormArray;
 
     let subjects: SubjectSummary[];
 
@@ -67,8 +67,7 @@ describe('SubjectFormComponent', () => {
 
         termdatClassificationServiceMock.getSubjects.mockReturnValue(of(subjects));
 
-        formBuilder = TestBed.inject(FormBuilder);
-        formArray = formBuilder.array([]);
+        formArray = createSubjectFormArray(false);
 
         fixture = TestBed.createComponent(SubjectFormComponent);
         component = fixture.componentInstance;
@@ -136,7 +135,9 @@ describe('SubjectFormComponent', () => {
         });
 
         it('should render the rows of a new form array', async () => {
-            fixture.componentRef.setInput('formArray', formBuilder.array([formBuilder.group({subject: [1], domains: [[]]})]));
+            const newFormArray = createSubjectFormArray(false);
+            newFormArray.push(createSubjectForm(1, [], true));
+            fixture.componentRef.setInput('formArray', newFormArray);
             await fixture.whenStable();
 
             expect(renderedEntries().length).toEqual(1);

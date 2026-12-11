@@ -1,10 +1,11 @@
 import {NgClass} from '@angular/common';
 import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
-import {UntypedFormArray, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {FormArray} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceEntryComponent} from './reference-entry/reference-entry.component';
 import {ReferenceEntryMode} from './reference-entry/ReferenceEntryMode';
+import {createReferenceForm, ReferenceForm} from './reference-form';
 
 @Component({
     selector: 'td-references-form',
@@ -16,18 +17,14 @@ import {ReferenceEntryMode} from './reference-entry/ReferenceEntryMode';
 export class ReferencesFormComponent implements OnInit {
     REFERENCE_ENTRY_MODE = ReferenceEntryMode;
 
-    @Input() formArray!: UntypedFormArray;
-    createForm: UntypedFormGroup;
+    @Input() formArray!: FormArray<ReferenceForm>;
+    readonly createForm = createReferenceForm();
 
     public _references: EntryReferenceDetail[] = [];
 
     @Input() set references(value: EntryReferenceDetail[]) {
         this._references = value;
         this.setupForm(value);
-    }
-
-    constructor(private readonly formBuilder: UntypedFormBuilder) {
-        this.createForm = this.formBuilder.group({});
     }
 
     ngOnInit(): void {
@@ -42,7 +39,7 @@ export class ReferencesFormComponent implements OnInit {
 
     onCreated(reference: EntryReferenceDetail) {
         this._references.push(reference);
-        this.formArray.push(this.formBuilder.group({}));
+        this.formArray.push(createReferenceForm());
         this.markForm();
     }
 
@@ -52,7 +49,7 @@ export class ReferencesFormComponent implements OnInit {
         }
 
         this.formArray.clear();
-        references.forEach(() => this.formArray.push(this.formBuilder.group({})));
+        references.forEach(() => this.formArray.push(createReferenceForm()));
     }
 
     private markForm(): void {

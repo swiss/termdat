@@ -16,10 +16,10 @@ export class SearchService {
     constructor(private readonly httpClient: HttpClient) {}
 
     getSearchResult(
-        phrase: string,
+        phrase: string | null,
         paging: PagingParameters,
-        sourceLanguageIds?: number[],
-        targetLanguageIds?: number[],
+        sourceLanguageIds?: number[] | null,
+        targetLanguageIds?: number[] | null,
         extendedSearch?: SearchQuery
     ): Observable<SearchPage> {
         const params = SearchService.getSearchHttpParams(phrase, paging, sourceLanguageIds, targetLanguageIds, extendedSearch);
@@ -27,7 +27,7 @@ export class SearchService {
         return this.httpClient.get<SearchPage>('/api/search/search', {params});
     }
 
-    getRecommendation(phrase: string, sourceLanguageIds?: number[]): Observable<string[]> {
+    getRecommendation(phrase: string, sourceLanguageIds?: number[] | null): Observable<string[]> {
         let params = new HttpParams().set('phrase', phrase);
         if (sourceLanguageIds?.length) {
             sourceLanguageIds.forEach(sourceLanguageId => {
@@ -63,10 +63,10 @@ export class SearchService {
     }
 
     private static getSearchHttpParams(
-        phrase: string,
+        phrase: string | null,
         paging: PagingParameters,
-        sourceLanguageIds?: number[],
-        targetLanguageIds?: number[],
+        sourceLanguageIds?: number[] | null,
+        targetLanguageIds?: number[] | null,
         extendedSearch?: SearchQuery
     ): HttpParams {
         let params = new HttpParams().set('pageindex', paging.pageIndex).set('pagesize', paging.pageSize);
@@ -119,7 +119,7 @@ export class SearchService {
         return params;
     }
 
-    private static appendArray(params: HttpParams, name: string, ids?: number[] | string[]): HttpParams {
+    private static appendArray(params: HttpParams, name: string, ids?: number[] | string[] | null): HttpParams {
         if (!ids?.length) {
             return params;
         }

@@ -657,9 +657,9 @@ describe('SearchFormExtendedComponent', () => {
         await fixture.whenStable();
 
         vi.spyOn(component, 'filterUserAccounts');
-        component.form!.controls.modifiedBy.setValue('test');
+        component.form!.controls.modifiedBy!.setValue('test');
         expect(component.filterUserAccounts).toHaveBeenCalledTimes(1);
-        component.form!.controls.createdBy.setValue('test');
+        component.form!.controls.createdBy!.setValue('test');
         expect(component.filterUserAccounts).toHaveBeenCalledTimes(2);
     });
 
@@ -719,11 +719,11 @@ describe('SearchFormExtendedComponent', () => {
 
     it('should reset form back to defaults', () => {
         component.form?.patchValue({
-            adminInfos,
+            adminInfos: [1],
             adminInfosPriority: true,
             collections: [1],
             collectionsPriority: true,
-            realtedCollections: [1],
+            relatedCollections: [1],
             createdBy: 'test@test.ch',
             createdByPriority: true,
             entryIds: null,
@@ -838,8 +838,8 @@ describe('SearchFormExtendedComponent', () => {
         {entryIds: 'x', createdBy: '', modifiedBy: '', modifiedFrom: null, modifiedTo: null, isDirty: true},
         {entryIds: '', createdBy: 'x', modifiedBy: '', modifiedFrom: null, modifiedTo: null, isDirty: true},
         {entryIds: '', createdBy: '', modifiedBy: 'x', modifiedFrom: null, modifiedTo: null, isDirty: true},
-        {entryIds: '', createdBy: null, modifiedBy: '', modifiedFrom: 'x', modifiedTo: null, isDirty: true},
-        {entryIds: '', createdBy: '', modifiedBy: null, modifiedFrom: null, modifiedTo: 'x', isDirty: true},
+        {entryIds: '', createdBy: null, modifiedBy: '', modifiedFrom: new Date(2020, 0, 1), modifiedTo: null, isDirty: true},
+        {entryIds: '', createdBy: '', modifiedBy: null, modifiedFrom: null, modifiedTo: new Date(2020, 0, 1), isDirty: true},
     ])(
         'should handle form-dirty flag of extended search form correctly: $createdBy, $modifiedBy, $modifiedFrom, $modifiedTo',
         ({entryIds, createdBy, modifiedBy, modifiedFrom, modifiedTo, isDirty}) => {

@@ -1,6 +1,6 @@
 import {AsyncPipe, KeyValuePipe} from '@angular/common';
 import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDivider} from '@angular/material/divider';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -13,8 +13,18 @@ import {LanguageDescription} from 'api/LanguageDescription';
 import {SubjectModification} from 'api/SubjectModification';
 import {Observable, of} from 'rxjs';
 import {catchError, shareReplay, take} from 'rxjs/operators';
-import {TermdatClassificationDomainFormComponent} from '../domain-form/domain-form.component';
+import {TermdatClassificationDomainForm, TermdatClassificationDomainFormComponent} from '../domain-form/domain-form.component';
 import {TermdatClassificationService} from '../termdat-classification.service';
+
+export type TermdatClassificationSubjectForm = FormGroup<{
+    id: FormControl<number | null | undefined>;
+    descriptionDe: FormControl<string | null>;
+    descriptionFr: FormControl<string | null>;
+    descriptionEn: FormControl<string | null>;
+    descriptionRm: FormControl<string | null>;
+    descriptionIt: FormControl<string | null>;
+    domains: FormArray<TermdatClassificationDomainForm>;
+}>;
 
 @Component({
     selector: 'td-classification-subject-form',
@@ -60,21 +70,21 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
     @Output() readonly saved = new EventEmitter<SubjectModification>();
     @Output() readonly canceled = new EventEmitter<void>();
 
-    readonly form: UntypedFormGroup;
+    readonly form: TermdatClassificationSubjectForm;
     readonly descriptions$: Observable<LanguageDescription[]>;
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly termdatClassificationService: TermdatClassificationService
     ) {
         this.form = this.formBuilder.group({
-            id: {value: undefined, disabled: true},
-            descriptionDe: this.formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionFr: this.formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionEn: this.formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionRm: this.formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionIt: this.formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            domains: this.formBuilder.array([]),
+            id: this.formBuilder.control<number | undefined>({value: undefined, disabled: true}),
+            descriptionDe: this.formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionFr: this.formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionEn: this.formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionRm: this.formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionIt: this.formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            domains: this.formBuilder.array<TermdatClassificationDomainForm>([]),
         });
 
         this.descriptions$ = this.termdatClassificationService.getDomainLanguageDescriptions().pipe(
@@ -90,11 +100,11 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
         this.handleFormState();
     }
 
-    get domains(): UntypedFormArray {
-        return this.form.get('domains') as UntypedFormArray;
+    get domains(): FormArray<TermdatClassificationDomainForm> {
+        return this.form.controls.domains;
     }
 
-    toUppercase(event: Event, controlsName: string) {
+    toUppercase(event: Event, controlsName: keyof LanguageDescription) {
         const inputValue = (event.target as HTMLInputElement)?.value;
         this.form.controls[controlsName].patchValue(inputValue.toUpperCase());
     }
@@ -104,7 +114,8 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
         if (this.form.invalid) {
             return;
         }
-        this.saved.emit(this.form.getRawValue());
+        // The required validators make sure the descriptions are set.
+        this.saved.emit(this.form.getRawValue() as SubjectModification);
     }
 
     addDomain(): void {
@@ -124,7 +135,7 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
     }
 
     removeDomain(index: number): void {
-        const item = this.domains.at(index) as UntypedFormGroup;
+        const item = this.domains.at(index);
         if (item.controls.id.value) {
             return;
         }
@@ -140,8 +151,7 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
             this.form.controls.id.disable(); // Id is never editable
         }
 
-        this.domains.controls.forEach(item => {
-            const control = item as UntypedFormGroup;
+        this.domains.controls.forEach(control => {
             if (this.disabledDomainForm && control.controls.id.value) {
                 control.disable();
             } else {
@@ -154,15 +164,15 @@ export class TermdatClassificationSubjectFormComponent implements OnChanges {
         });
     }
 
-    private createDomainForm(domain: DomainModification) {
+    private createDomainForm(domain: DomainModification): TermdatClassificationDomainForm {
         return this.formBuilder.group({
-            id: {value: domain.id, disabled: true},
-            subjectId: {value: domain.subjectId, disabled: true},
-            descriptionDe: this.formBuilder.control(domain.descriptionDe, [Validators.maxLength(1000), Validators.required]),
-            descriptionFr: this.formBuilder.control(domain.descriptionFr, [Validators.maxLength(1000), Validators.required]),
-            descriptionEn: this.formBuilder.control(domain.descriptionEn, [Validators.maxLength(1000), Validators.required]),
-            descriptionRm: this.formBuilder.control(domain.descriptionRm, [Validators.maxLength(1000), Validators.required]),
-            descriptionIt: this.formBuilder.control(domain.descriptionIt, [Validators.maxLength(1000), Validators.required]),
+            id: this.formBuilder.control<number | undefined>({value: domain.id, disabled: true}),
+            subjectId: this.formBuilder.control<number | undefined>({value: domain.subjectId, disabled: true}),
+            descriptionDe: this.formBuilder.control<string | null>(domain.descriptionDe, [Validators.maxLength(1000), Validators.required]),
+            descriptionFr: this.formBuilder.control<string | null>(domain.descriptionFr, [Validators.maxLength(1000), Validators.required]),
+            descriptionEn: this.formBuilder.control<string | null>(domain.descriptionEn, [Validators.maxLength(1000), Validators.required]),
+            descriptionRm: this.formBuilder.control<string | null>(domain.descriptionRm, [Validators.maxLength(1000), Validators.required]),
+            descriptionIt: this.formBuilder.control<string | null>(domain.descriptionIt, [Validators.maxLength(1000), Validators.required]),
         });
     }
 }

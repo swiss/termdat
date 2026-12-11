@@ -182,12 +182,12 @@
             </mat-expansion-panel>
         }
 
-        @if (this.form.controls.languages) {
+        @if (this.form.controls.languages; as languages) {
             <ng-container formArrayName="languages">
                 @for (formLanguage of languageForms(); track formLanguage.controls.languageId.value; let i = $index) {
                     <mat-expansion-panel
                         [formGroupName]="i"
-                        [ngClass]="{invalid: formLanguage.touched && (formLanguage.invalid || form.controls.languages.errors?.language)}"
+                        [ngClass]="{invalid: formLanguage.touched && (formLanguage.invalid || languages.errors?.language)}"
                         [expanded]="true"
                     >
                         <mat-expansion-panel-header>
@@ -196,20 +196,20 @@
                                     class="legend"
                                     matBadge="!"
                                     matBadgeColor="warn"
-                                    [matBadgeHidden]="!(formLanguage.touched && (formLanguage.invalid || form.controls.languages.errors?.language))"
+                                    [matBadgeHidden]="!(formLanguage.touched && (formLanguage.invalid || languages.errors?.language))"
                                 >
-                                    <span>{{ $any(languageMap()[formLanguage.controls.languageId.value])?.name }}</span>
+                                    <span>{{ languageMap()[formLanguage.controls.languageId.value]?.name }}</span>
                                 </h5>
                             </mat-panel-title>
                         </mat-expansion-panel-header>
                         <div class="entry-language-list" formArrayName="entries">
-                            @if (formLanguage.touched && form.controls.languages.errors?.language) {
+                            @if (formLanguage.touched && languages.errors?.language) {
                                 <div class="error">
                                     {{ 'entry.error.languages' | translate }}
                                 </div>
                             }
                             @for (
-                                entryForm of $any(formLanguage.controls.entries).controls;
+                                entryForm of formLanguage.controls.entries.controls;
                                 track entryForm.controls.id.value ?? entryForm.controls.trackingId.value;
                                 let j = $index;
                                 let isFirst = $first;

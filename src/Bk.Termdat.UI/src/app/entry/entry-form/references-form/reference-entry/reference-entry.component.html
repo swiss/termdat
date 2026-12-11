@@ -10,15 +10,15 @@
     <mat-form-field class="span-3">
         <mat-label>{{ 'field.entryId' | translate }}</mat-label>
         <input type="number" min="1" matInput formControlName="entryId" />
-        @if (form.controls.entryId.invalid) {
+        @if (entryIdControl.invalid) {
             <mat-error>
-                {{ errorService.getControlError(form.controls.entryId.errors, 'field.entryId' | translate, 'entry.error') }}
+                {{ errorService.getControlError(entryIdControl.errors, 'field.entryId' | translate, 'entry.error') }}
             </mat-error>
         }
     </mat-form-field>
     <div class="span-6 link">
         @if (text()) {
-            <a [routerLink]="['/search', 'entry', form.controls.entryId.value]" [queryParams]="activatedRoute.snapshot.queryParams" target="_blank">
+            <a [routerLink]="['/search', 'entry', entryIdControl.value]" [queryParams]="activatedRoute.snapshot.queryParams" target="_blank">
                 {{ text() }}
             </a>
         }

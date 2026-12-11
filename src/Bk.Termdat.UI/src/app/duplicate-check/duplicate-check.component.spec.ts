@@ -1,6 +1,6 @@
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, FormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup} from '@angular/forms';
 import {MatSelectModule} from '@angular/material/select';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService, WINDOW} from '@oblique/oblique';
@@ -88,15 +88,15 @@ describe('DuplicateCheckComponent', () => {
     });
 
     describe('exactlyOneValidator', () => {
-        let form: FormGroup;
+        let form: FormGroup<{collection: FormControl<number | null>; glossary: FormControl<number | null>}>;
 
         beforeEach(() => {
             const fb = new FormBuilder();
 
             form = fb.group(
                 {
-                    collection: fb.control<string | null>(null),
-                    glossary: fb.control<string | null>(null),
+                    collection: fb.control<number | null>(null),
+                    glossary: fb.control<number | null>(null),
                 },
                 {
                     validators: exactlyOneValidator,
@@ -110,21 +110,21 @@ describe('DuplicateCheckComponent', () => {
         });
 
         it('should be valid when only collection is selected', () => {
-            form.patchValue({collection: '1'});
+            form.patchValue({collection: 1});
 
             expect(form.valid).toBe(true);
         });
 
         it('should be valid when only glossary is selected', () => {
-            form.patchValue({glossary: '1'});
+            form.patchValue({glossary: 1});
 
             expect(form.valid).toBe(true);
         });
 
         it('should be invalid when both are selected', () => {
             form.patchValue({
-                collection: '1',
-                glossary: '2',
+                collection: 1,
+                glossary: 2,
             });
 
             expect(form.valid).toBe(false);
@@ -134,7 +134,7 @@ describe('DuplicateCheckComponent', () => {
 
     it('should disable collection when glossary is selected', () => {
         component.form.patchValue({
-            glossary: '123',
+            glossary: 123,
         });
 
         expect(component.form.get('collection')?.disabled).toBe(true);
@@ -142,21 +142,21 @@ describe('DuplicateCheckComponent', () => {
 
     it('should disable collection when glossary is selected', () => {
         component.form.patchValue({
-            glossary: '123',
+            glossary: 123,
         });
 
         expect(component.form.get('collection')?.disabled).toBe(true);
     });
 
     it('should enable glossary again when collection is cleared', () => {
-        component.form.patchValue({collection: '123'});
+        component.form.patchValue({collection: 123});
         component.form.patchValue({collection: null});
 
         expect(component.form.get('glossary')?.enabled).toBe(true);
     });
 
     it('should enable collection again when glossary is cleared', () => {
-        component.form.patchValue({glossary: '123'});
+        component.form.patchValue({glossary: 123});
         component.form.patchValue({glossary: null});
 
         expect(component.form.get('collection')?.enabled).toBe(true);
@@ -165,7 +165,7 @@ describe('DuplicateCheckComponent', () => {
     it('should perform duplicate check and export ids as text', () => {
         component.form.patchValue({
             language: 1,
-            collection: '2',
+            collection: 2,
         });
 
         duplicateCheckServiceMock.performDuplicateCheck.mockReturnValue(of({ids: [10, 20, 30]}));
@@ -174,7 +174,7 @@ describe('DuplicateCheckComponent', () => {
 
         expect(duplicateCheckServiceMock.performDuplicateCheck).toHaveBeenCalledWith({
             languageId: 1,
-            collectionId: '2',
+            collectionId: 2,
             glossaryId: undefined,
         });
 
@@ -184,7 +184,7 @@ describe('DuplicateCheckComponent', () => {
     it('should perform duplicate check for glossary and export ids as text', () => {
         component.form.patchValue({
             language: 1,
-            glossary: '3',
+            glossary: 3,
         });
 
         duplicateCheckServiceMock.performDuplicateCheck.mockReturnValue(of({ids: [10, 20, 30]}));
@@ -193,7 +193,7 @@ describe('DuplicateCheckComponent', () => {
 
         expect(duplicateCheckServiceMock.performDuplicateCheck).toHaveBeenCalledWith({
             languageId: 1,
-            glossaryId: '3',
+            glossaryId: 3,
             collectionId: undefined,
         });
     });
@@ -201,7 +201,7 @@ describe('DuplicateCheckComponent', () => {
     it('should show an error notification when duplicate check fails', () => {
         component.form.patchValue({
             language: 1,
-            collection: '2',
+            collection: 2,
         });
 
         duplicateCheckServiceMock.performDuplicateCheck.mockReturnValue(throwError(() => new Error()));
@@ -216,14 +216,14 @@ describe('DuplicateCheckComponent', () => {
     it('should perform duplicate check and export ids as xlsx', () => {
         component.form.patchValue({
             language: 1,
-            collection: '2',
+            collection: 2,
         });
 
         component.exportAsXlsx();
 
         expect(duplicateCheckServiceMock.exportDuplicateCheckXlsx).toHaveBeenCalledWith({
             languageId: 1,
-            collectionId: '2',
+            collectionId: 2,
             glossaryId: undefined,
         });
     });
@@ -240,8 +240,8 @@ describe('DuplicateCheckComponent', () => {
 
     it('should reset the form', () => {
         component.form.patchValue({
-            language: 'de',
-            collection: '1',
+            language: 1,
+            collection: 1,
         });
 
         component.reset();

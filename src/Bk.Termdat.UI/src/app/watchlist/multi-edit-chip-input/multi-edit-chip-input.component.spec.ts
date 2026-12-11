@@ -3,7 +3,6 @@ import {ReactiveFormsModule} from '@angular/forms';
 import {MatInputModule} from '@angular/material/input';
 import {TranslatePipe} from '@ngx-translate/core';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
 import {ErrorService} from '../../shared/error.service';
 import {MultiEditChipInputComponent} from './multi-edit-chip-input.component';
@@ -45,7 +44,7 @@ describe('MultiEditChipInputComponent', () => {
 
     it('should emit add', () => {
         vi.spyOn(component.addEvent, 'emit');
-        component.form.controls.multiSelect.setValue([{value: 'test', displayText: 'test', deleted: false, tag: 'test'} as Chip]);
+        component.form.controls.multiSelect.setValue([{value: 'test', displayText: 'test', deleted: false, tag: 'test'}]);
 
         component.add();
 
@@ -55,7 +54,7 @@ describe('MultiEditChipInputComponent', () => {
 
     it('should emit set', () => {
         vi.spyOn(component.setEvent, 'emit');
-        component.form.controls.multiSelect.setValue([{value: 'test2', displayText: 'test2', deleted: false, tag: 'test2'} as Chip]);
+        component.form.controls.multiSelect.setValue([{value: 'test2', displayText: 'test2', deleted: false, tag: 'test2'}]);
 
         component.set();
 
@@ -65,7 +64,7 @@ describe('MultiEditChipInputComponent', () => {
 
     it('should emit remove', () => {
         vi.spyOn(component.removeEvent, 'emit');
-        component.form.controls.multiSelect.setValue([{value: 'test3', displayText: 'test3', deleted: false, tag: 'test3'} as Chip]);
+        component.form.controls.multiSelect.setValue([{value: 'test3', displayText: 'test3', deleted: false, tag: 'test3'}]);
 
         component.remove();
 

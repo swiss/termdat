@@ -1,20 +1,14 @@
-﻿import {UntypedFormArray, UntypedFormGroup} from '@angular/forms';
+﻿import {AbstractControl, FormArray, FormGroup, ValidationErrors} from '@angular/forms';
 
 export function languageEntriesValidator(min = 1) {
-    return (formArray: UntypedFormArray) => {
-        const controls = formArray?.controls as UntypedFormGroup[];
+    return (formArray: FormArray<FormGroup<{entries: FormArray<AbstractControl>}>>): ValidationErrors | null => {
+        const controls = formArray?.controls;
 
-        if (!controls?.every((group: UntypedFormGroup) => !!group.controls?.entries)) {
+        if (!controls?.every(group => !!group.controls?.entries)) {
             throw new Error('Provided FormArray does not match expected structure');
         }
 
-        const languagesWithEntries = controls
-            .map((group: UntypedFormGroup) => {
-                const entries = group.controls.entries as UntypedFormArray;
-
-                return entries.length > 0;
-            })
-            .reduce((prev, next) => (next ? ++prev : prev), 0);
+        const languagesWithEntries = controls.map(group => group.controls.entries.length > 0).reduce((prev, next) => (next ? ++prev : prev), 0);
 
         return languagesWithEntries >= min ? null : {language: true};
     };

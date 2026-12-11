@@ -1,11 +1,12 @@
 import {NgClass} from '@angular/common';
 import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormArray, FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
 import {ExternalLinkType} from 'api/ExternalLinkType';
 import {ExternalLinkEntryComponent} from './external-link-entry/external-link-entry.component';
 import {ExternalLinkMode} from './external-link-entry/ExternalLinkMode';
+import {ExternalLinkForm} from './external-link-form';
 
 @Component({
     selector: 'td-external-links-form',
@@ -17,8 +18,8 @@ import {ExternalLinkMode} from './external-link-entry/ExternalLinkMode';
 export class ExternalLinksFormComponent implements OnInit {
     EXTERNAL_LINK_MODE = ExternalLinkMode;
 
-    @Input() formArray!: UntypedFormArray;
-    createForm: UntypedFormGroup;
+    @Input() formArray!: FormArray<ExternalLinkForm>;
+    createForm: ExternalLinkForm;
 
     public _externalLinks: ExternalLinkDetail[] = [];
 
@@ -27,11 +28,11 @@ export class ExternalLinksFormComponent implements OnInit {
         this.setupForm(value);
     }
 
-    constructor(private readonly formBuilder: UntypedFormBuilder) {
+    constructor(private readonly formBuilder: FormBuilder) {
         this.createForm = this.formBuilder.group({
-            id: this.formBuilder.control(null),
-            type: this.formBuilder.control(ExternalLinkType.None, [Validators.required]),
-            url: this.formBuilder.control(null, [Validators.required]),
+            id: this.formBuilder.control<number | null | undefined>(null),
+            type: this.formBuilder.control<ExternalLinkType | null>(ExternalLinkType.None, [Validators.required]),
+            url: this.formBuilder.control<string | null | undefined>(null, [Validators.required]),
         });
     }
 
@@ -51,7 +52,7 @@ export class ExternalLinksFormComponent implements OnInit {
         this.markForm();
     }
 
-    private buildLinkGroup(externalLink: ExternalLinkDetail): UntypedFormGroup {
+    private buildLinkGroup(externalLink: ExternalLinkDetail): ExternalLinkForm {
         return this.formBuilder.group({
             id: this.formBuilder.control(externalLink.id),
             type: this.formBuilder.control(externalLink.type ?? ExternalLinkType.None, [Validators.required]),

@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -15,6 +15,7 @@ import {ChiplistAutocompleteComponent} from '../chiplist-autocomplete/chiplist-a
 import {ErrorService} from '../error.service';
 import {WINDOW} from '../injection.tokens';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
+import {createSubjectFormArray} from './subject-form';
 import {SubjectFormComponent} from './subject-form.component';
 
 describe('SubjectFormComponent with SubjectEntryComponent', () => {
@@ -52,13 +53,14 @@ describe('SubjectFormComponent with SubjectEntryComponent', () => {
             })
             .compileComponents();
 
-        const formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(SubjectFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formBuilder.array([]) as FormArray;
-        component.entrySubjects = subjects;
-        component.entryDomains = subjects.flatMap(s => s.domains);
+        fixture.componentRef.setInput('formArray', createSubjectFormArray(true));
+        fixture.componentRef.setInput('entrySubjects', subjects);
+        fixture.componentRef.setInput(
+            'entryDomains',
+            subjects.flatMap(s => s.domains)
+        );
 
         fixture.detectChanges();
         await fixture.whenStable();

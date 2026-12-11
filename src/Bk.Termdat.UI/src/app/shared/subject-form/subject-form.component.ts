@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, Signal, signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {MatTooltip} from '@angular/material/tooltip';
@@ -13,6 +13,7 @@ import {catchError, map, startWith, switchMap, takeUntil} from 'rxjs/operators';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
 import {currentLang} from '../current-lang';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
+import {createSubjectForm, SubjectForm, SubjectFormArray} from './subject-form';
 
 @Component({
     selector: 'td-subject-form',
@@ -22,11 +23,12 @@ import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
     imports: [SubjectEntryComponent, ReactiveFormsModule, MatIconButton, ObButtonDirective, MatTooltip, MatIcon, TranslatePipe],
 })
 export class SubjectFormComponent implements OnInit, OnDestroy {
-    @Input({required: true}) set formArray(formArray: UntypedFormArray) {
+    /** Create it with `createSubjectFormArray`; the component fills it from `entrySubjects` and `entryDomains`. */
+    @Input({required: true}) set formArray(formArray: SubjectFormArray) {
         this._formArray = formArray;
         this.formArrayChanges.next(formArray);
     }
-    get formArray(): UntypedFormArray {
+    get formArray(): SubjectFormArray {
         return this._formArray;
     }
     @Input() entryDomains: DomainSummary[] = [];
@@ -34,14 +36,13 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
     @Input() required: boolean = true;
 
     readonly subjects = signal<SubjectSummary[]>([]);
-    readonly controls: Signal<AbstractControl[]>;
+    readonly controls: Signal<SubjectForm[]>;
 
-    private _formArray!: UntypedFormArray;
-    private readonly formArrayChanges = new ReplaySubject<UntypedFormArray>(1);
+    private _formArray!: SubjectFormArray;
+    private readonly formArrayChanges = new ReplaySubject<SubjectFormArray>(1);
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
         private readonly termdatClassificationService: TermdatClassificationService,
         private readonly translateService: TranslateService
     ) {
@@ -104,20 +105,18 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
         this.formArray.clear();
         subjects.forEach(s => {
             const entryDomains: DomainSummary[] = this.entryDomains.filter(d => d.subjectId === s.id) ?? [];
-            const formGroup = this.formBuilder.group({
-                subject: this.formBuilder.control(s.id, {validators: this.required ? [Validators.required] : []}),
-                domains: this.formBuilder.control(entryDomains.map(d => d.id)),
-            });
-            this.formArray.push(formGroup);
+            this.formArray.push(
+                createSubjectForm(
+                    s.id,
+                    entryDomains.map(d => d.id),
+                    this.required
+                )
+            );
         });
     }
 
     private addEmptySubject() {
-        const formGroup = new UntypedFormGroup({
-            subject: this.formBuilder.control(null, {validators: this.required ? [Validators.required] : []}),
-            domains: this.formBuilder.control({value: [], disabled: true}),
-        });
-        this.formArray.push(formGroup);
+        this.formArray.push(createSubjectForm(null, [], this.required));
     }
 
     private markForm(): void {
@@ -126,6 +125,6 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
     }
 }
 
-function haveSameElements(a: readonly AbstractControl[], b: readonly AbstractControl[]): boolean {
+function haveSameElements(a: readonly SubjectForm[], b: readonly SubjectForm[]): boolean {
     return a.length === b.length && a.every((control, index) => control === b[index]);
 }

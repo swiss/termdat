@@ -1,7 +1,15 @@
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
 import {AsyncPipe, NgClass} from '@angular/common';
 import {ChangeDetectionStrategy, Component, DoCheck, ElementRef, Input, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
-import {ControlContainer, ControlValueAccessor, FormControlDirective, NG_VALUE_ACCESSOR, ReactiveFormsModule, UntypedFormControl} from '@angular/forms';
+import {
+    AbstractControl,
+    ControlContainer,
+    ControlValueAccessor,
+    FormControl,
+    FormControlDirective,
+    NG_VALUE_ACCESSOR,
+    ReactiveFormsModule,
+} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteSelectedEvent, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatChipGrid, MatChipInput, MatChipInputEvent, MatChipRemove, MatChipRow} from '@angular/material/chips';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -10,8 +18,15 @@ import {MatTooltip} from '@angular/material/tooltip';
 import {Subject} from 'rxjs';
 import {Observable} from 'rxjs/internal/Observable';
 import {map, startWith, takeUntil} from 'rxjs/operators';
-import {Chip} from '../chiplist-autocomplete/Chip';
+import {Chip, ChipValue} from '../chiplist-autocomplete/Chip';
 import {ParentErrorStateMatcher} from '../parent-error-state-matcher';
+
+/**
+ * Value of the form control behind `td-chiplist-autocomplete-input`.
+ * Set chip values (ids) to preselect chips; the component then replaces them with the selected `Chip`s,
+ * including the new chips the user typed (`value` undefined).
+ */
+export type ChiplistAutocompleteInputValue = (Chip | ChipValue)[] | null;
 
 @Component({
     selector: 'td-chiplist-autocomplete-input',
@@ -44,12 +59,12 @@ import {ParentErrorStateMatcher} from '../parent-error-state-matcher';
     ],
 })
 export class ChiplistAutocompleteInputComponent implements OnInit, OnDestroy, DoCheck, ControlValueAccessor {
-    @Input() formControl?: UntypedFormControl;
+    @Input() formControl?: FormControl<ChiplistAutocompleteInputValue>;
     @Input() formControlName?: string;
 
-    autocompleteCtrl = new UntypedFormControl('');
+    readonly autocompleteCtrl = new FormControl<string | null>('');
 
-    get control() {
+    get control(): AbstractControl<ChiplistAutocompleteInputValue> {
         const control = this.formControl ?? this.controlContainer.control?.get(this.formControlName!);
         if (!control) {
             throw new Error('Termdat-Chiplist-Autocomplete needs a form control. Please provide [formControl] or [formControlName].');
@@ -86,8 +101,7 @@ export class ChiplistAutocompleteInputComponent implements OnInit, OnDestroy, Do
     }
 
     ngOnInit(): void {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        this.control.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe((formValues?: any[]) => {
+        this.control.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(formValues => {
             if (this.selectedChips().length === 0) {
                 const validChips = formValues?.map(v => this.chips.find(Chip.findByValue(v.toString())))?.filter(c => !!c) ?? [];
                 this.selectedChips.set(validChips);
@@ -141,7 +155,7 @@ export class ChiplistAutocompleteInputComponent implements OnInit, OnDestroy, Do
         }
     }
 
-    removeItem(value: string | number): void {
+    removeItem(value: ChipValue): void {
         this.onTouched();
         this.selectedChips.update(chips => chips.filter(c => c.displayText.toString() !== value.toString()));
         this.setValue(this.selectedChips());
@@ -178,11 +192,11 @@ export class ChiplistAutocompleteInputComponent implements OnInit, OnDestroy, Do
     buildFilteredChips(): Observable<Chip[]> {
         return this.autocompleteCtrl.valueChanges.pipe(
             startWith(''),
-            map((v?: string) => this.filterChips(v))
+            map(v => this.filterChips(v))
         );
     }
 
-    filterChips(value?: string) {
+    filterChips(value?: string | null) {
         const unselectedChips = this.chips.filter(
             chip => chip.value !== null && chip.value !== undefined && !this.selectedChips().some(Chip.findByValue(chip.value))
         );

@@ -146,7 +146,7 @@ describe('ReferenceEntryComponent', () => {
         component.text.set('test');
         component.languages = entryReferenceDetail.languages;
 
-        component.form.controls.entryId.setValue(123, {emitEvent: true});
+        component.form.controls.entryId!.setValue(123, {emitEvent: true});
 
         expect(component.text()).toEqual('');
         expect(component.languages).toEqual([]);
@@ -157,7 +157,7 @@ describe('ReferenceEntryComponent', () => {
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
-        component.form.controls.entryId.setValue('123', {emitEvent: true});
+        component.form.controls.entryId!.setValue('123', {emitEvent: true});
 
         vi.advanceTimersByTime(500);
 
@@ -166,8 +166,8 @@ describe('ReferenceEntryComponent', () => {
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledWith(123);
 
-        expect(component.form.controls.entryId.errors).toBeNull();
-        expect(component.form.controls.entryId.touched).toEqual(false);
+        expect(component.form.controls.entryId!.errors).toBeNull();
+        expect(component.form.controls.entryId!.touched).toEqual(false);
         expect(component.languages).toEqual(entryReferenceDetail.languages);
         expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
     });
@@ -177,15 +177,15 @@ describe('ReferenceEntryComponent', () => {
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
-        component.form.controls.entryId.setValue('abc', {emitEvent: true});
+        component.form.controls.entryId!.setValue('abc', {emitEvent: true});
 
         vi.advanceTimersByTime(500);
 
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
-        expect(component.form.controls.entryId.errors).toEqual({pattern: {actualValue: 'abc', requiredPattern: '/[0-9]+/'}});
-        expect(component.form.controls.entryId.touched).toEqual(false);
+        expect(component.form.controls.entryId!.errors).toEqual({pattern: {actualValue: 'abc', requiredPattern: '/[0-9]+/'}});
+        expect(component.form.controls.entryId!.touched).toEqual(false);
         expect(component.languages).toEqual([]);
         expect(component.text()).toEqual('');
     });
@@ -195,15 +195,15 @@ describe('ReferenceEntryComponent', () => {
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
-        component.form.controls.entryId.setValue('', {emitEvent: true});
+        component.form.controls.entryId!.setValue('', {emitEvent: true});
 
         vi.advanceTimersByTime(500);
 
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
-        expect(component.form.controls.entryId.errors).toEqual({required: true});
-        expect(component.form.controls.entryId.touched).toEqual(false);
+        expect(component.form.controls.entryId!.errors).toEqual({required: true});
+        expect(component.form.controls.entryId!.touched).toEqual(false);
         expect(component.languages).toEqual([]);
         expect(component.text()).toEqual('');
     });
@@ -215,7 +215,7 @@ describe('ReferenceEntryComponent', () => {
         expect(httpApiInterceptorEventsMock.deactivateOnNextAPICalls).toHaveBeenCalledTimes(0);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(0);
 
-        component.form.controls.entryId.setValue(123, {emitEvent: true});
+        component.form.controls.entryId!.setValue(123, {emitEvent: true});
 
         vi.advanceTimersByTime(500);
 
@@ -224,8 +224,8 @@ describe('ReferenceEntryComponent', () => {
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReferenceEntry).toHaveBeenCalledWith(123);
 
-        expect(component.form.controls.entryId.errors).toEqual({unknownEntryId: true});
-        expect(component.form.controls.entryId.touched).toEqual(true);
+        expect(component.form.controls.entryId!.errors).toEqual({unknownEntryId: true});
+        expect(component.form.controls.entryId!.touched).toEqual(true);
         expect(component.languages).toEqual([]);
         expect(component.text()).toEqual('');
     });
@@ -394,7 +394,7 @@ describe('ReferenceEntryComponent', () => {
             expect(created!).toBeUndefined();
             expect(component.form.touched).toEqual(true);
 
-            component.form.controls.entryId.setValue(0, {emitEvent: true});
+            component.form.controls.entryId!.setValue(0, {emitEvent: true});
 
             button.triggerEventHandler('click', {});
             expect(removed).toEqual(0);

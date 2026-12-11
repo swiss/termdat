@@ -1,7 +1,7 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
 import {Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -13,6 +13,19 @@ import {ObButtonDirective, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {LanguageModification} from 'api/LanguageModification';
 import {Subject} from 'rxjs';
 import {LanguageService} from '../../../shared/language.service';
+
+export type LanguageForm = FormGroup<{
+    id: FormControl<number | null>;
+    isoCode: FormControl<string | null>;
+    descriptionDe: FormControl<string | null>;
+    descriptionFr: FormControl<string | null>;
+    descriptionIt: FormControl<string | null>;
+    descriptionRm: FormControl<string | null>;
+    descriptionEn: FormControl<string | null>;
+    isUiLanguage: FormControl<boolean | null>;
+    // Starts empty until the next free index is loaded; the text input holds what the user types.
+    sortIndex: FormControl<number | string | null>;
+}>;
 
 @Component({
     selector: 'td-language-form',
@@ -37,7 +50,7 @@ import {LanguageService} from '../../../shared/language.service';
     ],
 })
 export class LanguageFormComponent implements OnInit, OnDestroy {
-    form: UntypedFormGroup;
+    form: LanguageForm;
 
     @Input() titleTranslateKey!: string;
     @Input() set language(value: LanguageModification) {
@@ -48,19 +61,19 @@ export class LanguageFormComponent implements OnInit, OnDestroy {
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly languageService: LanguageService
     ) {
         this.form = this.formBuilder.group({
-            id: {value: '', disabled: true},
-            isoCode: this.formBuilder.control('', [Validators.maxLength(2), Validators.pattern(/[A-Z]{2}/)]),
-            descriptionDe: '',
-            descriptionFr: '',
-            descriptionIt: '',
-            descriptionRm: '',
-            descriptionEn: '',
-            isUiLanguage: false,
-            sortIndex: this.formBuilder.control('', [Validators.required, Validators.min(1), Validators.pattern(/^-?(0|[1-9]\d*)?$/)]),
+            id: this.formBuilder.control<number | null>({value: null, disabled: true}),
+            isoCode: this.formBuilder.control<string | null>('', [Validators.maxLength(2), Validators.pattern(/[A-Z]{2}/)]),
+            descriptionDe: this.formBuilder.control<string | null>(''),
+            descriptionFr: this.formBuilder.control<string | null>(''),
+            descriptionIt: this.formBuilder.control<string | null>(''),
+            descriptionRm: this.formBuilder.control<string | null>(''),
+            descriptionEn: this.formBuilder.control<string | null>(''),
+            isUiLanguage: this.formBuilder.control<boolean | null>(false),
+            sortIndex: this.formBuilder.control<number | string | null>('', [Validators.required, Validators.min(1), Validators.pattern(/^-?(0|[1-9]\d*)?$/)]),
         });
     }
 

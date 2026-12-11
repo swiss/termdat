@@ -1,11 +1,14 @@
+/** The value a chip stands for, usually the id of an entity. */
+export type ChipValue = string | number;
+
 export class Chip {
     tag: string;
     displayText: string;
-    value?: string | number;
+    value?: ChipValue;
     deleted?: boolean;
     inactive?: boolean;
 
-    constructor(tag: string, displayText: string, value?: string | number, deleted = false, inactive = false) {
+    constructor(tag: string, displayText: string, value?: ChipValue, deleted = false, inactive = false) {
         this.tag = tag;
         this.displayText = displayText;
         this.value = value;
@@ -17,7 +20,7 @@ export class Chip {
         return (chip: Chip) => chip.tag.toLocaleUpperCase() === tag.toLocaleUpperCase();
     }
 
-    static findByValue(value: string | number) {
+    static findByValue(value: ChipValue) {
         return (chip: Chip) => chip.value?.toString().toLocaleUpperCase() === value.toString().toLocaleUpperCase();
     }
 

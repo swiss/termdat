@@ -14,7 +14,7 @@ import {
     signal,
 } from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
@@ -46,7 +46,7 @@ import {toCodeNameLabel} from '../../../shared/LabelFormat';
 import {Option} from '../../../shared/Option';
 import {ExtendedSearchFiltersService} from '../../extended-search-filters.service';
 import {StorageKeys} from '../../StorageKeys';
-import {SearchFormService} from '../search-form.service';
+import {ExtendedSearchForm, SearchFormService} from '../search-form.service';
 
 @Component({
     selector: 'td-search-form-extended',
@@ -83,10 +83,10 @@ import {SearchFormService} from '../search-form.service';
     ],
 })
 export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterViewInit {
-    get form(): FormGroup | undefined {
+    get form(): ExtendedSearchForm | undefined {
         return this._form;
     }
-    @Input() set form(value: FormGroup | undefined) {
+    @Input() set form(value: ExtendedSearchForm | undefined) {
         this._form = value;
         if (this._form) {
             const savedValues = this.getSavedSearchValues();
@@ -121,7 +121,7 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
     readonly showForm = signal(true);
     readonly showSlideToggleTooltip: Signal<boolean>;
 
-    private _form: FormGroup | undefined;
+    private _form: ExtendedSearchForm | undefined;
     private readonly unsubscribe = new Subject<void>();
     private formDefaultValues!: SearchQuery;
 
@@ -174,7 +174,7 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
     }
 
     ngAfterViewInit(): void {
-        this.form?.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe((formValues: SearchQuery) => this.verifyIsEqualtoDefaultValues(formValues));
+        this.form?.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(formValues => this.verifyIsEqualtoDefaultValues(formValues));
         this.setupExcludePriorityInteractions();
     }
 
@@ -189,7 +189,7 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         this.extendedSearchFilterService.resetExtendedSearch$.next();
     }
 
-    filterUserAccounts(value: string): UserAccountSummary[] {
+    filterUserAccounts(value: string | null | undefined): UserAccountSummary[] {
         if (value) {
             const filterValue = value.toUpperCase();
 
@@ -240,7 +240,7 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         });
     }
 
-    private verifyIsEqualtoDefaultValues(formValues: SearchQuery): void {
+    private verifyIsEqualtoDefaultValues(formValues: ExtendedSearchForm['value']): void {
         const values = {...formValues};
         values.createdBy = values.createdBy === null || values.createdBy === '' ? undefined : values.createdBy;
         values.modifiedBy = values.modifiedBy === null || values.modifiedBy === '' ? undefined : values.modifiedBy;
@@ -387,13 +387,13 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         });
 
         this.modifiedByUserAccounts$.set(
-            combineLatest([userAccounts$, this.form!.controls.modifiedBy.valueChanges.pipe(startWith(''))]).pipe(
+            combineLatest([userAccounts$, this.form!.controls.modifiedBy!.valueChanges.pipe(startWith(''))]).pipe(
                 map(([_, value]) => this.filterUserAccounts(value))
             )
         );
 
         this.createdByUserAccounts$.set(
-            combineLatest([userAccounts$, this.form!.controls.createdBy.valueChanges.pipe(startWith(''))]).pipe(
+            combineLatest([userAccounts$, this.form!.controls.createdBy!.valueChanges.pipe(startWith(''))]).pipe(
                 map(([_, value]) => this.filterUserAccounts(value))
             )
         );

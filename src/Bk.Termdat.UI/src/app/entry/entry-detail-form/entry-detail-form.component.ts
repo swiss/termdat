@@ -1,6 +1,6 @@
 import {NgClass} from '@angular/common';
 import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -47,14 +47,14 @@ export class EntryDetailFormComponent implements OnInit, OnDestroy {
 
     readonly currentDisplay = signal<DisplayMode>(DisplayMode.Complete);
 
-    form: UntypedFormGroup;
+    form: FormGroup<{displayOptions: FormControl<DisplayMode | null>}>;
 
     DisplayMode = DisplayMode;
 
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly entryService: EntryService,
         private readonly authService: AuthService,
         private readonly activatedRoute: ActivatedRoute,
@@ -63,7 +63,7 @@ export class EntryDetailFormComponent implements OnInit, OnDestroy {
         private readonly displayService: DisplayService
     ) {
         this.form = this.formBuilder.group({
-            displayOptions: null,
+            displayOptions: this.formBuilder.control<DisplayMode | null>(null),
         });
     }
 
