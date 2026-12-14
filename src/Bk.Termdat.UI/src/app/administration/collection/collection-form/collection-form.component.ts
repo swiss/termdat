@@ -15,7 +15,7 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {CollectionModification} from 'api/CollectionModification';
 import {merge, of} from 'rxjs';
-import {switchMap} from 'rxjs/operators';
+import {catchError, switchMap} from 'rxjs/operators';
 import {formatDateTime} from '../../../shared/date-util';
 import {ClassificationService} from '../classification.service';
 
@@ -93,7 +93,9 @@ export class CollectionFormComponent implements OnInit {
         modifiedBy: this.formBuilder.control<string | null>({value: '', disabled: true}),
     });
     readonly classifications = toSignal(
-        merge(of(true), this.translateService.onLangChange).pipe(switchMap(() => this.classificationService.getClassifications())),
+        merge(of(true), this.translateService.onLangChange).pipe(
+            switchMap(() => this.classificationService.getClassifications().pipe(catchError(() => of([]))))
+        ),
         {initialValue: []}
     );
 
