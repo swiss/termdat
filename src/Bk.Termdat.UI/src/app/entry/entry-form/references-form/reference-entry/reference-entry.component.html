@@ -13,7 +13,7 @@
         @let entryId = form.controls.entryId;
         @if (entryId?.invalid) {
             <mat-error>
-                {{ entryIdError() }}
+                {{ entryId?.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.entryId' | translate)} }}
             </mat-error>
         }
     </mat-form-field>

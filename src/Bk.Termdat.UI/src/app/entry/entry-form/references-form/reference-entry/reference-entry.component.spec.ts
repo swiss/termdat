@@ -1,6 +1,6 @@
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -12,10 +12,10 @@ import {ActivatedRoute, RouterModule} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
+import {LanguageSummary} from 'api/LanguageSummary';
 import {ReferenceType} from 'api/ReferenceType';
 import {MockModule} from 'ng-mocks';
-import {of, Subject, throwError} from 'rxjs';
-import {ErrorService} from '../../../../shared/error.service';
+import {BehaviorSubject, of, Subject, throwError} from 'rxjs';
 import {LanguageService} from '../../../../shared/language.service';
 import {EntryService} from '../../../entry.service';
 import {ReferenceEntryComponent} from './reference-entry.component';
@@ -37,12 +37,10 @@ describe('ReferenceEntryComponent', () => {
         instant: vi.fn((key: string) => key),
     };
 
+    const languageSummariesSubject = new BehaviorSubject<LanguageSummary[]>([]);
     const languageServiceMock = {
+        languageSummaries$: languageSummariesSubject.asObservable(),
         getCurrentLanguageId: vi.fn(),
-    };
-
-    const errorServiceMock = {
-        getControlError: vi.fn(),
     };
 
     const entryServiceMock = {
@@ -81,7 +79,6 @@ describe('ReferenceEntryComponent', () => {
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
             ],
@@ -105,13 +102,11 @@ describe('ReferenceEntryComponent', () => {
         entryServiceMock.getReferenceTypes.mockReturnValue(of(referenceTypes));
         entryServiceMock.getReferenceEntry.mockReturnValue(of(entryReferenceDetail));
         languageServiceMock.getCurrentLanguageId.mockReturnValue(2);
-        errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null) => (errors?.required ? 'entryId is required' : ''));
 
         fixture = TestBed.createComponent(ReferenceEntryComponent);
         component = fixture.componentInstance;
-        component.form = form;
+        fixture.componentRef.setInput('form', form);
 
-        fixture.detectChanges();
         await fixture.whenStable();
     });
 
@@ -143,13 +138,13 @@ describe('ReferenceEntryComponent', () => {
     });
 
     it('should reset text and languages on entryId changes', () => {
-        component.text.set('test');
-        component.languages = entryReferenceDetail.languages;
+        component.languages.set(entryReferenceDetail.languages);
+        expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
 
         component.form.controls.entryId!.setValue(123, {emitEvent: true});
 
         expect(component.text()).toEqual('');
-        expect(component.languages).toEqual([]);
+        expect(component.languages()).toEqual([]);
     });
 
     it('should load reference entry on entryId value changes', () => {
@@ -168,7 +163,7 @@ describe('ReferenceEntryComponent', () => {
 
         expect(component.form.controls.entryId!.errors).toBeNull();
         expect(component.form.controls.entryId!.touched).toEqual(false);
-        expect(component.languages).toEqual(entryReferenceDetail.languages);
+        expect(component.languages()).toEqual(entryReferenceDetail.languages);
         expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
     });
 
@@ -186,7 +181,7 @@ describe('ReferenceEntryComponent', () => {
 
         expect(component.form.controls.entryId!.errors).toEqual({pattern: {actualValue: 'abc', requiredPattern: '/[0-9]+/'}});
         expect(component.form.controls.entryId!.touched).toEqual(false);
-        expect(component.languages).toEqual([]);
+        expect(component.languages()).toEqual([]);
         expect(component.text()).toEqual('');
     });
 
@@ -204,7 +199,7 @@ describe('ReferenceEntryComponent', () => {
 
         expect(component.form.controls.entryId!.errors).toEqual({required: true});
         expect(component.form.controls.entryId!.touched).toEqual(false);
-        expect(component.languages).toEqual([]);
+        expect(component.languages()).toEqual([]);
         expect(component.text()).toEqual('');
     });
 
@@ -221,19 +216,28 @@ describe('ReferenceEntryComponent', () => {
         expect(entryServiceMock.getReferenceEntry).not.toHaveBeenCalled();
     });
 
-    it('should show the entryId error through the component', async () => {
-        errorServiceMock.getControlError.mockReturnValue('entryId is required');
-
+    it('should show the translation key of the entryId error', async () => {
         component.form.controls.entryId!.setValue('', {emitEvent: true});
         component.form.controls.entryId!.markAsTouched();
         await fixture.whenStable();
 
-        expect(errorServiceMock.getControlError).toHaveBeenLastCalledWith({required: true}, 'field.entryId', 'entry.error');
-        expect(component.entryIdError()).toEqual('entryId is required');
+        expect(fixture.debugElement.query(By.css('mat-error')).nativeElement.textContent.trim()).toEqual('entry.error.required');
+    });
+
+    it('should show the unknown entryId error once the reference entry fails to load', async () => {
+        vi.useFakeTimers();
+        entryServiceMock.getReferenceEntry.mockReturnValue(throwError(() => new Error('not found')));
+
+        component.form.controls.entryId!.setValue(99, {emitEvent: true});
+        const stable = fixture.whenStable();
+        await vi.advanceTimersByTimeAsync(500);
+        await stable;
+
+        expect(fixture.debugElement.query(By.css('mat-error')).nativeElement.textContent.trim()).toEqual('entry.error.unknownEntryId');
     });
 
     it('should link the reference with the current query params', async () => {
-        component.text.set('Reference');
+        component.languages.set([{languageId: 2, text: 'Reference'}]);
         await fixture.whenStable();
 
         const link = fixture.debugElement.query(By.css('a'));
@@ -258,7 +262,7 @@ describe('ReferenceEntryComponent', () => {
 
         expect(component.form.controls.entryId!.errors).toEqual({unknownEntryId: true});
         expect(component.form.controls.entryId!.touched).toEqual(true);
-        expect(component.languages).toEqual([]);
+        expect(component.languages()).toEqual([]);
         expect(component.text()).toEqual('');
     });
 
@@ -276,10 +280,9 @@ describe('ReferenceEntryComponent', () => {
                 ],
             };
 
-            component.mode = ReferenceEntryMode.Edit;
-            component.entryReference = entryReferenceDetail;
+            fixture.componentRef.setInput('mode', ReferenceEntryMode.Edit);
+            fixture.componentRef.setInput('entryReference', entryReferenceDetail);
 
-            fixture.detectChanges();
             await fixture.whenStable();
         });
 
@@ -289,24 +292,31 @@ describe('ReferenceEntryComponent', () => {
                 id: 1,
                 type: ReferenceType.Specific,
             });
-            expect(component.languages).toEqual(entryReferenceDetail.languages);
+            expect(component.languages()).toEqual(entryReferenceDetail.languages);
             expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
         });
 
-        it('should update text when onLangChange is emitted', () => {
+        it('should update text when the language summaries of another language are loaded', () => {
             expect(component.text()).toEqual(entryReferenceDetail.languages[1].text);
 
             languageServiceMock.getCurrentLanguageId.mockReturnValue(3);
-            onLangChangeSubject.next(true);
+            languageSummariesSubject.next([]);
             expect(component.text()).toEqual(entryReferenceDetail.languages[2].text);
 
             languageServiceMock.getCurrentLanguageId.mockReturnValue(5);
-            onLangChangeSubject.next(true);
+            languageSummariesSubject.next([]);
             expect(component.text()).toEqual(entryReferenceDetail.languages[0].text);
 
-            component.languages = [];
-            onLangChangeSubject.next(true);
+            component.languages.set([]);
             expect(component.text()).toEqual('');
+        });
+
+        it('should show the text of the current language in the link', async () => {
+            languageServiceMock.getCurrentLanguageId.mockReturnValue(3);
+            languageSummariesSubject.next([]);
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('a')).nativeElement.textContent.trim()).toEqual(entryReferenceDetail.languages[2].text);
         });
 
         it('should emit remove on button click for edit mode', () => {
@@ -326,7 +336,7 @@ describe('ReferenceEntryComponent', () => {
             component.form.markAsTouched();
             component.entryReference = entryReferenceUpdate;
 
-            expect(component.languages).toEqual(entryReferenceUpdate.languages);
+            expect(component.languages()).toEqual(entryReferenceUpdate.languages);
             expect(component.text()).toEqual(entryReferenceUpdate.languages[1].text);
             expect(component.form.touched).toEqual(false);
             expect(component.form.getRawValue()).toEqual({
@@ -344,14 +354,14 @@ describe('ReferenceEntryComponent', () => {
             }).not.toThrow();
 
             expect(component.text()).toEqual(entryReferenceUpdate.languages[1].text);
-            expect(component.languages).toEqual(entryReferenceUpdate.languages);
+            expect(component.languages()).toEqual(entryReferenceUpdate.languages);
         });
 
         it('should handle reference detail update being null', () => {
             component.entryReference = null as unknown as EntryReferenceDetail;
 
             expect(component.text()).toEqual('');
-            expect(component.languages).toEqual([]);
+            expect(component.languages()).toEqual([]);
             expect(component.form.getRawValue()).toEqual({
                 entryId: null,
                 id: null,
@@ -362,9 +372,8 @@ describe('ReferenceEntryComponent', () => {
 
     describe('create mode', () => {
         beforeEach(async () => {
-            component.mode = ReferenceEntryMode.Create;
+            fixture.componentRef.setInput('mode', ReferenceEntryMode.Create);
 
-            fixture.detectChanges();
             await fixture.whenStable();
         });
 
@@ -386,7 +395,7 @@ describe('ReferenceEntryComponent', () => {
                 type: ReferenceType.Specific,
                 entryId: 123,
             });
-            component.languages = [{text: 'created', languageId: 2}];
+            component.languages.set([{text: 'created', languageId: 2}]);
 
             const button = fixture.debugElement.query(By.css('button'));
             button.triggerEventHandler('click', {});
@@ -410,14 +419,14 @@ describe('ReferenceEntryComponent', () => {
                 type: ReferenceType.None,
             });
             expect(component.text()).toEqual('');
-            expect(component.languages).toEqual([]);
+            expect(component.languages()).toEqual([]);
         });
 
         it('should show the required error when creating without an entryId', async () => {
             fixture.debugElement.query(By.css('button')).triggerEventHandler('click', {});
             await fixture.whenStable();
 
-            expect(component.entryIdError()).toEqual('entryId is required');
+            expect(fixture.debugElement.query(By.css('mat-error')).nativeElement.textContent.trim()).toEqual('entry.error.required');
         });
 
         it('should not emit create on button click for create mode if form is invalid or no entryId is provided', () => {

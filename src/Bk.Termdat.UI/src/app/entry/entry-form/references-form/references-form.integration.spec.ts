@@ -14,7 +14,6 @@ import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceType} from 'api/ReferenceType';
 import {MockModule} from 'ng-mocks';
 import {of} from 'rxjs';
-import {ErrorService} from '../../../shared/error.service';
 import {LanguageService} from '../../../shared/language.service';
 import {EntryService} from '../../entry.service';
 import {ReferenceEntryComponent} from './reference-entry/reference-entry.component';
@@ -49,8 +48,7 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
             providers: [
                 provideTranslateService(),
                 {provide: ActivatedRoute, useValue: {queryParams: of({})}},
-                {provide: LanguageService, useValue: {getCurrentLanguageId: () => 1}},
-                {provide: ErrorService, useValue: {getControlError: vi.fn()}},
+                {provide: LanguageService, useValue: {languageSummaries$: of([]), getCurrentLanguageId: () => 1}},
                 {provide: EntryService, useValue: {getReferenceTypes: () => of([]), getReferenceEntry: vi.fn()}},
                 {provide: ObHttpApiInterceptorEvents, useValue: {deactivateOnNextAPICalls: vi.fn()}},
             ],
@@ -69,7 +67,6 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
             reference(4, 400, ReferenceType.Antonym),
         ]);
 
-        fixture.detectChanges();
         await fixture.whenStable();
     });
 
@@ -81,7 +78,6 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
 
     it('should keep form values, texts and dirty state consistent after removing a reference in the middle', async () => {
         editEntries()[1].remove();
-        fixture.detectChanges();
         await fixture.whenStable();
 
         const entries = editEntries();
