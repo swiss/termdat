@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -9,8 +10,8 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {GlossaryDetail} from 'api/GlossaryDetail';
 import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
@@ -26,32 +27,33 @@ describe('GlossariesComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     let glossaries: GlossaryDetail[] = [];
     const glossaryServiceMock = {
-        getGlossaryDetails: jest.fn(),
-        delete: jest.fn(),
+        getGlossaryDetails: vi.fn(),
+        delete: vi.fn(),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -65,13 +67,13 @@ describe('GlossariesComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 GlossariesComponent,
                 MockDirective(RouterLink),
                 MockComponent(ColumnsMenuComponent),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: GlossaryService, useValue: glossaryServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
@@ -118,7 +120,7 @@ describe('GlossariesComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

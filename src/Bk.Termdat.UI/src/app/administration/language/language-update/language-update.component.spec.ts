@@ -3,8 +3,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {LanguageModification} from 'api/LanguageModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ErrorService} from '../../../shared/error.service';
 import {LanguageService} from '../../../shared/language.service';
 import {LanguageFormComponent} from '../language-form/language-form.component';
@@ -15,28 +16,28 @@ describe('LanguageUpdateComponent', () => {
     let fixture: ComponentFixture<LanguageUpdateComponent>;
 
     const languageServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
-        updateLanguageSummaries: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
+        updateLanguageSummaries: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        paramMap: jest.fn(),
+        navigate: vi.fn(),
+        paramMap: vi.fn(),
     };
 
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const routeMock = {
         paramMap: of(paramMock),
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -64,7 +65,7 @@ describe('LanguageUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -96,5 +97,31 @@ describe('LanguageUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should go back when the language cannot be loaded', async () => {
+        vi.clearAllMocks();
+        languageServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(LanguageUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'language']);
+        expect(fixture.debugElement.query(By.directive(LanguageFormComponent))).toBeNull();
+    });
+
+    it('should render the form when the language arrives after the first render', async () => {
+        const language$ = new Subject<LanguageModification>();
+        languageServiceMock.get.mockReturnValue(language$);
+        fixture = TestBed.createComponent(LanguageUpdateComponent);
+        await fixture.whenStable();
+        expect(fixture.debugElement.query(By.directive(LanguageFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as LanguageModification;
+        language$.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(LanguageFormComponent)).componentInstance as LanguageFormComponent;
+        expect(form.language).toEqual(loaded);
     });
 });

@@ -1,5 +1,5 @@
 import {TestBed} from '@angular/core/testing';
-import {BehaviorSubject} from 'rxjs';
+import {BehaviorSubject, firstValueFrom} from 'rxjs';
 import {AuthService} from '../auth/auth.service';
 import {Role} from '../auth/Role';
 import {PageSizeService} from './page-size.service';
@@ -25,13 +25,10 @@ describe('PageSizeService', () => {
         expect(service).toBeTruthy();
     });
 
-    it('returns default pageSize for pageSize$', done => {
-        service.pageSize$.subscribe(pageSize => {
-            expect(pageSize).toBeDefined();
-            expect(pageSize).toEqual(defaultPageSize);
-
-            done();
-        });
+    it('returns default pageSize for pageSize$', async () => {
+        const pageSize = await firstValueFrom(service.pageSize$);
+        expect(pageSize).toBeDefined();
+        expect(pageSize).toEqual(defaultPageSize);
     });
 
     it.each([

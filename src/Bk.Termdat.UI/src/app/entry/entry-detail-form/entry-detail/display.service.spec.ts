@@ -7,8 +7,8 @@ describe('DisplayService', () => {
     let service: DisplayService;
 
     const localStorageMock = {
-        getItem: jest.fn(),
-        setItem: jest.fn(),
+        getItem: vi.fn(),
+        setItem: vi.fn(),
     };
 
     beforeEach(() => {
@@ -19,7 +19,7 @@ describe('DisplayService', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should be created', () => {

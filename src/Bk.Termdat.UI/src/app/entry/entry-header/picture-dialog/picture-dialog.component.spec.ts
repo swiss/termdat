@@ -13,13 +13,13 @@ describe('PictureDialogComponent', () => {
     let fixture: ComponentFixture<PictureDialogComponent>;
 
     const dialogRefMock = {
-        close: jest.fn(),
+        close: vi.fn(),
     };
 
     const onLangChangeEventEmitter = new EventEmitter();
 
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeEventEmitter,
     };
 
@@ -58,20 +58,11 @@ describe('PictureDialogComponent', () => {
     });
 
     it('should calculate translated picture alt text', () => {
-        expect(component.translatedPictureAltText).toBe('de description');
+        expect(component.translatedPictureAltText()).toBe('de description');
 
-        translateServiceMock.getCurrentLang = jest.fn(() => 'fr');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         onLangChangeEventEmitter.emit();
 
-        expect(component.translatedPictureAltText).toBe('fr description');
-    });
-
-    it('should destroy properly', () => {
-        /* eslint-disable dot-notation */
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
-        component.ngOnDestroy();
-        expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
-        expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);
+        expect(component.translatedPictureAltText()).toBe('fr description');
     });
 });

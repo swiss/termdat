@@ -1,5 +1,6 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, EventEmitter, inject, Input, OnInit, Output, signal} from '@angular/core';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -13,18 +14,19 @@ import {ObButtonDirective, ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {EntryReferenceLanguageDetail} from 'api/EntryReferenceLanguageDetail';
 import {ReferenceType} from 'api/ReferenceType';
-import {merge, of, Subject} from 'rxjs';
-import {catchError, debounceTime, map, switchMap, takeUntil, tap} from 'rxjs/operators';
-import {ErrorService} from '../../../../shared/error.service';
+import {EMPTY, merge, of} from 'rxjs';
+import {catchError, debounceTime, map, switchMap, tap} from 'rxjs/operators';
+import {ControlErrorKeyPipe} from '../../../../shared/control-error-key.pipe';
 import {LanguageService} from '../../../../shared/language.service';
-import {Option} from '../../../../shared/Option';
 import {EntryService} from '../../../entry.service';
+import {ReferenceForm} from '../reference-form';
 import {ReferenceEntryMode} from './ReferenceEntryMode';
 
 @Component({
     selector: 'td-reference-entry',
     templateUrl: './reference-entry.component.html',
     styleUrls: ['./reference-entry.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         ReactiveFormsModule,
         MatFormField,
@@ -39,83 +41,69 @@ import {ReferenceEntryMode} from './ReferenceEntryMode';
         ObButtonDirective,
         MatTooltip,
         TranslatePipe,
+        ControlErrorKeyPipe,
     ],
 })
-export class ReferenceEntryComponent implements OnInit, OnDestroy {
-    referenceTypes: Option[] = [];
-    text = '';
-    languages: EntryReferenceLanguageDetail[] = [];
+export class ReferenceEntryComponent implements OnInit {
+    private readonly activatedRoute = inject(ActivatedRoute);
+    private readonly formBuilder = inject(FormBuilder);
+    private readonly translateService = inject(TranslateService);
+    private readonly entryService = inject(EntryService);
+    private readonly languageService = inject(LanguageService);
+    private readonly httpApiInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly destroyRef = inject(DestroyRef);
+
+    readonly referenceTypes = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(switchMap(() => this.entryService.getReferenceTypes().pipe(catchError(() => EMPTY)))),
+        {initialValue: []}
+    );
+    readonly queryParams = toSignal(this.activatedRoute.queryParams);
+    readonly languages = signal<EntryReferenceLanguageDetail[]>([]);
+    // The language summaries are loaded again after each language change.
+    private readonly currentLanguageId = toSignal(this.languageService.languageSummaries$.pipe(map(() => this.languageService.getCurrentLanguageId())), {
+        initialValue: 0,
+    });
+    readonly text = computed(() => textInLanguage(this.languages(), this.currentLanguageId()));
     REFERENCE_ENTRY_MODE = ReferenceEntryMode;
-    loading = false;
+    readonly loading = signal(false);
 
     @Input() mode: ReferenceEntryMode = ReferenceEntryMode.Create;
-    @Input() _form!: UntypedFormGroup;
+    @Input({required: true}) form!: ReferenceForm;
 
     @Input() set entryReference(value: EntryReferenceDetail | undefined) {
         this._entryReference = value;
         this.reset();
-        this.languages = value?.languages ?? [];
-        this.text = this.getTextFromLanguages();
+        this.languages.set(value?.languages ?? []);
 
         if (this.form) {
             this.setupForm(value);
         }
     }
 
-    @Input()
-    set form(value: UntypedFormGroup) {
-        this._form = value;
-
-        if (this._entryReference !== undefined) {
-            this.setupForm(this._entryReference);
-        }
-    }
-
-    get form(): UntypedFormGroup {
-        return this._form;
-    }
-
     @Output() readonly referenceRemoved = new EventEmitter<void>();
     @Output() readonly referenceCreated = new EventEmitter<EntryReferenceDetail>();
 
     private _entryReference?: EntryReferenceDetail;
-    private readonly unsubscribe = new Subject<void>();
 
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        public readonly errorService: ErrorService,
-        private readonly formBuilder: UntypedFormBuilder,
-        private readonly translateService: TranslateService,
-        private readonly entryService: EntryService,
-        private readonly languageService: LanguageService,
-        private readonly httpApiInterceptorEvents: ObHttpApiInterceptorEvents
-    ) {}
+    /** `setupForm` adds the control before anything reads it. */
+    private get entryIdControl() {
+        return this.form.controls.entryId!;
+    }
 
     ngOnInit(): void {
         this.setupForm(this._entryReference);
 
-        merge(of(true), this.translateService.onLangChange)
+        this.entryIdControl.valueChanges
             .pipe(
-                switchMap(() => this.entryService.getReferenceTypes()),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(options => (this.referenceTypes = options));
-
-        this.translateService.onLangChange.pipe(takeUntil(this.unsubscribe)).subscribe(() => (this.text = this.getTextFromLanguages()));
-
-        this.form.controls.entryId.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(() => {
-            this.text = '';
-            this.languages = [];
-        });
-
-        this.form.controls.entryId.valueChanges
-            .pipe(
-                tap(() => (this.loading = true)),
+                tap(() => {
+                    this.languages.set([]);
+                    this.loading.set(true);
+                }),
                 debounceTime(300),
                 switchMap(value => {
-                    const id = parseInt(value, 10);
+                    const id = toEntryId(value);
 
-                    if (isNaN(id)) {
+                    if (id === undefined) {
                         return of({entry: null, error: undefined});
                     }
 
@@ -130,31 +118,20 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
                         })
                     );
                 }),
-                takeUntil(this.unsubscribe)
+                takeUntilDestroyed(this.destroyRef)
             )
             .subscribe(({entry, error}) => {
-                this.loading = false;
+                this.loading.set(false);
                 if (error === true) {
-                    this.form.controls.entryId.setErrors({unknownEntryId: true});
+                    this.entryIdControl.setErrors({unknownEntryId: true});
                     // mat-error only shows if control is touched
-                    this.form.controls.entryId.markAsTouched();
+                    this.entryIdControl.markAsTouched();
                 } else if (error === false) {
-                    this.form.controls.entryId.setErrors(null);
+                    this.entryIdControl.setErrors(null);
                 }
 
-                if (!entry?.languages?.length) {
-                    this.text = '';
-                    this.languages = [];
-                } else {
-                    this.languages = entry.languages;
-                    this.text = this.getTextFromLanguages();
-                }
+                this.languages.set(entry?.languages ?? []);
             });
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
     }
 
     remove(): void {
@@ -170,23 +147,12 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
 
         const value = {
             ...this.form.value,
-            languages: this.languages,
+            languages: this.languages(),
         } as EntryReferenceDetail;
 
         this.referenceCreated.emit(value);
 
         this.reset();
-    }
-
-    private getTextFromLanguages(): string {
-        const languageId = this.languageService.getCurrentLanguageId();
-        const languageHit = this.languages.find(lang => lang.languageId === languageId);
-
-        if (languageHit) {
-            return languageHit.text;
-        }
-
-        return this.languages.length > 0 ? this.languages[0].text : '';
     }
 
     private setupForm(reference?: EntryReferenceDetail): void {
@@ -203,7 +169,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
 
         this.form.setControl(
             'entryId',
-            this.formBuilder.control(reference?.entryId, {
+            this.formBuilder.control<number | string | null | undefined>(reference?.entryId, {
                 validators: [Validators.required, Validators.pattern(/[0-9]+/)],
                 updateOn: 'change',
             })
@@ -213,8 +179,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
     }
 
     private reset(): void {
-        this.text = '';
-        this.languages = [];
+        this.languages.set([]);
 
         if (!this.form) {
             return;
@@ -230,4 +195,17 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
             }
         );
     }
+}
+
+function textInLanguage(languages: EntryReferenceLanguageDetail[], languageId: number): string {
+    return (languages.find(language => language.languageId === languageId) ?? languages[0])?.text ?? '';
+}
+
+// Plain `+value` would turn '' and null into the entry id 0.
+function toEntryId(value: number | string | null | undefined): number | undefined {
+    if (value === null || value === undefined || value.toString().trim() === '') {
+        return undefined;
+    }
+    const id = +value;
+    return Number.isInteger(id) ? id : undefined;
 }

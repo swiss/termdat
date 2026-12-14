@@ -22,7 +22,7 @@ describe('TdDateAdapter', () => {
 
     it('should parse dd.MM.yyyy', () => {
         const value = '01.01.20';
-        const date = dateAdapter.parse(value) ?? fail();
+        const date = dateAdapter.parse(value) ?? expect.unreachable('date could not be parsed');
 
         expect(dateAdapter.isValid(date)).toBe(true);
     });
@@ -53,7 +53,7 @@ describe('TdDateAdapter', () => {
 
     it('should parse long month and year', () => {
         const value = 'Sep 2030';
-        const date = dateAdapter.parse(value) ?? fail();
+        const date = dateAdapter.parse(value) ?? expect.unreachable('date could not be parsed');
 
         expect(dateAdapter.isValid(date)).toBe(true);
     });

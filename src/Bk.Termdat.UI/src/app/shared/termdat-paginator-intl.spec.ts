@@ -7,7 +7,7 @@ describe('DpoPaginatorIntl', () => {
     let paginatorIntl: TermdatPaginatorIntl;
 
     const translateServiceMock = {
-        stream: jest.fn(),
+        stream: vi.fn(),
     };
 
     beforeEach(() => {

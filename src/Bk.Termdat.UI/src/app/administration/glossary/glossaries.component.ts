@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -29,6 +29,7 @@ import {filter, finalize, switchMap, takeUntil} from 'rxjs/operators';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {ColumnsMenuComponent} from '../../shared/columns-menu/columns-menu.component';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 import {GlossaryService} from './glossary.service';
 
@@ -48,6 +49,7 @@ type GlossaryColumnKey = GlossaryColumn['key'];
     selector: 'td-glossaries',
     templateUrl: './glossaries.component.html',
     styleUrls: ['./glossaries.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -110,7 +112,7 @@ export class GlossariesComponent implements OnInit, AfterViewInit, OnDestroy {
             )
             .subscribe(glossaries => {
                 this.dataSource.data = glossaries;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
 
         this.dataSource.filterPredicate = (data, filterTerm: string): boolean => {

@@ -1,10 +1,12 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {UserAccountDetail} from 'api/UserAccountDetail';
@@ -12,6 +14,7 @@ import {MockComponent, MockDirectives, MockModule} from 'ng-mocks';
 import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../../../shared/autocomplete/autocomplete.component';
+import {Chip} from '../../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ErrorService} from '../../../shared/error.service';
 import {UserAccountService} from '../user-account.service';
@@ -23,33 +26,34 @@ describe('UserAdministrationUpdateComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
     const userAccountServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        getCollections: jest.fn(),
-        getGlossaries: jest.fn(),
+        getCollections: vi.fn(),
+        getGlossaries: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        paramMap: jest.fn(),
+        navigate: vi.fn(),
+        paramMap: vi.fn(),
     };
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const routeMock = {
         paramMap: of(paramMock),
     };
@@ -94,7 +98,6 @@ describe('UserAdministrationUpdateComponent', () => {
                 ReactiveFormsModule,
                 MockModule(MatFormFieldModule),
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 UserAdministrationUpdateComponent,
                 MockComponent(ChiplistAutocompleteComponent),
                 MockComponent(AutocompleteComponent),
@@ -120,17 +123,49 @@ describe('UserAdministrationUpdateComponent', () => {
         fixture = TestBed.createComponent(UserAdministrationUpdateComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         await fixture.whenStable();
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should fill the form with the loaded account and the ids of its collections and glossaries', () => {
+        expect(component.form.getRawValue()).toEqual({
+            id: 1,
+            firstName: 'Herbert',
+            lastName: 'Herrmann',
+            email: '',
+            role: 'Writer',
+            lastAction: null,
+            collections: [1],
+            glossaries: [1],
+            information: null,
+        });
+    });
+
+    it('should pass chips loaded after the first render to the chiplists', async () => {
+        const reloadedCollections$ = new Subject<CollectionSummary[]>();
+        extendedSearchFiltersServiceMock.getCollections.mockReturnValue(reloadedCollections$);
+        extendedSearchFiltersServiceMock.getGlossaries.mockReturnValue(of(glossaries));
+        userAccountServiceMock.get.mockReturnValue(of(userAccountDetailWriter));
+
+        langChangeSubject.next({});
+        reloadedCollections$.next([collections[1]]);
+        reloadedCollections$.complete();
+        await fixture.whenStable();
+
+        const [collectionChiplist, glossaryChiplist] = fixture.debugElement
+            .queryAll(By.directive(ChiplistAutocompleteComponent))
+            .map(debugElement => debugElement.componentInstance as ChiplistAutocompleteComponent);
+        expect(collectionChiplist.chips).toEqual([Chip.fromOption(collections[1])]);
+        expect(glossaryChiplist.chips).toEqual(glossaries.map(Chip.fromOption));
     });
 
     it('should update on save', () => {

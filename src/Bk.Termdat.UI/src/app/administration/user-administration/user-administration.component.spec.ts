@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatChipsModule} from '@angular/material/chips';
@@ -9,8 +10,8 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObInputClearModule, WINDOW} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {UserAccountDetail} from 'api/UserAccountDetail';
 import {MockModule} from 'ng-mocks';
@@ -24,16 +25,17 @@ describe('UserAdministrationComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const userAccountServiceMock = {
-        getUserAccountDetails: jest.fn(),
+        getUserAccountDetails: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     let userAccountDetails: UserAccountDetail[] = [];
@@ -51,10 +53,10 @@ describe('UserAdministrationComponent', () => {
                 MockModule(MatIconModule),
                 MockModule(MatButtonModule),
                 MockModule(ObInputClearModule),
-                MockModule(TranslateModule),
                 UserAdministrationComponent,
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: UserAccountService, useValue: userAccountServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: Router, useValue: routerMock},
@@ -115,7 +117,7 @@ describe('UserAdministrationComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

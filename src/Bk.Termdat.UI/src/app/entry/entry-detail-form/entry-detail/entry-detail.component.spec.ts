@@ -5,6 +5,7 @@ import {By} from '@angular/platform-browser';
 import {TranslatePipe} from '@ngx-translate/core';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryDetail} from 'api/EntryDetail';
+import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
 import {LanguageSummary} from 'api/LanguageSummary';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
 import {BehaviorSubject, Subject} from 'rxjs';
@@ -21,14 +22,14 @@ describe('EntryDetailComponent', () => {
 
     const languageSubject = new BehaviorSubject(languages);
     const languageServiceMock = {
-        getLanguageName: jest.fn(),
+        getLanguageName: vi.fn(),
         languageSummaries$: languageSubject.asObservable(),
     };
 
     const languageFilterSubject = new Subject();
     const searchServiceMock = {
         languageFilter$: languageFilterSubject.asObservable(),
-        getVisibleLanguages: jest.fn(),
+        getVisibleLanguages: vi.fn(),
     };
 
     let entryDetail: EntryDetail;
@@ -90,13 +91,13 @@ describe('EntryDetailComponent', () => {
         fixture = TestBed.createComponent(EntryDetailComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
-        component.entry = entryDetail;
+        fixture.componentRef.setInput('entry', entryDetail);
 
         await fixture.whenStable();
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -104,45 +105,44 @@ describe('EntryDetailComponent', () => {
     });
 
     it('should update the details when languages$ emits', () => {
-        expect(component.details).toEqual({
+        expect(component.details()).toEqual({
             Deutsch: [entryDetail.languageDetails![0]],
             Englisch: [entryDetail.languageDetails![1]],
         });
-        expect(component.detailsCount).toEqual(2);
+        expect(component.detailsCount()).toEqual(2);
 
         languages[0].name = 'German';
         languages[1].name = 'English';
         languageSubject.next(languages);
 
-        expect(component.details).toEqual({
+        expect(component.details()).toEqual({
             German: [entryDetail.languageDetails![0]],
             English: [entryDetail.languageDetails![1]],
         });
-        expect(component.detailsCount).toEqual(2);
+        expect(component.detailsCount()).toEqual(2);
     });
 
     it('sets correct class for obsolete, avoid or rare', async () => {
+        // The view only renders a new entry, so each step passes a copy with the changed flags.
+        const showFirstDetailWith = async (flags: Partial<EntryLanguageDetail>) => {
+            const [first, second] = entryDetail.languageDetails!;
+            fixture.componentRef.setInput('entry', {...entryDetail, languageDetails: [{...first, ...flags}, second]});
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
+
         expect(fixture.debugElement.query(By.css('.rare, .obsolete, .avoid'))).toBeFalsy();
 
-        component.details[languages[0].name][0].isRare = true;
-        fixture.detectChanges();
-        await fixture.whenStable();
+        await showFirstDetailWith({isRare: true});
 
         expect(fixture.debugElement.query(By.css('.rare'))).toBeTruthy();
 
-        component.details[languages[0].name][0].isRare = true;
-        component.details[languages[0].name][0].isObsolete = true;
-        fixture.detectChanges();
-        await fixture.whenStable();
+        await showFirstDetailWith({isRare: true, isObsolete: true});
 
         expect(fixture.debugElement.query(By.css('.rare'))).toBeTruthy();
         expect(fixture.debugElement.query(By.css('.obsolete'))).toBeTruthy();
 
-        component.details[languages[0].name][0].isRare = true;
-        component.details[languages[0].name][0].isObsolete = true;
-        component.details[languages[0].name][0].shouldAvoid = true;
-        fixture.detectChanges();
-        await fixture.whenStable();
+        await showFirstDetailWith({isRare: true, isObsolete: true, shouldAvoid: true});
 
         expect(fixture.debugElement.query(By.css('.rare'))).toBeTruthy();
         expect(fixture.debugElement.query(By.css('.obsolete'))).toBeTruthy();

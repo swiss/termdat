@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatIconButton} from '@angular/material/button';
 import {MatChipListbox, MatChipOption} from '@angular/material/chips';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -27,6 +27,7 @@ import {ObButtonDirective, ObInputClearDirective} from '@oblique/oblique';
 import {UserAccountDetail} from 'api/UserAccountDetail';
 import {merge, Subject} from 'rxjs';
 import {map, switchMap, takeUntil} from 'rxjs/operators';
+import {currentLang} from '../../shared/current-lang';
 import {authenticatedPageSize} from '../../shared/PaginationMapper';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 import {UserAccountService} from './user-account.service';
@@ -35,6 +36,7 @@ import {UserAccountService} from './user-account.service';
     selector: 'td-user-administration',
     templateUrl: './user-administration.component.html',
     styleUrls: ['./user-administration.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatFormField,
         MatLabel,
@@ -92,7 +94,7 @@ export class UserAdministrationComponent implements OnInit, AfterViewInit, OnDes
             )
             .subscribe(userAccounts => {
                 this.dataSource.data = userAccounts;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
 
         this.dataSource.filterPredicate = (data, filterTerm: string): boolean => {
@@ -141,7 +143,7 @@ export class UserAdministrationComponent implements OnInit, AfterViewInit, OnDes
     private nullableDateIncludes(searchTerm: string, date?: Date): boolean {
         const dateFormatOptions = {year: 'numeric', month: '2-digit', day: '2-digit'} as Intl.DateTimeFormatOptions;
         return date !== null || date !== undefined
-            ? new Date(date!).toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(searchTerm)
+            ? new Date(date!).toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(searchTerm)
             : false;
     }
 }

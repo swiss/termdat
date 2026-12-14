@@ -3,8 +3,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {GlossaryModification} from 'api/GlossaryModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {GlossaryFormComponent} from '../glossary-form/glossary-form.component';
@@ -16,27 +17,27 @@ describe('GlossaryUpdateComponent', () => {
     let fixture: ComponentFixture<GlossaryUpdateComponent>;
 
     const glossaryServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        paramMap: jest.fn(),
+        navigate: vi.fn(),
+        paramMap: vi.fn(),
     };
 
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const routeMock = {
         paramMap: of(paramMock),
     };
@@ -66,7 +67,7 @@ describe('GlossaryUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -99,5 +100,31 @@ describe('GlossaryUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should go back when the glossary cannot be loaded', async () => {
+        vi.clearAllMocks();
+        glossaryServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(GlossaryUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'glossary']);
+        expect(fixture.debugElement.query(By.directive(GlossaryFormComponent))).toBeNull();
+    });
+
+    it('should render the form when the glossary arrives after the first render', async () => {
+        const glossary$ = new Subject<GlossaryModification>();
+        glossaryServiceMock.get.mockReturnValue(glossary$);
+        fixture = TestBed.createComponent(GlossaryUpdateComponent);
+        await fixture.whenStable();
+        expect(fixture.debugElement.query(By.directive(GlossaryFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as GlossaryModification;
+        glossary$.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(GlossaryFormComponent)).componentInstance as GlossaryFormComponent;
+        expect(form.glossary).toEqual(loaded);
     });
 });

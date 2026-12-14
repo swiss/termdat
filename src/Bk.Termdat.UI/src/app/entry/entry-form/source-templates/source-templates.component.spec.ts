@@ -3,7 +3,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
 import {of} from 'rxjs';
 import {SourceTemplatesComponent} from './source-templates.component';
@@ -24,8 +24,8 @@ describe('SourceTemplatesComponent', () => {
     const sourceTemplateTexts = ['TextDe1', 'TextDe2', 'TextDe3', 'TextDe4'] as string[];
 
     const sourceTemplatesServiceMock = {
-        getSourceTemplateDefaults: jest.fn().mockReturnValue(of(sourceTemplateDefaults)),
-        getSourceTemplateTexts: jest.fn().mockReturnValue(of(sourceTemplateTexts)),
+        getSourceTemplateDefaults: vi.fn().mockReturnValue(of(sourceTemplateDefaults)),
+        getSourceTemplateTexts: vi.fn().mockReturnValue(of(sourceTemplateTexts)),
     };
 
     beforeEach(async () => {
@@ -35,10 +35,9 @@ describe('SourceTemplatesComponent', () => {
                 MockModule(MatMenuModule),
                 MockModule(MatButtonModule),
                 MockModule(MatTooltipModule),
-                MockModule(TranslateModule),
                 SourceTemplatesComponent,
             ],
-            providers: [{provide: SourceTemplatesService, useValue: sourceTemplatesServiceMock}],
+            providers: [provideTranslateService(), {provide: SourceTemplatesService, useValue: sourceTemplatesServiceMock}],
         }).compileComponents();
 
         fixture = TestBed.createComponent(SourceTemplatesComponent);
@@ -50,7 +49,7 @@ describe('SourceTemplatesComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -76,7 +75,7 @@ describe('SourceTemplatesComponent', () => {
 
     it('should destroy properly', () => {
         /* eslint-disable dot-notation */
-        jest.spyOn(component['templateSelected'], 'complete');
+        vi.spyOn(component['templateSelected'], 'complete');
         component.ngOnDestroy();
         expect(component['templateSelected'].complete).toHaveBeenCalledTimes(1);
     });

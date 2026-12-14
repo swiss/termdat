@@ -1,5 +1,5 @@
-import {Component, EventEmitter, Inject, Input, OnInit, Output} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -12,14 +12,17 @@ import {DomainSummary} from 'api/DomainSummary';
 import {SubjectSummary} from 'api/SubjectSummary';
 import {Chip} from '../../chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../../error.service';
+import {ControlErrorKeyPipe} from '../../control-error-key.pipe';
 import {WINDOW} from '../../injection.tokens';
+import {SubjectForm} from '../subject-form';
 
 @Component({
     selector: 'td-subject-entry',
     templateUrl: './subject-entry.component.html',
     styleUrls: ['./subject-entry.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         ReactiveFormsModule,
         MatFormField,
         MatLabel,
@@ -35,18 +38,15 @@ import {WINDOW} from '../../injection.tokens';
     ],
 })
 export class SubjectEntryComponent implements OnInit {
+    private readonly window = inject(WINDOW);
+
     domains: DomainSummary[] = [];
     domainChips: Chip[] = [];
     @Input() subjects: SubjectSummary[] = [];
     @Input() entrySubject: SubjectSummary | undefined;
-    @Input() formGroup!: UntypedFormGroup;
+    @Input() formGroup!: SubjectForm;
 
     @Output() readonly subjectRemoved = new EventEmitter<void>();
-
-    constructor(
-        public readonly errorService: ErrorService,
-        @Inject(WINDOW) private readonly window: Window
-    ) {}
 
     ngOnInit(): void {
         if (this.entrySubject) {

@@ -54,8 +54,8 @@
                     mat-cell
                     *matCellDef="let row; let i = index"
                     [attr.data-title]="'administration.field.subjectId' | translate"
-                    [attr.rowspan]="rowSpans['id'][i]"
-                    [style.display]="rowSpans['id'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['id'][i]"
+                    [style.display]="rowSpans()['id'][i] ? '' : 'none'"
                     [class.odd]="i % 2"
                     class="no-break"
                 >
@@ -79,8 +79,8 @@
                     mat-cell
                     *matCellDef="let row; let i = index"
                     [attr.data-title]="'administration.field.subject' | translate"
-                    [attr.rowspan]="rowSpans['id'][i]"
-                    [style.display]="rowSpans['id'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['id'][i]"
+                    [style.display]="rowSpans()['id'][i] ? '' : 'none'"
                 >
                     {{ row.subjectName }}
                 </td>
@@ -94,8 +94,8 @@
                     mat-cell
                     *matCellDef="let row; let i = index"
                     [attr.data-title]="'administration.field.domainId' | translate"
-                    [attr.rowspan]="rowSpans['domainId'][i]"
-                    [style.display]="rowSpans['domainId'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['domainId'][i]"
+                    [style.display]="rowSpans()['domainId'][i] ? '' : 'none'"
                     [class.odd]="i % 2"
                     class="no-break"
                 >
@@ -112,8 +112,8 @@
                     mat-cell
                     *matCellDef="let row; let i = index"
                     [attr.data-title]="'administration.field.domain' | translate"
-                    [attr.rowspan]="rowSpans['domainId'][i]"
-                    [style.display]="rowSpans['domainId'][i] ? '' : 'none'"
+                    [attr.rowspan]="rowSpans()['domainId'][i]"
+                    [style.display]="rowSpans()['domainId'][i] ? '' : 'none'"
                 >
                     {{ row.domainName }}
                 </td>

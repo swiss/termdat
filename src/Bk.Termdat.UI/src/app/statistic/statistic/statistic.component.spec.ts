@@ -1,7 +1,8 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
-import {MatDatepickerModule} from '@angular/material/datepicker';
+import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
 import {MatDialog} from '@angular/material/dialog';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -11,14 +12,15 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, ObUnsavedChangesDirective, WINDOW} from '@oblique/oblique';
 import {StatisticSearchResult} from 'api/StatisticSearchResult';
 import {StatisticSummary} from 'api/StatisticSummary';
 import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
 import {EMPTY, of, Subject, throwError} from 'rxjs';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
 import {ErrorService} from '../../shared/error.service';
+import {TD_DATE_FORMATS, TdDateAdapter} from '../../shared/td-date-adapter';
 import {StatisticComponent} from './statistic.component';
 import {StatisticService} from './statistic.service';
 
@@ -28,23 +30,25 @@ describe('StatisticComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
     const notificationServiceMock = {
-        warning: jest.fn(),
+        warning: vi.fn(),
+        success: vi.fn(),
     };
 
     let statisticSummaries: StatisticSummary[] = [];
@@ -52,20 +56,19 @@ describe('StatisticComponent', () => {
     let searchResult: StatisticSearchResult;
 
     const statisticServiceMock = {
-        getStatisticsBySearchQuery: jest.fn(),
-        delete: jest.fn(),
-        deleteSelection: jest.fn(),
+        getStatisticsBySearchQuery: vi.fn(),
+        delete: vi.fn(),
+        deleteSelection: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
                 MockModule(MatPaginatorModule),
-                MockModule(MatDatepickerModule),
                 MockModule(MatFormFieldModule),
                 MockModule(MatTableModule),
                 MockModule(MatInputModule),
@@ -73,7 +76,6 @@ describe('StatisticComponent', () => {
                 MockModule(MatTooltipModule),
                 MockModule(MatButtonModule),
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 ReactiveFormsModule,
                 StatisticComponent,
@@ -81,6 +83,9 @@ describe('StatisticComponent', () => {
                 MockDirective(ObUnsavedChangesDirective),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
+                {provide: DateAdapter, useClass: TdDateAdapter},
+                {provide: MAT_DATE_FORMATS, useValue: TD_DATE_FORMATS},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: StatisticService, useValue: statisticServiceMock},
                 {provide: ErrorService, useValue: errorServiceMock},
@@ -125,7 +130,7 @@ describe('StatisticComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -133,7 +138,7 @@ describe('StatisticComponent', () => {
     });
 
     it('should set paginator and sort', () => {
-        expect(component.pagination).toBeDefined();
+        expect(component.pagination()).toBeDefined();
         expect(component.sort).toBeDefined();
     });
 
@@ -149,6 +154,17 @@ describe('StatisticComponent', () => {
 
         expect(statisticServiceMock.getStatisticsBySearchQuery).toHaveBeenCalledTimes(2);
         expect(component.dataSource.data).toEqual(statisticSummaries);
+    });
+
+    it('should render the search result after a reload', async () => {
+        statisticServiceMock.getStatisticsBySearchQuery.mockReturnValue(of({statistics: statisticSummaries, totalCount: 42}));
+
+        langChangeSubject.next(true);
+        await fixture.whenStable();
+
+        expect(component.searchResult()?.totalCount).toBe(42);
+        expect(component.dateFilterChanged()).toBe(true);
+        expect(fixture.nativeElement.querySelector('.header .buttons button')).not.toBeNull();
     });
 
     it('should call statistic service when searching', () => {
@@ -197,7 +213,7 @@ describe('StatisticComponent', () => {
     });
 
     it('should delete statistic if confirmed', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         statisticServiceMock.delete.mockReturnValue(of({}));

@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatOptionModule} from '@angular/material/core';
 import {MatDialogModule, MatDialogRef} from '@angular/material/dialog';
@@ -8,24 +8,23 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatSelectModule} from '@angular/material/select';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {MockModule, MockPipe} from 'ng-mocks';
-import {BehaviorSubject} from 'rxjs';
+import {of, Subject} from 'rxjs';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {EntryTemplateSelectionDialogComponent} from './entry-template-selection-dialog.component';
 
 describe('EntryTemplateSelectionDialogComponent', () => {
     let component: EntryTemplateSelectionDialogComponent;
     let fixture: ComponentFixture<EntryTemplateSelectionDialogComponent>;
-    let formBuilder: FormBuilder;
 
     const dialogRefMock = {
-        close: jest.fn(),
+        close: vi.fn(),
     };
-    const langChangeSubject = new BehaviorSubject<{lang: string}>({lang: 'de'});
+    const langChange$ = new Subject<{lang: string}>();
     const translateServiceMock = {
-        onLangChange: langChangeSubject.asObservable(),
+        onLangChange: langChange$.asObservable(),
     };
     const entryTemplateServiceMock = {
-        getEntryTemplates: jest.fn(),
+        getEntryTemplates: vi.fn(() => of([])),
     };
 
     beforeEach(async () => {
@@ -48,16 +47,14 @@ describe('EntryTemplateSelectionDialogComponent', () => {
             ],
         }).compileComponents();
 
-        formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(EntryTemplateSelectionDialogComponent);
         component = fixture.componentInstance;
 
-        component.templateSelectionForm = formBuilder.group({
-            entryTemplateId: formBuilder.control(null),
-        });
+        await fixture.whenStable();
+    });
 
-        fixture.detectChanges();
+    afterEach(() => {
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -65,15 +62,16 @@ describe('EntryTemplateSelectionDialogComponent', () => {
     });
 
     it('should initialize templates', () => {
-        jest.resetAllMocks();
-        component.ngOnInit();
-
         expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalledTimes(1);
     });
 
+    it('should reload templates on language change', () => {
+        langChange$.next({lang: 'fr'});
+
+        expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalledTimes(2);
+    });
+
     it('closes dialog on confirm with the selected template-id', () => {
-        component.ngOnInit();
-        fixture.detectChanges();
         component.templateSelectionForm.controls.entryTemplateId.setValue(42);
 
         component.selectTemplate();

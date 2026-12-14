@@ -1,75 +1,65 @@
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, inject, OnDestroy, ViewChild} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatButton} from '@angular/material/button';
-import {ActivatedRoute, ParamMap, Router, RouterLink} from '@angular/router';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObAlertComponent, ObButtonDirective, ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
-import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
 import {EntryModificationDetail} from 'api/EntryModificationDetail';
-import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, of, throwError} from 'rxjs';
 import {Observable} from 'rxjs/internal/Observable';
-import {catchError, distinctUntilChanged, filter, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {catchError, distinctUntilChanged, filter, map, switchMap, tap} from 'rxjs/operators';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
 import {FocusRemoverDirective} from '../../shared/focus-remover.directive';
 import {CanComponentDeactivate} from '../../shared/unsaved-changes/CanComponentDeactivate';
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
 import {EntryFormComponent} from '../entry-form/entry-form.component';
+import {createEntryForm, EntryForm} from '../entry-form/entry-form.service';
+import {formPristine} from '../form-pristine';
 
 @Component({
     selector: 'td-entry-template-update',
     templateUrl: './entry-template-update.component.html',
     styleUrls: ['./entry-template-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
-export class EntryTemplateUpdateComponent implements OnInit, OnDestroy, CanComponentDeactivate {
-    form: UntypedFormGroup;
-    entry?: EntryModificationDetail;
-    templateId = 0;
+export class EntryTemplateUpdateComponent implements OnDestroy, CanComponentDeactivate {
+    private readonly activatedRoute = inject(ActivatedRoute);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly errorService = inject(ErrorService);
+    private readonly unsavedChangesService = inject(UnsavedChangesService);
+    private readonly router = inject(Router);
+    private readonly entryTemplateService = inject(EntryTemplateService);
+
+    readonly form: EntryForm = createEntryForm();
+    readonly pristine = formPristine(this.form);
+    readonly queryParams = toSignal(this.activatedRoute.queryParams);
+    readonly entry = toSignal(
+        this.activatedRoute.paramMap.pipe(
+            map(params => +(params.get('id') ?? 0) || 0),
+            distinctUntilChanged(),
+            filter(id => id > 0),
+            switchMap(id =>
+                this.entryTemplateService.getTemplateById(id).pipe(
+                    map(template => toEditedTemplate(template, id)),
+                    // The signal would rethrow a failed load on every read; the HTTP interceptor already reports it.
+                    catchError(() => EMPTY)
+                )
+            )
+        )
+    );
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
 
     private static readonly ID = 'entry-template-update';
-    private readonly unsubscribe = new Subject<void>();
 
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        private readonly formBuilder: UntypedFormBuilder,
-        private readonly notificationService: ObNotificationService,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly errorService: ErrorService,
-        private readonly unsavedChangesService: UnsavedChangesService,
-        private readonly router: Router,
-        private readonly entryTemplateService: EntryTemplateService
-    ) {
-        this.form = this.formBuilder.group({});
+    constructor() {
         this.unsavedChangesService.watch(EntryTemplateUpdateComponent.ID, this, this.form);
     }
 
-    ngOnInit(): void {
-        this.activatedRoute.paramMap
-            .pipe(
-                switchMap((params: ParamMap) => {
-                    const value = params.get('id') ?? '0';
-                    const id = parseInt(value, 10);
-                    this.templateId = isNaN(id) ? 0 : id;
-                    return of(this.templateId);
-                }),
-                distinctUntilChanged(),
-                filter((id: number) => id > 0),
-                switchMap((id: number) => this.entryTemplateService.getTemplateById(id)),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(entry => {
-                this.setEntry(entry);
-            });
-    }
-
     ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-
         this.unsavedChangesService.unwatch(EntryTemplateUpdateComponent.ID);
     }
 
@@ -99,23 +89,6 @@ export class EntryTemplateUpdateComponent implements OnInit, OnDestroy, CanCompo
         );
     }
 
-    private setEntry(entry: EntryModificationDetail) {
-        this.entry = {
-            ...entry,
-            id: this.templateId,
-            concurrencyToken: undefined,
-            lenochClassifications: [],
-            languageDetails:
-                entry.languageDetails?.map((details: EntryLanguageDetail) => {
-                    return details;
-                }) ?? [],
-            references:
-                entry.references?.map((refs: EntryReferenceDetail) => {
-                    return refs;
-                }) ?? [],
-        };
-    }
-
     private saveEntry(): Observable<void> {
         this.form.markAllAsTouched();
         this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
@@ -138,4 +111,15 @@ export class EntryTemplateUpdateComponent implements OnInit, OnDestroy, CanCompo
             })
         );
     }
+}
+
+function toEditedTemplate(template: EntryModificationDetail, templateId: number): EntryModificationDetail {
+    return {
+        ...template,
+        id: templateId,
+        concurrencyToken: undefined,
+        lenochClassifications: [],
+        languageDetails: template.languageDetails ?? [],
+        references: template.references ?? [],
+    };
 }

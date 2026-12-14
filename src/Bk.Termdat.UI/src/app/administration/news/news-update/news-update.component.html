@@ -1,3 +1,3 @@
-@if (newsItem) {
+@if (newsItem(); as newsItem) {
     <td-news-form [newsItem]="newsItem" titleTranslateKey="navigation.administration.news.edit" (saved)="save($event)" />
 }

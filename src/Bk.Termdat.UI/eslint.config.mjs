@@ -5,7 +5,11 @@ import tsPlugin from '@typescript-eslint/eslint-plugin';
 import {defineConfig, globalIgnores} from 'eslint/config';
 import prettierConfig from 'eslint-config-prettier';
 import prettierPlugin from 'eslint-plugin-prettier';
+import angular from 'angular-eslint';
 import importPlugin from 'eslint-plugin-import';
+
+// The angular-eslint plugins only ship rules; the recommended rule sets live in the angular-eslint package.
+const rulesOf = configs => Object.assign({}, ...configs.map(config => config.rules));
 
 export default defineConfig([
     globalIgnores(['projects/**/coverage/*', 'coverage/*', '**/tests']),
@@ -37,7 +41,7 @@ export default defineConfig([
         },
         processor: angularTemplatePlugin.processors['extract-inline-html'],
         rules: {
-            ...angularPlugin.configs.recommended.rules,
+            ...rulesOf(angular.configs.tsRecommended),
             ...prettierConfig.rules,
             'prettier/prettier': 'error',
 
@@ -45,13 +49,10 @@ export default defineConfig([
             '@typescript-eslint/member-ordering': [
                 'error',
                 {
+                    // Instance fields share one group: a field initialised with toSignal() or computed() has to follow the inject() fields it reads.
                     default: [
                         'public-static-field',
-                        'public-instance-field',
-                        'protected-static-field',
-                        'protected-instance-field',
-                        'private-static-field',
-                        'private-instance-field',
+                        ['instance-field', 'protected-static-field', 'private-static-field'],
                         'public-constructor',
                         'protected-constructor',
                         'private-constructor',
@@ -199,7 +200,7 @@ export default defineConfig([
             '@angular-eslint/template': angularTemplatePlugin,
         },
         rules: {
-            ...angularTemplatePlugin.configs.recommended.rules,
+            ...rulesOf(angular.configs.templateRecommended),
             '@angular-eslint/template/prefer-self-closing-tags': 'error',
             '@angular-eslint/template/prefer-control-flow': 'error',
         },

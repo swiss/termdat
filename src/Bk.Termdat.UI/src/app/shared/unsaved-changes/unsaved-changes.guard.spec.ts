@@ -17,8 +17,8 @@ describe('UnsavedChangesGuard', () => {
 
     it('should call canDeactivate on component', () => {
         const component = {
-            canDeactivate: jest.fn(),
-            canUnload: jest.fn(),
+            canDeactivate: vi.fn(),
+            canUnload: vi.fn(),
         };
         guard.canDeactivate(component, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, undefined);
 
@@ -29,7 +29,7 @@ describe('UnsavedChangesGuard', () => {
     it('should throw exception when canDeactivate is not a callable', () => {
         const component = {
             canDeactivate: undefined,
-            canUnload: jest.fn(),
+            canUnload: vi.fn(),
         };
         expect(() => {
             guard.canDeactivate(component as unknown as CanComponentDeactivate, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, undefined);

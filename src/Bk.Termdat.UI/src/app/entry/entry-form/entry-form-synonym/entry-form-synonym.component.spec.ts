@@ -22,10 +22,10 @@ describe('EntryFormSynonymComponent', () => {
     let fixture: ComponentFixture<EntryFormSynonymComponent>;
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
     const errorServiceMock = {
-        getControlError: jest.fn(),
+        getControlError: vi.fn(),
     };
     let entryFormService: EntryFormService;
     let detail: EntryLanguageDetail;
@@ -42,7 +42,7 @@ describe('EntryFormSynonymComponent', () => {
                 MockComponent(SourceTemplatesComponent),
                 MockComponent(NoteTemplatesComponent),
                 MockComponent(FieldVisibilityDataFormComponent),
-                MockPipe(TranslatePipe),
+                MockPipe(TranslatePipe, (key: string) => key),
             ],
             providers: [{provide: TranslateService, useValue: translateServiceMock}, {provide: ErrorService, useValue: errorServiceMock}, EntryFormService],
         }).compileComponents();
@@ -85,14 +85,14 @@ describe('EntryFormSynonymComponent', () => {
         fixture = TestBed.createComponent(EntryFormSynonymComponent);
         component = fixture.componentInstance;
 
-        component.form = entryFormService.createLanguageDetailFormGroup(detail);
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup(detail));
         component.title = 'test';
 
         fixture.detectChanges();
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -118,7 +118,7 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should update field visibility when form changes', async () => {
-        component.form = entryFormService.createLanguageDetailFormGroup();
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup());
         fixture.detectChanges();
         await fixture.whenStable();
 
@@ -180,11 +180,11 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should only add selected source template if control exists', () => {
-        expect(component._form.value?.superSource).toBeUndefined();
+        expect('superSource' in component._form.value).toBe(false);
 
         component.sourceTemplateSelected('MY TEMPLATE', 'superSource');
 
-        expect(component._form.value?.superSource).toBeUndefined();
+        expect('superSource' in component._form.value).toBe(false);
     });
 
     it('should update fieldVisibility when visibilityChanged is emitted', () => {
@@ -200,7 +200,7 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should get invisible control errors without duplicates', async () => {
-        component.form = entryFormService.createLanguageDetailFormGroup();
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup());
         component._form.markAllAsTouched();
 
         component._form.get('noteSource')?.setValue('test');
@@ -213,11 +213,19 @@ describe('EntryFormSynonymComponent', () => {
     });
 
     it('should only get invisible controls, that are touched', async () => {
-        component._form = entryFormService.createLanguageDetailFormGroup();
+        fixture.componentRef.setInput('form', entryFormService.createLanguageDetailFormGroup());
         fixture.detectChanges();
         await fixture.whenStable();
 
         const errors = component.getInvisibleControlsErrors();
         expect(errors).toEqual([]);
+    });
+
+    it('should show the error of a field', async () => {
+        component._form.controls.name.setErrors({required: true});
+        component._form.controls.name.markAsTouched();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
     });
 });

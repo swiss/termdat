@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -9,11 +10,11 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {AdminInfoDetail} from 'api/AdminInfoDetail';
 import {MockComponent, MockModule} from 'ng-mocks';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
 import {ErrorService} from '../../shared/error.service';
@@ -26,36 +27,38 @@ describe('AdminInfoComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
     const notificationServiceMock = {
-        warning: jest.fn(),
+        warning: vi.fn(),
+        success: vi.fn(),
     };
 
     let adminInfos: AdminInfoDetail[] = [];
 
     const adminInfoServiceMock = {
-        getAdminInfoDetails: jest.fn(),
-        delete: jest.fn(() => of({})),
+        getAdminInfoDetails: vi.fn(),
+        delete: vi.fn(() => of({})),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -69,12 +72,12 @@ describe('AdminInfoComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 AdminInfoComponent,
                 MockComponent(ConfirmDeleteDialogComponent),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: AdminInfoService, useValue: adminInfoServiceMock},
                 {provide: ErrorService, useValue: errorServiceMock},
@@ -128,7 +131,7 @@ describe('AdminInfoComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -241,7 +244,7 @@ describe('AdminInfoComponent', () => {
     });
 
     it('should delete admininfo if confirmed', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         adminInfoServiceMock.delete.mockReturnValue(of({}));
@@ -267,11 +270,13 @@ describe('AdminInfoComponent', () => {
     });
 
     it('should handle delete admininfo http error', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         const error = {error: {}};
         dialogRefMock.afterClosed.mockReturnValue(of(true));
         adminInfoServiceMock.delete.mockReturnValue(throwError(() => error));
+        // The real ErrorService rethrows, which delete() leaves unhandled; returning EMPTY keeps the error out of the test run.
+        errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);
         const adminInfo = {
             id: 1,
             code: 'CODE',

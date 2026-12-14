@@ -7,7 +7,7 @@
             </mat-checkbox>
         }
     </div>
-    @if (form.invalid && form.touched) {
+    @if (showMinLanguagesError()) {
         <div class="add-language-error">{{ 'entry.addLanguage.errorMinLanguages' | translate }}</div>
     }
 </div>

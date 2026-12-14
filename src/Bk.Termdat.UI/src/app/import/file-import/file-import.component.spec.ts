@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatChip} from '@angular/material/chips';
 import {MatOptionModule} from '@angular/material/core';
@@ -7,6 +7,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
+import {By} from '@angular/platform-browser';
 import {Router} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
@@ -15,8 +16,9 @@ import {CollectionSummary} from 'api/CollectionSummary';
 import {FileImportResult} from 'api/FileImportResult';
 import {GlossarySummary} from 'api/GlossarySummary';
 import {OfficeSummary} from 'api/OfficeSummary';
+import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {Subject, of} from 'rxjs';
+import {Subject, of, throwError} from 'rxjs';
 import {CollectionService} from '../../administration/collection/collection.service';
 import {GlossaryService} from '../../administration/glossary/glossary.service';
 import {EntryService} from '../../entry/entry.service';
@@ -24,9 +26,9 @@ import {ExtendedSearchFiltersService} from '../../search/extended-search-filters
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
 import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
 import {FileSizePipe} from '../../shared/file-size.pipe';
 import {Option} from '../../shared/Option';
+import {createSubjectForm} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {FileImportErrorComponent} from './file-import-error/file-import-error.component';
 import {FileImportUploadComponent} from './file-import-upload/file-import-upload.component';
@@ -43,54 +45,48 @@ describe('FileImportComponent', () => {
     let reliabilities: Option[] = [];
     let adminInfos: AdminInfoSummary[] = [];
     let glossaries: GlossarySummary[] = [];
-    let formBuilder: FormBuilder;
 
     const fileImportResult: FileImportResult = {adminInfoCode: 'Test_Info'};
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
-    };
-
-    const errorServiceMock = {
-        getControlError: jest.fn(),
-        handleHttpError: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
 
     const entryServiceMock = {
-        getReliabilities: jest.fn(),
+        getReliabilities: vi.fn(),
     };
 
     const collectionServiceMock = {
-        getModificationCollections: jest.fn(),
+        getModificationCollections: vi.fn(),
     };
 
     const glossaryServiceMock = {
-        getModificationGlossaries: jest.fn(),
+        getModificationGlossaries: vi.fn(),
     };
 
     const extendedSearchFiltersServiceMock = {
-        getOffices: jest.fn(),
-        getStates: jest.fn(),
-        getAdminInfos: jest.fn(),
+        getOffices: vi.fn(),
+        getStates: vi.fn(),
+        getAdminInfos: vi.fn(),
     };
 
     const fileImportServiceMock = {
-        importFile: jest.fn(),
+        importFile: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -112,11 +108,10 @@ describe('FileImportComponent', () => {
                 MockComponent(ChiplistAutocompleteInputComponent),
                 MockComponent(MatChip),
                 MockPipe(FileSizePipe),
-                MockPipe(TranslatePipe),
+                MockPipe(TranslatePipe, (key: string) => key),
             ],
             providers: [
                 {provide: TranslateService, useValue: translateServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
@@ -152,8 +147,6 @@ describe('FileImportComponent', () => {
         entryServiceMock.getReliabilities.mockReturnValue(of(reliabilities));
         fileImportServiceMock.importFile.mockReturnValue(of(fileImportResult));
 
-        formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(FileImportComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
@@ -161,6 +154,29 @@ describe('FileImportComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should load the master data and reload it on language change', () => {
+        expect(component.offices()).toEqual(offices);
+        expect(component.collections()).toEqual(collections);
+        expect(component.states()).toEqual(states);
+        expect(component.reliabilities()).toEqual(reliabilities);
+        expect(component.adminInfoChips().map(chip => chip.value)).toEqual([1, 2]);
+        expect(component.glossaryChips().map(chip => chip.displayText)).toEqual(['GLOS1 - Glossary1', 'GLOS2 - Glossary2']);
+
+        const reloadedOffices = [{id: 3, name: 'Office3', code: 'OFF3'}];
+        extendedSearchFiltersServiceMock.getOffices.mockReturnValue(of(reloadedOffices));
+        langChangeSubject.next({});
+
+        expect(component.offices()).toEqual(reloadedOffices);
+    });
+
+    it('should show empty lists when the master data cannot be loaded', () => {
+        extendedSearchFiltersServiceMock.getOffices.mockReturnValue(throwError(() => new Error('load failed')));
+        langChangeSubject.next({});
+
+        expect(component.offices()).toEqual([]);
+        expect(component.collections()).toEqual(collections);
     });
 
     it('should navigate back on cancel', () => {
@@ -173,21 +189,16 @@ describe('FileImportComponent', () => {
             office: 1,
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
         });
 
-        component.form.setControl(
-            'subjectDomains',
-            formBuilder.array([
-                {subject: 1, domains: [2, 3]},
-                {subject: 5, domains: [6, 7]},
-            ])
-        );
+        component.form.controls.subjectDomains.push(createSubjectForm(1, [2, 3], true));
+        component.form.controls.subjectDomains.push(createSubjectForm(5, [6, 7], true));
 
-        component.noFileSelected = true;
+        component.noFileSelected.set(true);
 
         expect(component.form.valid).toBe(true);
 
@@ -200,13 +211,13 @@ describe('FileImportComponent', () => {
         component.form.patchValue({
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
         });
 
-        component.noFileSelected = false;
+        component.noFileSelected.set(false);
 
         expect(component.form.valid).toBe(false);
 
@@ -220,25 +231,20 @@ describe('FileImportComponent', () => {
             office: 1,
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
         });
 
-        component.form.setControl(
-            'subjectDomains',
-            formBuilder.array([
-                {subject: 1, domains: [2, 3]},
-                {subject: 5, domains: [6, 7]},
-            ])
-        );
+        component.form.controls.subjectDomains.push(createSubjectForm(1, [2, 3], true));
+        component.form.controls.subjectDomains.push(createSubjectForm(5, [6, 7], true));
 
         expect(component.form.getRawValue()).toEqual({
             office: 1,
             collection: 2,
             reliability: 3,
-            status: 4,
+            status: Status.Validated,
             comment: '5',
             glossaries: [],
             adminInfos: [],
@@ -248,12 +254,34 @@ describe('FileImportComponent', () => {
             ],
         });
 
-        component.noFileSelected = false;
+        component.noFileSelected.set(false);
 
         expect(component.form.valid).toBe(true);
 
         component.import();
 
         expect(fileImportServiceMock.importFile).toHaveBeenCalledTimes(1);
+    });
+
+    it('should hide the chosen file after a successful import', async () => {
+        component.form.patchValue({office: 1, collection: 2, reliability: 3, status: Status.Validated, comment: '5', glossaries: [], adminInfos: []});
+        component.form.controls.subjectDomains.push(createSubjectForm(1, [2], true));
+        component.importFile(new File(['content'], 'terms.tbx'));
+        await fixture.whenStable();
+        expect(fixture.nativeElement.textContent).toContain('terms.tbx');
+
+        component.import();
+        await fixture.whenStable();
+
+        expect(component.noFileSelected()).toBe(true);
+        expect(component.importedFile()).toBeUndefined();
+        expect(fixture.nativeElement.textContent).not.toContain('terms.tbx');
+    });
+
+    it('should show the error of a header field', async () => {
+        component.form.controls.office.setErrors({required: true});
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
     });
 });

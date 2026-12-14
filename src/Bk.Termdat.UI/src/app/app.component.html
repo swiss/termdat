@@ -1,4 +1,4 @@
-<ob-master-layout [navigation]="navigation">
+<ob-master-layout [navigation]="navigation()">
     <ng-container obHeaderTitle>{{ 'application.title' | translate }}</ng-container>
 
     <!--suppress JSUnusedGlobalSymbols -->
@@ -15,7 +15,7 @@
             <mat-icon svgIcon="question_circle" class="ob-icon header-icon" />
         </button>
 
-        @if (isAuthenticated) {
+        @if (isAuthenticated()) {
             <a
                 obButton="tertiary"
                 class="profile-button"
@@ -48,16 +48,16 @@
     <ng-container obFooterInfo>
         <p>{{ 'title.federalChancellery' | translate }} &copy; {{ currentYear }} | Version: {{ applicationVersion() }}</p>
         <div class="spacer"></div>
-        <a class="footer-item" [href]="legalFrameWorkLinks[currentLanguage]" icon="none">
+        <a class="footer-item" [href]="legalFrameWorkLinks[currentLanguage()]" icon="none">
             {{ 'footer.legalframework' | translate }}
         </a>
-        <a class="footer-item" [href]="impressumLinks[currentLanguage]" icon="none">
+        <a class="footer-item" [href]="impressumLinks[currentLanguage()]" icon="none">
             {{ 'footer.impressum' | translate }}
         </a>
-        <a class="footer-item" [href]="accessibilityLinks[currentLanguage]" icon="none">
+        <a class="footer-item" [href]="accessibilityLinks[currentLanguage()]" icon="none">
             {{ 'footer.accessibility' | translate }}
         </a>
-        <a class="footer-item" [href]="aboutLinks[currentLanguage]" icon="none">
+        <a class="footer-item" [href]="aboutLinks[currentLanguage()]" icon="none">
             {{ 'footer.about' | translate }}
         </a>
     </ng-container>

@@ -1,40 +1,35 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatChip} from '@angular/material/chips';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatSelect, MatSelectChange, MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {SubjectSummary} from 'api/SubjectSummary';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {AutocompleteComponent} from '../../autocomplete/autocomplete.component';
 import {ChiplistAutocompleteComponent} from '../../chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../../error.service';
 import {WINDOW} from '../../injection.tokens';
+import {createSubjectForm, SubjectForm} from '../subject-form';
 import {SubjectEntryComponent} from './subject-entry.component';
 
 describe('SubjectEntryComponent', () => {
     let component: SubjectEntryComponent;
     let fixture: ComponentFixture<SubjectEntryComponent>;
 
-    const errorServiceMock = {
-        getControlError: jest.fn(),
-    };
     const windowMock = {
-        setTimeout: jest.fn(),
+        setTimeout: vi.fn(),
     };
 
-    let formBuilder: FormBuilder;
-    let formGroup: FormGroup;
+    let formGroup: SubjectForm;
     let subjects: SubjectSummary[];
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
                 MockModule(MatFormFieldModule),
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatSelectModule),
                 MockModule(MatTooltipModule),
@@ -44,10 +39,7 @@ describe('SubjectEntryComponent', () => {
                 MockComponent(ChiplistAutocompleteComponent),
                 MockComponent(MatChip),
             ],
-            providers: [
-                {provide: ErrorService, useValue: errorServiceMock},
-                {provide: WINDOW, useValue: windowMock},
-            ],
+            providers: [provideTranslateService(), {provide: WINDOW, useValue: windowMock}],
         }).compileComponents();
 
         subjects = [
@@ -70,20 +62,19 @@ describe('SubjectEntryComponent', () => {
             },
         ];
 
-        formBuilder = TestBed.inject(FormBuilder);
-        formGroup = formBuilder.group({subject: formBuilder.control(''), domains: formBuilder.control('')});
+        formGroup = createSubjectForm(1, [], false);
 
         fixture = TestBed.createComponent(SubjectEntryComponent);
         component = fixture.componentInstance;
-        component.formGroup = formGroup;
-        component.subjects = subjects;
-        component.entrySubject = subjects[0];
+        fixture.componentRef.setInput('formGroup', formGroup);
+        fixture.componentRef.setInput('subjects', subjects);
+        fixture.componentRef.setInput('entrySubject', subjects[0]);
 
         fixture.detectChanges();
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -115,5 +106,16 @@ describe('SubjectEntryComponent', () => {
         removeButton.triggerEventHandler('click', {});
 
         expect(removeCounter).toEqual(1);
+    });
+
+    it('should show the subject error when the parent sets an error from code', async () => {
+        expect(fixture.debugElement.query(By.css('mat-error'))).toBeNull();
+
+        // setErrors does not write to a value accessor; the form directives track the status as a signal.
+        formGroup.controls.subject.setErrors({required: true});
+        formGroup.controls.subject.markAsTouched();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.query(By.css('mat-error')).nativeElement.textContent.trim()).toEqual('entry.error.required');
     });
 });

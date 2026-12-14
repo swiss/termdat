@@ -1,9 +1,9 @@
-import {AbstractControl, UntypedFormGroup, ValidatorFn} from '@angular/forms';
+import {AbstractControl, FormGroup, ValidationErrors, ValidatorFn} from '@angular/forms';
 
 const ERROR_NAME = 'atLeastOne';
 
 export function atLeastOneValidator(validator: ValidatorFn, controls: string[]) {
-    return (group: UntypedFormGroup) => {
+    return (group: FormGroup<Record<string, AbstractControl>>): ValidationErrors | null => {
         if (!group?.controls) {
             return null;
         }
@@ -44,7 +44,7 @@ export function atLeastOneValidator(validator: ValidatorFn, controls: string[]) 
             abstractControls.forEach((control: AbstractControl) => control.markAsTouched());
         }
 
-        const errors: {[key: string]: boolean} = {};
+        const errors: ValidationErrors = {};
         errors[ERROR_NAME] = true;
 
         return errors;

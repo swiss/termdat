@@ -3,8 +3,8 @@ import {DragAndDropUploadDirective} from './drag-and-drop-upload.directive';
 describe('DragAndDropUploadDirective', () => {
     let directive: DragAndDropUploadDirective;
     const event = {
-        preventDefault: jest.fn(),
-        stopPropagation: jest.fn(),
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
         dataTransfer: {
             files: [] as string[],
         },

@@ -1,19 +1,23 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatLabel} from '@angular/material/form-field';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
+import {toAdminInfos} from '../../shared/admin-infos';
 import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
+
+export type MultiEditChipInputForm = FormGroup<{multiSelect: FormControl<Chip[] | null>}>;
 
 @Component({
     selector: 'td-multi-edit-chip-input',
     templateUrl: './multi-edit-chip-input.component.html',
     styleUrls: ['./multi-edit-chip-input.component.scss'],
-    imports: [ReactiveFormsModule, ChiplistAutocompleteInputComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ControlErrorKeyPipe, ReactiveFormsModule, ChiplistAutocompleteInputComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
 })
 export class MultiEditChipInputComponent {
     @Input() titleTranslateKey!: string;
@@ -24,34 +28,16 @@ export class MultiEditChipInputComponent {
     @Output() readonly setEvent = new EventEmitter<AdminInfoSummary[]>();
     @Output() readonly removeEvent = new EventEmitter<AdminInfoSummary[]>();
 
-    form = new UntypedFormGroup({
-        multiSelect: new UntypedFormControl(),
+    readonly form: MultiEditChipInputForm = new FormGroup({
+        multiSelect: new FormControl<Chip[] | null>(null),
     });
 
-    constructor(public readonly errorService: ErrorService) {}
-
     add() {
-        const adminInfos: AdminInfoSummary[] =
-            this.form.controls.multiSelect.value.map((info: Chip) => {
-                return {
-                    id: info.value ?? undefined,
-                    code: info.displayText,
-                } as AdminInfoSummary;
-            }) ?? [];
-
-        this.addEvent.emit(adminInfos);
+        this.addEvent.emit(toAdminInfos(this.form.controls.multiSelect.value));
     }
 
     set() {
-        const adminInfos: AdminInfoSummary[] =
-            this.form.controls.multiSelect.value.map((info: Chip) => {
-                return {
-                    id: info.value ?? undefined,
-                    code: info.displayText,
-                } as AdminInfoSummary;
-            }) ?? [];
-
-        this.setEvent.emit(adminInfos);
+        this.setEvent.emit(toAdminInfos(this.form.controls.multiSelect.value));
     }
 
     remove() {

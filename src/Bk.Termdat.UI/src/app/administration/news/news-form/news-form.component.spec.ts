@@ -16,20 +16,20 @@ import {ConfigsService} from '../../../config.service';
 import {NewsFormComponent} from './news-form.component';
 
 const translateService = {
-    getCurrentLang: jest.fn().mockReturnValue('de'),
+    getCurrentLang: vi.fn().mockReturnValue('de'),
     onLangChange: new Subject(),
-    get: jest.fn((key: string) => of(key)),
-    instant: jest.fn((key: string) => key),
+    get: vi.fn((key: string) => of(key)),
+    instant: vi.fn((key: string) => key),
 };
 
 const routeMock = {
     snapshot: {
         paramMap: {
-            get: jest.fn(),
+            get: vi.fn(),
         },
     },
     paramMap: of({
-        get: jest.fn(),
+        get: vi.fn(),
     }),
 };
 
@@ -53,7 +53,8 @@ describe('NewsFormComponent', () => {
                 MockModule(MatSlideToggleModule),
                 MockModule(MatSelectModule),
                 MockModule(MatOptionModule),
-                MockModule(MatDatepickerModule),
+                // The real toggle subscribes to the picker streams, which a mocked picker does not provide.
+                MatDatepickerModule,
                 MockPipe(TranslatePipe),
                 MockDirectives(RouterLink, ObUnsavedChangesDirective),
             ],
@@ -84,7 +85,7 @@ describe('NewsFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

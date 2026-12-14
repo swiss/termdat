@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {LanguageModification} from 'api/LanguageModification';
@@ -10,6 +10,7 @@ import {LanguageFormComponent} from '../language-form/language-form.component';
     selector: 'td-language-create',
     templateUrl: './language-create.component.html',
     styleUrls: ['./language-create.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [LanguageFormComponent],
 })
 export class LanguageCreateComponent {

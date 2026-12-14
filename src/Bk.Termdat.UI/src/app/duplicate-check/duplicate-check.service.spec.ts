@@ -1,10 +1,9 @@
-import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClient, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
 import {DuplicateCheckRequest} from 'api/DuplicateCheckRequest';
 import {DuplicateCheckResponse} from 'api/DuplicateCheckResponse';
-import * as downloadHelper from '../shared/download.helper';
 import {DuplicateCheckService} from './duplicate-check.service';
 
 describe('DuplicateCheckService', () => {
@@ -12,13 +11,18 @@ describe('DuplicateCheckService', () => {
     let httpMock: HttpTestingController;
 
     const translateServiceMock = {
-        instant: jest.fn(),
-        getCurrentLang: jest.fn(() => 'de'),
+        instant: vi.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-            providers: [DuplicateCheckService, {provide: TranslateService, useValue: translateServiceMock}, provideHttpClient(), provideHttpClientTesting()],
+            providers: [
+                DuplicateCheckService,
+                {provide: TranslateService, useValue: translateServiceMock},
+                provideHttpClient(withXhr()),
+                provideHttpClientTesting(),
+            ],
         });
 
         service = TestBed.inject(DuplicateCheckService);
@@ -27,6 +31,7 @@ describe('DuplicateCheckService', () => {
 
     afterEach(() => {
         httpMock.verify();
+        vi.restoreAllMocks();
     });
 
     it('should perform duplicate check', () => {
@@ -68,13 +73,24 @@ describe('DuplicateCheckService', () => {
         req.flush(new Blob());
     });
 
-    it('should create txt export from entry ids', () => {
-        const downloadTxtFileSpy = jest.spyOn(downloadHelper, 'downloadTxtFile').mockImplementation(() => undefined);
+    it('should create txt export from entry ids', async () => {
+        const download = spyOnDownload();
 
         translateServiceMock.instant.mockReturnValue('Eintrags-IDs_20260702.txt');
 
         service.exportDuplicateCheckTxt([1, 2, 3]);
 
-        expect(downloadTxtFileSpy).toHaveBeenCalledWith('1,2,3', 'Eintrags-IDs_20260702.txt');
+        expect(download.fileName()).toBe('Eintrags-IDs_20260702.txt');
+        expect(await download.content()).toBe('1,2,3');
     });
 });
+
+// ES module exports cannot be spied on in Vitest, so the download is captured where it reaches the DOM.
+function spyOnDownload() {
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL');
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    return {
+        fileName: () => (click.mock.contexts[0] as HTMLAnchorElement).download,
+        content: () => (createObjectURL.mock.calls[0][0] as Blob).text(),
+    };
+}

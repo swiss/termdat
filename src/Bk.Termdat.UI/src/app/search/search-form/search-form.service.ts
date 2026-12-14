@@ -1,7 +1,17 @@
 import {Injectable} from '@angular/core';
-import {FormBuilder, FormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup} from '@angular/forms';
 import {SearchQuery} from 'api/SearchQuery';
+import {SearchQueryFields} from 'api/SearchQueryFields';
 import {Status} from '../../../api/Status';
+
+export type SearchQueryFieldsForm = FormGroup<{[K in keyof SearchQueryFields]: FormControl<SearchQueryFields[K] | null>}>;
+
+export type ExtendedSearchControls = {
+    [K in Exclude<keyof SearchQuery, 'fields'>]-?: FormControl<SearchQuery[K] | null>;
+} & {fields: SearchQueryFieldsForm};
+
+/** The search form creates the group empty; `SearchFormService.setupFormGroup` adds the controls when the extended search gets it. */
+export type ExtendedSearchForm = FormGroup<Partial<ExtendedSearchControls>>;
 
 @Injectable({
     providedIn: 'root',
@@ -116,7 +126,7 @@ export class SearchFormService {
         return formValue;
     }
 
-    public setupFormGroup(form: FormGroup, savedValues?: SearchQuery): FormGroup {
+    public setupFormGroup(form: ExtendedSearchForm, savedValues?: SearchQuery): ExtendedSearchForm {
         const defaults = savedValues ?? this.getFormDefaults();
 
         form.setControl('entryIds', this.formBuilder.control(defaults.entryIds));

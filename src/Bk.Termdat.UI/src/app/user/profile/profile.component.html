@@ -9,19 +9,19 @@
         <section>
             <dl>
                 <dt>{{ 'profile.name' | translate }}</dt>
-                <dd>{{ userInfo?.name }}</dd>
+                <dd>{{ userInfo()?.name }}</dd>
                 <dt>{{ 'profile.email' | translate }}</dt>
-                <dd>{{ userInfo?.email }}</dd>
+                <dd>{{ userInfo()?.email }}</dd>
                 <dt>{{ 'profile.role' | translate }}</dt>
-                @for (role of userInfo?.roles; track role) {
+                @for (role of userInfo()?.roles; track role) {
                     <dd>{{ role }}</dd>
                 }
             </dl>
         </section>
     </div>
-    @if (isAdmin || isSuperUser || isWriter) {
+    @if (canManageTemplates()) {
         <div>
-            <td-source-template-list (reload)="reloadSourceTemplates()" [sourceTemplates]="userInfo!.sourceTemplates" />
+            <td-source-template-list (reload)="reloadSourceTemplates()" [sourceTemplates]="sourceTemplates()" />
             <td-entry-template-list />
         </div>
     }

@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {MatDialog} from '@angular/material/dialog';
 import {MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle} from '@angular/material/expansion';
 import {
@@ -30,6 +30,7 @@ import {SourceTemplateFormComponent} from '../source-template-form/source-templa
     selector: 'td-source-template-list',
     templateUrl: './source-template-list.component.html',
     styleUrls: ['./source-template-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatExpansionPanel,
         MatExpansionPanelHeader,

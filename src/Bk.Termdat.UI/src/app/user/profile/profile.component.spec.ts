@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslatePipe} from '@ngx-translate/core';
@@ -39,7 +39,7 @@ describe('ProfileComponent', () => {
     ];
 
     const sourceTemplatesServiceMock = {
-        getSourceTemplates: jest.fn(),
+        getSourceTemplates: vi.fn(),
     };
 
     const configServiceMock = {
@@ -69,7 +69,7 @@ describe('ProfileComponent', () => {
             providers: [
                 {provide: AuthService, useValue: authServiceMock},
                 {provide: SourceTemplatesService, useValue: sourceTemplatesServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
                 {provide: ConfigsService, useValue: configServiceMock},
             ],
@@ -87,7 +87,7 @@ describe('ProfileComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -95,38 +95,38 @@ describe('ProfileComponent', () => {
     });
 
     it('should retrieve user info', () => {
-        expect(component.userInfo?.name).toBe(userInfo.name);
-        expect(component.userInfo?.email).toBe(userInfo.email);
-        expect(component.userInfo?.roles).toStrictEqual([configServiceMock.frontendConfig.roles.allow]);
+        expect(component.userInfo()?.name).toBe(userInfo.name);
+        expect(component.userInfo()?.email).toBe(userInfo.email);
+        expect(component.userInfo()?.roles).toStrictEqual([configServiceMock.frontendConfig.roles.allow]);
     });
 
     it('should retrieve source templates', () => {
-        expect(component.userInfo?.sourceTemplates).toBe(sourceTemplates);
+        expect(component.sourceTemplates()).toBe(sourceTemplates);
     });
 
-    it('should destroy properly', () => {
-        /* eslint-disable dot-notation */
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
-        component.ngOnDestroy();
-        expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
-        expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);
+    it('should show the template lists after the role changed', () => {
+        expect(component.canManageTemplates()).toBe(true);
+        expect(fixture.nativeElement.querySelector('td-source-template-list')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('td-entry-template-list')).not.toBeNull();
     });
 
-    it.each([[true, false, false, false, 1]])(
-        'should call reloadSourceTemplates with permission',
-        (isAdmin, isSuperUser, isWriter, isSuperReader, expectedCalls) => {
-            const spyReload = jest.spyOn(component, 'reloadSourceTemplates');
+    it('should not load source templates without a role that manages them', async () => {
+        sourceTemplatesServiceMock.getSourceTemplates.mockClear();
+        isAdminSubject.next(false);
+        fixture = TestBed.createComponent(ProfileComponent);
+        await fixture.whenStable();
 
-            authServiceMock.isAdmin$ = of(isAdmin);
-            authServiceMock.isSuperUser$ = of(isSuperUser);
-            authServiceMock.isSuperUser$ = of(isSuperReader);
-            authServiceMock.isWriter$ = of(isWriter);
+        expect(sourceTemplatesServiceMock.getSourceTemplates).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('td-source-template-list')).toBeNull();
+    });
 
-            component.ngOnInit();
-            fixture.detectChanges();
+    it('should reload the source templates when the list asks for it', async () => {
+        const reloaded = [sourceTemplates[0]];
+        sourceTemplatesServiceMock.getSourceTemplates.mockReturnValue(of(reloaded));
 
-            expect(spyReload).toHaveBeenCalledTimes(expectedCalls);
-        }
-    );
+        component.reloadSourceTemplates();
+        await fixture.whenStable();
+
+        expect(component.sourceTemplates()).toBe(reloaded);
+    });
 });

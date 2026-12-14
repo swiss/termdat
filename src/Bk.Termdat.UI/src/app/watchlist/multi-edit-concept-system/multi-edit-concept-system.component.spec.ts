@@ -21,33 +21,33 @@ describe('MultiEditConceptSystemComponent', () => {
     let fixture: ComponentFixture<MultiEditConceptSystemComponent>;
 
     const entryServiceMock = {
-        getConceptSystemPositions: jest.fn(),
-        updateMultipleConceptSystemPosition: jest.fn(),
+        getConceptSystemPositions: vi.fn(),
+        updateMultipleConceptSystemPosition: vi.fn(),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
-        warning: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -74,9 +74,6 @@ describe('MultiEditConceptSystemComponent', () => {
             ],
         }).compileComponents();
 
-        fixture = TestBed.createComponent(MultiEditConceptSystemComponent);
-        component = fixture.componentInstance;
-        fixture.detectChanges();
         const conceptSystemPositions = [
             {id: 1, value: 'ConceptSystem1'},
             {id: 2, value: 'ConceptSystem2'},
@@ -84,10 +81,14 @@ describe('MultiEditConceptSystemComponent', () => {
         entryServiceMock.getConceptSystemPositions.mockReturnValue(of(conceptSystemPositions));
         entryServiceMock.updateMultipleConceptSystemPosition.mockReturnValue(of({entryCount: 12, affectedOccurrences: 1, dataWasChanged: true, lockInfos: []}));
         locationMock.getState.mockReturnValue({ids: [1, 2, 3], collectionId: 4});
+
+        fixture = TestBed.createComponent(MultiEditConceptSystemComponent);
+        component = fixture.componentInstance;
+        await fixture.whenStable();
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -99,14 +100,37 @@ describe('MultiEditConceptSystemComponent', () => {
         expect(component.collectionId).toBe(4);
     });
 
+    it.each([
+        {state: undefined, description: 'without state'},
+        {state: {ids: [], collectionId: 4}, description: 'without ids'},
+        {state: {ids: [1, 2, 3]}, description: 'without collection'},
+    ])('should go back to the watchlist without loading concept system positions when opened $description', async ({state}) => {
+        vi.clearAllMocks();
+        locationMock.getState.mockReturnValue(state);
+
+        await TestBed.createComponent(MultiEditConceptSystemComponent).whenStable();
+
+        expect(routerMock.navigate).toHaveBeenCalledWith(['watchlist']);
+        expect(entryServiceMock.getConceptSystemPositions).not.toHaveBeenCalled();
+    });
+
     it('should load concept system position list', () => {
-        expect(component.conceptSystemPositions.length).toBe(2);
+        expect(component.conceptSystemPositions().length).toBe(2);
+    });
+
+    it('should reload the concept system positions on language change', async () => {
+        entryServiceMock.getConceptSystemPositions.mockReturnValue(of([{id: 3, value: 'ConceptSystem3'}]));
+
+        langChangeSubject.next({lang: 'fr'});
+        await fixture.whenStable();
+
+        expect(component.conceptSystemPositions()).toEqual([{id: 3, code: '', name: 'ConceptSystem3'}]);
+        expect(entryServiceMock.getConceptSystemPositions).toHaveBeenLastCalledWith(4);
     });
 
     it('should call update service for remove', async () => {
         await fixture.whenStable();
 
-        component.ngOnInit();
         component.remove();
 
         expect(entryServiceMock.updateMultipleConceptSystemPosition).toHaveBeenCalledTimes(1);
@@ -120,7 +144,6 @@ describe('MultiEditConceptSystemComponent', () => {
 
     it('should call update service for set', async () => {
         await fixture.whenStable();
-        component.ngOnInit();
 
         component.form.controls.conceptSystemPosition.setValue(4);
 

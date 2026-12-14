@@ -1,10 +1,10 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {FormArray, FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
 import {ExternalLinkType} from 'api/ExternalLinkType';
-import {MockComponent, MockModule} from 'ng-mocks';
+import {MockComponent} from 'ng-mocks';
 import {ExternalLinkEntryComponent} from './external-link-entry/external-link-entry.component';
 import {ExternalLinkMode} from './external-link-entry/ExternalLinkMode';
 import {ExternalLinksFormComponent} from './external-links-form.component';
@@ -19,7 +19,8 @@ describe('ExternalLinksFormComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [ExternalLinksFormComponent, MockModule(TranslateModule), ReactiveFormsModule, MockComponent(ExternalLinkEntryComponent)],
+            imports: [ExternalLinksFormComponent, ReactiveFormsModule, MockComponent(ExternalLinkEntryComponent)],
+            providers: [provideTranslateService()],
         }).compileComponents();
 
         formBuilder = TestBed.inject(FormBuilder);
@@ -34,7 +35,7 @@ describe('ExternalLinksFormComponent', () => {
 
         fixture = TestBed.createComponent(ExternalLinksFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formArray;
+        fixture.componentRef.setInput('formArray', formArray);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -72,7 +73,7 @@ describe('ExternalLinksFormComponent', () => {
 
     describe('provided external links', () => {
         beforeEach(async () => {
-            component.externalLinks = externalLinks;
+            fixture.componentRef.setInput('externalLinks', externalLinks);
 
             fixture.detectChanges();
             await fixture.whenStable();
@@ -87,5 +88,16 @@ describe('ExternalLinksFormComponent', () => {
             expect(component.formArray.pristine).toEqual(true);
             expect(component.formArray.touched).toEqual(false);
         });
+    });
+
+    it('should mark the summary invalid when code touches an invalid array', async () => {
+        const summary = fixture.debugElement.query(By.css('summary')).nativeElement as HTMLElement;
+        formArray.push(formBuilder.group({url: formBuilder.control<string | null>(null, Validators.required)}));
+        await fixture.whenStable();
+        expect(summary.classList).not.toContain('invalid');
+
+        formArray.markAllAsTouched();
+        await fixture.whenStable();
+        expect(summary.classList).toContain('invalid');
     });
 });

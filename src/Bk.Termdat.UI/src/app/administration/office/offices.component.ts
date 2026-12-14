@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
@@ -30,6 +30,7 @@ import {catchError, filter, finalize, switchMap, takeUntil} from 'rxjs/operators
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {ConfirmData} from '../../shared/confirm-delete-dialog/confirm-data';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {ErrorService} from '../../shared/error.service';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 import {OfficeService} from './office.service';
@@ -38,6 +39,7 @@ import {OfficeService} from './office.service';
     selector: 'td-offices',
     templateUrl: './offices.component.html',
     styleUrls: ['./offices.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -98,7 +100,7 @@ export class OfficesComponent implements OnInit, AfterViewInit, OnDestroy {
             )
             .subscribe(offices => {
                 this.dataSource.data = offices;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
 
         this.dataSource.filterPredicate = (data, filterTerm: string): boolean => {
@@ -110,9 +112,9 @@ export class OfficesComponent implements OnInit, AfterViewInit, OnDestroy {
                 data.code.toLocaleLowerCase().includes(search) ||
                 data.entryCount.toString().includes(search) ||
                 data.name.toLocaleLowerCase().includes(search) ||
-                data.created?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                data.created?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                 data.createdBy?.toLocaleLowerCase().includes(search) ||
-                data.modified?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                data.modified?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                 data.modifiedBy?.toLocaleLowerCase().includes(search)
             );
         };

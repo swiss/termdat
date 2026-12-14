@@ -1,6 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, ViewChild} from '@angular/core';
-import {UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, OnDestroy, Signal, ViewChild} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {Router} from '@angular/router';
@@ -22,18 +21,22 @@ import {FocusRemoverDirective} from '../../shared/focus-remover.directive';
 import {CanComponentDeactivate} from '../../shared/unsaved-changes/CanComponentDeactivate';
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
 import {EntryFormComponent} from '../entry-form/entry-form.component';
+import {createEntryForm, EntryForm} from '../entry-form/entry-form.service';
 import {EntryTemplateCreateDialogComponent} from '../entry-template-create-dialog/entry-template-create-dialog.component';
 import {EntryTemplateSelectionDialogComponent} from '../entry-template-selection-dialog/entry-template-selection-dialog.component';
 import {EntryService} from '../entry.service';
+import {formPristine} from '../form-pristine';
 
 @Component({
     selector: 'td-create',
     templateUrl: './entry-create.component.html',
     styleUrls: ['./entry-create.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, EntryFormComponent, TranslatePipe],
 })
 export class EntryCreateComponent implements OnDestroy, CanComponentDeactivate {
-    form: UntypedFormGroup;
+    form: EntryForm;
+    readonly pristine: Signal<boolean>;
     entryDefault: EntryModificationDetail | undefined;
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
@@ -43,7 +46,6 @@ export class EntryCreateComponent implements OnDestroy, CanComponentDeactivate {
     constructor(
         private readonly entryService: EntryService,
         private readonly entryTemplateService: EntryTemplateService,
-        private readonly formBuilder: UntypedFormBuilder,
         private readonly notificationService: ObNotificationService,
         private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
         private readonly errorService: ErrorService,
@@ -54,7 +56,8 @@ export class EntryCreateComponent implements OnDestroy, CanComponentDeactivate {
         private readonly location: Location,
         private readonly configsService: ConfigsService
     ) {
-        this.form = this.formBuilder.group({});
+        this.form = createEntryForm();
+        this.pristine = formPristine(this.form);
         this.unsavedChangesService.watch(EntryCreateComponent.ID, this, this.form);
         this.setDefaultEntry();
     }

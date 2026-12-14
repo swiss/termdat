@@ -1,4 +1,4 @@
-<div class="layout" [ngClass]="{'no-results': !results?.length}">
+<div class="layout" [class.no-results]="!results()?.length">
     <!-- Search header -->
     <header class="search-header">
         @if (form) {
@@ -36,10 +36,10 @@
                         <mat-form-field>
                             <mat-label>{{ 'search.criteria.sourceLanguage' | translate }}</mat-label>
                             <mat-select multiple formControlName="sourceLanguage">
-                                <td-select-all [selectControl]="sourceLanguageControl" [values]="languageOptionValues">{{
+                                <td-select-all [selectControl]="sourceLanguageControl" [values]="languageOptionValues()">{{
                                     'common.selectAllOrNone' | translate
                                 }}</td-select-all>
-                                @for (sourceLanguage of languageOptions; track sourceLanguage.id) {
+                                @for (sourceLanguage of languageOptions(); track sourceLanguage.id) {
                                     <mat-option [value]="sourceLanguage.id">{{ sourceLanguage.name }}</mat-option>
                                 }
                             </mat-select>
@@ -47,10 +47,10 @@
                         <mat-form-field>
                             <mat-label>{{ 'search.criteria.targetLanguage' | translate }}</mat-label>
                             <mat-select multiple formControlName="targetLanguage">
-                                <td-select-all [selectControl]="targetLanguageControl" [values]="languageOptionValues">{{
+                                <td-select-all [selectControl]="targetLanguageControl" [values]="languageOptionValues()">{{
                                     'common.selectAllOrNone' | translate
                                 }}</td-select-all>
-                                @for (targetLanguage of languageOptions; track targetLanguage.id) {
+                                @for (targetLanguage of languageOptions(); track targetLanguage.id) {
                                     <mat-option [value]="targetLanguage.id">{{ targetLanguage.name }}</mat-option>
                                 }
                             </mat-select>
@@ -74,15 +74,15 @@
                                 mat-button
                                 obButton="secondary"
                                 (click)="toggleExtendedSearch()"
-                                [ngClass]="{active: extendedSearchForm?.dirty}"
+                                [class.active]="extendedSearchDirty()"
                                 [attr.aria-label]="'search.criteria.extendSearch' | translate"
                                 matBadge="✓"
                                 matBadgeColor="primary"
-                                [matBadgeHidden]="!extendedSearchForm?.dirty"
+                                [matBadgeHidden]="!extendedSearchDirty()"
                             >
                                 {{ 'search.criteria.extendSearch' | translate }}
                             </button>
-                            @if (extendedSearchForm?.dirty) {
+                            @if (extendedSearchDirty()) {
                                 <span class="ob-screen-reader-only">{{ 'search.criteria.extendedSearchIsActiveWarning' | translate }}</span>
                             }
                         </div>
@@ -93,16 +93,16 @@
     </header>
 
     <!-- Results -->
-    <ob-column-layout class="ob-full-height" left="OPENED" right="NONE">
+    <ob-column-layout class="ob-full-height" left="CLOSED" right="NONE">
         <div column-left-content>
-            <div class="result-header" [ngClass]="{'has-watchlist-menu': (isAuthenticated$ | async)}">
+            <div class="result-header" [class.has-watchlist-menu]="isAuthenticated$ | async">
                 <mat-paginator
-                    [length]="resultLength || 0"
-                    [pageSize]="pagination.pageSize"
-                    [pageIndex]="pagination.pageIndex"
-                    [pageSizeOptions]="pageSizeOptions"
+                    [length]="resultLength() || 0"
+                    [pageSize]="pagination().pageSize"
+                    [pageIndex]="pagination().pageIndex"
+                    [pageSizeOptions]="pageSizeOptions()"
                     (page)="page($event)"
-                    [disabled]="!enablePagination"
+                    [disabled]="!enablePagination()"
                 />
 
                 @if (isAuthenticated$ | async) {
@@ -129,23 +129,22 @@
             </div>
 
             <section class="result-list">
-                @for (result of results; track trackByEntryId(i, result); let i = $index) {
-                    <a [routerLink]="['/search/entry', result.id]" [queryParams]="activatedRoute.snapshot.queryParams" (click)="selectSearchEntry(result)">
-                        <td-search-result-card [result]="result" [number]="pagination.pageIndex * pagination.pageSize + i + 1" id="result-{{ result.id }}" />
+                @for (result of results(); track result.id; let i = $index) {
+                    <a [routerLink]="['/search/entry', result.id]" [queryParams]="queryParams()" (click)="selectSearchEntry(result)">
+                        <td-search-result-card
+                            [result]="result"
+                            [number]="pagination().pageIndex * pagination().pageSize + i + 1"
+                            id="result-{{ result.id }}"
+                        />
                     </a>
                 }
             </section>
         </div>
         <div column-main-content class="content">
             <!-- Extended search -->
-            <td-search-form-extended
-                class="extended-search"
-                (searched)="search()"
-                [form]="extendedSearchForm"
-                [ngClass]="{hidden: !form.controls.extendSearch.value}"
-            />
+            <td-search-form-extended class="extended-search" (searched)="search()" [form]="extendedSearchForm" [class.hidden]="!extendSearch()" />
 
-            @if (!hasSearched() && !currentEntry && !isEntryRoute()) {
+            @if (!hasSearched() && !currentEntry() && !isEntryRoute()) {
                 <section class="news-list">
                     @for (news of newsItems(); track news.id) {
                         <td-news-item-block [newsItem]="news" />

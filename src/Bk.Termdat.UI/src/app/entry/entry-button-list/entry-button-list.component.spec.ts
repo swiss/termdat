@@ -2,7 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryDetail} from 'api/EntryDetail';
@@ -47,33 +47,33 @@ describe('EntryButtonListComponent', () => {
         userAccountDetail$: userAccountDetailSubject.asObservable(),
     };
     const entryServiceMock = {
-        delete: jest.fn(),
-        restore: jest.fn(),
-        unlock: jest.fn(),
+        delete: vi.fn(),
+        restore: vi.fn(),
+        unlock: vi.fn(),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        warning: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
     };
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
-    const activatedRouteMock = {};
+    const activatedRouteMock = {queryParams: of({s: 'test'})};
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [MockModule(MatButtonModule), MockModule(TranslateModule), EntryButtonListComponent],
+            imports: [MockModule(MatButtonModule), EntryButtonListComponent],
             providers: [
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: AuthService, useValue: authServiceMock},
@@ -116,13 +116,13 @@ describe('EntryButtonListComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     beforeEach(() => {
         fixture = TestBed.createComponent(EntryButtonListComponent);
         component = fixture.componentInstance;
-        component.currentEntry = entryDetail;
+        fixture.componentRef.setInput('currentEntry', entryDetail);
         fixture.detectChanges();
     });
 
@@ -134,6 +134,10 @@ describe('EntryButtonListComponent', () => {
         await fixture.whenStable();
 
         expect(component.currentEntry).toEqual(entryDetail);
+    });
+
+    it('should expose the query params of the current route', () => {
+        expect(component.queryParams()).toEqual({s: 'test'});
     });
 
     it('should set canCreate to false for writer without collections', () => {
@@ -152,7 +156,7 @@ describe('EntryButtonListComponent', () => {
             hasRole: false,
         });
 
-        expect(component.canCreate).toEqual(false);
+        expect(component.canCreate()).toEqual(false);
     });
 
     it('should set canCreate to false for non-writer with collections', () => {
@@ -171,7 +175,7 @@ describe('EntryButtonListComponent', () => {
             hasRole: false,
         });
 
-        expect(component.canCreate).toEqual(false);
+        expect(component.canCreate()).toEqual(false);
     });
 
     it('should set canCreate to true for writer with collections', () => {
@@ -190,18 +194,18 @@ describe('EntryButtonListComponent', () => {
             hasRole: false,
         });
 
-        expect(component.canCreate).toEqual(true);
+        expect(component.canCreate()).toEqual(true);
     });
 
     it('should set canCreate to true for admin', () => {
         isAdminSubject.next(true);
-        expect(component.canCreate).toEqual(true);
+        expect(component.canCreate()).toEqual(true);
     });
 
     it('should set canCreate to true for superUser', () => {
         isSuperUserSubject.next(true);
 
-        expect(component.canCreate).toEqual(true);
+        expect(component.canCreate()).toEqual(true);
     });
 
     describe('soft-delete-entry', () => {
@@ -246,6 +250,7 @@ describe('EntryButtonListComponent', () => {
         it('should update current entry after delete when user is admin', async () => {
             dialogRefMock.afterClosed.mockReturnValue(of(true));
             isAdminSubject.next(true);
+            const currentEntryChange = vi.spyOn(component.currentEntryChange, 'emit');
 
             component.softDeleteEntry(1);
 
@@ -254,6 +259,19 @@ describe('EntryButtonListComponent', () => {
             expect(entryServiceMock.delete).toHaveBeenCalledTimes(1);
             expect(notificationServiceMock.success).toHaveBeenCalledTimes(1);
             expect(component.currentEntry!.deleted).toEqual(true);
+            expect(currentEntryChange).toHaveBeenCalledWith({...entryDetail, deleted: true});
+        });
+
+        it('should keep current entry after delete when user is not admin', async () => {
+            dialogRefMock.afterClosed.mockReturnValue(of(true));
+            const currentEntryChange = vi.spyOn(component.currentEntryChange, 'emit');
+
+            component.softDeleteEntry(1);
+
+            await fixture.whenStable();
+
+            expect(component.currentEntry).toBe(entryDetail);
+            expect(currentEntryChange).not.toHaveBeenCalled();
         });
 
         it('should show warning when update-infos are returned', () => {
@@ -287,7 +305,8 @@ describe('EntryButtonListComponent', () => {
                 modified: new Date(),
             })
         );
-        component.currentEntry!.deleted = true;
+        fixture.componentRef.setInput('currentEntry', {...entryDetail, deleted: true});
+        const currentEntryChange = vi.spyOn(component.currentEntryChange, 'emit');
 
         component.restoreEntry(entryDetail!.id);
 
@@ -299,6 +318,7 @@ describe('EntryButtonListComponent', () => {
         });
         expect(component.currentEntry!.deleted).toBeFalsy();
         expect(component.currentEntry!.modified).not.toBeUndefined();
+        expect(currentEntryChange).toHaveBeenCalledWith(component.currentEntry);
     });
 
     describe('hard-delete-entry', () => {
@@ -376,7 +396,9 @@ describe('EntryButtonListComponent', () => {
     });
 
     it('should unlock entry', () => {
-        entryDetail!.locked = new Date();
+        fixture.componentRef.setInput('currentEntry', {...entryDetail, locked: new Date()});
+        const currentEntryChange = vi.spyOn(component.currentEntryChange, 'emit');
+
         component.unlock(1);
 
         expect(entryServiceMock.unlock).toHaveBeenCalledTimes(1);
@@ -387,6 +409,7 @@ describe('EntryButtonListComponent', () => {
             message: 'entry.unlock.successMessage',
         });
 
-        expect(entryDetail!.locked).toBeUndefined();
+        expect(component.currentEntry!.locked).toBeUndefined();
+        expect(currentEntryChange).toHaveBeenCalledWith(component.currentEntry);
     });
 });

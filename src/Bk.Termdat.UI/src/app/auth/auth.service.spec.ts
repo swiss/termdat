@@ -1,9 +1,9 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {ObNotificationService} from '@oblique/oblique';
 import {UserAccountDetail} from 'api/UserAccountDetail';
-import {of, throwError} from 'rxjs';
+import {firstValueFrom, of, throwError} from 'rxjs';
 import {first} from 'rxjs/operators';
 import {UserAccountService} from '../administration/user-administration/user-account.service';
 import {ConfigsService} from '../config.service';
@@ -31,17 +31,17 @@ describe('AuthService', () => {
     };
 
     const sessionStorageMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const locationMock = {href: '', pathname: '/watchlist', search: '?tab=details'};
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const userAccountServiceMock = {
-        createOrUpdate: jest.fn(),
+        createOrUpdate: vi.fn(),
     };
     const notificationServiceMock = {
-        error: jest.fn(),
+        error: vi.fn(),
     };
     const configServiceMock = {
         frontendConfig: {
@@ -68,7 +68,7 @@ describe('AuthService', () => {
                 {provide: ConfigsService, useValue: configServiceMock},
                 {provide: SESSION_STORAGE, useValue: sessionStorageMock},
                 {provide: LOCATION, useValue: locationMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         });
@@ -80,7 +80,7 @@ describe('AuthService', () => {
 
     afterEach(() => {
         httpTestingController.verify();
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should be created', () => {
@@ -171,15 +171,15 @@ describe('AuthService', () => {
             req.flush({isAuthenticated: true, claims: []});
         });
 
-        it('should emit on authCompleted$ once checkAuth finishes', done => {
-            service.authCompleted$.pipe(first()).subscribe(completed => {
-                expect(completed).toBe(true);
-                done();
-            });
+        it('should emit on authCompleted$ once checkAuth finishes', async () => {
+            const completedPromise = firstValueFrom(service.authCompleted$);
 
             service.checkAuth().subscribe();
             const req = httpTestingController.expectOne('/auth/user');
             req.flush({isAuthenticated: false, claims: []});
+
+            const completed = await completedPromise;
+            expect(completed).toBe(true);
         });
     });
 
@@ -256,15 +256,22 @@ describe('AuthService', () => {
             [[configServiceMock.frontendConfig.roles.allow], false, false, false, false],
         ])(
             'should compute isAdmin/isSuperUser/isSuperReader/isWriter for roles %s',
-            (roles, expectedIsAdmin, expectedIsSuperUser, expectedIsSuperReader, expectedIsWriter) => {
+            async (roles, expectedIsAdmin, expectedIsSuperUser, expectedIsSuperReader, expectedIsWriter) => {
                 service.checkAuth().subscribe();
                 const req = httpTestingController.expectOne('/auth/user');
                 req.flush({isAuthenticated: true, claims: roles.map(role => ({type: 'role', value: role}))});
 
-                service.isAdmin$.pipe(first()).subscribe(isAdmin => expect(isAdmin).toBe(expectedIsAdmin));
-                service.isSuperUser$.pipe(first()).subscribe(isSuperUser => expect(isSuperUser).toBe(expectedIsSuperUser));
-                service.isSuperReader$.pipe(first()).subscribe(isSuperReader => expect(isSuperReader).toBe(expectedIsSuperReader));
-                service.isWriter$.pipe(first()).subscribe(isWriter => expect(isWriter).toBe(expectedIsWriter));
+                const isAdmin = firstValueFrom(service.isAdmin$);
+                const isSuperUser = firstValueFrom(service.isSuperUser$);
+                const isSuperReader = firstValueFrom(service.isSuperReader$);
+                const isWriter = firstValueFrom(service.isWriter$);
+                // The role observables are built with toObservable, which emits from an effect.
+                TestBed.tick();
+
+                expect(await isAdmin).toBe(expectedIsAdmin);
+                expect(await isSuperUser).toBe(expectedIsSuperUser);
+                expect(await isSuperReader).toBe(expectedIsSuperReader);
+                expect(await isWriter).toBe(expectedIsWriter);
             }
         );
     });
@@ -286,8 +293,8 @@ describe('AuthService', () => {
     });
 
     it('should unsubscribe', () => {
-        jest.spyOn(service['unsubscribe'], 'next');
-        jest.spyOn(service['unsubscribe'], 'complete');
+        vi.spyOn(service['unsubscribe'], 'next');
+        vi.spyOn(service['unsubscribe'], 'complete');
 
         service.ngOnDestroy();
 

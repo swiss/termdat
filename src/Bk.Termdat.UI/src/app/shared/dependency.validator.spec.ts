@@ -3,18 +3,19 @@ import {FormControl, ValidatorFn} from '@angular/forms';
 import {dependencyValidator} from './dependency.validator';
 
 describe('dependencyValidator', () => {
-    const validator = jest.fn();
+    // The validator's function name becomes part of the error key.
+    const validator = Object.defineProperty(vi.fn(), 'name', {value: 'testValidator'});
     let dependency: Function;
     const sourceControl = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
         value: 'test',
     };
     const requiredControl = {
-        hasError: jest.fn(),
+        hasError: vi.fn(),
         errors: {} as object | null,
-        setErrors: jest.fn(),
+        setErrors: vi.fn(),
     };
 
     beforeEach(() => {
@@ -29,7 +30,7 @@ describe('dependencyValidator', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should return null when sourceControl has no value', () => {
@@ -47,7 +48,7 @@ describe('dependencyValidator', () => {
     it('should clear dependency error in control when given source control validates successfully and has dependency error', () => {
         sourceControl.hasError.mockReturnValueOnce(true);
         sourceControl.errors = {
-            'dependency.mockConstructor': true,
+            'dependency.testValidator': true,
             otherError: true,
             anotherError: {},
         };
@@ -58,14 +59,14 @@ describe('dependencyValidator', () => {
         expect(validator).toHaveBeenCalledWith(requiredControl);
 
         expect(sourceControl.hasError).toHaveBeenCalledTimes(1);
-        expect(sourceControl.hasError).toHaveBeenCalledWith('dependency.mockConstructor');
+        expect(sourceControl.hasError).toHaveBeenCalledWith('dependency.testValidator');
         expect(sourceControl.setErrors).toHaveBeenCalledWith({otherError: true, anotherError: {}});
     });
 
     it('should only clear dependency error from source control', () => {
         sourceControl.hasError.mockReturnValue(true);
         sourceControl.errors = {
-            'dependency.mockConstructor': true,
+            'dependency.testValidator': true,
             otherError: true,
             anotherError: {},
         };
@@ -73,7 +74,7 @@ describe('dependencyValidator', () => {
         dependency();
         expect(sourceControl.setErrors).toHaveBeenLastCalledWith({otherError: true, anotherError: {}});
 
-        sourceControl.errors = {'dependency.mockConstructor': true};
+        sourceControl.errors = {'dependency.testValidator': true};
 
         dependency();
         expect(sourceControl.setErrors).toHaveBeenLastCalledWith(null);
@@ -88,11 +89,11 @@ describe('dependencyValidator', () => {
 
         const result = dependency();
         expect(result).toEqual({
-            'dependency.mockConstructor': true,
+            'dependency.testValidator': true,
         });
         expect(validator).toHaveBeenCalledTimes(1);
         expect(validator).toHaveBeenCalledWith(requiredControl);
 
-        expect(sourceControl.setErrors).toHaveBeenCalledWith({otherError: true, anotherError: {}, 'dependency.mockConstructor': true});
+        expect(sourceControl.setErrors).toHaveBeenCalledWith({otherError: true, anotherError: {}, 'dependency.testValidator': true});
     });
 });

@@ -1,6 +1,6 @@
 @if (picture) {
     <dl>
-        @switch (translateService.getCurrentLang()) {
+        @switch (currentLang()) {
             @case ('de') {
                 @if (picture.descriptionDe) {
                     <dt>{{ 'field.picture.description' | translate }}</dt>

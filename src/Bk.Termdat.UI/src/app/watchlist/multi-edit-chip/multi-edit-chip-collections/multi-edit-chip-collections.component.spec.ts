@@ -17,24 +17,24 @@ describe('MultiEditChipCollectionsComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const entryServiceMock = {
-        updateMultipleRelatedCollections: jest.fn(),
+        updateMultipleRelatedCollections: vi.fn(),
     };
     const collectionServiceMock = {
-        getModificationCollections: jest.fn(),
+        getModificationCollections: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        warning: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -61,7 +61,7 @@ describe('MultiEditChipCollectionsComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

@@ -1,9 +1,9 @@
-@if (currentEntry) {
+@if (currentEntry(); as entry) {
     <section class="details">
         <header class="details-header">
             <form [formGroup]="form">
                 <div class="details-left">
-                    <mat-checkbox id="hide-meta-checkbox" [checked]="hideHeadData" (change)="hideHeadData = $event.checked" class="hide-meta-data">
+                    <mat-checkbox id="hide-meta-checkbox" [checked]="hideHeadData()" (change)="hideHeadData.set($event.checked)" class="hide-meta-data">
                         {{ 'search.result.hideHeadData' | translate }}
                     </mat-checkbox>
                     <mat-form-field subscriptSizing="dynamic" class="displayOptions">
@@ -11,10 +11,10 @@
                         <mat-select formControlName="displayOptions" (selectionChange)="changeDisplayMode($event)">
                             <mat-option [value]="DisplayMode.Minimal">{{ 'entry.displayMode.minimal' | translate }}</mat-option>
                             <mat-option [value]="DisplayMode.Complete">{{ 'entry.displayMode.complete' | translate }}</mat-option>
-                            @if (canCreateAndDeleteAndUpdate) {
+                            @if (canCreateAndDeleteAndUpdate()) {
                                 <mat-option [value]="DisplayMode.Context">{{ 'entry.displayMode.context' | translate }}</mat-option>
                             }
-                            @if (canCreateAndDeleteAndUpdate) {
+                            @if (canCreateAndDeleteAndUpdate()) {
                                 <mat-option [value]="DisplayMode.Definition">{{ 'entry.displayMode.definition' | translate }}</mat-option>
                             }
                         </mat-select>
@@ -22,31 +22,25 @@
                 </div>
             </form>
             <div class="details-right">
-                <td-entry-button-list [currentEntry]="currentEntry" />
+                <td-entry-button-list [(currentEntry)]="currentEntry" />
             </div>
         </header>
-        @if (currentEntry.locked) {
+        @if (entry.locked) {
             <div class="notification">
                 <ob-alert type="info">
-                    {{ 'entry.locked' | translate: {email: currentEntry!.lockedBy, minutes: getLockedMinutes(currentEntry!.locked!)} }}
+                    {{ 'entry.locked' | translate: {email: entry.lockedBy, minutes: lockedMinutes()} }}
                 </ob-alert>
             </div>
         }
-        @if (!hideHeadData) {
-            <td-entry-header class="head-data" [entryDetail]="currentEntry" />
+        @if (!hideHeadData()) {
+            <td-entry-header class="head-data" [entryDetail]="entry" />
         }
-        <td-entry-detail
-            #details
-            class="result-details"
-            [ngClass]="{'hide-head-data': hideHeadData}"
-            [entry]="currentEntry"
-            [currentDisplay]="currentDisplay"
-        />
+        <td-entry-detail #details class="result-details" [class.hide-head-data]="hideHeadData()" [entry]="entry" [currentDisplay]="currentDisplay()" />
     </section>
 }
-@if (!currentEntry) {
+@if (!currentEntry()) {
     <section class="no-result">
         <p>{{ 'search.emptyResults' | translate }}</p>
-        <td-entry-button-list [currentEntry]="currentEntry" />
+        <td-entry-button-list [(currentEntry)]="currentEntry" />
     </section>
 }

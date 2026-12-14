@@ -25,9 +25,6 @@
             "outputPath": "dist/bk-termdat-ui",
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "stylePreprocessorOptions": {
@@ -113,18 +110,15 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular-builders/jest:run",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "config": "tests/jest.config.js",
+            "runner": "vitest",
+            "runnerConfig": "vitest.config.mts",
             "tsConfig": "tsconfig.spec.json",
-            "watch": false,
-            "zoneless": false
-          },
-          "configurations": {
-            "production": {
-              "watch": false,
-              "verbose": false
-            }
+            "setupFiles": [
+              "tests/test-setup.ts"
+            ],
+            "watch": false
           }
         },
         "lint": {

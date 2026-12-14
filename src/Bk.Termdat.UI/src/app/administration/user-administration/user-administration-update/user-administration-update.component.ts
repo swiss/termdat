@@ -1,7 +1,7 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, signal} from '@angular/core';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -19,10 +19,23 @@ import {ChiplistAutocompleteComponent} from '../../../shared/chiplist-autocomple
 import {ErrorService} from '../../../shared/error.service';
 import {UserAccountService} from '../user-account.service';
 
+export type UserAccountForm = FormGroup<{
+    id: FormControl<number | null>;
+    firstName: FormControl<string | null>;
+    lastName: FormControl<string | null>;
+    email: FormControl<string | null>;
+    role: FormControl<string | null>;
+    lastAction: FormControl<Date | null>;
+    collections: FormControl<number[] | null>;
+    glossaries: FormControl<number[] | null>;
+    information: FormControl<string | null>;
+}>;
+
 @Component({
     selector: 'td-user-administration-update',
     templateUrl: './user-administration-update.component.html',
     styleUrls: ['./user-administration-update.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -42,15 +55,15 @@ import {UserAccountService} from '../user-account.service';
 })
 export class UserAdministrationUpdateComponent implements OnInit, OnDestroy {
     public userAccountDetail!: UserAccountDetail;
-    form: UntypedFormGroup;
+    form: UserAccountForm;
 
     @Input() titleTranslateKey!: string;
-    glossaryChips: Chip[] = [];
-    collectionChips: Chip[] = [];
+    readonly glossaryChips = signal<Chip[]>([]);
+    readonly collectionChips = signal<Chip[]>([]);
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
         private readonly userAccountService: UserAccountService,
         private readonly errorService: ErrorService,
@@ -61,15 +74,15 @@ export class UserAdministrationUpdateComponent implements OnInit, OnDestroy {
         private readonly notificationService: ObNotificationService
     ) {
         this.form = this.formBuilder.group({
-            id: {value: '', disabled: true},
-            firstName: {value: '', disabled: true},
-            lastName: {value: '', disabled: true},
-            email: {value: '', disabled: true},
-            role: {value: '', disabled: true},
-            lastAction: {value: '', disabled: true},
-            collections: {value: [], disabled: false},
-            glossaries: {value: [], disabled: false},
-            information: this.formBuilder.control(null, [Validators.maxLength(1000)]),
+            id: this.formBuilder.control<number | null>({value: null, disabled: true}),
+            firstName: this.formBuilder.control<string | null>({value: '', disabled: true}),
+            lastName: this.formBuilder.control<string | null>({value: '', disabled: true}),
+            email: this.formBuilder.control<string | null>({value: '', disabled: true}),
+            role: this.formBuilder.control<string | null>({value: '', disabled: true}),
+            lastAction: this.formBuilder.control<Date | null>({value: null, disabled: true}),
+            collections: this.formBuilder.control<number[] | null>([]),
+            glossaries: this.formBuilder.control<number[] | null>([]),
+            information: this.formBuilder.control<string | null>(null, [Validators.maxLength(1000)]),
         });
     }
 
@@ -83,8 +96,8 @@ export class UserAdministrationUpdateComponent implements OnInit, OnDestroy {
                     })
                 ),
                 tap(({collections, glossaries}) => {
-                    this.collectionChips = collections.map(Chip.fromOption);
-                    this.glossaryChips = glossaries.map(Chip.fromOption);
+                    this.collectionChips.set(collections.map(Chip.fromOption));
+                    this.glossaryChips.set(glossaries.map(Chip.fromOption));
                 }),
                 mergeMap(() =>
                     this.route.paramMap.pipe(
@@ -100,14 +113,16 @@ export class UserAdministrationUpdateComponent implements OnInit, OnDestroy {
                                     next: data => {
                                         this.userAccountDetail = data;
 
-                                        this.form.reset(data);
+                                        this.form.reset({
+                                            ...data,
+                                            collections: data.collections.map(y => y.id),
+                                            glossaries: data.glossaries.map(y => y.id),
+                                        });
                                         if (!this.userAccountDetail.isWriter) {
                                             this.form.controls.glossaries.disable();
                                         } else {
                                             this.form.controls.glossaries.enable();
                                         }
-                                        this.form.controls.collections.patchValue(data.collections.map(y => y.id));
-                                        this.form.controls.glossaries.patchValue(data.glossaries.map(y => y.id));
                                     },
                                     error: error => {
                                         this.errorService.handleHttpError(error, 'administration.userAdministration.notification.saveError');
@@ -146,12 +161,13 @@ export class UserAdministrationUpdateComponent implements OnInit, OnDestroy {
 
     getFormEntry(): UserAccountModification {
         const ctrls = this.form.controls;
+        // The values are sent as they are: after loading, id is set and the collections are required.
         return {
             id: ctrls.id.value,
             information: ctrls.information.value,
             authorizedCollectionIds: ctrls.collections.value,
             authorizedGlossaryIds: ctrls.glossaries.value,
-        };
+        } as UserAccountModification;
     }
 
     private back(): void {

@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {LenochClassificationDetail} from 'api/LenochClassificationDetail';
@@ -10,7 +10,7 @@ describe('LenochClassificationService', () => {
     let httpMock: HttpTestingController;
 
     beforeEach(() => {
-        TestBed.configureTestingModule({imports: [], providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]});
+        TestBed.configureTestingModule({imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]});
         service = TestBed.inject(LenochClassificationService);
         httpMock = TestBed.inject(HttpTestingController);
     });

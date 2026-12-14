@@ -1,5 +1,6 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormsModule, ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
 import {MatError, MatFormField} from '@angular/material/form-field';
@@ -7,21 +8,21 @@ import {MatIcon} from '@angular/material/icon';
 import {MatInput, MatLabel} from '@angular/material/input';
 import {MatSelect} from '@angular/material/select';
 import {MatTooltip} from '@angular/material/tooltip';
-import {ActivatedRoute} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObExternalLinkModule} from '@oblique/oblique';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
 import {ExternalLinkType} from 'api/ExternalLinkType';
-import {merge, of, Subject} from 'rxjs';
-import {switchMap, takeUntil} from 'rxjs/operators';
-import {ErrorService} from '../../../../shared/error.service';
-import {Option} from '../../../../shared/Option';
+import {EMPTY, merge, of} from 'rxjs';
+import {catchError, switchMap} from 'rxjs/operators';
+import {ControlErrorKeyPipe} from '../../../../shared/control-error-key.pipe';
 import {EntryService} from '../../../entry.service';
+import {ExternalLinkForm} from '../external-link-form';
 import {ExternalLinkMode} from './ExternalLinkMode';
 
 @Component({
     selector: 'td-external-link-entry',
     imports: [
+        ControlErrorKeyPipe,
         FormsModule,
         MatError,
         MatFormField,
@@ -38,41 +39,25 @@ import {ExternalLinkMode} from './ExternalLinkMode';
         TranslatePipe,
     ],
     templateUrl: './external-link-entry.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './external-link-entry.component.scss',
 })
-export class ExternalLinkEntryComponent implements OnInit, OnDestroy {
-    externalLinkTypes: Option[] = [];
+export class ExternalLinkEntryComponent {
+    private readonly translateService = inject(TranslateService);
+    private readonly entryService = inject(EntryService);
+
+    readonly externalLinkTypes = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(switchMap(() => this.entryService.getExternalLinkTypes().pipe(catchError(() => EMPTY)))),
+        {initialValue: []}
+    );
     EXTERNAL_LINK_MODE = ExternalLinkMode;
 
     @Input() mode: ExternalLinkMode = ExternalLinkMode.Create;
-    @Input() form!: UntypedFormGroup;
+    @Input() form!: ExternalLinkForm;
     @Input() externalLink?: ExternalLinkDetail;
 
     @Output() readonly externalLinkRemoved = new EventEmitter<void>();
     @Output() readonly externalLinkCreated = new EventEmitter<ExternalLinkDetail>();
-
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        public readonly errorService: ErrorService,
-        private readonly translateService: TranslateService,
-        private readonly entryService: EntryService
-    ) {}
-
-    ngOnInit(): void {
-        merge(of(true), this.translateService.onLangChange)
-            .pipe(
-                switchMap(() => this.entryService.getExternalLinkTypes()),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(options => (this.externalLinkTypes = options));
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
 
     remove(): void {
         this.externalLinkRemoved.emit();

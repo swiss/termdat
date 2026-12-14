@@ -1,4 +1,4 @@
-import {ChangeDetectorRef} from '@angular/core';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -6,8 +6,9 @@ import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatSelectChange} from '@angular/material/select';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryDetail} from 'api/EntryDetail';
 import {Status} from 'api/Status';
@@ -32,8 +33,8 @@ describe('EntryDetailFormComponent', () => {
 
     const entrySelectedSubject = new Subject();
     const entryServiceMock = {
-        get: jest.fn(),
-        delete: jest.fn(),
+        get: vi.fn(),
+        delete: vi.fn(),
         entrySelected$: entrySelectedSubject.asObservable(),
     };
     const roles: Role[] = [];
@@ -42,8 +43,8 @@ describe('EntryDetailFormComponent', () => {
         roles$: roleSubject.asObservable(),
     };
     const displayServiceMock = {
-        setDisplayMode: jest.fn(),
-        getDisplayMode: jest.fn(),
+        setDisplayMode: vi.fn(),
+        getDisplayMode: vi.fn(),
     };
 
     const paramMapSubject = new Subject();
@@ -56,16 +57,14 @@ describe('EntryDetailFormComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     const searchServiceMock = {
-        getSourceLanguages: jest.fn(),
-        getTargetLanguages: jest.fn(),
-    };
-    const changeDetectorRefMock = {
-        detectChanges: jest.fn(),
+        getSourceLanguages: vi.fn(),
+        getTargetLanguages: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -74,7 +73,6 @@ describe('EntryDetailFormComponent', () => {
                 ReactiveFormsModule,
                 MockModule(MatButtonModule),
                 MockModule(MatCheckboxModule),
-                MockModule(TranslateModule),
                 MockModule(MatOptionModule),
                 MockModule(MatFormFieldModule),
                 EntryDetailFormComponent,
@@ -84,7 +82,6 @@ describe('EntryDetailFormComponent', () => {
                 MockComponent(ReferenceListComponent),
             ],
             providers: [
-                {provide: ChangeDetectorRef, useValue: changeDetectorRefMock},
                 {provide: EntryService, useValue: entryServiceMock},
                 {provide: AuthService, useValue: authServiceMock},
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
@@ -132,7 +129,7 @@ describe('EntryDetailFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -140,8 +137,8 @@ describe('EntryDetailFormComponent', () => {
     });
 
     it('should load entry from activated route param', () => {
-        expect(component.currentEntry).toBeTruthy();
-        expect(component.currentEntry).toEqual(entryDetail);
+        expect(component.currentEntry()).toBeTruthy();
+        expect(component.currentEntry()).toEqual(entryDetail);
         expect(entryServiceMock.get).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.get).toHaveBeenCalledWith(1, [], []);
     });
@@ -198,47 +195,47 @@ describe('EntryDetailFormComponent', () => {
 
     it('should reset entry on error', async () => {
         expect(entryServiceMock.get).toHaveBeenCalledTimes(1);
-        expect(component.currentEntry).toBeTruthy();
+        expect(component.currentEntry()).toBeTruthy();
 
         entryServiceMock.get.mockReturnValue(throwError(() => ({})));
 
         langChangeSubject.next(true);
         await fixture.whenStable();
 
-        expect(component.currentEntry).toBeUndefined();
+        expect(component.currentEntry()).toBeUndefined();
     });
 
     it('should set canCreateAndDeleteAndUpdate correctly for isAdmin', () => {
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(false);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(false);
 
         roleSubject.next([Role.Admin]);
         fixture = TestBed.createComponent(EntryDetailFormComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
 
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(true);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(true);
     });
 
     it('should set canCreateAndDeleteAndUpdate correctly for isWriter', () => {
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(false);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(false);
 
         roleSubject.next([Role.Writer]);
         fixture = TestBed.createComponent(EntryDetailFormComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
 
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(true);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(true);
     });
 
     it('should set canCreateAndDeleteAndUpdate correctly for isSuperUser', () => {
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(false);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(false);
 
         roleSubject.next([Role.SuperUser]);
         fixture = TestBed.createComponent(EntryDetailFormComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
 
-        expect(component.canCreateAndDeleteAndUpdate).toEqual(true);
+        expect(component.canCreateAndDeleteAndUpdate()).toEqual(true);
     });
 
     it('should get source & target languages from search service when getting detail', () => {
@@ -252,6 +249,15 @@ describe('EntryDetailFormComponent', () => {
 
         expect(searchServiceMock.getTargetLanguages).toHaveBeenCalledTimes(2);
         expect(searchServiceMock.getSourceLanguages).toHaveBeenCalledTimes(2);
+    });
+
+    it('should show the entry the button list changed', () => {
+        const changedEntry = {...entryDetail, deleted: true};
+        const buttonList = fixture.debugElement.query(By.directive(EntryButtonListComponent)).componentInstance as EntryButtonListComponent;
+
+        buttonList.currentEntryChange.emit(changedEntry);
+
+        expect(component.currentEntry()).toBe(changedEntry);
     });
 
     it('should read displayMode from storage', () => {
@@ -298,12 +304,13 @@ describe('EntryDetailFormComponent', () => {
         [new Date('2023-05-25T12:23:31Z'), 1],
         [new Date('2023-05-25T12:26:00Z'), 1],
     ])('should get minutes since entry was locked for %s', (date, expectedMinutes) => {
-        jest.useFakeTimers();
-        jest.setSystemTime(new Date('2023-05-25T12:25:00Z'));
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2023-05-25T12:25:00Z'));
 
-        const minutes = component.getLockedMinutes(date);
-        expect(minutes).toEqual(expectedMinutes);
+        component.currentEntry.set({...entryDetail, locked: date});
 
-        jest.useRealTimers();
+        expect(component.lockedMinutes()).toEqual(expectedMinutes);
+
+        vi.useRealTimers();
     });
 });

@@ -9,7 +9,7 @@ describe('EasterEggService', () => {
     let service: EasterEggService;
 
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const keyUpSubject = new Subject<KeyboardEvent>();
@@ -36,7 +36,7 @@ describe('EasterEggService', () => {
 
     afterEach(() => {
         service.ngOnDestroy();
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should be created', () => {
@@ -45,8 +45,8 @@ describe('EasterEggService', () => {
 
     it('should destroy properly', () => {
         /* eslint-disable dot-notation */
-        jest.spyOn(service['unsubscribe'], 'next');
-        jest.spyOn(service['unsubscribe'], 'complete');
+        vi.spyOn(service['unsubscribe'], 'next');
+        vi.spyOn(service['unsubscribe'], 'complete');
         service.ngOnDestroy();
         expect(service['unsubscribe'].next).toHaveBeenCalledTimes(1);
         expect(service['unsubscribe'].complete).toHaveBeenCalledTimes(1);

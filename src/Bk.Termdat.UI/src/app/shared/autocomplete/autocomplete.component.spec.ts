@@ -1,13 +1,15 @@
+import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {ControlContainer, FormControl, ReactiveFormsModule} from '@angular/forms';
+import {ControlContainer, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatAutocompleteModule, MatAutocompleteSelectedEvent} from '@angular/material/autocomplete';
 import {MatOptionModule} from '@angular/material/core';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {MatIconModule} from '@angular/material/icon';
+import {MatFormField, MatFormFieldModule} from '@angular/material/form-field';
+import {MatIcon, MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
+import {By} from '@angular/platform-browser';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObInputClearDirective} from '@oblique/oblique';
-import {MockDirective, MockModule, MockPipe} from 'ng-mocks';
+import {MockComponent, MockDirective, MockModule, MockPipe} from 'ng-mocks';
 import {AutocompleteComponent} from './autocomplete.component';
 import {Option} from './Option';
 
@@ -26,7 +28,7 @@ describe('AutocompleteComponent', () => {
 
     const controlContainerMock = {
         control: {
-            get: jest.fn(fcn => (fcn === formControlName ? formControl : null)),
+            get: vi.fn(fcn => (fcn === formControlName ? formControl : null)),
         },
     };
 
@@ -58,7 +60,7 @@ describe('AutocompleteComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -96,7 +98,7 @@ describe('AutocompleteComponent', () => {
     });
 
     it('should set value when triggered by (optionSelected)', () => {
-        jest.spyOn(component, 'setValue');
+        vi.spyOn(component, 'setValue');
 
         const eventMock = {option: {value: 234}} as MatAutocompleteSelectedEvent;
 
@@ -125,7 +127,7 @@ describe('AutocompleteComponent', () => {
     });
 
     it('should call filter when input value changes', () => {
-        jest.spyOn(component, 'filter');
+        vi.spyOn(component, 'filter');
         component.input.setValue('test');
         expect(component.filter).toHaveBeenCalledTimes(1);
     });
@@ -134,7 +136,7 @@ describe('AutocompleteComponent', () => {
         component.options = options;
         component.control.setValue(123);
         expect(component.control.value).toBe(123);
-        expect(component.input.value?.id).toBe(123);
+        expect(component.input.value).toBe(options[0]);
 
         component.control.reset();
         expect(component.control.value).toBeFalsy();
@@ -145,7 +147,7 @@ describe('AutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    writeValue: jest.fn(),
+                    writeValue: vi.fn(),
                 },
             },
         });
@@ -159,7 +161,7 @@ describe('AutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnChange: jest.fn(),
+                    registerOnChange: vi.fn(),
                 },
             },
         });
@@ -173,7 +175,7 @@ describe('AutocompleteComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnTouched: jest.fn(),
+                    registerOnTouched: vi.fn(),
                 },
             },
         });
@@ -187,5 +189,57 @@ describe('AutocompleteComponent', () => {
         component.isDisabled = true;
 
         expect(component.input.disabled).toBe(true);
+    });
+});
+
+@Component({
+    template: `
+        <form [formGroup]="form">
+            <td-autocomplete formControlName="option" [options]="options" />
+        </form>
+    `,
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ReactiveFormsModule, AutocompleteComponent],
+})
+class AutocompleteHostComponent {
+    readonly form = new FormGroup({option: new FormControl<number | null>(null, Validators.required)});
+    readonly options: Option[] = [{id: 1, code: 'A', name: 'Option A'}];
+}
+
+describe('AutocompleteComponent in a form', () => {
+    let fixture: ComponentFixture<AutocompleteHostComponent>;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({imports: [AutocompleteHostComponent]})
+            .overrideComponent(AutocompleteComponent, {
+                remove: {imports: [MatIcon, ObInputClearDirective]},
+                add: {imports: [MockComponent(MatIcon), MockDirective(ObInputClearDirective)]},
+            })
+            .compileComponents();
+
+        fixture = TestBed.createComponent(AutocompleteHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    const isInvalid = () => fixture.debugElement.query(By.directive(MatFormField)).nativeElement.classList.contains('mat-form-field-invalid');
+
+    it('should show the error state when the parent marks the form as touched', async () => {
+        expect(isInvalid()).toBe(false);
+
+        fixture.componentInstance.form.markAllAsTouched();
+        await fixture.whenStable();
+
+        expect(isInvalid()).toBe(true);
+    });
+
+    it('should show the option when the value and the options are set before the autocomplete starts', async () => {
+        fixture = TestBed.createComponent(AutocompleteHostComponent);
+        fixture.componentInstance.form.controls.option.setValue(1);
+        await fixture.whenStable();
+
+        const autocomplete = fixture.debugElement.query(By.directive(AutocompleteComponent)).componentInstance as AutocompleteComponent;
+        expect(autocomplete.input.value).toEqual(fixture.componentInstance.options[0]);
+        expect(fixture.componentInstance.form.controls.option.value).toBe(1);
     });
 });

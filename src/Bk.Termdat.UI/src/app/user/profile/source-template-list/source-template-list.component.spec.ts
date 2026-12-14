@@ -1,4 +1,5 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
@@ -8,7 +9,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatTableModule} from '@angular/material/table';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {of, Subject, throwError} from 'rxjs';
@@ -32,36 +33,37 @@ describe('SourceTemplateListComponent', () => {
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
     };
 
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
 
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     const sourceTemplatesServiceMock = {
-        create: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -72,7 +74,6 @@ describe('SourceTemplateListComponent', () => {
                 MockModule(MatButtonModule),
                 MockModule(MatInputModule),
                 MockModule(MatTableModule),
-                MockModule(TranslateModule),
                 MockModule(MatMenuModule),
                 ReactiveFormsModule,
                 SourceTemplateListComponent,
@@ -86,7 +87,7 @@ describe('SourceTemplateListComponent', () => {
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
                 {provide: SourceTemplatesService, useValue: sourceTemplatesServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
             ],
         }).compileComponents();
 
@@ -100,7 +101,7 @@ describe('SourceTemplateListComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create component', () => {
@@ -124,7 +125,7 @@ describe('SourceTemplateListComponent', () => {
 
     it('should delete when confirmed', () => {
         dialogRefMock.afterClosed.mockReturnValue(of(true));
-        jest.spyOn(component.reload, 'next');
+        vi.spyOn(component.reload, 'next');
 
         component.delete(sourceTemplateDto);
 
@@ -163,7 +164,7 @@ describe('SourceTemplateListComponent', () => {
     });
 
     it('should update', () => {
-        jest.spyOn(component.reload, 'next');
+        vi.spyOn(component.reload, 'next');
 
         component.update(sourceTemplateDto);
 
@@ -190,7 +191,7 @@ describe('SourceTemplateListComponent', () => {
     });
 
     it('should create', () => {
-        jest.spyOn(component.reload, 'next');
+        vi.spyOn(component.reload, 'next');
 
         component.create(sourceTemplateDto);
 

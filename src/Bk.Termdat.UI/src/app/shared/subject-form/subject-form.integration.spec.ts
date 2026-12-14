@@ -1,20 +1,20 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {of} from 'rxjs';
 import {SubjectSummary} from '../../../api/SubjectSummary';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
 import {ChiplistAutocompleteComponent} from '../chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../error.service';
 import {WINDOW} from '../injection.tokens';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
+import {createSubjectFormArray} from './subject-form';
 import {SubjectFormComponent} from './subject-form.component';
 
 describe('SubjectFormComponent with SubjectEntryComponent', () => {
@@ -36,13 +36,12 @@ describe('SubjectFormComponent with SubjectEntryComponent', () => {
                 MockModule(MatIconModule),
                 MockModule(MatButtonModule),
                 MockModule(MatTooltipModule),
-                TranslateModule.forRoot(),
                 ReactiveFormsModule,
                 SubjectFormComponent,
             ],
             providers: [
+                provideTranslateService(),
                 {provide: TermdatClassificationService, useValue: {getSubjects: () => of(subjects)}},
-                {provide: ErrorService, useValue: {getControlError: jest.fn()}},
                 {provide: WINDOW, useValue: window},
             ],
         })
@@ -52,13 +51,14 @@ describe('SubjectFormComponent with SubjectEntryComponent', () => {
             })
             .compileComponents();
 
-        const formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(SubjectFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formBuilder.array([]) as FormArray;
-        component.entrySubjects = subjects;
-        component.entryDomains = subjects.flatMap(s => s.domains);
+        fixture.componentRef.setInput('formArray', createSubjectFormArray(true));
+        fixture.componentRef.setInput('entrySubjects', subjects);
+        fixture.componentRef.setInput(
+            'entryDomains',
+            subjects.flatMap(s => s.domains)
+        );
 
         fixture.detectChanges();
         await fixture.whenStable();

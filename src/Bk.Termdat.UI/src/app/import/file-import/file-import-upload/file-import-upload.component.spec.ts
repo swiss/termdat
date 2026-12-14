@@ -11,7 +11,7 @@ describe('FileImportUploadComponent', () => {
     let file: File;
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -24,7 +24,7 @@ describe('FileImportUploadComponent', () => {
         // @ts-ignore
         files = {
             length: 1,
-            item: jest.fn().mockReturnValue(file),
+            item: vi.fn().mockReturnValue(file),
         };
 
         fixture = TestBed.createComponent(FileImportUploadComponent);

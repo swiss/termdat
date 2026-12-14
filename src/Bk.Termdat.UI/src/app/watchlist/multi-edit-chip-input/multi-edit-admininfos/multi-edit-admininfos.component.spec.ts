@@ -20,24 +20,24 @@ describe('MultiEditAdminInfosComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const entryServiceMock = {
-        updateMultipleAdminInfos: jest.fn(),
+        updateMultipleAdminInfos: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        getAdminInfos: jest.fn(),
+        getAdminInfos: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
-        warning: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -66,7 +66,7 @@ describe('MultiEditAdminInfosComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

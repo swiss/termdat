@@ -6,7 +6,7 @@
         [matMenuTriggerFor]="popupMenu"
         #menuTrigger="matMenuTrigger"
         (click)="$event.stopPropagation(); $event.preventDefault()"
-        [matTooltip]="updateMode ? ('common.update' | translate) : ('common.create' | translate)"
+        [matTooltip]="updateMode ? ('common.update' | translate) : ('profile.sourceTemplates.create' | translate)"
     >
         <mat-icon svgIcon="{{ updateMode ? 'pen' : 'plus' }}" />
     </button>

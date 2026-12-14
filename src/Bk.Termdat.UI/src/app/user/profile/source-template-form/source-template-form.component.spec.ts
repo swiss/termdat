@@ -5,7 +5,7 @@ import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatMenuModule} from '@angular/material/menu';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {MockModule} from 'ng-mocks';
 import {SourceTemplateFormComponent} from './source-template-form.component';
 
@@ -15,26 +15,24 @@ describe('SourceTemplateFormComponent', () => {
     let formBuilder: FormBuilder;
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
                 MockModule(MatMenuModule),
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatButtonModule),
                 MockModule(MatInputModule),
-                MockModule(TranslateModule),
                 FormsModule,
                 ReactiveFormsModule,
                 SourceTemplateFormComponent,
             ],
-            providers: [{provide: MatDialog, useValue: dialogMock}],
+            providers: [provideTranslateService(), {provide: MatDialog, useValue: dialogMock}],
         }).compileComponents();
 
         formBuilder = new FormBuilder();
@@ -48,7 +46,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it('should call create event', () => {
-        const spy = jest.spyOn(component.create, 'emit');
+        const spy = vi.spyOn(component.create, 'emit');
 
         component.form = formBuilder.group({
             textDe: 'Text DE',
@@ -71,7 +69,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it.each([true, false])('should not call event if empty, updateMode %s', inUpdateMode => {
-        const spy = jest.spyOn(component.create, 'emit');
+        const spy = vi.spyOn(component.create, 'emit');
 
         component.form = formBuilder.group({
             textDe: '',
@@ -88,7 +86,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it('should call update event', () => {
-        const spy = jest.spyOn(component.update, 'emit');
+        const spy = vi.spyOn(component.update, 'emit');
         component.sourceTemplate = {
             id: 1,
             textDe: 'Old Text DE',
@@ -137,7 +135,7 @@ describe('SourceTemplateFormComponent', () => {
     });
 
     it('should call delete event', () => {
-        const spy = jest.spyOn(component.delete, 'emit');
+        const spy = vi.spyOn(component.delete, 'emit');
         component.sourceTemplate = {
             id: 1,
             textDe: 'Old Text DE',

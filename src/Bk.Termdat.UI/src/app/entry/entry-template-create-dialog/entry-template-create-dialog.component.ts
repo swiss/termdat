@@ -1,7 +1,7 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
 import {KeyValuePipe} from '@angular/common';
-import {Component, OnInit} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup} from '@angular/forms';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDialogActions, MatDialogClose, MatDialogContent, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -13,6 +13,7 @@ import {TranslatePipe} from '@ngx-translate/core';
     selector: 'td-entry-template-create-dialog',
     templateUrl: './entry-template-create-dialog.component.html',
     styleUrls: ['./entry-template-create-dialog.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatDialogTitle,
         MatIconButton,
@@ -32,16 +33,16 @@ import {TranslatePipe} from '@ngx-translate/core';
     ],
 })
 export class EntryTemplateCreateDialogComponent implements OnInit {
-    templateForm!: UntypedFormGroup;
+    templateForm!: FormGroup<{name: FormControl<string | null>}>;
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly dialogRef: MatDialogRef<EntryTemplateCreateDialogComponent>
     ) {}
 
     ngOnInit(): void {
         this.templateForm = this.formBuilder.group({
-            name: null,
+            name: this.formBuilder.control<string | null>(null),
         });
     }
 
@@ -52,7 +53,7 @@ export class EntryTemplateCreateDialogComponent implements OnInit {
             return;
         }
 
-        const templateName = this.templateForm.controls.name?.value;
+        const templateName = this.templateForm.controls.name.value;
         this.dialogRef.close(templateName);
     }
 }

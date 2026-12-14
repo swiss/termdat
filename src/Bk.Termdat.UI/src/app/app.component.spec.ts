@@ -1,3 +1,5 @@
+import {AsyncPipe} from '@angular/common';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {DateAdapter} from '@angular/material/core';
@@ -5,11 +7,18 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, Router, RouterModule} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {ObDocumentMetaService, ObMasterLayoutConfig, ObMasterLayoutModule, ObNotificationService} from '@oblique/oblique';
+import {
+    ObButtonDirective,
+    ObDocumentMetaService,
+    ObExternalLinkDirective,
+    ObMasterLayoutComponent,
+    ObMasterLayoutConfig,
+    ObNotificationService,
+    ObOutlineDirective,
+} from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
-import {MockModule, MockPipe, MockService} from 'ng-mocks';
-import {BehaviorSubject} from 'rxjs';
-import {first} from 'rxjs/operators';
+import {MockComponent, MockDirective, MockModule, MockPipe, MockService, ngMocks} from 'ng-mocks';
+import {BehaviorSubject, firstValueFrom, Subject} from 'rxjs';
 import {AppComponent} from './app.component';
 import {AuthService} from './auth/auth.service';
 import {Role} from './auth/Role';
@@ -38,35 +47,36 @@ describe('AppComponent', () => {
         } as LanguageSummary,
     ];
 
-    const langChangeSubject = new BehaviorSubject<{lang: string}>({lang: 'de'});
+    // Like TranslateService.onLangChange, it does not replay a language change made before subscribing.
+    const langChange$ = new Subject<{lang: string}>();
     const translateServiceMock = {
-        getCurrentLang: jest.fn(),
-        onLangChange: langChangeSubject.asObservable(),
+        getCurrentLang: vi.fn(),
+        onLangChange: langChange$.asObservable(),
     };
 
     const languageServiceMock = {
-        init: jest.fn(),
-        getLanguageName: jest.fn(),
-        getLanguageTranslations: jest.fn(),
-        isLangActive: jest.fn(),
-        changeLang: jest.fn(),
+        init: vi.fn(),
+        getLanguageName: vi.fn(),
+        getLanguageTranslations: vi.fn(),
+        isLangActive: vi.fn(),
+        changeLang: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const queryParamsSubject = new BehaviorSubject({});
     const routeMock = {
         queryParams: queryParamsSubject.asObservable(),
     };
     const notificationServiceMock = {
-        info: jest.fn(),
+        info: vi.fn(),
     };
     const informationServiceMock = {
-        loadApplicationVersion: jest.fn(),
+        applicationVersion: signal<string | undefined>(undefined),
     };
     const windowMock = {
-        setTimeout: jest.fn().mockImplementation(fn => fn()),
-        open: jest.fn(),
+        setTimeout: vi.fn().mockImplementation(fn => fn()),
+        open: vi.fn(),
     };
     const userInfo$Subject = new BehaviorSubject<UserInfo>({name: 'fancy name'});
     const checkAuthSubject = new BehaviorSubject(true);
@@ -84,13 +94,9 @@ describe('AppComponent', () => {
     };
 
     const unsavedChangesServiceMock = {
-        shouldConfirmUnload: jest.fn(),
+        shouldConfirmUnload: vi.fn(),
     };
     const obMasterLayoutConfigMock = {
-        locale: {
-            disabled: false,
-            locales: [],
-        },
         layout: {},
         header: {},
         footer: {},
@@ -104,20 +110,12 @@ describe('AppComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            declarations: [AppComponent],
-            imports: [
-                MockModule(RouterModule),
-                MockModule(ObMasterLayoutModule),
-                MockModule(MatButtonModule),
-                MockModule(MatIconModule),
-                MockModule(MatTooltipModule),
-                MockPipe(TranslatePipe),
-            ],
+            imports: [AppComponent],
             providers: [
                 {provide: UnsavedChangesService, useValue: unsavedChangesServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
-                {provide: EasterEggService, useValue: {init: jest.fn()}},
+                {provide: EasterEggService, useValue: {init: vi.fn()}},
                 {provide: AuthService, useValue: authServiceMock},
                 {provide: ActivatedRoute, useValue: routeMock},
                 {provide: Router, useValue: routerMock},
@@ -129,7 +127,24 @@ describe('AppComponent', () => {
                 {provide: InformationService, useValue: informationServiceMock},
                 {provide: WINDOW, useValue: windowMock},
             ],
-        }).compileComponents();
+        })
+            .overrideComponent(AppComponent, {
+                set: {
+                    imports: [
+                        AsyncPipe,
+                        MockModule(RouterModule),
+                        MockComponent(ObMasterLayoutComponent),
+                        MockDirective(ObOutlineDirective),
+                        MockDirective(ObButtonDirective),
+                        MockDirective(ObExternalLinkDirective),
+                        MockModule(MatButtonModule),
+                        MockModule(MatIconModule),
+                        MockModule(MatTooltipModule),
+                        MockPipe(TranslatePipe),
+                    ],
+                },
+            })
+            .compileComponents();
 
         languageServiceMock.getLanguageName.mockImplementation(
             languageId => languageTranslations.find(languageTranslation => languageTranslation.id === languageId)?.name
@@ -143,10 +158,12 @@ describe('AppComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
+        translateServiceMock.getCurrentLang.mockReset();
         document.head.querySelectorAll('script[src]').forEach(script => script.remove());
         delete (windowMock as {_mtm?: object[]})._mtm;
         configServiceMock.frontendConfig.analytics = {};
+        informationServiceMock.applicationVersion.set(undefined);
     });
 
     it('should create the app', () => {
@@ -154,20 +171,13 @@ describe('AppComponent', () => {
         expect(languageServiceMock.init).toHaveBeenCalled();
     });
 
-    it('should have userName$ observable', done => {
-        component.userName$.pipe(first()).subscribe(name => {
-            expect(name).toBe('fancy name');
-        });
+    it('should have userName$ observable', async () => {
+        expect(await firstValueFrom(component.userName$)).toBe('fancy name');
 
         userInfo$Subject.next({name: 'no fancy name'});
-        component.userName$.pipe(first()).subscribe(name => {
-            expect(name).toBe('no fancy name');
-        });
+        expect(await firstValueFrom(component.userName$)).toBe('no fancy name');
         userInfo$Subject.next({});
-        component.userName$.pipe(first()).subscribe(name => {
-            expect(name).toBe('');
-            done();
-        });
+        expect(await firstValueFrom(component.userName$)).toBe('');
     });
 
     it.each([{isAuthenticated: true}, {isAuthenticated: false}])(`should set isAuthenticated`, async ({isAuthenticated}) => {
@@ -178,7 +188,7 @@ describe('AppComponent', () => {
 
         await fixture.whenStable();
 
-        expect(component.isAuthenticated).toBe(isAuthenticated);
+        expect(component.isAuthenticated()).toBe(isAuthenticated);
     });
 
     it('should navigate to unauthorized when authenticated with no roles', async () => {
@@ -196,7 +206,7 @@ describe('AppComponent', () => {
     });
 
     it('should load admin role navigation', async () => {
-        component.navigation = [];
+        component.navigation.set([]);
         isAdminSubject.next(true);
         isAuthenticatedSubject.next(true);
         rolesSubject.next([Role.Admin]);
@@ -205,11 +215,11 @@ describe('AppComponent', () => {
 
         await fixture.whenStable();
 
-        expect(component.navigation.length).toBe(5);
+        expect(component.navigation().length).toBe(5);
     });
 
     it('should load any role navigation', async () => {
-        component.navigation = [];
+        component.navigation.set([]);
         isAdminSubject.next(false);
         isAuthenticatedSubject.next(true);
         rolesSubject.next([Role.Admin]);
@@ -218,7 +228,7 @@ describe('AppComponent', () => {
 
         await fixture.whenStable();
 
-        expect(component.navigation.length).toBe(1);
+        expect(component.navigation().length).toBe(1);
     });
 
     it(`should show logout info when reason=logout`, () => {
@@ -235,14 +245,34 @@ describe('AppComponent', () => {
     });
 
     it('should change current language', async () => {
-        langChangeSubject.next({lang: 'en'});
+        langChange$.next({lang: 'en'});
         await fixture.whenStable();
 
-        expect(component.currentLanguage).toBe('en');
+        expect(component.currentLanguage()).toBe('en');
+    });
+
+    it('should link footer and help to the language set before the app started', async () => {
+        // Oblique sets the language during app initialization, before AppComponent subscribes to onLangChange.
+        translateServiceMock.getCurrentLang.mockReturnValue('fr');
+        fixture = TestBed.createComponent(AppComponent);
+        component = fixture.componentInstance;
+        await fixture.whenStable();
+
+        // ObExternalLinkDirective takes href as an input, so the link is read from the directive.
+        const footerLinks = ngMocks.findAll(fixture, 'a.footer-item').map(link => ngMocks.input(link, 'href'));
+        component.showHelp();
+
+        expect(footerLinks).toEqual([
+            'https://www.admin.ch/fr/conditions-utilisation',
+            'https://www.bk.admin.ch/fr/impressum-2',
+            'https://www.bk.admin.ch/fr/accessibilite',
+            'https://www.bk.admin.ch/fr/termdat-banque-de-donnees-terminologiques-de-ladministration-federale',
+        ]);
+        expect(windowMock.open).toHaveBeenCalledWith('https://www.bk.admin.ch/fr/termdat-aide', '_blank');
     });
 
     it('should open help in new tab/window', async () => {
-        langChangeSubject.next({lang: 'fr'});
+        langChange$.next({lang: 'fr'});
         await fixture.whenStable();
 
         component.showHelp();
@@ -251,11 +281,11 @@ describe('AppComponent', () => {
         expect(windowMock.open).toHaveBeenCalledWith('https://www.bk.admin.ch/fr/termdat-aide', '_blank');
     });
 
-    it('should load application version', async () => {
-        component.ngOnInit();
+    it('should show the application version in the footer', async () => {
+        informationServiceMock.applicationVersion.set('1.2.3');
         await fixture.whenStable();
 
-        expect(informationServiceMock.loadApplicationVersion).toHaveBeenCalledTimes(1);
+        expect(fixture.nativeElement.textContent).toContain('Version: 1.2.3');
     });
 
     it('should load the Matomo Tag Manager container without an inline script', () => {

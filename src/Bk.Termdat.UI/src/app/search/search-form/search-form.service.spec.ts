@@ -1,9 +1,9 @@
 import {TestBed} from '@angular/core/testing';
-import {AbstractControl, ReactiveFormsModule, UntypedFormGroup} from '@angular/forms';
+import {AbstractControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {CommentStatus} from 'api/CommentStatus';
 import {SearchQuery} from '../../../api/SearchQuery';
 import {Status} from '../../../api/Status';
-import {SearchFormService} from './search-form.service';
+import {ExtendedSearchControls, SearchFormService} from './search-form.service';
 
 describe('SearchFormService', () => {
     let service: SearchFormService;
@@ -177,7 +177,7 @@ describe('SearchFormService', () => {
     });
 
     it('should return form on setupFormGroup', () => {
-        const form = service.setupFormGroup(new UntypedFormGroup({}));
+        const form = service.setupFormGroup(new FormGroup<Partial<ExtendedSearchControls>>({}));
 
         expect(form.controls.offices).toBeInstanceOf(AbstractControl);
         expect(form.controls.officesPriority).toBeInstanceOf(AbstractControl);
@@ -266,7 +266,7 @@ describe('SearchFormService', () => {
                 comment: true,
             },
         } as SearchQuery;
-        const form = service.setupFormGroup(new UntypedFormGroup({}), searchQuery);
+        const form = service.setupFormGroup(new FormGroup<Partial<ExtendedSearchControls>>({}), searchQuery);
 
         expect(form.getRawValue()).toEqual(searchQuery);
     });

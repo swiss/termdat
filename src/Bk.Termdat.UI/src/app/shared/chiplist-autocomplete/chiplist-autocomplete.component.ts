@@ -1,14 +1,15 @@
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
-import {AsyncPipe, NgClass} from '@angular/common';
-import {AfterViewInit, ChangeDetectionStrategy, Component, DoCheck, ElementRef, Input, OnDestroy, OnInit, Renderer2, ViewChild} from '@angular/core';
+import {AsyncPipe} from '@angular/common';
+import {AfterViewInit, ChangeDetectionStrategy, Component, DoCheck, ElementRef, Input, OnDestroy, OnInit, Renderer2, signal, ViewChild} from '@angular/core';
 import {
+    AbstractControl,
     ControlContainer,
     ControlValueAccessor,
+    FormBuilder,
+    FormControl,
     FormControlDirective,
     NG_VALUE_ACCESSOR,
     ReactiveFormsModule,
-    UntypedFormBuilder,
-    UntypedFormControl,
 } from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteSelectedEvent, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatChipGrid, MatChipInput, MatChipInputEvent, MatChipRemove, MatChipRow} from '@angular/material/chips';
@@ -19,7 +20,9 @@ import {Subject} from 'rxjs';
 import {Observable} from 'rxjs/internal/Observable';
 import {map, startWith, takeUntil} from 'rxjs/operators';
 import {ParentErrorStateMatcher} from '../parent-error-state-matcher';
-import {Chip} from './Chip';
+import {Chip, ChipValue} from './Chip';
+
+export type ChiplistAutocompleteValue = ChipValue[] | null;
 
 @Component({
     selector: 'td-chiplist-autocomplete',
@@ -46,16 +49,15 @@ import {Chip} from './Chip';
         MatChipInput,
         MatAutocomplete,
         MatOption,
-        NgClass,
         MatError,
         AsyncPipe,
     ],
 })
 export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck, ControlValueAccessor {
-    @Input() formControl?: UntypedFormControl;
+    @Input() formControl?: FormControl<ChiplistAutocompleteValue>;
     @Input() formControlName?: string;
 
-    get control() {
+    get control(): AbstractControl<ChiplistAutocompleteValue> {
         const control = this.formControl ?? this.controlContainer.control?.get(this.formControlName!);
         if (!control) {
             throw new Error('Termdat-Chiplist-Autocomplete needs a form control. Please provide [formControl] or [formControlName].');
@@ -75,9 +77,9 @@ export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnD
     @Input() disableAutocompleteTooltips = true;
     @Input() disableAutocompleteEllipsis = true;
 
-    autocompleteInput: UntypedFormControl;
+    autocompleteInput: FormControl<string | null>;
     separatorKeysCodes: number[] = [ENTER, COMMA];
-    selectedChips: Chip[] = [];
+    readonly selectedChips = signal<Chip[]>([]);
     filteredChips$: Observable<Chip[]>;
 
     errorStateMatcher!: ParentErrorStateMatcher;
@@ -89,7 +91,7 @@ export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnD
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly controlContainer: ControlContainer,
         private readonly el: ElementRef,
         private readonly renderer: Renderer2
@@ -99,18 +101,15 @@ export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnD
     }
 
     ngOnInit(): void {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        this.control.valueChanges.pipe(startWith(this.control.value), takeUntil(this.unsubscribe)).subscribe((formValues?: any[]) => {
+        this.control.valueChanges.pipe(startWith(this.control.value), takeUntil(this.unsubscribe)).subscribe(formValues => {
             const validChips = formValues?.map(v => this.chips.find(Chip.findByValue(v.toString())))?.filter(c => !!c) ?? [];
 
-            this.selectedChips = validChips;
+            this.selectedChips.set(validChips);
             // Maybe too much? Here because setting the value on the control from outside
             // doesn't update the filter without that (alternative: new Subject to update filter).
             this.autocompleteInput.setValue('');
-            this.control.setValue(
-                validChips.map(c => c.value),
-                {emitEvent: false}
-            );
+            // The chips were found by value, so every selected chip has one.
+            this.control.setValue(this.selectedValues(), {emitEvent: false});
         });
 
         this.errorStateMatcher = ParentErrorStateMatcher.create(this.control);
@@ -149,19 +148,19 @@ export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnD
         }
     }
 
-    removeItem(value: string | number): void {
+    removeItem(value: ChipValue): void {
         this.onTouched();
-        this.selectedChips = this.selectedChips.filter(c => c.value?.toString() !== value.toString());
-        this.setValue(this.selectedChips.filter(c => c.value !== null && c.value !== undefined).map(c => c.value!));
+        this.selectedChips.update(chips => chips.filter(c => c.value?.toString() !== value.toString()));
+        this.setValue(this.selectedValues());
     }
 
     addInputToSelectedValues(value: string) {
-        const alreadySelected = this.selectedChips.some(Chip.findByValue(value));
+        const alreadySelected = this.selectedChips().some(Chip.findByValue(value));
         const newChip = this.chips.find(Chip.findByValue(value));
 
         if (newChip && !alreadySelected) {
-            this.selectedChips.push(newChip);
-            this.setValue(this.selectedChips.filter(c => c.value !== null && c.value !== undefined).map(c => c.value!));
+            this.selectedChips.update(chips => [...chips, newChip]);
+            this.setValue(this.selectedValues());
         }
 
         // Patch value after updating selected chips, so the selected chips are correctly filtered out.
@@ -177,12 +176,12 @@ export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnD
     buildFilteredChips(): Observable<Chip[]> {
         return this.autocompleteInput.valueChanges.pipe(
             startWith(''),
-            map((v?: string) => this.filterChips(v))
+            map(v => this.filterChips(v))
         );
     }
 
-    filterChips(value?: string) {
-        const unselectedChips = this.chips.filter(chip => !this.selectedChips.some(Chip.findByValue(chip.value ?? '')));
+    filterChips(value?: string | null) {
+        const unselectedChips = this.chips.filter(chip => !this.selectedChips().some(Chip.findByValue(chip.value ?? '')));
 
         if (!value) {
             return unselectedChips;
@@ -191,7 +190,7 @@ export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnD
         return unselectedChips.filter(chip => chip.displayText.toUpperCase().includes(value.toString().toUpperCase()));
     }
 
-    setValue(ids?: (number | string)[]) {
+    setValue(ids?: ChipValue[]) {
         this.onChange(ids ?? []);
         this.control.setValue(ids ?? []);
     }
@@ -241,6 +240,12 @@ export class ChiplistAutocompleteComponent implements OnInit, AfterViewInit, OnD
         if (this.chipList) {
             this.chipList.disabled = isDisabled;
         }
+    }
+
+    private selectedValues(): ChipValue[] {
+        return this.selectedChips()
+            .map(c => c.value)
+            .filter(value => value !== null && value !== undefined);
     }
 
     private checkIfMultiline() {

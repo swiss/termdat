@@ -1,7 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatIconModule} from '@angular/material/icon';
 import {ActivatedRoute, Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
 import {MockComponent, MockModule} from 'ng-mocks';
@@ -12,24 +12,24 @@ import {NewsService} from '../news.service';
 import {NewsCreateComponent} from './news-create.component';
 
 const newsService = {
-    create: jest.fn(),
-    get: jest.fn(),
+    create: vi.fn(),
+    get: vi.fn(),
 };
 
 const router = {
-    navigate: jest.fn(),
+    navigate: vi.fn(),
 };
 
 const notificationService = {
-    success: jest.fn(),
+    success: vi.fn(),
 };
 
 const httpInterceptorEvents = {
-    deactivateNotificationOnNextAPICalls: jest.fn(),
+    deactivateNotificationOnNextAPICalls: vi.fn(),
 };
 
 const errorService = {
-    handleHttpError: jest.fn(),
+    handleHttpError: vi.fn(),
 };
 
 const routeMock = {
@@ -44,10 +44,10 @@ const routeMock = {
 };
 
 const translateService = {
-    getCurrentLang: jest.fn().mockReturnValue('de'),
+    getCurrentLang: vi.fn().mockReturnValue('de'),
     onLangChange: new Subject(),
-    get: jest.fn((key: string) => of(key)),
-    instant: jest.fn((key: string) => key),
+    get: vi.fn((key: string) => of(key)),
+    instant: vi.fn((key: string) => key),
 };
 
 describe('NewsCreateComponent', () => {
@@ -56,7 +56,7 @@ describe('NewsCreateComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [NewsCreateComponent, MockComponent(NewsFormComponent), MockModule(MatIconModule), MockModule(TranslateModule)],
+            imports: [NewsCreateComponent, MockComponent(NewsFormComponent), MockModule(MatIconModule)],
             providers: [
                 {provide: NewsService, useValue: newsService},
                 {provide: Router, useValue: router},
@@ -68,12 +68,15 @@ describe('NewsCreateComponent', () => {
             ],
         }).compileComponents();
 
+        // The route always has a copyFrom parameter, so the component loads the copy source on creation.
+        newsService.get.mockReturnValue(of(null));
+
         fixture = TestBed.createComponent(NewsCreateComponent);
         component = fixture.componentInstance;
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -127,5 +130,6 @@ describe('NewsCreateComponent', () => {
         fixture.detectChanges();
 
         expect(newsService.get).toHaveBeenCalledWith(5);
+        expect(component.copySource()).toEqual(copySource);
     });
 });

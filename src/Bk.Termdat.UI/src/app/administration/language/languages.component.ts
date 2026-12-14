@@ -1,5 +1,5 @@
 import {DatePipe} from '@angular/common';
-import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -26,6 +26,7 @@ import {ObButtonDirective, ObInputClearDirective} from '@oblique/oblique';
 import {LanguageDetail} from 'api/LanguageDetail';
 import {merge, of, Subject} from 'rxjs';
 import {switchMap, takeUntil} from 'rxjs/operators';
+import {currentLang} from '../../shared/current-lang';
 import {LanguageService} from '../../shared/language.service';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
 
@@ -33,6 +34,7 @@ import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
     selector: 'td-languages',
     templateUrl: './languages.component.html',
     styleUrls: ['./languages.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -88,7 +90,7 @@ export class LanguagesComponent implements OnInit, AfterViewInit, OnDestroy {
             )
             .subscribe(languages => {
                 this.dataSource.data = languages;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.dataSource.language = currentLang(this.translateService);
             });
 
         this.dataSource.filterPredicate = (data, filter: string): boolean => {
@@ -100,9 +102,9 @@ export class LanguagesComponent implements OnInit, AfterViewInit, OnDestroy {
                 data.isoCode.toLocaleLowerCase().includes(search) ||
                 data.name.toLocaleLowerCase().includes(search) ||
                 data.sortIndex.toString().includes(search) ||
-                data.created?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                data.created?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                 data.createdBy?.toLocaleLowerCase().includes(search) ||
-                data.modified?.toLocaleDateString(this.translateService.getCurrentLang(), dateFormatOptions).includes(search) ||
+                data.modified?.toLocaleDateString(currentLang(this.translateService), dateFormatOptions).includes(search) ||
                 data.modifiedBy?.toLocaleLowerCase().includes(search)
             );
         };

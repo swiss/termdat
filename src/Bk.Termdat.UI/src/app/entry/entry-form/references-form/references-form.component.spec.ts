@@ -1,10 +1,10 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
 import {By} from '@angular/platform-browser';
-import {TranslateModule} from '@ngx-translate/core';
+import {provideTranslateService} from '@ngx-translate/core';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceType} from 'api/ReferenceType';
-import {MockComponent, MockModule} from 'ng-mocks';
+import {MockComponent} from 'ng-mocks';
 import {ReferenceEntryComponent} from './reference-entry/reference-entry.component';
 import {ReferenceEntryMode} from './reference-entry/ReferenceEntryMode';
 import {ReferencesFormComponent} from './references-form.component';
@@ -19,7 +19,8 @@ describe('ReferencesFormComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [MockModule(TranslateModule), ReactiveFormsModule, ReferencesFormComponent, MockComponent(ReferenceEntryComponent)],
+            imports: [ReactiveFormsModule, ReferencesFormComponent, MockComponent(ReferenceEntryComponent)],
+            providers: [provideTranslateService()],
         }).compileComponents();
 
         formBuilder = TestBed.inject(FormBuilder);
@@ -49,7 +50,7 @@ describe('ReferencesFormComponent', () => {
 
         fixture = TestBed.createComponent(ReferencesFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formArray;
+        fixture.componentRef.setInput('formArray', formArray);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -87,7 +88,7 @@ describe('ReferencesFormComponent', () => {
 
     describe('provided references', () => {
         beforeEach(async () => {
-            component.references = references;
+            fixture.componentRef.setInput('references', references);
 
             fixture.detectChanges();
             await fixture.whenStable();
@@ -117,5 +118,19 @@ describe('ReferencesFormComponent', () => {
             expect(component.formArray.dirty).toEqual(true);
             expect(component.formArray.touched).toEqual(true);
         });
+    });
+
+    it('should mark the summary invalid when code touches the array or sets an error on a reference', async () => {
+        const summary = fixture.debugElement.query(By.css('summary')).nativeElement as HTMLElement;
+        const entryId = formBuilder.control<number | null>(10);
+        formArray.push(formBuilder.group({entryId}));
+
+        formArray.markAllAsTouched();
+        await fixture.whenStable();
+        expect(summary.classList).not.toContain('invalid');
+
+        entryId.setErrors({unknownEntryId: true});
+        await fixture.whenStable();
+        expect(summary.classList).toContain('invalid');
     });
 });

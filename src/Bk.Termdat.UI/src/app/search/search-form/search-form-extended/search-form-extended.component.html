@@ -1,5 +1,5 @@
-@if (showForm) {
-    <form [formGroup]="form!" class="extended-search-form" (submit)="search()" (reset)="reset()">
+@if (showForm()) {
+    <form [formGroup]="searchForm!" class="extended-search-form" (submit)="search()" (reset)="reset()">
         <div class="default">
             <!-- Entry-IDs -->
             <div class="search-control">
@@ -18,7 +18,7 @@
                             <mat-icon svgIcon="xmark_circle" class="ob-icon" />
                             <span class="ob-screen-reader-only">{{ 'common.clear' | translate }}</span>
                         </button>
-                        @for (error of form!.controls.entryIds.errors | keyvalue; track error.key) {
+                        @for (error of searchForm!.controls.entryIds?.errors | keyvalue; track error.key) {
                             <mat-error>
                                 {{ 'i18n.validation.entryIds.error' | translate }}
                             </mat-error>
@@ -29,7 +29,7 @@
 
             <div class="search-toggle">
                 <!-- Terminologiebüro -->
-                @if (officeChips) {
+                @if (officeChips(); as officeChips) {
                     <td-chiplist-autocomplete formControlName="offices" [chips]="officeChips" class="search-control">
                         <mat-label>{{ 'search.extended.offices' | translate }}</mat-label>
                     </td-chiplist-autocomplete>
@@ -38,7 +38,7 @@
                     formControlName="officesPriority"
                     class="priority-toggler"
                     [matTooltip]="'search.extended.priority' | translate"
-                    [matTooltipDisabled]="!showSlideToggleTooltip"
+                    [matTooltipDisabled]="!showSlideToggleTooltip()"
                 >
                     {{ 'search.extended.priority' | translate }}
                 </mat-slide-toggle>
@@ -46,7 +46,7 @@
 
             <div class="search-toggle">
                 <!-- Termdat Fach- und Sachgebiet -->
-                @if (subjectDomainChips) {
+                @if (subjectDomainChips(); as subjectDomainChips) {
                     <td-chiplist-autocomplete
                         formControlName="subjectDomains"
                         [chips]="subjectDomainChips"
@@ -61,7 +61,7 @@
                     formControlName="subjectDomainsPriority"
                     class="priority-toggler"
                     [matTooltip]="'search.extended.priority' | translate"
-                    [matTooltipDisabled]="!showSlideToggleTooltip"
+                    [matTooltipDisabled]="!showSlideToggleTooltip()"
                 >
                     {{ 'search.extended.priority' | translate }}
                 </mat-slide-toggle>
@@ -69,7 +69,7 @@
 
             <div class="search-toggle">
                 <!-- Terminologiesammlung -->
-                @if (collectionChips) {
+                @if (collectionChips(); as collectionChips) {
                     <td-chiplist-autocomplete formControlName="collections" [chips]="collectionChips" class="search-control">
                         <mat-label>{{ 'search.extended.collections' | translate }}</mat-label>
                     </td-chiplist-autocomplete>
@@ -78,16 +78,16 @@
                     formControlName="collectionsPriority"
                     class="priority-toggler"
                     [matTooltip]="'search.extended.priority' | translate"
-                    [matTooltipDisabled]="!showSlideToggleTooltip"
+                    [matTooltipDisabled]="!showSlideToggleTooltip()"
                 >
                     {{ 'search.extended.priority' | translate }}
                 </mat-slide-toggle>
-                @if (isAdmin) {
+                @if (isAdmin()) {
                     <mat-slide-toggle
                         formControlName="collectionsExclude"
                         class="exclude-toggler"
                         [matTooltip]="'search.extended.exclude' | translate"
-                        [matTooltipDisabled]="!showSlideToggleTooltip"
+                        [matTooltipDisabled]="!showSlideToggleTooltip()"
                     >
                         {{ 'search.extended.exclude' | translate }}
                     </mat-slide-toggle>
@@ -96,17 +96,17 @@
 
             <!-- Glossare -->
             <div class="search-toggle">
-                @if (glossaryChips) {
+                @if (glossaryChips(); as glossaryChips) {
                     <td-chiplist-autocomplete formControlName="glossaries" [chips]="glossaryChips" class="search-control">
                         <mat-label>{{ 'search.extended.glossaries' | translate }}</mat-label>
                     </td-chiplist-autocomplete>
                 }
-                @if (isAdmin) {
+                @if (isAdmin()) {
                     <mat-slide-toggle
                         formControlName="glossariesExclude"
                         class="exclude-toggler"
                         [matTooltip]="'search.extended.exclude' | translate"
-                        [matTooltipDisabled]="!showSlideToggleTooltip"
+                        [matTooltipDisabled]="!showSlideToggleTooltip()"
                     >
                         {{ 'search.extended.exclude' | translate }}
                     </mat-slide-toggle>
@@ -118,7 +118,7 @@
                 <mat-form-field class="search-control">
                     <mat-label>{{ 'field.status' | translate }}</mat-label>
                     <mat-select multiple formControlName="status">
-                        @for (option of states; track option.id) {
+                        @for (option of states(); track option.id) {
                             <mat-option [value]="option.id">{{ option.name }}</mat-option>
                         }
                     </mat-select>
@@ -127,19 +127,19 @@
                     formControlName="statusPriority"
                     class="priority-toggler"
                     [matTooltip]="'search.extended.priority' | translate"
-                    [matTooltipDisabled]="!showSlideToggleTooltip"
+                    [matTooltipDisabled]="!showSlideToggleTooltip()"
                 >
                     {{ 'search.extended.priority' | translate }}
                 </mat-slide-toggle>
             </div>
         </div>
 
-        @if (isAdmin || isSuperUser || isWriter || isSuperReader) {
+        @if (isAdmin() || isSuperUser() || isWriter() || isSuperReader()) {
             <div class="admin">
-                @if (isAdmin || isSuperUser || isWriter || isSuperReader) {
+                @if (isAdmin() || isSuperUser() || isWriter() || isSuperReader()) {
                     <div class="search-toggle">
                         <!-- Verwaltungsangaben -->
-                        @if (adminInfoChips) {
+                        @if (adminInfoChips(); as adminInfoChips) {
                             <td-chiplist-autocomplete formControlName="adminInfos" [chips]="adminInfoChips" class="search-control">
                                 <mat-label>{{ 'field.adminInfos' | translate }}</mat-label>
                             </td-chiplist-autocomplete>
@@ -148,16 +148,16 @@
                             formControlName="adminInfosPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
-                        @if (isAdmin) {
+                        @if (isAdmin()) {
                             <mat-slide-toggle
                                 formControlName="adminInfosExclude"
                                 class="exclude-toggler"
                                 [matTooltip]="'search.extended.exclude' | translate"
-                                [matTooltipDisabled]="!showSlideToggleTooltip"
+                                [matTooltipDisabled]="!showSlideToggleTooltip()"
                             >
                                 {{ 'search.extended.exclude' | translate }}
                             </mat-slide-toggle>
@@ -167,16 +167,16 @@
                         <!-- Enthält Kommentar -->
                         <mat-label>{{ 'field.commentStatus' | translate }}</mat-label>
                         <mat-select multiple formControlName="commentStatus">
-                            @for (option of commentStatusOptions; track option.id) {
+                            @for (option of commentStatusOptions(); track option.id) {
                                 <mat-option [value]="option.id">{{ option.name }} </mat-option>
                             }
                         </mat-select>
                     </mat-form-field>
                 }
 
-                @if (isAdmin || isSuperUser) {
+                @if (isAdmin() || isSuperUser()) {
                     <div class="search-toggle">
-                        @if (createdByUserAccounts$ | async; as createdByUserAccounts) {
+                        @if (createdByUserAccounts$() | async; as createdByUserAccounts) {
                             <mat-form-field class="search-control">
                                 <!-- Erstellt von -->
                                 <mat-label>{{ 'field.createdBy' | translate }}</mat-label>
@@ -194,23 +194,23 @@
                             formControlName="createdByPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
-                        @if (isAdmin) {
+                        @if (isAdmin()) {
                             <mat-slide-toggle
                                 formControlName="createdByExclude"
                                 class="exclude-toggler"
                                 [matTooltip]="'search.extended.exclude' | translate"
-                                [matTooltipDisabled]="!showSlideToggleTooltip"
+                                [matTooltipDisabled]="!showSlideToggleTooltip()"
                             >
                                 {{ 'search.extended.exclude' | translate }}
                             </mat-slide-toggle>
                         }
                     </div>
                 }
-                @if (isWriter) {
+                @if (isWriter()) {
                     <div class="search-toggle">
                         <div class="search-control search-checkbox">
                             <!-- Erstellt von (als Checkbox "nur meine") -->
@@ -222,15 +222,15 @@
                             formControlName="createdByPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
                     </div>
                 }
-                @if (isAdmin || isSuperUser) {
+                @if (isAdmin() || isSuperUser()) {
                     <div class="search-toggle">
-                        @if (modifiedByUserAccounts$ | async; as modifiedByUserAccounts) {
+                        @if (modifiedByUserAccounts$() | async; as modifiedByUserAccounts) {
                             <mat-form-field class="search-control">
                                 <!-- Geändert von -->
                                 <mat-label>{{ 'field.modifiedBy' | translate }}</mat-label>
@@ -248,23 +248,23 @@
                             formControlName="modifiedByPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
-                        @if (isAdmin) {
+                        @if (isAdmin()) {
                             <mat-slide-toggle
                                 formControlName="modifiedByExclude"
                                 class="exclude-toggler"
                                 [matTooltip]="'search.extended.exclude' | translate"
-                                [matTooltipDisabled]="!showSlideToggleTooltip"
+                                [matTooltipDisabled]="!showSlideToggleTooltip()"
                             >
                                 {{ 'search.extended.exclude' | translate }}
                             </mat-slide-toggle>
                         }
                     </div>
                 }
-                @if (isWriter) {
+                @if (isWriter()) {
                     <div class="search-toggle">
                         <div class="search-control search-checkbox">
                             <!-- Geändert von (als Checkbox "nur meine") -->
@@ -276,13 +276,13 @@
                             formControlName="modifiedByPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
                     </div>
                 }
-                @if (isAdmin || isSuperReader) {
+                @if (isAdmin() || isSuperReader()) {
                     <div class="search-toggle">
                         <mat-form-field class="search-control">
                             <!-- Zeitraum von - bis -->
@@ -293,7 +293,7 @@
                             </mat-date-range-input>
                             <mat-datepicker-toggle matSuffix [for]="picker" />
                             <mat-date-range-picker #picker />
-                            @for (error of form!.controls.modifiedFrom.errors || form!.controls.modifiedTo.errors | keyvalue; track error.key) {
+                            @for (error of searchForm!.controls.modifiedFrom?.errors || searchForm!.controls.modifiedTo?.errors | keyvalue; track error.key) {
                                 <mat-error>
                                     {{ 'i18n.validation.' + error.key | translate: error.value }}
                                 </mat-error>
@@ -303,16 +303,16 @@
                             formControlName="modifiedPeriodPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
-                        @if (isAdmin) {
+                        @if (isAdmin()) {
                             <mat-slide-toggle
                                 formControlName="modifiedPeriodExclude"
                                 class="exclude-toggler"
                                 [matTooltip]="'search.extended.exclude' | translate"
-                                [matTooltipDisabled]="!showSlideToggleTooltip"
+                                [matTooltipDisabled]="!showSlideToggleTooltip()"
                             >
                                 {{ 'search.extended.exclude' | translate }}
                             </mat-slide-toggle>
@@ -320,10 +320,10 @@
                     </div>
                 }
 
-                @if (isSuperUser || isAdmin) {
+                @if (isSuperUser() || isAdmin()) {
                     <div class="search-control">
                         <!-- Verwandte Sammlungen -->
-                        @if (relatedCollectionChips) {
+                        @if (relatedCollectionChips(); as relatedCollectionChips) {
                             <td-chiplist-autocomplete formControlName="relatedCollections" [chips]="relatedCollectionChips" class="search-control">
                                 <mat-label>{{ 'search.extended.relatedCollections' | translate }}</mat-label>
                             </td-chiplist-autocomplete>
@@ -334,7 +334,7 @@
                         <mat-form-field class="search-control">
                             <mat-label>{{ 'search.extended.reliability' | translate }}</mat-label>
                             <mat-select multiple formControlName="reliability">
-                                @for (option of reliabilities; track option.id) {
+                                @for (option of reliabilities(); track option.id) {
                                     <mat-option [value]="option.id">{{ option.id + 1 }} - {{ option.name }}</mat-option>
                                 }
                             </mat-select>
@@ -343,14 +343,14 @@
                             formControlName="reliabilityPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
                     </div>
                 }
 
-                @if (isAdmin) {
+                @if (isAdmin()) {
                     <div class="search-toggle">
                         <!-- Gelöscht -->
                         <div class="search-control search-checkbox">
@@ -362,13 +362,13 @@
                             formControlName="deletedPriority"
                             class="priority-toggler"
                             [matTooltip]="'search.extended.priority' | translate"
-                            [matTooltipDisabled]="!showSlideToggleTooltip"
+                            [matTooltipDisabled]="!showSlideToggleTooltip()"
                         >
                             {{ 'search.extended.priority' | translate }}
                         </mat-slide-toggle>
                     </div>
                 }
-                @if (isAdmin || isWriter || isSuperUser) {
+                @if (isAdmin() || isWriter() || isSuperUser()) {
                     <div class="search-toggle">
                         <!-- Einträge mit fehlender Quellenangabe -->
                         <div class="search-control search-checkbox">
@@ -428,7 +428,7 @@
                         {{ 'field.country' | translate }}
                     </mat-checkbox>
                     <!-- Kommentar -->
-                    @if (isAdmin || isSuperUser || isWriter || isSuperReader) {
+                    @if (isAdmin() || isSuperUser() || isWriter() || isSuperReader()) {
                         <mat-checkbox formControlName="comment">
                             {{ 'field.comment' | translate }}
                         </mat-checkbox>

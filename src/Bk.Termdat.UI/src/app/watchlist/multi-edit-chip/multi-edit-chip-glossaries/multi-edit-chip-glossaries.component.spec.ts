@@ -17,24 +17,24 @@ describe('MultiEditChipGlossariesComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const entryServiceMock = {
-        updateMultipleGlossaries: jest.fn(),
+        updateMultipleGlossaries: vi.fn(),
     };
     const glossaryServiceMock = {
-        getModificationGlossaries: jest.fn(),
+        getModificationGlossaries: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
-        warning: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -60,7 +60,7 @@ describe('MultiEditChipGlossariesComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {

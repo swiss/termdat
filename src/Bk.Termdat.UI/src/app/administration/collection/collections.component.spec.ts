@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -9,8 +10,8 @@ import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {CollectionDetail} from 'api/CollectionDetail';
 import {MockComponent, MockDirective, MockModule, MockPipe} from 'ng-mocks';
 import {of, Subject, throwError} from 'rxjs';
@@ -28,36 +29,37 @@ describe('CollectionsComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     let collections: CollectionDetail[] = [];
     const collectionServiceMock = {
-        getCollectionDetails: jest.fn(),
-        delete: jest.fn(),
-        restore: jest.fn(),
+        getCollectionDetails: vi.fn(),
+        delete: vi.fn(),
+        restore: vi.fn(),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -71,7 +73,6 @@ describe('CollectionsComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 CollectionsComponent,
                 MockPipe(HyperlinkPipe),
@@ -79,6 +80,7 @@ describe('CollectionsComponent', () => {
                 MockComponent(ColumnsMenuComponent),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: CollectionService, useValue: collectionServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
@@ -138,7 +140,7 @@ describe('CollectionsComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -340,19 +342,27 @@ describe('CollectionsComponent', () => {
         expect(collectionServiceMock.delete).toHaveBeenCalledTimes(0);
     });
 
-    it('can restore collection', () => {
-        const restoreCollection = {id: 10} as CollectionDetail;
+    it('can restore collection', async () => {
+        const restoreCollection = {...collections[0], deleted: true};
+        component.dataSource.data = [restoreCollection, ...collections.slice(1)];
+        await fixture.whenStable();
+        const firstRow = () => fixture.nativeElement.querySelector('tr.mat-mdc-row') as HTMLElement;
+        expect(firstRow().classList).toContain('deleted');
+
         component.restore(restoreCollection);
 
         expect(collectionServiceMock.restore).toHaveBeenCalledTimes(1);
-        expect(collectionServiceMock.restore).toHaveBeenCalledWith(10);
+        expect(collectionServiceMock.restore).toHaveBeenCalledWith(restoreCollection.id);
         expect(extendedSearchFiltersServiceMock.clear).toHaveBeenCalledTimes(1);
         expect(notificationServiceMock.success).toHaveBeenCalledTimes(1);
         expect(notificationServiceMock.success).toHaveBeenCalledWith({
             title: 'collection.restore.successTitle',
             message: 'collection.restore.successMessage',
         });
-        expect(restoreCollection.id).toEqual(10);
-        expect(restoreCollection.deleted).toEqual(false);
+        expect(component.dataSource.data[0]).toEqual({...restoreCollection, deleted: false});
+        expect(component.dataSource.data.slice(1)).toEqual(collections.slice(1));
+
+        await fixture.whenStable();
+        expect(firstRow().classList).not.toContain('deleted');
     });
 });

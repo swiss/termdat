@@ -14,7 +14,7 @@ describe('EntryTemplateCreateDialogComponent', () => {
     let formBuilder: FormBuilder;
 
     const dialogRefMock = {
-        close: jest.fn(),
+        close: vi.fn(),
     };
 
     beforeEach(async () => {

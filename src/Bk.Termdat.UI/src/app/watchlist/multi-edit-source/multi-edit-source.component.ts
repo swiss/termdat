@@ -1,16 +1,6 @@
 import {Location} from '@angular/common';
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {
-    AbstractControl,
-    FormGroup,
-    ReactiveFormsModule,
-    UntypedFormBuilder,
-    UntypedFormControl,
-    UntypedFormGroup,
-    ValidationErrors,
-    ValidatorFn,
-    Validators,
-} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal} from '@angular/core';
+import {AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
@@ -25,14 +15,32 @@ import {LanguageSummary} from 'api/LanguageSummary';
 import {Subject, takeUntil, tap} from 'rxjs';
 import {MultiEditAction} from '../../../api/MultiEditAction';
 import {EntryService} from '../../entry/entry.service';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
 import {WatchlistService} from '../watchlist.service';
 
+export type MultiEditSourceFieldsForm = FormGroup<{
+    definitionSource: FormControl<boolean | null>;
+    noteSource: FormControl<boolean | null>;
+    contextSource: FormControl<boolean | null>;
+    abbreviationSource: FormControl<boolean | null>;
+    terminusSource: FormControl<boolean | null>;
+    nameSource: FormControl<boolean | null>;
+    metadataSource: FormControl<boolean | null>;
+    phraseologySource: FormControl<boolean | null>;
+}>;
+
+export type MultiEditSourceForm = FormGroup<{
+    language: FormControl<number[] | null>;
+    sources: MultiEditSourceFieldsForm;
+    source: FormControl<string | null>;
+}>;
+
 @Component({
     selector: 'td-multi-edit-source',
     imports: [
+        ControlErrorKeyPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,
@@ -50,20 +58,21 @@ import {WatchlistService} from '../watchlist.service';
         ObUnsavedChangesDirective,
     ],
     templateUrl: './multi-edit-source.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './multi-edit-source.component.scss',
 })
 export class MultiEditSourceComponent implements OnInit, OnDestroy {
-    form: UntypedFormGroup;
-    languageControl: AbstractControl;
-    languageOptions: LanguageSummary[] = [];
-    languageOptionValues: number[] = [];
+    readonly form: MultiEditSourceForm;
+    readonly languageControl: FormControl<number[] | null>;
+    readonly languageOptions = signal<LanguageSummary[]>([]);
+    readonly languageOptionValues = computed(() => this.languageOptions().map(languageOption => languageOption.id));
     languageOptionDefaultValues: number[] = [];
     ids: number[] = [];
 
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly languageService: LanguageService,
         private readonly watchlistService: WatchlistService,
         private readonly location: Location,
@@ -71,11 +80,10 @@ export class MultiEditSourceComponent implements OnInit, OnDestroy {
         private readonly translateService: TranslateService,
         private readonly notificationService: ObNotificationService,
         private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly entryService: EntryService,
-        public readonly errorService: ErrorService
+        private readonly entryService: EntryService
     ) {
         this.form = this.formBuilder.group({
-            language: new UntypedFormControl(null, {validators: [Validators.required]}),
+            language: new FormControl<number[] | null>(null, {validators: [Validators.required]}),
             sources: this.formBuilder.group(
                 {
                     definitionSource: [false],
@@ -89,7 +97,7 @@ export class MultiEditSourceComponent implements OnInit, OnDestroy {
                 },
                 {validators: [atLeastOneCheckedValidator()]}
             ),
-            source: new UntypedFormControl('', {validators: [Validators.required]}),
+            source: new FormControl<string | null>('', {validators: [Validators.required]}),
         });
         this.languageControl = this.form.controls.language;
     }
@@ -104,9 +112,8 @@ export class MultiEditSourceComponent implements OnInit, OnDestroy {
         this.languageService.languageSummaries$
             .pipe(
                 tap(languageOptions => {
-                    this.languageOptions = languageOptions;
-                    this.languageOptionValues = this.languageOptions.map(lo => lo.id);
-                    this.languageOptionDefaultValues = this.languageOptions
+                    this.languageOptions.set(languageOptions);
+                    this.languageOptionDefaultValues = languageOptions
                         .filter(l => ['DE', 'FR', 'IT', 'EN', 'RM'].includes(l.isoCode.toUpperCase()))
                         .map(lo => lo.id);
                     this.form.controls.language.setValue(this.languageOptionDefaultValues);
@@ -161,15 +168,16 @@ export class MultiEditSourceComponent implements OnInit, OnDestroy {
 
     getFormEntry(action: MultiEditAction): EntrySourceUpdate {
         const formValues = this.form.getRawValue();
-        const sourcesGroup = this.form.get('sources')?.value;
+        const selectedSources = Object.entries(this.form.controls.sources.value)
+            .filter(([, checked]) => checked)
+            .map(([key]) => key);
 
-        const selectedSources: string[] = Object.keys(sourcesGroup).filter(key => sourcesGroup[key]);
-
+        // callUpdate only calls this for a valid form, so the required controls are set.
         return {
             ids: this.ids,
-            updateValue: formValues.source,
+            updateValue: formValues.source ?? '',
             targetFields: selectedSources,
-            languageIds: formValues.language,
+            languageIds: formValues.language ?? [],
             action,
         };
     }

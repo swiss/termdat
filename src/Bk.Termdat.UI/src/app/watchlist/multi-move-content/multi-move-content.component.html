@@ -17,14 +17,14 @@
         <mat-form-field>
             <mat-label>{{ 'search.criteria.language' | translate }}</mat-label>
             <mat-select multiple formControlName="language">
-                <td-select-all [selectControl]="languageControl" [values]="languageOptionValues">{{ 'common.selectAllOrNone' | translate }}</td-select-all>
-                @for (language of languageOptions; track language.id) {
+                <td-select-all [selectControl]="languageControl" [values]="languageOptionValues()">{{ 'common.selectAllOrNone' | translate }}</td-select-all>
+                @for (language of languageOptions(); track language.id) {
                     <mat-option [value]="language.id">{{ language.name }}</mat-option>
                 }
             </mat-select>
             @if (form.controls.language.invalid) {
                 <mat-error>
-                    {{ errorService.getControlError(form.controls.language.errors, 'search.criteria.language' | translate, 'entry.error') }}
+                    {{ form.controls.language.errors | controlErrorKey: 'entry.error' | translate: {field: ('search.criteria.language' | translate)} }}
                 </mat-error>
             }
         </mat-form-field>
@@ -42,7 +42,11 @@
             </mat-select>
             @if (form.controls.sourceField.invalid) {
                 <mat-error>
-                    {{ errorService.getControlError(form.controls.sourceField.errors, 'watchlist.moveContent.sourceField' | translate, 'entry.error') }}
+                    {{
+                        form.controls.sourceField.errors
+                            | controlErrorKey: 'entry.error'
+                            | translate: {field: ('watchlist.moveContent.sourceField' | translate)}
+                    }}
                 </mat-error>
             }
         </mat-form-field>
@@ -61,7 +65,9 @@
             @if (form.controls.destinationField.invalid) {
                 <mat-error>
                     {{
-                        errorService.getControlError(form.controls.destinationField.errors, 'watchlist.moveContent.destinationField' | translate, 'entry.error')
+                        form.controls.destinationField.errors
+                            | controlErrorKey: 'entry.error'
+                            | translate: {field: ('watchlist.moveContent.destinationField' | translate)}
                     }}
                 </mat-error>
             }

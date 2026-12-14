@@ -1,4 +1,4 @@
-import {HttpClient, provideHttpClient, withInterceptors} from '@angular/common/http';
+import {HttpClient, provideHttpClient, withInterceptors, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {Router} from '@angular/router';
@@ -9,14 +9,18 @@ describe('AuthErrorInterceptor', () => {
     let httpTestingController: HttpTestingController;
 
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
         url: '/watchlist',
     };
 
     beforeEach(() => {
         routerMock.url = '/watchlist';
         TestBed.configureTestingModule({
-            providers: [provideHttpClient(withInterceptors([authErrorInterceptor])), provideHttpClientTesting(), {provide: Router, useValue: routerMock}],
+            providers: [
+                provideHttpClient(withXhr(), withInterceptors([authErrorInterceptor])),
+                provideHttpClientTesting(),
+                {provide: Router, useValue: routerMock},
+            ],
         });
 
         httpClient = TestBed.inject(HttpClient);
@@ -25,7 +29,7 @@ describe('AuthErrorInterceptor', () => {
 
     afterEach(() => {
         httpTestingController.verify();
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('redirects to unauthorized for 401 API errors on protected routes', () => {

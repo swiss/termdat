@@ -1,7 +1,6 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {TranslatePipe} from '@ngx-translate/core';
-import {Subject} from 'rxjs';
-import {takeUntil} from 'rxjs/operators';
 import {ConfigsService} from '../../config.service';
 import {AuthService} from '../auth.service';
 
@@ -9,30 +8,14 @@ import {AuthService} from '../auth.service';
     selector: 'td-unauthorized',
     templateUrl: './unauthorized.component.html',
     styleUrls: ['./unauthorized.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [TranslatePipe],
 })
-export class UnauthorizedComponent implements OnInit, OnDestroy {
-    showRequestAccessLink = false;
-    requestAccessLink = '';
+export class UnauthorizedComponent {
+    private readonly authService = inject(AuthService);
+    private readonly configService = inject(ConfigsService);
 
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly authService: AuthService,
-        private readonly configService: ConfigsService
-    ) {}
-
-    ngOnInit(): void {
-        this.authService.roles$.pipe(takeUntil(this.unsubscribe)).subscribe(roles => {
-            if (!roles.length) {
-                this.showRequestAccessLink = true;
-                this.requestAccessLink = this.configService.frontendConfig.requestAccessLink + encodeURIComponent(this.configService.frontendConfig.appUrl);
-            }
-        });
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
+    private readonly roles = toSignal(this.authService.roles$);
+    readonly showRequestAccessLink = computed(() => this.roles()?.length === 0);
+    readonly requestAccessLink = this.configService.frontendConfig.requestAccessLink + encodeURIComponent(this.configService.frontendConfig.appUrl);
 }

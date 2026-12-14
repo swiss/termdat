@@ -1,5 +1,6 @@
 import {AsyncPipe} from '@angular/common';
-import {Component, Inject, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Inject, OnInit, Signal, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatAnchor, MatIconButton} from '@angular/material/button';
 import {DateAdapter} from '@angular/material/core';
 import {MatIcon} from '@angular/material/icon';
@@ -13,16 +14,18 @@ import {
     ObHttpApiInterceptorConfig,
     ObHttpApiInterceptorEvents,
     ObINavigationLink,
+    ObMasterLayoutComponent,
     ObMasterLayoutConfig,
-    ObMasterLayoutModule,
     ObNotificationConfig,
     ObNotificationService,
+    ObOutlineDirective,
 } from '@oblique/oblique';
-import {Observable, Subject, zip} from 'rxjs';
-import {map, takeUntil} from 'rxjs/operators';
+import {Observable, zip} from 'rxjs';
+import {map} from 'rxjs/operators';
 import {AuthService} from './auth/auth.service';
 import {ConfigsService, FrontendConfig} from './config.service';
 import {InformationService} from './information.service';
+import {currentLang} from './shared/current-lang';
 import {EasterEggService} from './shared/easter-egg-dialog/easter-egg.service';
 import {WINDOW} from './shared/injection.tokens';
 import {LanguageService} from './shared/language.service';
@@ -36,9 +39,11 @@ interface I18nLinks {
     selector: 'td-app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatTooltip,
-        ObMasterLayoutModule,
+        ObMasterLayoutComponent,
+        ObOutlineDirective,
         TranslatePipe,
         AsyncPipe,
         RouterLink,
@@ -50,19 +55,20 @@ interface I18nLinks {
         MatAnchor,
     ],
 })
-export class AppComponent implements OnInit, OnDestroy {
-    navigation: ObINavigationLink[] = [
+export class AppComponent implements OnInit {
+    readonly navigation = signal<ObINavigationLink[]>([
         {
             url: 'search',
             label: 'navigation.search',
             id: 'search',
             isExternal: false,
         },
-    ];
-    currentLanguage = 'de';
+    ]);
+    readonly currentLanguage: Signal<string>;
     currentYear = new Date().getFullYear();
 
-    isAuthenticated = false;
+    readonly isAuthenticated = signal(false);
+    readonly applicationVersion: Signal<string | undefined>;
     userName$: Observable<string>;
 
     readonly helpLinks: I18nLinks = {
@@ -163,8 +169,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
     private readonly frontendConfig: FrontendConfig;
 
-    private readonly unsubscribe = new Subject<void>();
-
     constructor(
         public readonly unsavedChangesService: UnsavedChangesService,
         private readonly languageService: LanguageService,
@@ -184,14 +188,17 @@ export class AppComponent implements OnInit, OnDestroy {
         dateAdapter: DateAdapter<Date>,
         readonly configService: ConfigsService
     ) {
-        dateAdapter.setLocale(`${translateService.getCurrentLang()}`);
+        this.applicationVersion = informationService.applicationVersion;
+        // Oblique sets the language during app initialization, before this subscription: start from the current language.
+        this.currentLanguage = toSignal(translateService.onLangChange.pipe(map(event => event.lang)), {initialValue: currentLang(translateService)});
+        dateAdapter.setLocale(currentLang(translateService));
 
         translateService.onLangChange.subscribe(data => {
             dateAdapter.setLocale(`${data.lang}`);
         });
 
         httpApiInterceptorEvents.sessionExpired.subscribe(async () => {
-            if (this.isAuthenticated) {
+            if (this.isAuthenticated()) {
                 await router.navigate(['/unauthorized']);
             }
         });
@@ -226,20 +233,9 @@ export class AppComponent implements OnInit, OnDestroy {
                 isExternal: true,
             });
         }
-
-        this.translateService.onLangChange
-            .pipe(
-                takeUntil(this.unsubscribe),
-                map(item => item.lang)
-            )
-            .subscribe(language => {
-                this.currentLanguage = language;
-            });
     }
 
     ngOnInit(): void {
-        this.informationService.loadApplicationVersion();
-
         if (this.frontendConfig.analytics.enabled) {
             this.loadMatomoTagManager(this.frontendConfig.analytics.containerUrl);
         }
@@ -260,41 +256,32 @@ export class AppComponent implements OnInit, OnDestroy {
         this.authService.checkAuth().subscribe();
 
         zip(this.authService.isAdmin$, this.authService.isAuthenticated$, this.authService.roles$).subscribe(([isAdmin, isAuthenticated, roles]) => {
-            this.isAuthenticated = isAuthenticated;
+            this.isAuthenticated.set(isAuthenticated);
             if (isAuthenticated && !roles.length) {
                 this.window.setTimeout(async () => {
                     await this.router.navigate(['/unauthorized']);
                 }, 50);
                 return;
             }
-            if (isAuthenticated && !this.navigation.some(nav => this.authenticatedNavigationItems.some(authnav => authnav.id === nav.id))) {
-                this.navigation.push(...this.authenticatedNavigationItems);
-            }
-            if (isAdmin && !this.navigation.some(nav => this.adminNavigationItems.some(authnav => authnav.id === nav.id))) {
-                this.navigation.push(...this.adminNavigationItems);
-            }
-            if (isAdmin && !this.navigation.some(nav => this.statisticNavigationItems.some(authnav => authnav.id === nav.id))) {
-                this.navigation.push(...this.statisticNavigationItems);
-            }
-            if (isAdmin && !this.navigation.some(nav => this.importNavigationItems.some(authnav => authnav.id === nav.id))) {
-                this.navigation.push(...this.importNavigationItems);
-            }
-            if (isAdmin && !this.navigation.some(nav => this.duplicateCheckNavigationItems.some(authnav => authnav.id === nav.id))) {
-                this.navigation.push(...this.duplicateCheckNavigationItems);
-            }
 
-            // This is needed otherwise the change is not picked up
-            this.navigation = [...this.navigation];
+            // The master layout only sees a new array, never an array changed in place.
+            const navigation = [...this.navigation()];
+            const addMissing = (items: ObINavigationLink[]) => {
+                if (!navigation.some(nav => items.some(item => item.id === nav.id))) {
+                    navigation.push(...items);
+                }
+            };
+            if (isAuthenticated) {
+                addMissing(this.authenticatedNavigationItems);
+            }
+            if (isAdmin) {
+                addMissing(this.adminNavigationItems);
+                addMissing(this.statisticNavigationItems);
+                addMissing(this.importNavigationItems);
+                addMissing(this.duplicateCheckNavigationItems);
+            }
+            this.navigation.set(navigation);
         });
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
-
-    applicationVersion(): string | undefined {
-        return this.informationService.applicationVersion;
     }
 
     login() {
@@ -306,7 +293,7 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     showHelp(): void {
-        this.window.open(this.helpLinks[this.currentLanguage], '_blank');
+        this.window.open(this.helpLinks[this.currentLanguage()], '_blank');
     }
 
     // Loads the container like the Matomo Tag Manager snippet, without an inline script the CSP would block.

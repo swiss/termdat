@@ -1,8 +1,8 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
-import {MatButtonModule} from '@angular/material/button';
+import {MatButton, MatButtonModule} from '@angular/material/button';
 import {By} from '@angular/platform-browser';
-import {ActivatedRoute, convertToParamMap, Router, RouterModule} from '@angular/router';
+import {ActivatedRoute, convertToParamMap, Router, RouterLink, RouterModule} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObAlertComponent, ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
@@ -10,7 +10,7 @@ import {EntryModificationDetail} from 'api/EntryModificationDetail';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {of, Subject} from 'rxjs';
+import {firstValueFrom, of, Subject, throwError} from 'rxjs';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
@@ -22,26 +22,26 @@ describe('EntryTemplateUpdateComponent', () => {
     let fixture: ComponentFixture<EntryTemplateUpdateComponent>;
 
     const notificationServiceMock = {
-        error: jest.fn(),
-        success: jest.fn(),
-        warning: jest.fn(),
+        error: vi.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const unsavedChangesServiceMock = {
-        watch: jest.fn(),
-        unwatch: jest.fn(),
-        createDeactivateConfirmDialog: jest.fn(),
+        watch: vi.fn(),
+        unwatch: vi.fn(),
+        createDeactivateConfirmDialog: vi.fn(),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     let entry: EntryModificationDetail;
     const paramMapSubject = new Subject();
     const activatedRouteMock = {
         paramMap: paramMapSubject.asObservable(),
-        snapshot: {},
+        queryParams: of({s: 'Bund'}),
     };
 
     const langChangeSubject = new Subject();
@@ -49,16 +49,16 @@ describe('EntryTemplateUpdateComponent', () => {
         onLangChange: langChangeSubject.asObservable(),
     };
     const formComponent = {
-        getFormEntry: jest.fn(),
+        getFormEntry: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        getCurrentNavigation: jest.fn(),
-        currentNavigation: jest.fn(() => ({extras: {queryParams: {}}})),
+        navigate: vi.fn(),
+        getCurrentNavigation: vi.fn(),
+        currentNavigation: vi.fn(() => ({extras: {queryParams: {}}})),
     };
     const entryTemplateServiceMock = {
-        getTemplateById: jest.fn(),
-        update: jest.fn(),
+        getTemplateById: vi.fn(),
+        update: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -121,16 +121,24 @@ describe('EntryTemplateUpdateComponent', () => {
         component = fixture.componentInstance;
 
         fixture.detectChanges();
-        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
         paramMapSubject.next(convertToParamMap({id: '42'}));
+        // Render the loaded entry first, so the view query does not replace the fake form component afterwards.
+        await fixture.whenStable();
+        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should watch for unsaved changes', () => {
         expect(unsavedChangesServiceMock.watch).toHaveBeenCalledWith('entry-template-update', component, component.form);
+    });
+
+    it('should keep the query params on the close link', () => {
+        const closeLink = fixture.debugElement.query(By.directive(RouterLink)).injector.get(RouterLink);
+
+        expect(closeLink.queryParams).toEqual({s: 'Bund'});
     });
 
     it('should stop watch for unsaved changes on destroy', () => {
@@ -149,11 +157,9 @@ describe('EntryTemplateUpdateComponent', () => {
         expect(component.canUnload()).toEqual(false);
     });
 
-    it('returns true on canDeactivate when no change has been made', done => {
-        component.canDeactivate().subscribe(canDeactivate => {
-            expect(canDeactivate).toEqual(true);
-            done();
-        });
+    it('returns true on canDeactivate when no change has been made', async () => {
+        const canDeactivate = await firstValueFrom(component.canDeactivate());
+        expect(canDeactivate).toEqual(true);
     });
 
     it('should create component', () => {
@@ -182,7 +188,7 @@ describe('EntryTemplateUpdateComponent', () => {
 
     it('loads template on init and when id changes', () => {
         const expectedEntry = {...entry, id: 42, concurrencyToken: undefined, lenochClassifications: []};
-        expect(component.entry).toEqual(expectedEntry);
+        expect(component.entry()).toEqual(expectedEntry);
         expect(entryTemplateServiceMock.getTemplateById).toHaveBeenCalledTimes(1);
         expect(entryTemplateServiceMock.getTemplateById).toHaveBeenCalledWith(42);
 
@@ -196,6 +202,7 @@ describe('EntryTemplateUpdateComponent', () => {
 
         expect(component.form.dirty).toBeFalsy();
         let saveButton = fixture.debugElement.query(By.css('.buttons-bar > button'));
+        expect(saveButton.injector.get(MatButton).disabled).toBe(true);
         expect(saveButton).toBeTruthy();
         expect(component.form.pristine).toEqual(true);
 
@@ -204,7 +211,16 @@ describe('EntryTemplateUpdateComponent', () => {
         await fixture.whenStable();
 
         saveButton = fixture.debugElement.query(By.css('.buttons-bar > button'));
+        expect(saveButton.injector.get(MatButton).disabled).toBe(false);
         expect(component.form.pristine).toEqual(false);
         expect(saveButton).toBeTruthy();
+    });
+
+    it('should keep the loaded template when loading another template fails', () => {
+        entryTemplateServiceMock.getTemplateById.mockReturnValue(throwError(() => new Error('load failed')));
+
+        paramMapSubject.next(convertToParamMap({id: 666}));
+
+        expect(component.entry()).toEqual({...entry, id: 42, concurrencyToken: undefined, lenochClassifications: []});
     });
 });

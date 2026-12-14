@@ -13,11 +13,11 @@ describe('EntryLockedService', () => {
         createRenderer: (_: any) => rendererMock,
     };
     const rendererMock = {
-        listen: jest.fn(),
+        listen: vi.fn(),
     };
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     beforeEach(() => {
@@ -36,7 +36,7 @@ describe('EntryLockedService', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         register = [];
     });
 
@@ -49,8 +49,8 @@ describe('EntryLockedService', () => {
         expect(beforeunloadHandler[0]).toEqual('window:beforeunload');
 
         const fakeComponent = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
 
         service.watch('fake', fakeComponent);
@@ -67,8 +67,8 @@ describe('EntryLockedService', () => {
         expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
 
         service.watch('fake', fakeComponent);
@@ -87,13 +87,13 @@ describe('EntryLockedService', () => {
         expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent1 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent1.canLockedUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent2.canLockedUnload.mockReturnValue(false);
         service.watch('fake1', fakeComponent1);
@@ -121,13 +121,13 @@ describe('EntryLockedService', () => {
         expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent1 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent1.canLockedUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent2.canLockedUnload.mockReturnValue(true);
         service.watch('fake1', fakeComponent1);
@@ -156,13 +156,13 @@ describe('EntryLockedService', () => {
 
     it('should not call canUnload on unwatched components', () => {
         const fakeComponent1 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent1.canLockedUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent2.canLockedUnload.mockReturnValue(true);
         service.watch('fake1', fakeComponent1);
@@ -189,13 +189,13 @@ describe('EntryLockedService', () => {
 
     it('should check for locked entries', () => {
         const fakeComponent1 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent1.canLockedUnload.mockReturnValue(true);
         const fakeComponent2 = {
-            canLockedUnload: jest.fn(),
-            canLockedDeactivate: jest.fn(),
+            canLockedUnload: vi.fn(),
+            canLockedDeactivate: vi.fn(),
         };
         fakeComponent2.canLockedUnload.mockReturnValue(false);
         service.watch('fake1', fakeComponent1);

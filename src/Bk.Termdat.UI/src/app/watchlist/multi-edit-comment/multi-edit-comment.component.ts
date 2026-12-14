@@ -1,6 +1,6 @@
 import {Location} from '@angular/common';
-import {Component, Input, OnInit} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormControl, UntypedFormGroup} from '@angular/forms';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -13,17 +13,20 @@ import {MultiEditAction} from 'api/MultiEditAction';
 import {EntryService} from '../../entry/entry.service';
 import {WatchlistService} from '../watchlist.service';
 
+export type MultiEditCommentForm = FormGroup<{comment: FormControl<string | null>}>;
+
 @Component({
     selector: 'td-multi-edit-comment',
     templateUrl: './multi-edit-comment.component.html',
     styleUrls: ['./multi-edit-comment.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatButton, ObButtonDirective, TranslatePipe, MatIcon, RouterLink],
 })
 export class MultiEditCommentComponent implements OnInit {
     @Input() titleTranslateKey!: string;
 
-    form = new UntypedFormGroup({
-        comment: new UntypedFormControl(),
+    readonly form: MultiEditCommentForm = new FormGroup({
+        comment: new FormControl<string | null>(null),
     });
 
     idsToModify: number[] = [];
@@ -58,11 +61,9 @@ export class MultiEditCommentComponent implements OnInit {
     }
 
     private callUpdate(action: MultiEditAction) {
-        const value: string = this.form.controls.comment.value;
-
         const update: EntryCommentUpdate = {
             ids: this.idsToModify,
-            comment: value,
+            comment: this.form.controls.comment.value,
             action,
         };
         this.entryService.updateMultipleComment(update).subscribe(

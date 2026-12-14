@@ -58,7 +58,7 @@
         <mat-form-field>
             <mat-label>{{ 'administration.collection.field.classification' | translate }}{{ form.value.activeApi ? ' *' : '' }}</mat-label>
             <mat-select formControlName="classificationId">
-                @for (option of classifications; track option.id) {
+                @for (option of classifications(); track option.id) {
                     <mat-option [value]="option.id">{{ option.name }}</mat-option>
                 }
             </mat-select>

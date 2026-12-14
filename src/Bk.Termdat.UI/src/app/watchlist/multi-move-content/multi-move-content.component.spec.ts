@@ -1,21 +1,21 @@
 import {Location} from '@angular/common';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
-import {BrowserModule} from '@angular/platform-browser';
+import {BrowserModule, By} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {LanguageSummary} from 'api/LanguageSummary';
 import {MockComponent, MockDirectives, MockModule} from 'ng-mocks';
 import {BehaviorSubject, of, Subject, throwError} from 'rxjs';
 import {EntryService} from '../../entry/entry.service';
-import {ErrorService} from '../../shared/error.service';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
 import {WatchlistService} from '../watchlist.service';
@@ -27,21 +27,18 @@ describe('MultiMoveContentComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        translate: vi.fn((key: string) => signal(key)),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const routerMock = {
-        navigate: jest.fn(),
-    };
-
-    const errorServiceMock = {
-        getControlError: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
     const languages: LanguageSummary[] = [
         {id: 1, isoCode: 'DE', name: 'German', sortIndex: 1, isUiLanguage: true},
@@ -57,21 +54,21 @@ describe('MultiMoveContentComponent', () => {
     };
 
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     const notificationServiceMock = {
-        success: jest.fn(),
-        warning: jest.fn(),
-        error: jest.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
     };
 
     const entryServiceMock = {
-        moveContent: jest.fn(),
+        moveContent: vi.fn(),
     };
 
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -79,7 +76,6 @@ describe('MultiMoveContentComponent', () => {
                 ReactiveFormsModule,
                 FormsModule,
                 BrowserModule,
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatFormFieldModule),
                 MockModule(MatInputModule),
@@ -99,7 +95,6 @@ describe('MultiMoveContentComponent', () => {
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
             ],
         }).compileComponents();
 
@@ -109,18 +104,10 @@ describe('MultiMoveContentComponent', () => {
         fixture.detectChanges();
         translateServiceMock.instant.mockImplementation(value => value);
         entryServiceMock.moveContent.mockReturnValue(of({dataWasChanged: true, lockInfos: [], nonAffectedEntryIds: [2, 3]}));
-        errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null, label: string, labelPrefix: string) => {
-            if (errors === null) {
-                return '';
-            }
-
-            const errorKeys = Object.keys(errors);
-            return `${labelPrefix}.${errorKeys[0]}`;
-        });
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -230,5 +217,14 @@ describe('MultiMoveContentComponent', () => {
         expect(notificationServiceMock.warning).toHaveBeenCalledWith('entry.notification.noChanges');
         expect(notificationServiceMock.success).toHaveBeenCalledTimes(0);
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(0);
+    });
+
+    it('should show the error of the source field', async () => {
+        component.form.controls.sourceField.setErrors({required: true});
+        component.form.controls.sourceField.markAsTouched();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
+        expect(translateServiceMock.translate).toHaveBeenCalledWith('entry.error.required', {field: 'watchlist.moveContent.sourceField'});
     });
 });

@@ -1,4 +1,4 @@
-﻿import {AbstractControl, UntypedFormGroup, ValidatorFn, Validators} from '@angular/forms';
+﻿import {AbstractControl, FormGroup, ValidatorFn, Validators} from '@angular/forms';
 import {atLeastOneValidator} from '../../../shared/at-least-one.validator';
 
 const ERROR_NAME = 'picture';
@@ -17,7 +17,7 @@ const CONTROLS = [
 const AT_LEAST_ONE_ERROR_NAME = 'atLeastOne';
 
 export function pictureValidator() {
-    return (group: UntypedFormGroup) => {
+    return (group: FormGroup<Record<string, AbstractControl>>) => {
         if (!group?.controls) {
             return null;
         }

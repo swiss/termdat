@@ -1,5 +1,5 @@
 import {NgClass} from '@angular/common';
-import {Component, Input, OnChanges} from '@angular/core';
+import {Component, Input, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {TranslatePipe} from '@ngx-translate/core';
 import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
@@ -13,6 +13,7 @@ import {ReferenceListComponent} from '../reference-list/reference-list.component
     selector: 'td-language-detail',
     templateUrl: './language-detail.component.html',
     styleUrls: ['./language-detail.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [NgClass, ReferenceListComponent, HyperlinkPipe, TranslatePipe, MatTooltipModule],
 })
 export class LanguageDetailComponent implements OnChanges {

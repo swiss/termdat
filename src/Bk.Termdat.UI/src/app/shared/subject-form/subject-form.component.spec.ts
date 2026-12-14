@@ -1,15 +1,18 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {By} from '@angular/platform-browser';
+import {TranslateService} from '@ngx-translate/core';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
 import {SubjectSummary} from '../../../api/SubjectSummary';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
+import {createSubjectForm, createSubjectFormArray, SubjectFormArray} from './subject-form';
 import {SubjectFormComponent} from './subject-form.component';
 
 describe('SubjectFormComponent', () => {
@@ -18,33 +21,26 @@ describe('SubjectFormComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        translate: vi.fn((key: string) => signal(key)),
+        getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
 
     const termdatClassificationServiceMock = {
-        getSubjects: jest.fn(),
+        getSubjects: vi.fn(),
     };
 
-    let formBuilder: FormBuilder;
-    let formArray: FormArray;
+    let formArray: SubjectFormArray;
 
     let subjects: SubjectSummary[];
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [
-                MockModule(MatTooltipModule),
-                MockModule(TranslateModule),
-                MockModule(MatIconModule),
-                ReactiveFormsModule,
-                SubjectFormComponent,
-                MockComponent(SubjectEntryComponent),
-            ],
+            imports: [MockModule(MatTooltipModule), MockModule(MatIconModule), ReactiveFormsModule, SubjectFormComponent, MockComponent(SubjectEntryComponent)],
             providers: [
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: TermdatClassificationService, useValue: termdatClassificationServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         }).compileComponents();
@@ -71,16 +67,17 @@ describe('SubjectFormComponent', () => {
 
         termdatClassificationServiceMock.getSubjects.mockReturnValue(of(subjects));
 
-        formBuilder = TestBed.inject(FormBuilder);
-        formArray = formBuilder.array([]);
+        formArray = createSubjectFormArray(false);
 
         fixture = TestBed.createComponent(SubjectFormComponent);
         component = fixture.componentInstance;
-        component.formArray = formArray;
+        fixture.componentRef.setInput('formArray', formArray);
 
         fixture.detectChanges();
         await fixture.whenStable();
     });
+
+    const renderedEntries = () => fixture.debugElement.queryAll(By.css('td-subject-entry'));
 
     it('should create', () => {
         expect(component).toBeTruthy();
@@ -88,7 +85,7 @@ describe('SubjectFormComponent', () => {
 
     describe('empty subjects', () => {
         it('should set new subject on empty init', () => {
-            component.entrySubjects = [];
+            expect(renderedEntries().length).toEqual(1);
             expect(component.formArray.length).toEqual(1);
             expect(component.formArray.dirty).toEqual(false);
             expect(component.formArray.touched).toEqual(false);
@@ -99,8 +96,8 @@ describe('SubjectFormComponent', () => {
         beforeEach(async () => {
             fixture = TestBed.createComponent(SubjectFormComponent);
             component = fixture.componentInstance;
-            component.formArray = formArray;
-            component.entrySubjects = subjects;
+            fixture.componentRef.setInput('formArray', formArray);
+            fixture.componentRef.setInput('entrySubjects', subjects);
 
             fixture.detectChanges();
             await fixture.whenStable();
@@ -108,6 +105,7 @@ describe('SubjectFormComponent', () => {
 
         it('should set subject on init', () => {
             expect(component.formArray.length).toEqual(2);
+            expect(renderedEntries().length).toEqual(2);
         });
 
         it('should remove subject', () => {
@@ -124,6 +122,25 @@ describe('SubjectFormComponent', () => {
             expect(component.formArray.length).toEqual(3);
             expect(component.formArray.dirty).toEqual(true);
             expect(component.formArray.touched).toEqual(true);
+        });
+
+        it('should render the rows when the parent changes the form array', async () => {
+            formArray.removeAt(0);
+            await fixture.whenStable();
+            expect(renderedEntries().length).toEqual(1);
+
+            formArray.clear();
+            await fixture.whenStable();
+            expect(renderedEntries().length).toEqual(0);
+        });
+
+        it('should render the rows of a new form array', async () => {
+            const newFormArray = createSubjectFormArray(false);
+            newFormArray.push(createSubjectForm(1, [], true));
+            fixture.componentRef.setInput('formArray', newFormArray);
+            await fixture.whenStable();
+
+            expect(renderedEntries().length).toEqual(1);
         });
     });
 });

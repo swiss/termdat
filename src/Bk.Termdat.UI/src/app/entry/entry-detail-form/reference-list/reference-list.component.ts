@@ -1,4 +1,4 @@
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {MatTooltip} from '@angular/material/tooltip';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
@@ -10,6 +10,7 @@ import {RenderReference} from './RenderReference';
     selector: 'td-reference-list',
     templateUrl: './reference-list.component.html',
     styleUrls: ['./reference-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatTooltip, RouterLink, TranslatePipe],
 })
 export class ReferenceListComponent {

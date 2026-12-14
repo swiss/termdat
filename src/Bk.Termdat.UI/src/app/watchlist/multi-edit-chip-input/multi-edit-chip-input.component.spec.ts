@@ -1,30 +1,25 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatInputModule} from '@angular/material/input';
+import {By} from '@angular/platform-browser';
 import {TranslatePipe} from '@ngx-translate/core';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
 import {MultiEditChipInputComponent} from './multi-edit-chip-input.component';
 
 describe('MultiEditChipInputComponent', () => {
     let component: MultiEditChipInputComponent;
     let fixture: ComponentFixture<MultiEditChipInputComponent>;
 
-    const errorServiceMock = {
-        getControlError: jest.fn(),
-    };
-
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            providers: [{provide: ErrorService, useValue: errorServiceMock}],
+            providers: [],
             imports: [
                 ReactiveFormsModule,
                 MockModule(MatInputModule),
                 MultiEditChipInputComponent,
                 MockComponent(ChiplistAutocompleteInputComponent),
-                MockPipe(TranslatePipe),
+                MockPipe(TranslatePipe, (key: string) => key),
             ],
         }).compileComponents();
     });
@@ -36,7 +31,7 @@ describe('MultiEditChipInputComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -44,8 +39,8 @@ describe('MultiEditChipInputComponent', () => {
     });
 
     it('should emit add', () => {
-        jest.spyOn(component.addEvent, 'emit');
-        component.form.controls.multiSelect.setValue([{value: 'test', displayText: 'test', deleted: false, tag: 'test'} as Chip]);
+        vi.spyOn(component.addEvent, 'emit');
+        component.form.controls.multiSelect.setValue([{value: 'test', displayText: 'test', deleted: false, tag: 'test'}]);
 
         component.add();
 
@@ -54,8 +49,8 @@ describe('MultiEditChipInputComponent', () => {
     });
 
     it('should emit set', () => {
-        jest.spyOn(component.setEvent, 'emit');
-        component.form.controls.multiSelect.setValue([{value: 'test2', displayText: 'test2', deleted: false, tag: 'test2'} as Chip]);
+        vi.spyOn(component.setEvent, 'emit');
+        component.form.controls.multiSelect.setValue([{value: 'test2', displayText: 'test2', deleted: false, tag: 'test2'}]);
 
         component.set();
 
@@ -64,12 +59,19 @@ describe('MultiEditChipInputComponent', () => {
     });
 
     it('should emit remove', () => {
-        jest.spyOn(component.removeEvent, 'emit');
-        component.form.controls.multiSelect.setValue([{value: 'test3', displayText: 'test3', deleted: false, tag: 'test3'} as Chip]);
+        vi.spyOn(component.removeEvent, 'emit');
+        component.form.controls.multiSelect.setValue([{value: 'test3', displayText: 'test3', deleted: false, tag: 'test3'}]);
 
         component.remove();
 
         expect(component.removeEvent.emit).toHaveBeenCalledTimes(1);
         expect(component.removeEvent.emit).toHaveBeenCalledWith();
+    });
+
+    it('should show the error of the chips', async () => {
+        component.form.controls.multiSelect.setErrors({required: true});
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
     });
 });

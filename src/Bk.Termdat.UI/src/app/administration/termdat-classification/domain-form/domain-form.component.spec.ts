@@ -6,6 +6,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {TranslatePipe} from '@ngx-translate/core';
 import {MockModule, MockPipe} from 'ng-mocks';
+import {firstValueFrom} from 'rxjs';
 import {skip} from 'rxjs/operators';
 import {TermdatClassificationDomainFormComponent} from './domain-form.component';
 
@@ -33,12 +34,13 @@ describe('TermdatClassificationDomainFormComponent', () => {
         fixture = TestBed.createComponent(TermdatClassificationDomainFormComponent);
         component = fixture.componentInstance;
         component.form = formBuilder.group({
-            id: {value: undefined, disabled: true},
-            descriptionDe: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionFr: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionEn: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionRm: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
-            descriptionIt: formBuilder.control('', [Validators.maxLength(1000), Validators.required]),
+            id: formBuilder.control<number | undefined>({value: undefined, disabled: true}),
+            subjectId: formBuilder.control<number | undefined>({value: undefined, disabled: true}),
+            descriptionDe: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionFr: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionEn: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionRm: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
+            descriptionIt: formBuilder.control<string | null>('', [Validators.maxLength(1000), Validators.required]),
         });
         component.descriptions = [
             {
@@ -99,7 +101,7 @@ describe('TermdatClassificationDomainFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -107,55 +109,63 @@ describe('TermdatClassificationDomainFormComponent', () => {
         expect(component.form).toBeDefined();
     });
 
-    it('should have all unique de-desctriptions sorted with empty value', done => {
-        component.filteredDescriptionsDe$.subscribe(values => {
-            expect(values).toEqual(['de_a', 'de_b', 'de_c']);
-            done();
-        });
+    it('should have all unique de-desctriptions sorted with empty value', async () => {
+        const values = await firstValueFrom(component.filteredDescriptionsDe$);
+
+        expect(values).toEqual(['de_a', 'de_b', 'de_c']);
     });
 
-    it('should filter de-descriptions', done => {
-        component.filteredDescriptionsDe$.pipe(skip(1)).subscribe(values => {
-            expect(values).toEqual(['de_a']);
-            done();
-        });
+    it('should filter de-descriptions', async () => {
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsDe$.pipe(skip(1)));
 
         component.form.controls.descriptionDe.patchValue('de_a');
+
+        const values = await valuesPromise;
+        expect(values).toEqual(['de_a']);
     });
 
-    it('should filter fr-descriptions', done => {
-        component.filteredDescriptionsFr$.pipe(skip(1)).subscribe(values => {
-            expect(values).toEqual(['fr_a', 'fr_b', 'fr_c']);
-            done();
-        });
+    it('should filter fr-descriptions', async () => {
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsFr$.pipe(skip(1)));
 
         component.form.controls.descriptionFr.patchValue('');
+
+        const values = await valuesPromise;
+        expect(values).toEqual(['fr_a', 'fr_b', 'fr_c']);
     });
 
-    it('should filter en-descriptions', done => {
-        component.filteredDescriptionsEn$.pipe(skip(1)).subscribe(values => {
-            expect(values).toEqual(['en_a']);
-            done();
-        });
+    it('should filter en-descriptions', async () => {
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsEn$.pipe(skip(1)));
 
         component.form.controls.descriptionEn.patchValue('en_a');
+
+        const values = await valuesPromise;
+        expect(values).toEqual(['en_a']);
     });
 
-    it('should filter rm-descriptions', done => {
-        component.filteredDescriptionsRm$.pipe(skip(1)).subscribe(values => {
-            expect(values).toEqual(['rm_a', 'rm_b', 'rm_c']);
-            done();
-        });
+    it('should filter rm-descriptions', async () => {
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsRm$.pipe(skip(1)));
 
         component.form.controls.descriptionRm.patchValue('rm_');
+
+        const values = await valuesPromise;
+        expect(values).toEqual(['rm_a', 'rm_b', 'rm_c']);
     });
 
-    it('should filter it-descriptions', done => {
-        component.filteredDescriptionsIt$.pipe(skip(1)).subscribe(values => {
-            expect(values).toEqual(['it_b']);
-            done();
-        });
+    it('should filter it-descriptions', async () => {
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsIt$.pipe(skip(1)));
 
         component.form.controls.descriptionIt.patchValue('it_b');
+
+        const values = await valuesPromise;
+        expect(values).toEqual(['it_b']);
+    });
+
+    it('should show all descriptions after a reset', async () => {
+        const valuesPromise = firstValueFrom(component.filteredDescriptionsDe$.pipe(skip(1)));
+
+        component.form.controls.descriptionDe.reset();
+
+        const values = await valuesPromise;
+        expect(values).toEqual(['de_a', 'de_b', 'de_c']);
     });
 });

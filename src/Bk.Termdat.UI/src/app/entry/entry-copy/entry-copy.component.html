@@ -1,16 +1,9 @@
 <div class="buttons-bar">
-    <button type="button" mat-button obButton="primary" (click)="save()" [disabled]="form.pristine">
+    <button type="button" mat-button obButton="primary" (click)="save()" [disabled]="pristine()">
         {{ 'common.save' | translate }}
     </button>
-    @if (originalId > 0) {
-        <button
-            mat-button
-            obButton="primary"
-            type="button"
-            tdFocusRemover
-            [routerLink]="['/search/entry', originalId]"
-            [queryParams]="activatedRoute.snapshot.queryParams"
-        >
+    @if (originalId() > 0) {
+        <button mat-button obButton="primary" type="button" tdFocusRemover [routerLink]="['/search/entry', originalId()]" [queryParams]="queryParams()">
             {{ 'common.close' | translate }}
         </button>
     }
@@ -22,7 +15,7 @@
 
 <div class="entry-copy">
     <h3>{{ 'entry.copy' | translate }}</h3>
-    @if (entry) {
+    @if (entry(); as entry) {
         <td-entry-form [form]="form" [formEntry]="entry" />
     }
 </div>

@@ -5,7 +5,7 @@ import {MatAutocompleteModule} from '@angular/material/autocomplete';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatChipsModule} from '@angular/material/chips';
-import {MatDatepickerModule} from '@angular/material/datepicker';
+import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
@@ -14,7 +14,7 @@ import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {By} from '@angular/platform-browser';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule} from '@oblique/oblique';
+import {ObInputClearModule, WINDOW as OB_WINDOW} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
 import {ClassificationSummary} from 'api/ClassificationSummary';
 import {CollectionSummary} from 'api/CollectionSummary';
@@ -33,6 +33,7 @@ import {Chip} from '../../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {SESSION_STORAGE, WINDOW} from '../../../shared/injection.tokens';
 import {Option} from '../../../shared/Option';
+import {TD_DATE_FORMATS, TdDateAdapter} from '../../../shared/td-date-adapter';
 import {ExtendedSearchFiltersService} from '../../extended-search-filters.service';
 import {SearchFormExtendedComponent} from './search-form-extended.component';
 
@@ -41,50 +42,50 @@ describe('SearchFormExtendedComponent', () => {
     let fixture: ComponentFixture<SearchFormExtendedComponent>;
 
     const extendedSearchFiltersServiceMock = {
-        getAdminInfos: jest.fn(),
-        getClassifications: jest.fn(),
-        getCollections: jest.fn(),
-        getOffices: jest.fn(),
-        getGlossaries: jest.fn(),
-        getUserAccounts: jest.fn(),
-        getStates: jest.fn(),
-        getCommentStatusOptions: jest.fn(),
-        getSubjects: jest.fn(),
+        getAdminInfos: vi.fn(),
+        getClassifications: vi.fn(),
+        getCollections: vi.fn(),
+        getOffices: vi.fn(),
+        getGlossaries: vi.fn(),
+        getUserAccounts: vi.fn(),
+        getStates: vi.fn(),
+        getCommentStatusOptions: vi.fn(),
+        getSubjects: vi.fn(),
         resetExtendedSearch$: new Subject(),
         reloadExtendedSearchData$: new Subject(),
         cleared$: new Subject(),
     };
 
     const entryServiceMock = {
-        getReliabilities: jest.fn(),
+        getReliabilities: vi.fn(),
     };
 
     const windowMock = {
-        setTimeout: jest.fn().mockImplementation(fn => fn()),
-        matchMedia: jest.fn().mockImplementation(() => ({
+        setTimeout: vi.fn().mockImplementation(fn => fn()),
+        matchMedia: vi.fn().mockImplementation(() => ({
             matches: false,
             media: '',
             onchange: null,
-            addListener: jest.fn(),
-            removeListener: jest.fn(),
-            addEventListener: jest.fn(),
-            removeEventListener: jest.fn(),
-            dispatchEvent: jest.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
         })),
     };
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: onLangChangeSubject.asObservable(),
-        instant: jest.fn(),
-        getCurrentLang: jest.fn(() => 'de'),
+        instant: vi.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const sessionStorageMock = {
-        getItem: jest.fn().mockImplementation(() => null),
-        removeItem: jest.fn().mockImplementation(),
-        setItem: jest.fn().mockImplementation(),
-        clear: jest.fn().mockImplementation(),
+        getItem: vi.fn().mockImplementation(() => null),
+        removeItem: vi.fn(),
+        setItem: vi.fn(),
+        clear: vi.fn(),
     };
 
     const isAdminSubject = new BehaviorSubject(false);
@@ -128,7 +129,6 @@ describe('SearchFormExtendedComponent', () => {
                 MockModule(MatCheckboxModule),
                 MockModule(MatIconModule),
                 MockModule(MatChipsModule),
-                MockModule(MatDatepickerModule),
                 MockModule(MatTooltipModule),
                 MockModule(MatSlideToggleModule),
                 MockModule(ObInputClearModule),
@@ -138,6 +138,9 @@ describe('SearchFormExtendedComponent', () => {
                 AsyncPipe,
             ],
             providers: [
+                {provide: OB_WINDOW, useValue: window},
+                {provide: DateAdapter, useClass: TdDateAdapter},
+                {provide: MAT_DATE_FORMATS, useValue: TD_DATE_FORMATS},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
@@ -264,7 +267,7 @@ describe('SearchFormExtendedComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -362,15 +365,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual(adminInfoChips);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.relatedCollectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
+        expect(component.adminInfoChips()).toEqual(adminInfoChips);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.relatedCollectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
         expect(component.userAccounts).toEqual(userAccounts);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should load data on init for super user', () => {
@@ -392,15 +395,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual(adminInfoChips);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.relatedCollectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
+        expect(component.adminInfoChips()).toEqual(adminInfoChips);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.relatedCollectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
         expect(component.userAccounts).toEqual(userAccounts);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should load data on init for super reader', () => {
@@ -422,13 +425,13 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual(adminInfoChips);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.adminInfoChips()).toEqual(adminInfoChips);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should load data on init for non super user/admin', () => {
@@ -451,14 +454,14 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getReliabilities).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual([]);
-        expect(component.collectionChips).toEqual(collectionChips);
-        expect(component.officeChips).toEqual(officeChips);
-        expect(component.glossaryChips).toEqual(glossaryChips);
+        expect(component.adminInfoChips()).toEqual([]);
+        expect(component.collectionChips()).toEqual(collectionChips);
+        expect(component.officeChips()).toEqual(officeChips);
+        expect(component.glossaryChips()).toEqual(glossaryChips);
         expect(component.userAccounts).toEqual([]);
-        expect(component.states).toEqual(states);
-        expect(component.commentStatusOptions).toEqual(commentStatusOptions);
-        expect(component.subjectDomainChips).toEqual(subjectChips);
+        expect(component.states()).toEqual(states);
+        expect(component.commentStatusOptions()).toEqual(commentStatusOptions);
+        expect(component.subjectDomainChips()).toEqual(subjectChips);
     });
 
     it('should reload language specific search options on lang change', () => {
@@ -502,6 +505,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getUserAccounts).toHaveBeenCalledTimes(2);
     });
 
+    it('should reload admin infos when the extended search data is reloaded', () => {
+        extendedSearchFiltersServiceMock.getAdminInfos.mockClear().mockReturnValue(of([{id: 3, code: 'new'}]));
+
+        extendedSearchFiltersServiceMock.reloadExtendedSearchData$.next(undefined);
+
+        expect(extendedSearchFiltersServiceMock.getAdminInfos).toHaveBeenCalledTimes(1);
+        expect(component.adminInfoChips()).toEqual([new Chip('new', 'new', 3)]);
+    });
+
     it('should append (LINDAS) postfix to collections exported to LINDAS', () => {
         extendedSearchFiltersServiceMock.getCollections
             .mockReset()
@@ -517,10 +529,10 @@ describe('SearchFormExtendedComponent', () => {
         component.form = formBuilder.group({});
         fixture.detectChanges();
 
-        expect(component.collectionChips[0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
-        expect(component.collectionChips[1].displayText).toEqual('COL2 - Collection2');
-        expect(component.relatedCollectionChips[0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
-        expect(component.relatedCollectionChips[1].displayText).toEqual('COL2 - Collection2');
+        expect(component.collectionChips()![0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
+        expect(component.collectionChips()![1].displayText).toEqual('COL2 - Collection2');
+        expect(component.relatedCollectionChips()![0].displayText).toEqual('COL1 - Collection1 (LINDAS)');
+        expect(component.relatedCollectionChips()![1].displayText).toEqual('COL2 - Collection2');
     });
 
     it('should append (API) postfix to collections active for API when user is admin, super user or writer', () => {
@@ -542,8 +554,8 @@ describe('SearchFormExtendedComponent', () => {
         component.form = formBuilder.group({});
         fixture.detectChanges();
 
-        expect(component.collectionChips[0].displayText).toEqual('COL1 - Collection1 (API)');
-        expect(component.collectionChips[1].displayText).toEqual('COL2 - Collection2');
+        expect(component.collectionChips()![0].displayText).toEqual('COL1 - Collection1 (API)');
+        expect(component.collectionChips()![1].displayText).toEqual('COL2 - Collection2');
     });
 
     it('should not append (API) postfix when user is neither admin, super user nor writer', () => {
@@ -559,11 +571,11 @@ describe('SearchFormExtendedComponent', () => {
         component.form = formBuilder.group({});
         fixture.detectChanges();
 
-        expect(component.collectionChips[0].displayText).toEqual('COL1 - Collection1');
+        expect(component.collectionChips()![0].displayText).toEqual('COL1 - Collection1');
     });
 
     it('should catch errors when data loading fails', async () => {
-        const form = component.form;
+        const form = component.searchForm;
 
         extendedSearchFiltersServiceMock.getAdminInfos.mockReset().mockReturnValue(throwError(() => ({})));
         extendedSearchFiltersServiceMock.getCollections.mockReset().mockReturnValue(throwError(() => ({})));
@@ -590,15 +602,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getCommentStatusOptions).toHaveBeenCalledTimes(1);
         expect(extendedSearchFiltersServiceMock.getSubjects).toHaveBeenCalledTimes(1);
 
-        expect(component.adminInfoChips).toEqual([]);
-        expect(component.collectionChips).toEqual([]);
-        expect(component.relatedCollectionChips).toEqual([]);
-        expect(component.officeChips).toEqual([]);
-        expect(component.glossaryChips).toEqual([]);
+        expect(component.adminInfoChips()).toEqual([]);
+        expect(component.collectionChips()).toEqual([]);
+        expect(component.relatedCollectionChips()).toEqual([]);
+        expect(component.officeChips()).toEqual([]);
+        expect(component.glossaryChips()).toEqual([]);
         expect(component.userAccounts).toEqual([]);
-        expect(component.states).toEqual([]);
-        expect(component.commentStatusOptions).toEqual([]);
-        expect(component.subjectDomainChips).toEqual([]);
+        expect(component.states()).toEqual([]);
+        expect(component.commentStatusOptions()).toEqual([]);
+        expect(component.subjectDomainChips()).toEqual([]);
     });
 
     it('should emit onReset when reset is pressed', () => {
@@ -653,15 +665,15 @@ describe('SearchFormExtendedComponent', () => {
 
         await fixture.whenStable();
 
-        jest.spyOn(component, 'filterUserAccounts');
-        component.form!.controls.modifiedBy.setValue('test');
+        vi.spyOn(component, 'filterUserAccounts');
+        component.searchForm!.controls.modifiedBy!.setValue('test');
         expect(component.filterUserAccounts).toHaveBeenCalledTimes(1);
-        component.form!.controls.createdBy.setValue('test');
+        component.searchForm!.controls.createdBy!.setValue('test');
         expect(component.filterUserAccounts).toHaveBeenCalledTimes(2);
     });
 
     it('should setup extended form correctly', () => {
-        expect(component.form?.value).toEqual({
+        expect(component.searchForm?.value).toEqual({
             adminInfos: [],
             adminInfosExclude: false,
             adminInfosPriority: false,
@@ -715,12 +727,12 @@ describe('SearchFormExtendedComponent', () => {
     });
 
     it('should reset form back to defaults', () => {
-        component.form?.patchValue({
-            adminInfos,
+        component.searchForm?.patchValue({
+            adminInfos: [1],
             adminInfosPriority: true,
             collections: [1],
             collectionsPriority: true,
-            realtedCollections: [1],
+            relatedCollections: [1],
             createdBy: 'test@test.ch',
             createdByPriority: true,
             entryIds: null,
@@ -754,7 +766,7 @@ describe('SearchFormExtendedComponent', () => {
 
         component.reset();
 
-        expect(component.form?.value).toEqual({
+        expect(component.searchForm?.value).toEqual({
             adminInfos: [],
             adminInfosExclude: false,
             adminInfosPriority: false,
@@ -823,9 +835,9 @@ describe('SearchFormExtendedComponent', () => {
         isSuperUserSubject.next(isSuperUser);
         isWriterSubject.next(isWriter);
 
-        expect(component.isAdmin).toEqual(isAdmin);
-        expect(component.isSuperUser).toEqual(isSuperUser);
-        expect(component.isWriter).toEqual(isWriter);
+        expect(component.isAdmin()).toEqual(isAdmin);
+        expect(component.isSuperUser()).toEqual(isSuperUser);
+        expect(component.isWriter()).toEqual(isWriter);
     });
 
     it.each([
@@ -835,13 +847,13 @@ describe('SearchFormExtendedComponent', () => {
         {entryIds: 'x', createdBy: '', modifiedBy: '', modifiedFrom: null, modifiedTo: null, isDirty: true},
         {entryIds: '', createdBy: 'x', modifiedBy: '', modifiedFrom: null, modifiedTo: null, isDirty: true},
         {entryIds: '', createdBy: '', modifiedBy: 'x', modifiedFrom: null, modifiedTo: null, isDirty: true},
-        {entryIds: '', createdBy: null, modifiedBy: '', modifiedFrom: 'x', modifiedTo: null, isDirty: true},
-        {entryIds: '', createdBy: '', modifiedBy: null, modifiedFrom: null, modifiedTo: 'x', isDirty: true},
+        {entryIds: '', createdBy: null, modifiedBy: '', modifiedFrom: new Date(2020, 0, 1), modifiedTo: null, isDirty: true},
+        {entryIds: '', createdBy: '', modifiedBy: null, modifiedFrom: null, modifiedTo: new Date(2020, 0, 1), isDirty: true},
     ])(
         'should handle form-dirty flag of extended search form correctly: $createdBy, $modifiedBy, $modifiedFrom, $modifiedTo',
         ({entryIds, createdBy, modifiedBy, modifiedFrom, modifiedTo, isDirty}) => {
-            component.form?.markAsDirty();
-            component.form?.patchValue({
+            component.searchForm?.markAsDirty();
+            component.searchForm?.patchValue({
                 adminInfos: [],
                 adminInfosPriority: false,
                 collections: [],
@@ -882,7 +894,7 @@ describe('SearchFormExtendedComponent', () => {
                 subjectDomainsPriority: false,
             });
 
-            expect(component.form?.dirty).toEqual(isDirty);
+            expect(component.searchForm?.dirty).toEqual(isDirty);
         }
     );
 });

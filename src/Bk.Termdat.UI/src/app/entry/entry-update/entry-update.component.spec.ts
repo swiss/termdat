@@ -1,8 +1,8 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
-import {MatButtonModule} from '@angular/material/button';
+import {MatButton, MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap, Router, RouterModule} from '@angular/router';
@@ -13,7 +13,7 @@ import {EntryModificationDetail} from 'api/EntryModificationDetail';
 import {LockResult} from 'api/LockResult';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, firstValueFrom, of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
@@ -29,29 +29,29 @@ describe('EntryUpdateComponent', () => {
     let fixture: ComponentFixture<EntryUpdateComponent>;
 
     const entryServiceMock = {
-        update: jest.fn(),
-        getModification: jest.fn(),
-        lock: jest.fn(),
-        unlock: jest.fn(),
+        update: vi.fn(),
+        getModification: vi.fn(),
+        lock: vi.fn(),
+        unlock: vi.fn(),
     };
     const entryTemplateServiceMock = {
-        createEntryTemplate: jest.fn(),
+        createEntryTemplate: vi.fn(),
     };
     const notificationServiceMock = {
-        error: jest.fn(),
-        success: jest.fn(),
-        warning: jest.fn(),
+        error: vi.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(() => EMPTY),
     };
     const unsavedChangesServiceMock = {
-        watch: jest.fn(),
-        unwatch: jest.fn(),
-        createDeactivateConfirmDialog: jest.fn(),
+        watch: vi.fn(),
+        unwatch: vi.fn(),
+        createDeactivateConfirmDialog: vi.fn(),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     let entry: EntryModificationDetail;
     const paramMapSubject = new Subject();
@@ -64,27 +64,27 @@ describe('EntryUpdateComponent', () => {
         onLangChange: langChangeSubject.asObservable(),
     };
     const formComponent = {
-        getFormEntry: jest.fn(),
-        getValidationNotifications: jest.fn(),
+        getFormEntry: vi.fn(),
+        getValidationNotifications: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     let locKResult: LockResult;
     const entryLockedServiceMock = {
-        watch: jest.fn(),
-        unwatch: jest.fn(),
+        watch: vi.fn(),
+        unwatch: vi.fn(),
     };
     const extendedSearchFilterServiceMock = {
         reloadExtendedSearchData$: {
-            next: jest.fn(),
+            next: vi.fn(),
         },
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -111,7 +111,7 @@ describe('EntryUpdateComponent', () => {
                 {provide: EntryLockedService, useValue: entryLockedServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFilterServiceMock},
                 {provide: MatDialog, useValue: dialogMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         }).compileComponents();
@@ -155,12 +155,14 @@ describe('EntryUpdateComponent', () => {
 
         component = fixture.componentInstance;
         fixture.detectChanges();
-        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
         paramMapSubject.next(convertToParamMap({id: '1'}));
+        // Render the loaded entry first, so the view query does not replace the fake form component afterwards.
+        await fixture.whenStable();
+        component.entryFormComponent = formComponent as unknown as EntryFormComponent;
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should watch for unsaved changes', () => {
@@ -193,41 +195,35 @@ describe('EntryUpdateComponent', () => {
         expect(component.canUnload()).toEqual(false);
     });
 
-    it('returns true on canDeactivate when no change has been made', done => {
-        component.canDeactivate().subscribe(result => {
-            expect(result).toEqual(true);
-            expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).not.toHaveBeenCalled();
-            done();
-        });
+    it('returns true on canDeactivate when no change has been made', async () => {
+        const result = await firstValueFrom(component.canDeactivate());
+        expect(result).toEqual(true);
+        expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).not.toHaveBeenCalled();
     });
 
-    it('returns true on canDeactivate when changes have been made', done => {
+    it('returns true on canDeactivate when changes have been made', async () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        jest.spyOn<any, any>(component, 'saveInternal');
+        vi.spyOn<any, any>(component, 'saveInternal');
         component.form.markAsDirty();
         unsavedChangesServiceMock.createDeactivateConfirmDialog.mockImplementation(onSave => {
             onSave();
             return of(true);
         });
 
-        component.canDeactivate().subscribe(result => {
-            expect(result).toEqual(true);
-            expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).toHaveBeenCalledTimes(1);
-            // eslint-disable-next-line dot-notation
-            expect(component['saveInternal']).toHaveBeenCalled();
-            done();
-        });
+        const result = await firstValueFrom(component.canDeactivate());
+        expect(result).toEqual(true);
+        expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).toHaveBeenCalledTimes(1);
+        // eslint-disable-next-line dot-notation
+        expect(component['saveInternal']).toHaveBeenCalled();
     });
 
-    it('returns false on canDeactivate when changes have been made', done => {
+    it('returns false on canDeactivate when changes have been made', async () => {
         component.form.markAsDirty();
         unsavedChangesServiceMock.createDeactivateConfirmDialog.mockImplementation(() => of(false));
 
-        component.canDeactivate().subscribe(result => {
-            expect(result).toEqual(false);
-            expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).toHaveBeenCalledTimes(1);
-            done();
-        });
+        const result = await firstValueFrom(component.canDeactivate());
+        expect(result).toEqual(false);
+        expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).toHaveBeenCalledTimes(1);
     });
 
     it('should create', () => {
@@ -272,7 +268,7 @@ describe('EntryUpdateComponent', () => {
     });
 
     it('loads entry on init and when id changes', () => {
-        expect(component.entry).toEqual(entry);
+        expect(component.entry()).toEqual(entry);
         expect(entryServiceMock.getModification).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.getModification).toHaveBeenCalledWith(1);
 
@@ -304,9 +300,11 @@ describe('EntryUpdateComponent', () => {
         let buttons = fixture.debugElement.queryAll(By.css('.buttons-bar > button'));
 
         expect(buttons).toBeTruthy();
-        expect(buttons.length).toEqual(2);
+        // Create template, save and (once the entry is loaded) close
+        expect(buttons.length).toEqual(3);
 
         let saveButton = buttons[1];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(true);
 
         expect(component.form.pristine).toEqual(true);
 
@@ -317,6 +315,7 @@ describe('EntryUpdateComponent', () => {
         buttons = fixture.debugElement.queryAll(By.css('.buttons-bar > button'));
 
         saveButton = buttons[1];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(false);
         expect(component.form.pristine).toEqual(false);
         expect(saveButton).toBeTruthy();
     });
@@ -348,7 +347,7 @@ describe('EntryUpdateComponent', () => {
     it('should get canLockedUnload', () => {
         expect(component.canLockedUnload()).toEqual(false);
 
-        component.entry = undefined;
+        component.entry.set(undefined);
 
         expect(component.canLockedUnload()).toEqual(true);
     });
@@ -377,7 +376,7 @@ describe('EntryUpdateComponent', () => {
     });
 
     it('should not unlock when entry is not locked on canLockedDeactivate', () => {
-        component.entry = undefined;
+        component.entry.set(undefined);
         component.canLockedDeactivate().subscribe();
 
         expect(entryServiceMock.unlock).toHaveBeenCalledTimes(0);
@@ -392,5 +391,14 @@ describe('EntryUpdateComponent', () => {
 
         expect(dialogRefMock.afterClosed).toHaveBeenCalled();
         expect(entryTemplateServiceMock.createEntryTemplate).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep the loaded entry when loading another entry fails', () => {
+        errorServiceMock.handleHttpError.mockReturnValue(throwError(() => new Error('load failed')));
+        entryServiceMock.getModification.mockReturnValue(throwError(() => new Error('load failed')));
+
+        paramMapSubject.next(convertToParamMap({id: 5}));
+
+        expect(component.entry()).toEqual(entry);
     });
 });

@@ -75,7 +75,7 @@
             </h5>
 
             <ng-container formArrayName="domains">
-                @for (domainForm of $any(domains.controls); track domainForm; let i = $index; let last = $last) {
+                @for (domainForm of domains.controls; track domainForm; let i = $index; let last = $last) {
                     <ng-container [formGroup]="domainForm">
                         <td-classification-domain-form [form]="domainForm" [descriptions]="(descriptions$ | async) || []" (remove)="removeDomain(i)" />
                         @if (!this.disabledSubjectForm && !last) {

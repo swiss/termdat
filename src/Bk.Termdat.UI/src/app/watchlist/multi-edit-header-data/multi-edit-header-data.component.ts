@@ -1,5 +1,5 @@
 import {Location} from '@angular/common';
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {Router, RouterLink} from '@angular/router';
@@ -13,6 +13,7 @@ import {MultiEditAdminInfosComponent} from '../multi-edit-chip-input/multi-edit-
     selector: 'td-multi-edit-header-data',
     templateUrl: './multi-edit-header-data.component.html',
     styleUrls: ['./multi-edit-header-data.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MultiEditAdminInfosComponent,
         MultiEditChipGlossariesComponent,

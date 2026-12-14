@@ -89,6 +89,7 @@
   "unsavedChanges.save": "Sauvegarder les modifications",
   "field.deleted": "Supprimée",
   "common.delete": "Supprimer",
+  "common.clear": "Effacer la saisie",
   "search.result.deleted.successTitle": "Fiche supprimée",
   "search.result.deleted.successMessage": "La fiche a été marquée comme supprimée.",
   "search.extended.collections": "Collections terminologiques",

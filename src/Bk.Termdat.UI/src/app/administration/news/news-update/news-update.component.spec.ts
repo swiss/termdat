@@ -1,7 +1,8 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatIconModule} from '@angular/material/icon';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap, ParamMap, Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
 import {MockComponent, MockModule} from 'ng-mocks';
@@ -13,35 +14,35 @@ import {NewsService} from '../news.service';
 import {NewsUpdateComponent} from './news-update.component';
 
 const newsService = {
-    get: jest.fn(),
-    update: jest.fn(),
+    get: vi.fn(),
+    update: vi.fn(),
 };
 
 const router = {
-    navigate: jest.fn(),
+    navigate: vi.fn(),
 };
 
 const notificationService = {
-    success: jest.fn(),
+    success: vi.fn(),
 };
 
 const httpInterceptorEvents = {
-    deactivateNotificationOnNextAPICalls: jest.fn(),
+    deactivateNotificationOnNextAPICalls: vi.fn(),
 };
 
 const extendedSearchFilterService = {
-    clear: jest.fn(),
+    clear: vi.fn(),
 };
 
 const errorService = {
-    handleHttpError: jest.fn(),
+    handleHttpError: vi.fn(),
 };
 
 const translateService = {
-    getCurrentLang: jest.fn().mockReturnValue('de'),
+    getCurrentLang: vi.fn().mockReturnValue('de'),
     onLangChange: new Subject(),
-    get: jest.fn((key: string) => of(key)),
-    instant: jest.fn((key: string) => key),
+    get: vi.fn((key: string) => of(key)),
+    instant: vi.fn((key: string) => key),
 };
 
 describe('NewsUpdateComponent', () => {
@@ -60,7 +61,7 @@ describe('NewsUpdateComponent', () => {
         };
 
         await TestBed.configureTestingModule({
-            imports: [NewsUpdateComponent, MockComponent(NewsFormComponent), MockModule(MatIconModule), MockModule(TranslateModule)],
+            imports: [NewsUpdateComponent, MockComponent(NewsFormComponent), MockModule(MatIconModule)],
             providers: [
                 {provide: NewsService, useValue: newsService},
                 {provide: Router, useValue: router},
@@ -72,48 +73,68 @@ describe('NewsUpdateComponent', () => {
                 {provide: TranslateService, useValue: translateService},
             ],
         }).compileComponents();
-
-        fixture = TestBed.createComponent(NewsUpdateComponent);
-        component = fixture.componentInstance;
     });
 
+    function createComponent(news$: Observable<NewsItemModification> = of({id: 42} as NewsItemModification)): void {
+        newsService.get.mockReturnValue(news$);
+        fixture = TestBed.createComponent(NewsUpdateComponent);
+        component = fixture.componentInstance;
+    }
+
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
+        createComponent();
         expect(component).toBeTruthy();
     });
 
-    it('should load news on init', () => {
+    it('should load news on init', async () => {
         const news = {
             id: 42,
             titleEn: 'News',
         } as NewsItemModification;
 
-        newsService.get.mockReturnValue(of(news));
-
-        fixture.detectChanges();
+        createComponent(of(news));
+        await fixture.whenStable();
 
         expect(newsService.get).toHaveBeenCalledWith(42);
-        expect(component.newsItem).toEqual(news);
+        expect(component.newsItem()).toEqual(news);
         expect(httpInterceptorEvents.deactivateNotificationOnNextAPICalls).toHaveBeenCalledWith(1);
     });
 
-    it('should navigate back when id is missing', () => {
+    it('should render the form when the news item arrives after the first render', async () => {
+        const newsItem$ = new Subject<NewsItemModification>();
+        createComponent(newsItem$);
+        await fixture.whenStable();
+        expect(fixture.debugElement.query(By.directive(NewsFormComponent))).toBeNull();
+
+        const loaded = {id: 42, titleEn: 'News'} as NewsItemModification;
+        newsItem$.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(NewsFormComponent)).componentInstance as NewsFormComponent;
+        expect(form.newsItem).toEqual(loaded);
+    });
+
+    it('should navigate back when id is missing', async () => {
         routeMock.paramMap = of(convertToParamMap({}));
 
-        fixture = TestBed.createComponent(NewsUpdateComponent);
-        fixture.detectChanges();
+        createComponent();
+        await fixture.whenStable();
 
+        expect(newsService.get).not.toHaveBeenCalled();
         expect(router.navigate).toHaveBeenCalledWith(['administration', 'news']);
     });
 
     it('should update news successfully', () => {
-        component.newsItem = {
-            id: 42,
-            titleEn: 'Old title',
-        } as NewsItemModification;
+        createComponent(
+            of({
+                id: 42,
+                titleEn: 'Old title',
+            } as NewsItemModification)
+        );
 
         const update = {
             titleEn: 'New title',
@@ -136,9 +157,7 @@ describe('NewsUpdateComponent', () => {
     });
 
     it('should handle update error', () => {
-        component.newsItem = {
-            id: 42,
-        } as NewsItemModification;
+        createComponent();
 
         const error = new Error('error');
 
@@ -149,12 +168,11 @@ describe('NewsUpdateComponent', () => {
         expect(errorService.handleHttpError).toHaveBeenCalledWith(error, 'news.notification.saveError');
     });
 
-    it('should handle loading error', () => {
+    it('should handle loading error', async () => {
         const error = new Error('error');
 
-        newsService.get.mockReturnValue(throwError(() => error));
-
-        fixture.detectChanges();
+        createComponent(throwError(() => error));
+        await fixture.whenStable();
 
         expect(newsService.get).toHaveBeenCalledWith(42);
 

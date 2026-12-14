@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {CollectionModification} from 'api/CollectionModification';
@@ -11,6 +11,7 @@ import {CollectionService} from '../collection.service';
     selector: 'td-collection-create',
     templateUrl: './collection-create.component.html',
     styleUrls: ['./collection-create.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CollectionFormComponent],
 })
 export class CollectionCreateComponent {

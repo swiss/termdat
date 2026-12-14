@@ -1,6 +1,6 @@
 <div
     class="result"
-    [ngClass]="{
+    [class]="{
         deleted: result.deleted,
         validated: isValidated && isMainOffice,
         pending: !isValidated && isMainOffice,
@@ -13,11 +13,11 @@
         @if ((isAuthenticated$ | async) && canBeAddedToWatchList) {
             <mat-checkbox
                 class="watchlist-checkbox"
-                [checked]="isWatchlistItem"
+                [checked]="isWatchlistItem()"
                 [color]="'accent'"
                 (change)="toggleWatchlistItem()"
                 (click)="$event.stopPropagation()"
-                [matTooltip]="(isWatchlistItem ? 'entry.watchlist.removeEntry' : 'entry.watchlist.addEntry') | translate"
+                [matTooltip]="(isWatchlistItem() ? 'entry.watchlist.removeEntry' : 'entry.watchlist.addEntry') | translate"
                 matTooltipPosition="right"
             />
         }
@@ -27,7 +27,7 @@
         <ul>
             @for (term of result.terms; track $index) {
                 <li
-                    [ngClass]="{
+                    [class]="{
                         obsolete: term.isObsolete,
                         rare: term.isRare,
                         avoid: term.shouldAvoid,

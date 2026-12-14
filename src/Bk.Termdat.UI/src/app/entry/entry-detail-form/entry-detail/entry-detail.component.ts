@@ -1,5 +1,5 @@
-import {KeyValuePipe, NgClass} from '@angular/common';
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {KeyValuePipe} from '@angular/common';
+import {ChangeDetectionStrategy, Component, computed, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {TranslatePipe} from '@ngx-translate/core';
 import {EntryDetail} from 'api/EntryDetail';
 import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
@@ -14,7 +14,8 @@ import {LanguageDetailComponent} from '../language-detail/language-detail.compon
     selector: 'td-entry-detail',
     templateUrl: './entry-detail.component.html',
     styleUrls: ['./entry-detail.component.scss'],
-    imports: [NgClass, LanguageDetailComponent, TranslatePipe, KeyValuePipe],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [LanguageDetailComponent, TranslatePipe, KeyValuePipe],
 })
 export class EntryDetailComponent implements OnInit, OnDestroy {
     @Input() set entry(val: EntryDetail | undefined) {
@@ -22,8 +23,8 @@ export class EntryDetailComponent implements OnInit, OnDestroy {
         this.groupByLanguage();
     }
     @Input() currentDisplay?: DisplayMode;
-    details: {[key: string]: EntryLanguageDetail[]} = {};
-    detailsCount = 0;
+    readonly details = signal<{[key: string]: EntryLanguageDetail[]}>({});
+    readonly detailsCount = computed(() => Object.keys(this.details()).length);
 
     DisplayMode = DisplayMode;
 
@@ -53,25 +54,20 @@ export class EntryDetailComponent implements OnInit, OnDestroy {
     }
 
     private groupByLanguage(languageIds: number[] = []) {
-        this.details = {};
-        this.detailsCount = 0;
-
-        if (!this._entry) {
-            return;
-        }
+        const details: {[key: string]: EntryLanguageDetail[]} = {};
 
         this._entry?.languageDetails
             ?.filter(ld => !languageIds || languageIds.length === 0 || languageIds.includes(ld.languageId))
             .forEach(detail => {
                 const language = this.languageService.getLanguageName(detail.languageId);
 
-                if (!this.details.hasOwnProperty(language)) {
-                    this.details[language] = [];
+                if (!details.hasOwnProperty(language)) {
+                    details[language] = [];
                 }
 
-                this.details[language].push(detail);
+                details[language].push(detail);
             });
 
-        this.detailsCount = Object.keys(this.details).length;
+        this.details.set(details);
     }
 }

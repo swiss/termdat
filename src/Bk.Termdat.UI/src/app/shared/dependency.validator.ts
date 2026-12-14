@@ -1,9 +1,9 @@
-﻿import {UntypedFormControl, ValidatorFn} from '@angular/forms';
+﻿import {AbstractControl, ValidationErrors, ValidatorFn} from '@angular/forms';
 
 const ERROR_NAME = 'dependency';
 
-export function dependencyValidator(validator: ValidatorFn, sourceControl: UntypedFormControl, requiredControl: UntypedFormControl) {
-    return () => {
+export function dependencyValidator(validator: ValidatorFn, sourceControl: AbstractControl, requiredControl: AbstractControl): ValidatorFn {
+    return (): ValidationErrors | null => {
         if (!sourceControl.value) {
             return null;
         }
@@ -25,7 +25,7 @@ export function dependencyValidator(validator: ValidatorFn, sourceControl: Untyp
         sourceErrors[key] = true;
         sourceControl.setErrors(sourceErrors);
 
-        const errors: {[key: string]: boolean} = {};
+        const errors: ValidationErrors = {};
         errors[key] = true;
 
         return errors;

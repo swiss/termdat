@@ -1,7 +1,7 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
-import {Component, effect, EventEmitter, input, Input, Output} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {Component, effect, EventEmitter, input, Input, Output, ChangeDetectionStrategy} from '@angular/core';
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatDatepickerModule, MatDatepickerToggle, MatDateRangeInput, MatDateRangePicker, MatEndDate, MatStartDate} from '@angular/material/datepicker';
 import {MatError, MatFormField, MatLabel, MatSuffix} from '@angular/material/form-field';
@@ -14,6 +14,28 @@ import {ObButtonDirective, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
 import {formatDateTime} from '../../../shared/date-util';
 import {RichTextEditorComponent} from '../../../shared/rich-text-editor/rich-text-editor.component';
+
+export type NewsForm = FormGroup<{
+    id: FormControl<number | null>;
+    isEnabled: FormControl<boolean | null>;
+    validFrom: FormControl<Date | null>;
+    validTo: FormControl<Date | null>;
+    titleDe: FormControl<string | null>;
+    titleFr: FormControl<string | null>;
+    titleIt: FormControl<string | null>;
+    titleRm: FormControl<string | null>;
+    titleEn: FormControl<string | null>;
+    textDe: FormControl<string | null>;
+    textFr: FormControl<string | null>;
+    textIt: FormControl<string | null>;
+    textRm: FormControl<string | null>;
+    textEn: FormControl<string | null>;
+    // Audit fields hold the formatted text, not the date.
+    created: FormControl<string | null>;
+    createdBy: FormControl<string | null>;
+    modified: FormControl<string | null>;
+    modifiedBy: FormControl<string | null>;
+}>;
 
 @Component({
     selector: 'td-news-form',
@@ -42,10 +64,11 @@ import {RichTextEditorComponent} from '../../../shared/rich-text-editor/rich-tex
         RichTextEditorComponent,
     ],
     templateUrl: './news-form.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './news-form.component.scss',
 })
 export class NewsFormComponent {
-    form: FormGroup;
+    form: NewsForm;
     initialData = input<NewsItemModification | null>(null);
     @Input() titleTranslateKey!: string;
     @Input() set newsItem(value: NewsItemModification) {
@@ -97,9 +120,9 @@ export class NewsFormComponent {
             textIt: this.formBuilder.control<string | null>(null, [Validators.required, Validators.maxLength(4000)]),
             textRm: this.formBuilder.control<string | null>(null, [Validators.required, Validators.maxLength(4000)]),
             textEn: this.formBuilder.control<string | null>(null, [Validators.required, Validators.maxLength(4000)]),
-            created: this.formBuilder.control<Date | null>({value: null, disabled: true}),
+            created: this.formBuilder.control<string | null>({value: null, disabled: true}),
             createdBy: this.formBuilder.control<string | null>({value: null, disabled: true}),
-            modified: this.formBuilder.control<Date | null>({value: null, disabled: true}),
+            modified: this.formBuilder.control<string | null>({value: null, disabled: true}),
             modifiedBy: this.formBuilder.control<string | null>({value: null, disabled: true}),
         });
     }

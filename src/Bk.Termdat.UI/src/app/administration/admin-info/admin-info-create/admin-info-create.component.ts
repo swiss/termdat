@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {AdminInfoModification} from 'api/AdminInfoModification';
@@ -11,6 +11,7 @@ import {AdminInfoService} from '../admin-info.service';
     selector: 'td-admin-info-create',
     templateUrl: './admin-info-create.component.html',
     styleUrls: ['./admin-info-create.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [AdminInfoFormComponent],
 })
 export class AdminInfoCreateComponent {

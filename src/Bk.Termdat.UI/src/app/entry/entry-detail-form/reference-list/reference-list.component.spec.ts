@@ -1,8 +1,8 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, RouterModule} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {EntryReferenceSummary} from 'api/EntryReferenceSummary';
+import {TranslateService} from '@ngx-translate/core';
 import {ReferenceType} from 'api/ReferenceType';
 import {MockModule} from 'ng-mocks';
 import {ReferenceListComponent} from './reference-list.component';
@@ -18,12 +18,13 @@ describe('ReferenceListComponent', () => {
     };
 
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        translate: vi.fn((key: string) => signal(key)),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [RouterModule, MockModule(TranslateModule), MockModule(MatTooltipModule), ReferenceListComponent],
+            imports: [RouterModule, MockModule(MatTooltipModule), ReferenceListComponent],
             providers: [
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: TranslateService, useValue: translateServiceMock},
@@ -43,7 +44,7 @@ describe('ReferenceListComponent', () => {
         expect(component.references).toEqual([]);
         expect(component.displayReferences).toEqual([]);
 
-        component.references = [
+        fixture.componentRef.setInput('references', [
             {
                 type: ReferenceType.General,
                 entryId: 1,
@@ -59,7 +60,7 @@ describe('ReferenceListComponent', () => {
                 entryId: 3,
                 text: 'Reference 3',
             },
-        ];
+        ]);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -80,7 +81,7 @@ describe('ReferenceListComponent', () => {
         expect(component.references).toEqual([]);
         expect(component.displayReferences).toEqual([]);
 
-        component.references = [
+        fixture.componentRef.setInput('references', [
             {
                 type: ReferenceType.None,
                 entryId: 1,
@@ -111,7 +112,7 @@ describe('ReferenceListComponent', () => {
                 entryId: 6,
                 text: 'Reference 6',
             },
-        ];
+        ]);
 
         fixture.detectChanges();
         await fixture.whenStable();
@@ -157,14 +158,14 @@ describe('ReferenceListComponent', () => {
 
     it('should handle empty or null for references', () => {
         expect(async () => {
-            component.references = [];
+            fixture.componentRef.setInput('references', []);
 
             fixture.detectChanges();
             await fixture.whenStable();
         }).not.toThrow();
 
         expect(async () => {
-            component.references = null as unknown as EntryReferenceSummary[];
+            fixture.componentRef.setInput('references', null);
 
             fixture.detectChanges();
             await fixture.whenStable();

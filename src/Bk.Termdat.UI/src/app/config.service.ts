@@ -1,5 +1,5 @@
 import {HttpClient} from '@angular/common/http';
-import {Injectable} from '@angular/core';
+import {Injectable, signal} from '@angular/core';
 import {ObHttpApiInterceptorEvents, ObIBanner} from '@oblique/oblique';
 import {Observable, tap} from 'rxjs';
 
@@ -27,10 +27,13 @@ export interface FrontendConfig {
     froalaKey: string;
 }
 
+// SMELL: module-level state outside DI. provideObliqueConfiguration takes the banner before the configuration is loaded,
+// so it gets this signal, which ConfigsService sets during app initialization.
+export const frontendBanner = signal<ObIBanner | undefined>(undefined);
+
 @Injectable({providedIn: 'root'})
 export class ConfigsService {
     frontendConfig!: FrontendConfig;
-    bannerInfo!: ObIBanner;
 
     constructor(
         private readonly http: HttpClient,
@@ -42,7 +45,7 @@ export class ConfigsService {
 
         return this.http.get<FrontendConfig>('/api/configs/frontend').pipe(
             tap(c => {
-                this.bannerInfo = {text: c.banner};
+                frontendBanner.set({text: c.banner});
                 this.frontendConfig = c;
             })
         );

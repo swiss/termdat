@@ -18,11 +18,11 @@ describe('LanguageFormComponent', () => {
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
         onLangChange: onLangChangeSubject.asObservable(),
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     const languageServiceMock = {
-        nextSort: jest.fn(),
+        nextSort: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -52,7 +52,7 @@ describe('LanguageFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -60,7 +60,7 @@ describe('LanguageFormComponent', () => {
     });
 
     it('should call save on click', () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.form.patchValue({
             isoCode: 'IT',
@@ -77,7 +77,7 @@ describe('LanguageFormComponent', () => {
     });
 
     it('cannot save when invalid', async () => {
-        jest.spyOn(component.saved, 'emit');
+        vi.spyOn(component.saved, 'emit');
 
         component.save();
 
@@ -86,8 +86,8 @@ describe('LanguageFormComponent', () => {
 
     it('should destroy properly', () => {
         /* eslint-disable dot-notation */
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
+        vi.spyOn(component['unsubscribe'], 'next');
+        vi.spyOn(component['unsubscribe'], 'complete');
         component.ngOnDestroy();
         expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
         expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);

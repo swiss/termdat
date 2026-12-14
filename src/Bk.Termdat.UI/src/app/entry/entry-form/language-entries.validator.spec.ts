@@ -29,7 +29,7 @@ describe('languageEntriesValidator', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should return throw error when formArray does not contain expected form structure', () => {

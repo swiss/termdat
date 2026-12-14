@@ -16,26 +16,26 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     let fixture: ComponentFixture<TermdatClassificationDomainUpdateComponent>;
 
     const classificationServiceMock = {
-        getSubject: jest.fn(),
-        updateDomain: jest.fn(),
+        getSubject: vi.fn(),
+        updateDomain: vi.fn(),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const param$ = new BehaviorSubject(paramMock);
     const routeMock = {
         paramMap: param$.asObservable(),
@@ -67,7 +67,7 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -75,7 +75,7 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     });
 
     it('should navigate back when no id-param provided', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         paramMock.get.mockReturnValue(null);
         param$.next(paramMock);
@@ -94,7 +94,7 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     });
 
     it('should handle error on load-error', async () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         classificationServiceMock.getSubject.mockReturnValue(throwError(() => ({})));
 
@@ -118,7 +118,7 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     });
 
     it('should update on save', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         const form = fixture.debugElement.query(By.directive(TermdatClassificationSubjectFormComponent)).componentInstance;
 
         form.saved.emit({domains: [{}]});
@@ -132,7 +132,7 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     });
 
     it('should not update when no domains', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         const form = fixture.debugElement.query(By.directive(TermdatClassificationSubjectFormComponent)).componentInstance;
 
         form.saved.emit({domains: []});
@@ -143,7 +143,7 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     });
 
     it('should not update when more than one domain', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         const form = fixture.debugElement.query(By.directive(TermdatClassificationSubjectFormComponent)).componentInstance;
 
         form.saved.emit({domains: [{}, {}]});
@@ -154,7 +154,7 @@ describe('TermdatClassificationDomainUpdateComponent', () => {
     });
 
     it('should handle error on save-error', () => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         classificationServiceMock.updateDomain.mockReturnValue(throwError(() => ({})));
         const form = fixture.debugElement.query(By.directive(TermdatClassificationSubjectFormComponent)).componentInstance;
 

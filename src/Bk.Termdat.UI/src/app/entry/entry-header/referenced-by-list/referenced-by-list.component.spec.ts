@@ -1,9 +1,9 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, RouterModule} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {ReferenceType} from 'api/ReferenceType';
-import {MockModule} from 'ng-mocks';
 import {Subject} from 'rxjs';
 import {LanguageService} from '../../../shared/language.service';
 import {ReferencedByListComponent} from './referenced-by-list.component';
@@ -20,18 +20,19 @@ describe('ReferencedByListComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        getCurrentLang: jest.fn(() => 'de'),
+        translate: vi.fn((key: string) => signal(key)),
+        getCurrentLang: vi.fn(() => 'de'),
         onLangChange: onLangChangeSubject.asObservable(),
     };
 
     const languageServiceMock = {
-        getCurrentLanguageId: jest.fn(),
+        getCurrentLanguageId: vi.fn(),
     };
     let references: EntryReferenceDetail[] = [];
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [RouterModule, MockModule(TranslateModule), ReferencedByListComponent],
+            imports: [RouterModule, ReferencedByListComponent],
             providers: [
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: TranslateService, useValue: translateServiceMock},
@@ -39,7 +40,7 @@ describe('ReferencedByListComponent', () => {
             ],
         }).compileComponents();
 
-        translateServiceMock.getCurrentLang = jest.fn(() => 'de');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'de');
         languageServiceMock.getCurrentLanguageId.mockReturnValue(2);
 
         references = [
@@ -97,7 +98,7 @@ describe('ReferencedByListComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -105,13 +106,13 @@ describe('ReferencedByListComponent', () => {
     });
 
     it('should update display references', async () => {
-        expect(component.displayReferences).toEqual([]);
+        expect(component.displayReferences()).toEqual([]);
 
-        component.references = references;
+        fixture.componentRef.setInput('references', references);
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.displayReferences).toEqual([
+        expect(component.displayReferences()).toEqual([
             {
                 entryId: 1,
                 text: 'Reference 1 Lang 2',
@@ -141,16 +142,16 @@ describe('ReferencedByListComponent', () => {
     });
 
     it('should update display references when onLangChange is emitted', async () => {
-        component.references = references;
+        fixture.componentRef.setInput('references', references);
 
-        translateServiceMock.getCurrentLang = jest.fn(() => 'fr');
+        translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         languageServiceMock.getCurrentLanguageId.mockReturnValue(1);
         onLangChangeSubject.next(true);
 
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.displayReferences).toEqual([
+        expect(component.displayReferences()).toEqual([
             {
                 entryId: 1,
                 text: 'Reference 1 Lang 1',
@@ -174,16 +175,28 @@ describe('ReferencedByListComponent', () => {
         ]);
     });
 
+    it('should update display references when the first language loads', async () => {
+        fixture.componentRef.setInput('references', references);
+        await fixture.whenStable();
+        expect(component.displayReferences()[0].text).toBe('Reference 1 Lang 2');
+
+        languageServiceMock.getCurrentLanguageId.mockReturnValue(1);
+        onLangChangeSubject.next(true);
+        await fixture.whenStable();
+
+        expect(component.displayReferences()[0].text).toBe('Reference 1 Lang 1');
+    });
+
     it('should handle empty or null for references', () => {
         expect(async () => {
-            component.references = [];
+            fixture.componentRef.setInput('references', []);
 
             fixture.detectChanges();
             await fixture.whenStable();
         }).not.toThrow();
 
         expect(async () => {
-            component.references = null as unknown as EntryReferenceDetail[];
+            fixture.componentRef.setInput('references', null);
 
             fixture.detectChanges();
             await fixture.whenStable();
@@ -191,12 +204,12 @@ describe('ReferencedByListComponent', () => {
     });
 
     it('should not display duplicate entries', async () => {
-        component.references = [references[0], references[0], references[1], references[2], references[1], references[0]];
+        fixture.componentRef.setInput('references', [references[0], references[0], references[1], references[2], references[1], references[0]]);
 
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(component.displayReferences).toEqual([
+        expect(component.displayReferences()).toEqual([
             {
                 entryId: 1,
                 text: 'Reference 1 Lang 2',

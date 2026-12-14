@@ -1,7 +1,8 @@
 import {Location} from '@angular/common';
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormArray, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -9,8 +10,9 @@ import {MatInputModule} from '@angular/material/input';
 import {MatRadioModule} from '@angular/material/radio';
 import {MatSelectModule} from '@angular/material/select';
 import {BrowserModule} from '@angular/platform-browser';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {EntryHeaderModification} from 'api/EntryHeaderModification';
@@ -23,14 +25,13 @@ import {CollectionService} from '../../administration/collection/collection.serv
 import {EntryService} from '../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
-import {ErrorService} from '../../shared/error.service';
 import {Option} from '../../shared/Option';
+import {createSubjectForm} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
 import {WatchlistService} from '../watchlist.service';
 import {WatchlistUpdateMultipleHeaderComponent} from './watchlist-update-multiple-header.component';
 
 describe('WatchlistUpdateMultipleHeaderComponent', () => {
-    let formBuilder: FormBuilder;
     let component: WatchlistUpdateMultipleHeaderComponent;
     let fixture: ComponentFixture<WatchlistUpdateMultipleHeaderComponent>;
     let entry: EntryHeaderModification;
@@ -41,45 +42,42 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        translate: vi.fn((key: string) => signal(key)),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const extendedSearchFiltersServiceMock = {
-        getOffices: jest.fn(),
-        getStates: jest.fn(),
+        getOffices: vi.fn(),
+        getStates: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const entryServiceMock = {
-        getModification: jest.fn(),
-        getReliabilities: jest.fn(),
-        updateMandatoryHeaderFields: jest.fn(),
+        getModification: vi.fn(),
+        getReliabilities: vi.fn(),
+        updateMandatoryHeaderFields: vi.fn(),
     };
     const collectionServiceMock = {
-        getModificationCollections: jest.fn(),
+        getModificationCollections: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
     const routeMock = {
-        paramMap: of({get: jest.fn()}),
-    };
-    const errorServiceMock = {
-        handleHttpError: jest.fn(),
-        getControlError: jest.fn(),
+        paramMap: of({get: vi.fn()}),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
-        error: jest.fn(),
-        warning: jest.fn(),
+        success: vi.fn(),
+        error: vi.fn(),
+        warning: vi.fn(),
     };
     const locationMock = {
-        getState: jest.fn(),
+        getState: vi.fn(),
     };
     const watchlistServiceMock = {
-        displayUpdateInfoWarning: jest.fn(),
+        displayUpdateInfoWarning: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -88,7 +86,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
                 ReactiveFormsModule,
                 FormsModule,
                 BrowserModule,
-                MockModule(TranslateModule),
                 MockModule(MatIconModule),
                 MockModule(MatOptionModule),
                 MockModule(MatFormFieldModule),
@@ -104,14 +101,13 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: Router, useValue: routerMock},
                 {provide: ActivatedRoute, useValue: routeMock},
                 {provide: EntryService, useValue: entryServiceMock},
                 {provide: WatchlistService, useValue: watchlistServiceMock},
                 {provide: CollectionService, useValue: collectionServiceMock},
                 {provide: Location, useValue: locationMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
             ],
         }).compileComponents();
         collectionServiceMock.getModificationCollections.mockReturnValue(of({}));
@@ -131,14 +127,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
             officeId: 1,
             collectionId: 2,
         };
-        errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null, label: string, labelPrefix: string) => {
-            if (errors === null) {
-                return '';
-            }
-
-            const errorKeys = Object.keys(errors);
-            return `${labelPrefix}.${errorKeys[0]}`;
-        });
         extendedSearchFiltersServiceMock.getOffices.mockReturnValue(of(offices));
         extendedSearchFiltersServiceMock.getStates.mockReturnValue(of(states));
         collectionServiceMock.getModificationCollections.mockReturnValue(of(collections));
@@ -155,19 +143,27 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
     });
 
     beforeEach(() => {
-        formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(WatchlistUpdateMultipleHeaderComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should show the error of a header field', async () => {
+        component.form.controls.office.setErrors({required: true});
+        component.form.controls.office.markAsTouched();
+        await fixture.whenStable();
+
+        const errors = fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim());
+        expect(errors).toEqual(['entry.error.required']);
+        expect(translateServiceMock.translate).toHaveBeenCalledWith('entry.error.required', {field: 'field.office'});
     });
 
     it('should navigate back to watchlist if ids are empty', () => {
@@ -187,22 +183,14 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
             {subject: 2, domains: [21, 22]},
         ];
 
-        component.form.controls.state.setValue('0');
-        component.form.controls.office.setValue('12');
-        component.form.controls.reliability.setValue('3');
-        component.form.controls.collection.setValue('87');
+        component.form.controls.state.setValue(Status.InProgress);
+        component.form.controls.office.setValue(12);
+        component.form.controls.reliability.setValue(Reliability.Verified);
+        component.form.controls.collection.setValue(87);
 
-        const subjectDomainsArray = component.form.controls.subjectDomains as FormArray;
+        const subjectDomainsArray = component.form.controls.subjectDomains;
         subjectDomainsArray.clear();
-
-        subjectDomainsData.forEach(item => {
-            subjectDomainsArray.push(
-                formBuilder.group({
-                    subject: item.subject,
-                    domains: formBuilder.control(item.domains),
-                })
-            );
-        });
+        subjectDomainsData.forEach(item => subjectDomainsArray.push(createSubjectForm(item.subject, item.domains, false)));
 
         component.save();
 
@@ -210,15 +198,32 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
         expect(entryServiceMock.updateMandatoryHeaderFields).toHaveBeenCalledTimes(1);
         expect(entryServiceMock.updateMandatoryHeaderFields).toHaveBeenCalledWith({
             ids: [1, 2, 3, 4, 5],
-            status: '0',
-            reliability: '3',
-            officeId: '12',
-            collectionId: '87',
+            status: Status.InProgress,
+            reliability: Reliability.Verified,
+            officeId: 12,
+            collectionId: 87,
             subjectIds: [1, 2],
             domainIds: [11, 12, 21, 22],
             replaceSubjects: false,
         });
         expect(notificationServiceMock.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves every header field unchanged when the form is empty', async () => {
+        await fixture.whenStable();
+
+        component.save();
+
+        expect(entryServiceMock.updateMandatoryHeaderFields).toHaveBeenCalledWith({
+            ids: [1, 2, 3, 4, 5],
+            status: null,
+            reliability: null,
+            officeId: null,
+            collectionId: null,
+            subjectIds: [],
+            domainIds: [],
+            replaceSubjects: false,
+        });
     });
 
     it('should show an error when error is thrown', async () => {

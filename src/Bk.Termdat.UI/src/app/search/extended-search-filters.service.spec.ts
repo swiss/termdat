@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
@@ -26,7 +26,7 @@ describe('ExtendedSearchFiltersService', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
     };
 
@@ -37,21 +37,21 @@ describe('ExtendedSearchFiltersService', () => {
     let userAccountSummaries: UserAccountSummary[] = [];
     let glossarySummaries: GlossarySummary[] = [];
     const officeServiceMock = {
-        getOffices: jest.fn(),
+        getOffices: vi.fn(),
     };
     const collectionServiceMock = {
-        getActiveCollections: jest.fn(),
-        getAllCollections: jest.fn(),
+        getActiveCollections: vi.fn(),
+        getAllCollections: vi.fn(),
     };
     const termdatClassificationServiceMock = {
-        getSubjects: jest.fn(),
+        getSubjects: vi.fn(),
     };
     const userAccountServiceMock = {
-        getUserAccountSummaries: jest.fn(),
+        getUserAccountSummaries: vi.fn(),
     };
 
     const glossaryServiceMock = {
-        getGlossarySummaries: jest.fn(),
+        getGlossarySummaries: vi.fn(),
     };
 
     beforeEach(() => {
@@ -64,7 +64,7 @@ describe('ExtendedSearchFiltersService', () => {
                 {provide: TermdatClassificationService, useValue: termdatClassificationServiceMock},
                 {provide: UserAccountService, useValue: userAccountServiceMock},
                 {provide: GlossaryService, useValue: glossaryServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
             ],
         });
@@ -165,7 +165,7 @@ describe('ExtendedSearchFiltersService', () => {
 
     afterEach(() => {
         httpMock.verify();
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should be created', () => {

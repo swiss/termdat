@@ -2,7 +2,7 @@ import {FocusRemoverDirective} from './focus-remover.directive';
 
 describe('FocusRemoverDirective', () => {
     const elementRefMock = {
-        nativeElement: jest.fn(),
+        nativeElement: vi.fn(),
     };
 
     it('should create an instance', () => {

@@ -1,9 +1,9 @@
 <details>
-    <summary [ngClass]="{invalid: (formArray.touched && formArray.invalid) || (createForm.touched && createForm.invalid)}">
+    <summary [class.invalid]="showInvalid()">
         <h6>{{ 'field.references' | translate }}</h6>
     </summary>
     <div class="references-form">
-        @for (form of $any(formArray).controls; track form) {
+        @for (form of formArray.controls; track form) {
             <td-reference-entry
                 [entryReference]="_references[$index]"
                 [form]="form"

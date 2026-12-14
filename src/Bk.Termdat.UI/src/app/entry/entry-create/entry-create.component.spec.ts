@@ -1,8 +1,8 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
-import {MatButtonModule} from '@angular/material/button';
+import {MatButton, MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {By} from '@angular/platform-browser';
 import {Router} from '@angular/router';
@@ -12,7 +12,7 @@ import {EntryDetail} from 'api/EntryDetail';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {of} from 'rxjs';
+import {firstValueFrom, of} from 'rxjs';
 import {ConfigsService} from '../../config.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
@@ -28,48 +28,48 @@ describe('CreateComponent', () => {
     let fixture: ComponentFixture<EntryCreateComponent>;
 
     const entryServiceMock = {
-        create: jest.fn(),
+        create: vi.fn(),
     };
     const entryTemplateServiceMock = {
-        createEntryTemplate: jest.fn(),
+        createEntryTemplate: vi.fn(),
     };
     const notificationServiceMock = {
-        error: jest.fn(),
-        success: jest.fn(),
-        warning: jest.fn(),
+        error: vi.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const unsavedChangesServiceMock = {
-        watch: jest.fn(),
-        unwatch: jest.fn(),
-        createDeactivateConfirmDialog: jest.fn(),
+        watch: vi.fn(),
+        unwatch: vi.fn(),
+        createDeactivateConfirmDialog: vi.fn(),
     };
     const httpInterceptorEventsMock = {
-        deactivateSpinnerOnNextAPICalls: jest.fn(),
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateSpinnerOnNextAPICalls: vi.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        getCurrentNavigation: jest.fn(),
-        currentNavigation: jest.fn(() => ({extras: {queryParams: {}}})),
+        navigate: vi.fn(() => Promise.resolve(true)),
+        getCurrentNavigation: vi.fn(),
+        currentNavigation: vi.fn(() => ({extras: {queryParams: {}}})),
     };
     let entry: EntryDetail;
     const formComponent = {
-        getFormEntry: jest.fn(),
-        getValidationNotifications: jest.fn(),
+        getFormEntry: vi.fn(),
+        getValidationNotifications: vi.fn(),
     };
     const extendedSearchFilterServiceMock = {
         reloadExtendedSearchData$: {
-            next: jest.fn(),
+            next: vi.fn(),
         },
     };
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
 
     const configServiceMock = {
@@ -99,7 +99,7 @@ describe('CreateComponent', () => {
                 {provide: Router, useValue: routerMock},
                 {provide: MatDialog, useValue: dialogMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFilterServiceMock},
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
                 provideHttpClientTesting(),
                 {provide: ConfigsService, useValue: configServiceMock},
             ],
@@ -119,7 +119,7 @@ describe('CreateComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -143,23 +143,19 @@ describe('CreateComponent', () => {
         expect(component.canUnload()).toEqual(false);
     });
 
-    it('returns true on canDeactivate when no change has been made', done => {
-        component.canDeactivate().subscribe(canDeactivate => {
-            expect(canDeactivate).toEqual(true);
-            done();
-        });
+    it('returns true on canDeactivate when no change has been made', async () => {
+        const canDeactivate = await firstValueFrom(component.canDeactivate());
+        expect(canDeactivate).toEqual(true);
     });
 
-    it('returns createDeactivateConfirmDialog result on canDeactivate when changes have been made', done => {
+    it('returns createDeactivateConfirmDialog result on canDeactivate when changes have been made', async () => {
         component.form.markAsDirty();
         const expectedReturn = of(true);
         unsavedChangesServiceMock.createDeactivateConfirmDialog.mockReturnValue(expectedReturn);
 
-        component.canDeactivate().subscribe(result => {
-            expect(result).toEqual(true);
-            expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).toHaveBeenCalledTimes(1);
-            done();
-        });
+        const result = await firstValueFrom(component.canDeactivate());
+        expect(result).toEqual(true);
+        expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).toHaveBeenCalledTimes(1);
     });
 
     it('should watch for unsaved changes', () => {
@@ -223,6 +219,7 @@ describe('CreateComponent', () => {
         expect(buttons.length).toEqual(4);
 
         let saveButton = buttons[2];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(true);
 
         expect(component.form.pristine).toEqual(true);
 
@@ -233,6 +230,7 @@ describe('CreateComponent', () => {
         buttons = fixture.debugElement.queryAll(By.css('.buttons-bar > button'));
 
         saveButton = buttons[2];
+        expect(saveButton.injector.get(MatButton).disabled).toBe(false);
         expect(component.form.pristine).toEqual(false);
         expect(saveButton).toBeTruthy();
     });

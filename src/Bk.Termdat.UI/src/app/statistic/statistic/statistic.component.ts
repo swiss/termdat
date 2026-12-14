@@ -1,5 +1,6 @@
 import {DatePipe} from '@angular/common';
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatButton, MatIconButton} from '@angular/material/button';
 import {MatDatepicker, MatDatepickerInput, MatDatepickerToggle} from '@angular/material/datepicker';
@@ -28,9 +29,10 @@ import {ObButtonDirective, ObInputClearDirective, ObNotificationService, ObUnsav
 import {StatisticSearchResult} from 'api/StatisticSearchResult';
 import {StatisticSummary} from 'api/StatisticSummary';
 import {merge, Observable, Subject} from 'rxjs';
-import {catchError, filter, finalize, switchMap, takeUntil} from 'rxjs/operators';
+import {catchError, filter, finalize, switchMap} from 'rxjs/operators';
 import {ConfirmData} from '../../shared/confirm-delete-dialog/confirm-data';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
+import {currentLang} from '../../shared/current-lang';
 import {ErrorService} from '../../shared/error.service';
 import {Pagination} from '../../shared/Pagination';
 import {mapToPagination} from '../../shared/PaginationMapper';
@@ -42,6 +44,7 @@ import {StatisticService} from './statistic.service';
     selector: 'td-statistic',
     templateUrl: './statistic.component.html',
     styleUrls: ['./statistic.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MatButton,
         ObButtonDirective,
@@ -76,52 +79,48 @@ import {StatisticService} from './statistic.service';
         ObUnsavedChangesDirective,
     ],
 })
-export class StatisticComponent implements OnInit, OnDestroy {
+export class StatisticComponent implements OnInit {
+    private readonly formBuilder = inject(FormBuilder);
+    private readonly statisticService = inject(StatisticService);
+    private readonly translateService = inject(TranslateService);
+    private readonly errorService = inject(ErrorService);
+    private readonly dialog = inject(MatDialog);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly destroyRef = inject(DestroyRef);
+
     pageSizeOptions: number[] = [10, 20, 30, 40, 50, 100];
     defaultPageSize = 20;
 
     fromDateMin = new Date(new Date().setFullYear(new Date().getFullYear() - 1));
     toDateMax = new Date(new Date().setDate(new Date().getDate() + 1));
 
-    fromDateMax?: Date;
-    toDateMin?: Date;
+    readonly fromDateMax = signal<Date | undefined>(undefined);
+    readonly toDateMin = signal<Date | undefined>(undefined);
 
     fromDate?: Date;
     toDate?: Date;
 
-    dateFilterChanged = false;
+    readonly dateFilterChanged = signal(false);
 
     events: string[] = [];
 
     statistics?: StatisticSummary[] | undefined;
-    searchResult?: StatisticSearchResult;
+    readonly searchResult = signal<StatisticSearchResult | undefined>(undefined);
 
     displayedColumns: string[] = ['id', 'searchText', 'languages', 'searchFields', 'numberOfSearches', 'dateLastSearch', 'action'];
     dataSource: TdMatTableDataSource<StatisticSummary> = new TdMatTableDataSource();
 
-    pagination?: Pagination;
+    readonly pagination = signal<Pagination | undefined>(undefined);
     sortState?: Sort;
     sortField = '-dateLastSearch';
 
-    formGroup: FormGroup;
+    readonly formGroup: FormGroup = this.formBuilder.group({});
 
     private filterTextControl!: AbstractControl;
     private fromDateControl!: AbstractControl;
     private toDateControl!: AbstractControl;
 
     private readonly reload = new Subject<void>();
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly formBuilder: FormBuilder,
-        private readonly statisticService: StatisticService,
-        private readonly translateService: TranslateService,
-        private readonly errorService: ErrorService,
-        private readonly dialog: MatDialog,
-        private readonly notificationService: ObNotificationService
-    ) {
-        this.formGroup = this.formBuilder.group({});
-    }
 
     ngOnInit(): void {
         this.setupForm();
@@ -136,56 +135,41 @@ export class StatisticComponent implements OnInit, OnDestroy {
         )
             .pipe(
                 switchMap(() => this.search()),
-                takeUntil(this.unsubscribe)
+                takeUntilDestroyed(this.destroyRef)
             )
             .subscribe(result => {
                 this.updateDatePickerMinMaxValues();
-                this.searchResult = result;
-                this.dataSource.data = result.statistics;
-                this.statistics = result.statistics;
-                this.dataSource.language = this.translateService.getCurrentLang();
+                this.showResult(result);
             });
 
         this.reload.next();
     }
 
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-        this.reload.complete();
-    }
-
     loadPagination() {
-        this.pagination = this.defaultPagination();
+        this.pagination.set(this.defaultPagination());
     }
 
     sort(sort: Sort): void {
         this.sortState = sort;
 
-        this.search().subscribe(result => {
-            this.searchResult = result;
-            this.dataSource.data = result.statistics;
-            this.statistics = result.statistics;
-            this.dataSource.language = this.translateService.getCurrentLang();
-        });
+        this.search()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(result => this.showResult(result));
     }
 
     page(pageEvent: PageEvent) {
-        this.pagination = mapToPagination(pageEvent);
+        this.pagination.set(mapToPagination(pageEvent));
 
-        this.search().subscribe(result => {
-            this.searchResult = result;
-            this.dataSource.data = result.statistics;
-            this.statistics = result.statistics;
-            this.dataSource.language = this.translateService.getCurrentLang();
-        });
+        this.search()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(result => this.showResult(result));
     }
 
     search(): Observable<StatisticSearchResult> {
         this.sortField = mapToSortString(this.sortState!);
 
         return this.statisticService.getStatisticsBySearchQuery(
-            this.pagination!,
+            this.pagination()!,
             this.sortField,
             this.filterTextControl.value,
             this.fromDateControl.value,
@@ -259,7 +243,7 @@ export class StatisticComponent implements OnInit, OnDestroy {
             .afterClosed()
             .pipe(
                 filter(confirmed => !!confirmed),
-                switchMap(() => this.statisticService.deleteSelection(this.pagination!, this.sortField, phrase, fromDate, toDate)),
+                switchMap(() => this.statisticService.deleteSelection(this.pagination()!, this.sortField, phrase, fromDate, toDate)),
                 catchError(error => this.errorService.handleHttpError(error, 'statistic.notification.deleteError')),
                 finalize(() => {
                     this.reload.next();
@@ -273,8 +257,15 @@ export class StatisticComponent implements OnInit, OnDestroy {
             );
     }
 
+    private showResult(result: StatisticSearchResult): void {
+        this.searchResult.set(result);
+        this.dataSource.data = result.statistics;
+        this.statistics = result.statistics;
+        this.dataSource.language = currentLang(this.translateService);
+    }
+
     private updateDatePickerMinMaxValues() {
-        this.dateFilterChanged = true;
+        this.dateFilterChanged.set(true);
 
         const dateFrom = this.fromDateControl.valid ? this.fromDateControl.value : undefined;
         const dateTo = this.toDateControl.valid ? this.toDateControl.value : undefined;
@@ -282,15 +273,12 @@ export class StatisticComponent implements OnInit, OnDestroy {
         this.fromDate = dateFrom;
         this.toDate = dateTo;
 
-        this.fromDateMax = dateTo;
-        this.toDateMin = dateFrom;
+        this.fromDateMax.set(dateTo);
+        this.toDateMin.set(dateFrom);
     }
 
     private setupForm(): void {
         this.formGroup.reset();
-
-        this.fromDateMax?.setDate(this.toDateMax.getDate() - 1);
-        this.toDateMin?.setDate(this.fromDateMin.getDate() + 1);
 
         this.formGroup.setControl('filterText', this.formBuilder.control(null));
         this.formGroup.setControl('fromDate', this.formBuilder.control(this.fromDateMin ?? null));

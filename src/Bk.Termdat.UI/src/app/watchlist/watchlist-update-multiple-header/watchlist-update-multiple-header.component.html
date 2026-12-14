@@ -15,20 +15,20 @@
 
     <form [formGroup]="form" id="mainForm" obUnsavedChanges>
         <div class="two-column-grid">
-            <td-autocomplete formControlName="office" [options]="offices">
+            <td-autocomplete formControlName="office" [options]="offices()">
                 <mat-label>{{ 'field.office' | translate }}</mat-label>
                 @if (form.controls.office.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.office.errors, 'field.office' | translate, 'entry.error') }}
+                        {{ form.controls.office.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.office' | translate)} }}
                     </mat-error>
                 }
             </td-autocomplete>
 
-            <td-autocomplete formControlName="collection" [options]="collections">
+            <td-autocomplete formControlName="collection" [options]="collections()">
                 <mat-label>{{ 'field.collection' | translate }}</mat-label>
                 @if (form.controls.collection.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.collection.errors, 'field.collection' | translate, 'entry.error') }}
+                        {{ form.controls.collection.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.collection' | translate)} }}
                     </mat-error>
                 }
             </td-autocomplete>
@@ -38,13 +38,13 @@
             <mat-form-field>
                 <mat-label>{{ 'field.reliability' | translate }}</mat-label>
                 <mat-select formControlName="reliability">
-                    @for (option of reliabilities; track option.id) {
+                    @for (option of reliabilities(); track option.id) {
                         <mat-option [value]="option.id">{{ option.id + 1 }} - {{ option.name }}</mat-option>
                     }
                 </mat-select>
                 @if (form.controls.reliability.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.reliability.errors, 'field.reliability' | translate, 'entry.error') }}
+                        {{ form.controls.reliability.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.reliability' | translate)} }}
                     </mat-error>
                 }
             </mat-form-field>
@@ -52,19 +52,19 @@
             <mat-form-field>
                 <mat-label>{{ 'field.status' | translate }}</mat-label>
                 <mat-select formControlName="state">
-                    @for (option of states; track option.id) {
+                    @for (option of states(); track option.id) {
                         <mat-option [value]="option.id">{{ option.name }}</mat-option>
                     }
                 </mat-select>
                 @if (form.controls.state.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.state.errors, 'field.status' | translate, 'entry.error') }}
+                        {{ form.controls.state.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.status' | translate)} }}
                     </mat-error>
                 }
             </mat-form-field>
         </div>
 
-        <td-subject-form [formArray]="subjectDomains" [required]="false" />
+        <td-subject-form [formArray]="form.controls.subjectDomains" [required]="false" />
         <mat-radio-group formControlName="replaceSubjects">
             <mat-radio-button name="add" [value]="false">{{ 'entry.editHeaderDataMandatoryFields.add' | translate }}</mat-radio-button>
             <mat-radio-button name="replace" [value]="true">{{ 'entry.editHeaderDataMandatoryFields.set' | translate }}</mat-radio-button>

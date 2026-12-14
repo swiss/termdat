@@ -1,9 +1,10 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatDialog} from '@angular/material/dialog';
 import {MatIconModule} from '@angular/material/icon';
 import {MatPaginator} from '@angular/material/paginator';
 import {ActivatedRoute, Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService, WINDOW} from '@oblique/oblique';
 import {NewsItemSummary} from 'api/NewsItemSummary';
 import {MockModule} from 'ng-mocks';
@@ -14,38 +15,39 @@ import {NewsComponent} from './news.component';
 import {NewsService} from './news.service';
 
 const newsService = {
-    getNewsSummaries: jest.fn(),
-    delete: jest.fn(),
-    moveUp: jest.fn(),
-    moveDown: jest.fn(),
+    getNewsSummaries: vi.fn(() => of<NewsItemSummary[]>([])),
+    delete: vi.fn(),
+    moveUp: vi.fn(),
+    moveDown: vi.fn(),
 };
 
 const router = {
-    navigate: jest.fn(),
+    navigate: vi.fn(),
 };
 
-const paramMock = {get: jest.fn()};
+const paramMock = {get: vi.fn()};
 const routeMock = {
     paramMap: of(paramMock),
 };
 
 const translateService = {
-    getCurrentLang: jest.fn().mockReturnValue('de'),
+    translate: vi.fn((key: string) => signal(key)),
+    getCurrentLang: vi.fn().mockReturnValue('de'),
     onLangChange: new Subject(),
-    get: jest.fn((key: string) => of(key)),
-    instant: jest.fn((key: string) => key),
+    get: vi.fn((key: string) => of(key)),
+    instant: vi.fn((key: string) => key),
 };
 
 const dialog = {
-    open: jest.fn(),
+    open: vi.fn(),
 };
 
 const errorService = {
-    handleHttpError: jest.fn(),
+    handleHttpError: vi.fn(),
 };
 
 const notificationService = {
-    success: jest.fn(),
+    success: vi.fn(),
 };
 
 describe('NewsComponent', () => {
@@ -54,7 +56,7 @@ describe('NewsComponent', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [NewsComponent, MockModule(MatIconModule), MockModule(TranslateModule)],
+            imports: [NewsComponent, MockModule(MatIconModule)],
             providers: [
                 {provide: NewsService, useValue: newsService},
                 {provide: Router, useValue: router},
@@ -72,7 +74,7 @@ describe('NewsComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -210,10 +212,12 @@ describe('NewsComponent', () => {
         it('should clear filter and reset paginator page when clearFilter is called', () => {
             component.dataSource.filter = 'test';
 
-            const firstPage = jest.fn();
+            const firstPage = vi.fn();
 
             component.dataSource.paginator = {
                 firstPage,
+                page: EMPTY,
+                initialized: EMPTY,
             } as unknown as MatPaginator;
 
             component.clearFilter();
@@ -223,10 +227,12 @@ describe('NewsComponent', () => {
         });
 
         it('should apply trimmed filter value and reset paginator page', () => {
-            const firstPage = jest.fn();
+            const firstPage = vi.fn();
 
             component.dataSource.paginator = {
                 firstPage,
+                page: EMPTY,
+                initialized: EMPTY,
             } as unknown as MatPaginator;
 
             const event = {
@@ -242,10 +248,12 @@ describe('NewsComponent', () => {
         });
 
         it('should apply empty filter when event value is missing', () => {
-            const firstPage = jest.fn();
+            const firstPage = vi.fn();
 
             component.dataSource.paginator = {
                 firstPage,
+                page: EMPTY,
+                initialized: EMPTY,
             } as unknown as MatPaginator;
 
             const event = {

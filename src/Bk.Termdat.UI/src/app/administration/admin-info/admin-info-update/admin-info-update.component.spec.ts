@@ -2,8 +2,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {AdminInfoModification} from 'api/AdminInfoModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {AdminInfoFormComponent} from '../admin-info-form/admin-info-form.component';
@@ -15,28 +16,28 @@ describe('AdminInfoUpdateComponent', () => {
     let fixture: ComponentFixture<AdminInfoUpdateComponent>;
 
     const adminInfoServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        paramMap: jest.fn(),
+        navigate: vi.fn(),
+        paramMap: vi.fn(),
     };
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const routeMock = {
         paramMap: of(paramMock),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -65,7 +66,7 @@ describe('AdminInfoUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -94,5 +95,31 @@ describe('AdminInfoUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should go back when the adminInfo cannot be loaded', async () => {
+        vi.clearAllMocks();
+        adminInfoServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(AdminInfoUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'adminInfo']);
+        expect(fixture.debugElement.query(By.directive(AdminInfoFormComponent))).toBeNull();
+    });
+
+    it('should render the form when the adminInfo arrives after the first render', async () => {
+        const adminInfo$ = new Subject<AdminInfoModification>();
+        adminInfoServiceMock.get.mockReturnValue(adminInfo$);
+        fixture = TestBed.createComponent(AdminInfoUpdateComponent);
+        await fixture.whenStable();
+        expect(fixture.debugElement.query(By.directive(AdminInfoFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as AdminInfoModification;
+        adminInfo$.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(AdminInfoFormComponent)).componentInstance as AdminInfoFormComponent;
+        expect(form.adminInfo).toEqual(loaded);
     });
 });

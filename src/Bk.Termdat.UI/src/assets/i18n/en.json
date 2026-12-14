@@ -91,6 +91,7 @@
   "unsavedChanges.save": "Save changes",
   "field.deleted": "Deleted",
   "common.delete": "Delete",
+  "common.clear": "Clear input",
   "search.result.deleted.successTitle": "Entry deleted",
   "search.result.deleted.successMessage": "The entry has been marked as deleted.",
   "search.extended.collections": "Terminology collections",

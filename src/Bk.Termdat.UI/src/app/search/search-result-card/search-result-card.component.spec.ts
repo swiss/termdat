@@ -1,20 +1,18 @@
-import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
-import {MatCheckboxModule} from '@angular/material/checkbox';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {MatCheckbox, MatCheckboxModule} from '@angular/material/checkbox';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {RouterModule} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
-import {ObIconModule} from '@oblique/oblique';
 import {EntrySummary} from 'api/EntrySummary';
 import {Status} from 'api/Status';
 import {MockModule, MockPipe} from 'ng-mocks';
-import {BehaviorSubject} from 'rxjs';
-import {first} from 'rxjs/operators';
+import {BehaviorSubject, firstValueFrom} from 'rxjs';
 import {AuthService} from '../../auth/auth.service';
 import {WatchlistService} from '../../watchlist/watchlist.service';
 import {SearchResultCardComponent} from './search-result-card.component';
 
-/* eslint-disable dot-notation */
 describe('SearchResultCardComponent', () => {
     let component: SearchResultCardComponent;
     let fixture: ComponentFixture<SearchResultCardComponent>;
@@ -22,9 +20,9 @@ describe('SearchResultCardComponent', () => {
     const isWatchlistItemMockSubject = new BehaviorSubject<boolean>(true);
 
     const watchlistServiceMock = {
-        isWatchlistItem: jest.fn(() => isWatchlistItemMockSubject.asObservable()),
-        add: jest.fn(),
-        remove: jest.fn(),
+        isWatchlistItem: vi.fn(() => isWatchlistItemMockSubject.asObservable()),
+        add: vi.fn(),
+        remove: vi.fn(),
     };
 
     const isAuthSubject = new BehaviorSubject(true);
@@ -88,7 +86,6 @@ describe('SearchResultCardComponent', () => {
         await TestBed.configureTestingModule({
             imports: [
                 RouterModule,
-                MockModule(ObIconModule),
                 MockModule(MatIconModule),
                 MockModule(MatTooltipModule),
                 MockModule(MatCheckboxModule),
@@ -105,12 +102,13 @@ describe('SearchResultCardComponent', () => {
     beforeEach(() => {
         fixture = TestBed.createComponent(SearchResultCardComponent);
         component = fixture.componentInstance;
-        component.result = searchResultAch;
+        fixture.componentRef.setInput('result', searchResultAch);
         fixture.detectChanges();
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
+        vi.useRealTimers();
     });
 
     it('should create', () => {
@@ -130,17 +128,17 @@ describe('SearchResultCardComponent', () => {
     });
 
     it('should mark other office as not ACH', () => {
-        component.result = searchResultNotAch;
+        fixture.componentRef.setInput('result', searchResultNotAch);
         expect(component.isMainOffice).toBe(false);
     });
 
     it('should mark entry as non validated', () => {
-        component.result = searchResultNotAch;
+        fixture.componentRef.setInput('result', searchResultNotAch);
         expect(component.isValidated).toBe(false);
     });
 
     it('should enable permission to add to watchlist correctly', () => {
-        component.result = searchResultNotAch;
+        fixture.componentRef.setInput('result', searchResultNotAch);
         expect(component.canBeAddedToWatchList).toBe(false);
     });
 
@@ -153,64 +151,63 @@ describe('SearchResultCardComponent', () => {
         });
     });
 
-    it('should unsubscribe on destroy', () => {
-        jest.spyOn(component['unsubscribe'], 'next');
-        jest.spyOn(component['unsubscribe'], 'complete');
+    it('should stop watching the watchlist state on destroy', () => {
+        expect(isWatchlistItemMockSubject.observed).toBe(true);
 
-        component.ngOnDestroy();
+        fixture.destroy();
 
-        expect(component['unsubscribe'].next).toHaveBeenCalled();
-        expect(component['unsubscribe'].complete).toHaveBeenCalled();
+        expect(isWatchlistItemMockSubject.observed).toBe(false);
     });
 
-    it('should set authentication status', done => {
-        component.isAuthenticated$.pipe(first()).subscribe(isAuth => {
-            expect(isAuth).toBe(true);
-        });
+    it('should set authentication status', async () => {
+        expect(await firstValueFrom(component.isAuthenticated$)).toBe(true);
 
         isAuthSubject.next(false);
 
-        component.isAuthenticated$.pipe(first()).subscribe(isAuth => {
-            expect(isAuth).toBe(false);
-            done();
-        });
+        expect(await firstValueFrom(component.isAuthenticated$)).toBe(false);
     });
 
-    it('should unsubscribe and resubscribe when changing the entry', fakeAsync(() => {
-        jest.spyOn(component['unsubscribe'], 'next');
-
-        component.result = searchResultAch;
-
-        expect(component['unsubscribe'].next).toHaveBeenCalled();
-
-        // isAuth and isWatchlistItem
+    it('should watch the watchlist state of the current entry', () => {
         isAuthSubject.next(true);
         isWatchlistItemMockSubject.next(true);
 
-        tick(300);
-        fixture.whenStable();
-        expect(watchlistServiceMock.isWatchlistItem).toHaveBeenCalled();
-        expect(component.isWatchlistItem).toBe(true);
+        fixture.componentRef.setInput('result', searchResultNotAch);
 
-        // isAuth and not isWatchlistItem
+        expect(watchlistServiceMock.isWatchlistItem).toHaveBeenLastCalledWith(searchResultNotAch.id);
+        expect(component.isWatchlistItem()).toBe(true);
+
         isWatchlistItemMockSubject.next(false);
-        tick(300);
-        fixture.whenStable();
-        expect(component.isWatchlistItem).toBe(false);
+        expect(component.isWatchlistItem()).toBe(false);
+    });
 
-        // not isAuth
+    it('should not query the watchlist when not authenticated', () => {
         watchlistServiceMock.isWatchlistItem.mockClear();
-        isAuthSubject.next(false);
         isWatchlistItemMockSubject.next(true);
 
-        tick(300);
-        fixture.whenStable();
+        isAuthSubject.next(false);
+
         expect(watchlistServiceMock.isWatchlistItem).not.toHaveBeenCalled();
-        expect(component.isWatchlistItem).toBe(false);
-    }));
+        expect(component.isWatchlistItem()).toBe(false);
+
+        isAuthSubject.next(true);
+    });
+
+    it('should render the watchlist state emitted by the service', async () => {
+        isAuthSubject.next(true);
+        isWatchlistItemMockSubject.next(false);
+        await fixture.whenStable();
+
+        const checkbox = fixture.debugElement.query(By.css('mat-checkbox')).componentInstance as MatCheckbox;
+        expect(checkbox.checked).toBe(false);
+
+        isWatchlistItemMockSubject.next(true);
+        await fixture.whenStable();
+
+        expect(checkbox.checked).toBe(true);
+    });
 
     it('should add to watchlist on toggle', () => {
-        component.isWatchlistItem = false;
+        isWatchlistItemMockSubject.next(false);
 
         component.toggleWatchlistItem();
 
@@ -219,7 +216,7 @@ describe('SearchResultCardComponent', () => {
     });
 
     it('should remove from watchlist on toggle', () => {
-        component.isWatchlistItem = true;
+        isWatchlistItemMockSubject.next(true);
 
         component.toggleWatchlistItem();
 

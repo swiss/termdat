@@ -1,7 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
-import {NgClass} from '@angular/common';
-import {Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidatorFn} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, EventEmitter, Inject, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
+import {FormBuilder, ReactiveFormsModule, ValidatorFn} from '@angular/forms';
 import {MatButton} from '@angular/material/button';
 import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
@@ -12,10 +11,11 @@ import {ObAlertComponent, ObButtonDirective, ObTranslateParamsPipe} from '@obliq
 import {PictureDetail} from 'api/PictureDetail';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
+import {ControlErrorKeyPipe} from '../../../shared/control-error-key.pipe';
 import {DragAndDropUploadDirective} from '../../../shared/drag-and-drop-upload.directive';
-import {ErrorService} from '../../../shared/error.service';
 import {FileSizePipe} from '../../../shared/file-size.pipe';
 import {CONSOLE} from '../../../shared/injection.tokens';
+import {PictureForm} from './picture-form';
 import {PictureUploadError} from './picture-upload-error.enum';
 import {pictureValidator} from './picture.validator';
 import {PictureChange} from './PictureChange';
@@ -24,8 +24,9 @@ import {PictureChange} from './PictureChange';
     selector: 'td-entry-form-picture',
     templateUrl: './entry-form-picture.component.html',
     styleUrls: ['./entry-form-picture.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        NgClass,
+        ControlErrorKeyPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,
@@ -44,22 +45,22 @@ import {PictureChange} from './PictureChange';
     ],
 })
 export class EntryFormPictureComponent implements OnInit, OnDestroy {
-    @Input() form!: UntypedFormGroup;
+    @Input() form!: PictureForm;
     @Output() readonly pictureChanged = new EventEmitter<PictureChange | null>();
 
-    loading = false;
-    error: PictureUploadError | undefined;
+    readonly loading = signal(false);
+    readonly error = signal<PictureUploadError | undefined>(undefined);
     PictureUploadError = PictureUploadError;
     displaySize: number;
-    pictureData: string | undefined;
-    timestamp: number;
+    readonly pictureData = signal<string | undefined>(undefined);
+    readonly timestamp = signal(EntryFormPictureComponent.getTimestamp());
 
     _picture?: PictureDetail;
     @Input() set picture(value: PictureDetail | undefined) {
         this._picture = value;
         if (this.form) {
             this.modelToForm(value);
-            this.error = undefined;
+            this.error.set(undefined);
         }
     }
 
@@ -68,21 +69,19 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        public readonly errorService: ErrorService,
-        private readonly formBuilder: UntypedFormBuilder,
+        private readonly formBuilder: FormBuilder,
         private readonly translateService: TranslateService,
         @Inject(CONSOLE) private readonly console: Console
     ) {
         this.displaySize = EntryFormPictureComponent.MAX_FILE_SIZE_UPLOAD;
-        this.timestamp = EntryFormPictureComponent.getTimestamp();
     }
 
     ngOnInit(): void {
         this.setupForm();
 
         this.pictureChanged.pipe(takeUntil(this.unsubscribe)).subscribe(value => {
-            this.form.controls.image.setValue(value !== null);
-            this.pictureData = value?.data;
+            this.form.controls.image!.setValue(value !== null);
+            this.pictureData.set(value?.data);
 
             this.markForm();
         });
@@ -108,11 +107,11 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
 
     onFileChange(event: Event): void {
         if (!event?.target) {
-            this.error = PictureUploadError.General;
+            this.error.set(PictureUploadError.General);
             return;
         }
 
-        this.loading = true;
+        this.loading.set(true);
         const target = event.target as HTMLInputElement;
         const files = target.files as FileList;
 
@@ -120,7 +119,7 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
     }
 
     onFileDropped(files: FileList): void {
-        this.loading = true;
+        this.loading.set(true);
         this.readFile(files);
     }
 
@@ -129,7 +128,7 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
             return false;
         }
 
-        return (
+        return !!(
             this.form.value &&
             (this.form.value.sourceDe ||
                 this.form.value.descriptionDe ||
@@ -150,31 +149,31 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
     }
 
     private readFile(files: FileList): void {
-        this.error = undefined;
+        this.error.set(undefined);
 
         if (!files?.length) {
-            this.error = PictureUploadError.General;
-            this.loading = false;
+            this.error.set(PictureUploadError.General);
+            this.loading.set(false);
             return;
         }
 
         if (files.length > 1) {
-            this.error = PictureUploadError.Multiple;
-            this.loading = false;
+            this.error.set(PictureUploadError.Multiple);
+            this.loading.set(false);
             return;
         }
 
         const file = files.item(0);
 
         if (!EntryFormPictureComponent.ALLOWED_TYPES_UPLOAD.includes(file!.type)) {
-            this.error = PictureUploadError.FileType;
-            this.loading = false;
+            this.error.set(PictureUploadError.FileType);
+            this.loading.set(false);
             return;
         }
 
         if (file!.size > EntryFormPictureComponent.MAX_FILE_SIZE_UPLOAD) {
-            this.error = PictureUploadError.Size;
-            this.loading = false;
+            this.error.set(PictureUploadError.Size);
+            this.loading.set(false);
             return;
         }
 
@@ -183,8 +182,8 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
 
         reader.onload = () => {
             const data = reader.result as string;
-            this.loading = false;
-            this.timestamp = EntryFormPictureComponent.getTimestamp();
+            this.loading.set(false);
+            this.timestamp.set(EntryFormPictureComponent.getTimestamp());
 
             this.pictureChanged.emit({
                 file,
@@ -193,8 +192,8 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
         };
 
         reader.onerror = error => {
-            this.error = PictureUploadError.General;
-            this.loading = false;
+            this.error.set(PictureUploadError.General);
+            this.loading.set(false);
             this.console.error(error);
         };
     }

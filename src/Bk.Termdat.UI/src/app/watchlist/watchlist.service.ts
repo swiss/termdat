@@ -40,7 +40,7 @@ export class WatchlistService implements OnDestroy {
     }
 
     add(...entryIds: number[]) {
-        this.updateWatchlist([...this.readWatchlist(), ...entryIds]);
+        this.updateWatchlist([...new Set([...this.readWatchlist(), ...entryIds])]);
     }
 
     remove(...entryIds: number[]) {

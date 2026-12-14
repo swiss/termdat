@@ -6,6 +6,7 @@ import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {TranslatePipe} from '@ngx-translate/core';
 import {MockModule, MockPipe} from 'ng-mocks';
 import {Chip} from '../chiplist-autocomplete/Chip';
@@ -27,7 +28,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
 
     const controlContainerMock = {
         control: {
-            get: jest.fn(),
+            get: vi.fn(),
         },
     };
 
@@ -62,7 +63,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -82,7 +83,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
     it('should ensure autocomplete', () => {
         const autocompleteMock = {
             panelOpen: false,
-            openPanel: jest.fn(),
+            openPanel: vi.fn(),
         } as unknown as MatAutocompleteTrigger;
 
         component.ensureOpenAutocomplete(autocompleteMock);
@@ -91,7 +92,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
     });
 
     it('should add Item when triggered by (matChipInputTokenEnd)', () => {
-        jest.spyOn(component, 'addInputToSelectedValues');
+        vi.spyOn(component, 'addInputToSelectedValues');
 
         const eventMock = {value: chipTag, chipInput: {clear: () => {}}} as MatChipInputEvent;
 
@@ -101,7 +102,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
     });
 
     it('should select Item when triggered by (optionSelected)', () => {
-        jest.spyOn(component, 'addInputToSelectedValues');
+        vi.spyOn(component, 'addInputToSelectedValues');
 
         const eventMock = {option: {value: chipValue}} as MatAutocompleteSelectedEvent;
 
@@ -113,12 +114,12 @@ describe('ChiplistAutocompleteInputComponent', () => {
     it('should add input to selected values and remove Item when triggered by (removed)', () => {
         component.addInputToSelectedValues(chipValue);
 
-        expect(component.selectedChips.length).toBe(1);
-        expect(component.selectedChips[0].value).toBe(chipValue);
+        expect(component.selectedChips().length).toBe(1);
+        expect(component.selectedChips()[0].value).toBe(chipValue);
         expect(component.control.value).toEqual([selectedChip]);
 
         component.removeItem(displayText);
-        expect(component.selectedChips.length).toBe(0);
+        expect(component.selectedChips().length).toBe(0);
         expect(component.control.value).toEqual([]);
     });
 
@@ -136,7 +137,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    writeValue: jest.fn(),
+                    writeValue: vi.fn(),
                 },
             },
         });
@@ -150,7 +151,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnChange: jest.fn(),
+                    registerOnChange: vi.fn(),
                 },
             },
         });
@@ -164,7 +165,7 @@ describe('ChiplistAutocompleteInputComponent', () => {
         Object.defineProperty(component, 'formControlDirective', {
             value: {
                 valueAccessor: {
-                    registerOnTouched: jest.fn(),
+                    registerOnTouched: vi.fn(),
                 },
             },
         });
@@ -176,13 +177,11 @@ describe('ChiplistAutocompleteInputComponent', () => {
         expect(component['formControlDirective']?.valueAccessor?.registerOnTouched).toHaveBeenCalledTimes(1);
     });
 
-    it('should call markForCheck when form control value changes', () => {
-        // Spy on the actual ChangeDetectorRef instance injected into the component
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const markForCheckSpy = jest.spyOn((component as any).cdr, 'markForCheck');
-
+    it('should render the chips when the form control value is set from outside', async () => {
         formControl.setValue([chipValue]);
+        await fixture.whenStable();
 
-        expect(markForCheckSpy).toHaveBeenCalled();
+        expect(component.selectedChips()).toEqual([selectedChip]);
+        expect(fixture.debugElement.queryAll(By.css('mat-chip-row')).length).toBe(1);
     });
 });

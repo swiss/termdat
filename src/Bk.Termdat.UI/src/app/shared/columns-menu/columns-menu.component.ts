@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewEncapsulation, ChangeDetectionStrategy} from '@angular/core';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatIcon} from '@angular/material/icon';
@@ -18,6 +18,7 @@ export interface TableColumn {
     templateUrl: './columns-menu.component.html',
     styleUrls: ['./columns-menu.component.scss'],
     imports: [MatButton, ObButtonDirective, MatMenuTrigger, MatIcon, TranslatePipe, MatMenu, MatMenuItem, MatCheckbox, MatTooltip],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
 })
 export class ColumnsMenuComponent implements OnChanges {

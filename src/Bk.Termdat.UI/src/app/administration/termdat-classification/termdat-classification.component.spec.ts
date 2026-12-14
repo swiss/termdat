@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
@@ -8,12 +9,13 @@ import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatSortModule, SortDirection} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {TermdatClassificationDetail} from 'api/TermdatClassificationDetail';
 import {MockDirective, MockModule} from 'ng-mocks';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, of, Subject, throwError} from 'rxjs';
 import {ErrorService} from '../../shared/error.service';
 import {TermdatClassificationComponent} from './termdat-classification.component';
 import {TermdatClassificationService} from './termdat-classification.service';
@@ -24,34 +26,35 @@ describe('TermdatClassificationComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
+        getCurrentLang: vi.fn(() => 'de'),
     };
 
     const notificationServiceMock = {
-        warning: jest.fn(),
-        success: jest.fn(),
+        warning: vi.fn(),
+        success: vi.fn(),
     };
 
     const errorServiceMock = {
-        handleHttpError: jest.fn(() => throwError(() => ({error: {}}))),
+        handleHttpError: vi.fn(() => throwError(() => ({error: {}}))),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(() => dialogRefMock),
+        open: vi.fn(() => dialogRefMock),
     };
 
     let classifications: TermdatClassificationDetail[] = [];
     const termdatClassificationServiceMock = {
-        getSubjectDetails: jest.fn(),
-        deleteSubject: jest.fn(() => of({})),
-        deleteDomain: jest.fn(() => of({})),
+        getSubjectDetails: vi.fn(),
+        deleteSubject: vi.fn(() => of({})),
+        deleteDomain: vi.fn(() => of({})),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const changeTracking = {
@@ -62,7 +65,7 @@ describe('TermdatClassificationComponent', () => {
     };
 
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -76,12 +79,12 @@ describe('TermdatClassificationComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 TermdatClassificationComponent,
                 MockDirective(RouterLink),
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: TermdatClassificationService, useValue: termdatClassificationServiceMock},
                 {provide: MatDialog, useValue: dialogMock},
@@ -171,7 +174,7 @@ describe('TermdatClassificationComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -216,6 +219,20 @@ describe('TermdatClassificationComponent', () => {
 
         expect(component.dataSource.data[0].id).toEqual(first);
         expect(component.dataSource.data[component.dataSource.data.length - 1].id).toEqual(last);
+    });
+
+    it('should render the row spans of the loaded data', () => {
+        expect(component.rowSpans()).toEqual({id: [3, 0, 0, 2, 0, 1], domainId: [1, 1, 1, 1, 1, 1]});
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([3, 0, 0, 2, 0, 1]));
+        expect(renderedRowSpans('domainId')).toEqual(expectedRowSpans([1, 1, 1, 1, 1, 1]));
+    });
+
+    it('should render the row spans of the current page', async () => {
+        component.paginator._changePageSize(4);
+        await fixture.whenStable();
+
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([2, 0, 2, 0]));
+        expect(renderedRowSpans('domainId')).toEqual(expectedRowSpans([1, 1, 1, 1]));
     });
 
     it('should load termdat classification on init', async () => {
@@ -372,6 +389,8 @@ describe('TermdatClassificationComponent', () => {
 
     it('should handle http error on delete domain', async () => {
         termdatClassificationServiceMock.deleteDomain.mockReturnValueOnce(throwError(() => 'Error'));
+        // The real ErrorService rethrows, which the delete leaves unhandled; returning EMPTY keeps the error out of the test run.
+        errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);
         const tClassification: TermdatClassificationDetail = {
             id: 1,
             subjectName: 'Subject',
@@ -390,6 +409,8 @@ describe('TermdatClassificationComponent', () => {
 
     it('should handle http error on delete subject', async () => {
         termdatClassificationServiceMock.deleteSubject.mockReturnValueOnce(throwError(() => 'Error'));
+        // The real ErrorService rethrows, which the delete leaves unhandled; returning EMPTY keeps the error out of the test run.
+        errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);
         const tClassification: TermdatClassificationDetail = {
             id: 1,
             subjectName: 'Subject',
@@ -402,4 +423,15 @@ describe('TermdatClassificationComponent', () => {
         expect(termdatClassificationServiceMock.deleteSubject).toHaveBeenCalled();
         expect(errorServiceMock.handleHttpError).toHaveBeenCalled();
     });
+
+    function renderedRowSpans(column: string): {rowspan: string | null; display: string}[] {
+        return fixture.debugElement.queryAll(By.css(`td.mat-column-${column}`)).map(cell => ({
+            rowspan: (cell.nativeElement as HTMLElement).getAttribute('rowspan'),
+            display: (cell.nativeElement as HTMLElement).style.display,
+        }));
+    }
+
+    function expectedRowSpans(spans: number[]): {rowspan: string; display: string}[] {
+        return spans.map(span => ({rowspan: span.toString(), display: span ? '' : 'none'}));
+    }
 });

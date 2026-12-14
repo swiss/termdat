@@ -1,6 +1,7 @@
-import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
+import {signal} from '@angular/core';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
-import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatCheckbox, MatCheckboxModule} from '@angular/material/checkbox';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -10,13 +11,14 @@ import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {Router} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService} from '@oblique/oblique';
+import {By} from '@angular/platform-browser';
+import {Router, RouterLink} from '@angular/router';
+import {TranslateService} from '@ngx-translate/core';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
 import {ConceptSystemDetail} from 'api/ConceptSystemDetail';
 import {Status} from 'api/Status';
 import {WatchlistEntry} from 'api/WatchlistEntry';
-import {MockModule} from 'ng-mocks';
+import {MockDirective, MockModule} from 'ng-mocks';
 import {BehaviorSubject, of, Subject, throwError} from 'rxjs';
 import {ConceptSystemService} from '../../administration/concept-system/concept-system.service';
 import {AuthService} from '../../auth/auth.service';
@@ -34,38 +36,39 @@ describe('WatchlistFormComponent', () => {
 
     const onLangChangeSubject = new Subject<void>();
     const translateServiceMock = {
-        instant: jest.fn(),
+        translate: vi.fn((key: string) => signal(key)),
+        instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(),
+        getCurrentLang: vi.fn(),
     };
 
     const watchlistEntryIds = [1, 2, 3];
     const watchlistEntriesSubject = new BehaviorSubject(watchlistEntryIds);
     const watchlistServiceMock = {
         watchlist$: watchlistEntriesSubject.asObservable(),
-        getEntries: jest.fn(),
-        remove: jest.fn(),
-        removeAll: jest.fn(),
-        createExportPdf: jest.fn(),
-        createExportXlsx: jest.fn(),
-        createExportTxt: jest.fn(),
-        updateSelectedItems: jest.fn(),
-        displayUpdateInfoWarning: jest.fn(),
-        readSelectedItems: jest.fn(() => []),
+        getEntries: vi.fn(),
+        remove: vi.fn(),
+        removeAll: vi.fn(),
+        createExportPdf: vi.fn(),
+        createExportXlsx: vi.fn(),
+        createExportTxt: vi.fn(),
+        updateSelectedItems: vi.fn(),
+        displayUpdateInfoWarning: vi.fn(),
+        readSelectedItems: vi.fn((): number[] => []),
     };
 
     const conceptSystemServiceMock = {
-        getConceptSystemDetails: jest.fn(),
+        getConceptSystemDetails: vi.fn(),
     };
 
     const httpInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     const notificationServiceMock = {
-        info: jest.fn(),
-        error: jest.fn(),
-        success: jest.fn(),
+        info: vi.fn(),
+        error: vi.fn(),
+        success: vi.fn(),
     };
 
     const isAdminSubject = new BehaviorSubject(false);
@@ -78,18 +81,18 @@ describe('WatchlistFormComponent', () => {
     };
 
     const entryServiceMock = {
-        deleteMultiple: jest.fn(),
-        restoreMultiple: jest.fn(),
+        deleteMultiple: vi.fn(),
+        restoreMultiple: vi.fn(),
     };
 
     const dialogRefMock = {
-        afterClosed: jest.fn(),
+        afterClosed: vi.fn(),
     };
     const dialogMock = {
-        open: jest.fn(),
+        open: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
+        navigate: vi.fn(),
     };
 
     const watchlistEntries = [
@@ -212,7 +215,6 @@ describe('WatchlistFormComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [
-                MockModule(TranslateModule),
                 MockModule(MatFormFieldModule),
                 MockModule(MatInputModule),
                 MockModule(MatSortModule),
@@ -228,6 +230,7 @@ describe('WatchlistFormComponent', () => {
                 WatchlistFormComponent,
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: WatchlistService, useValue: watchlistServiceMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpInterceptorEventsMock},
@@ -238,7 +241,10 @@ describe('WatchlistFormComponent', () => {
                 {provide: Router, useValue: routerMock},
                 {provide: ConceptSystemService, useValue: conceptSystemServiceMock},
             ],
-        }).compileComponents();
+        })
+            // The Router is a mock, so the real RouterLink in the table cells cannot be created.
+            .overrideComponent(WatchlistFormComponent, {remove: {imports: [RouterLink]}, add: {imports: [MockDirective(RouterLink)]}})
+            .compileComponents();
 
         const conceptSystems = [
             {
@@ -286,7 +292,8 @@ describe('WatchlistFormComponent', () => {
     });
 
     afterEach(() => {
-        jest.resetAllMocks();
+        vi.useRealTimers();
+        vi.resetAllMocks();
     });
 
     it('should create', () => {
@@ -297,7 +304,7 @@ describe('WatchlistFormComponent', () => {
     });
 
     it('should apply Filter and clear Filter', () => {
-        jest.spyOn(component['filterSubject'], 'next');
+        vi.spyOn(component['filterSubject'], 'next');
 
         component.applyFilter({target: {value: 'InProgress'} as unknown} as Event);
         expect(component['filterSubject'].next).toHaveBeenCalledTimes(1);
@@ -308,18 +315,61 @@ describe('WatchlistFormComponent', () => {
         expect(component['filterSubject'].next).toHaveBeenCalledWith('');
     });
 
-    it('should subscribe to filter', fakeAsync(() => {
-        jest.spyOn(component, 'updateAreAllVisibleSelected');
-        jest.spyOn(component.dataSource.paginator!, 'firstPage');
+    it('should subscribe to filter', () => {
+        vi.useFakeTimers();
+        vi.spyOn(component, 'updateAreAllVisibleSelected');
+        vi.spyOn(component.dataSource.paginator!, 'firstPage');
 
         component['filterSubject'].next('   Second   ');
-        tick(125);
+        vi.advanceTimersByTime(125);
         fixture.detectChanges();
 
         expect(component.dataSource.filter).toBe('SECOND');
         expect(component.dataSource.paginator?.firstPage).toHaveBeenCalled();
         expect(component.updateAreAllVisibleSelected).toHaveBeenCalled();
-    }));
+    });
+
+    it('should count all and filtered entries', () => {
+        vi.useFakeTimers();
+
+        expect(component.entryCount()).toBe(watchlistEntries.length);
+        expect(component.filteredEntryCount()).toBe(watchlistEntries.length);
+
+        component['filterSubject'].next('Second');
+        vi.advanceTimersByTime(125);
+
+        expect(component.entryCount()).toBe(watchlistEntries.length);
+        expect(component.filteredEntryCount()).toBe(1);
+    });
+
+    it('should check the checkbox of a selected row', async () => {
+        component.selection.select(component.dataSource.data[1]);
+        await fixture.whenStable();
+
+        const rows = fixture.debugElement.queryAll(By.css('td mat-checkbox')).map(checkbox => (checkbox.componentInstance as MatCheckbox).checked);
+        expect(rows.length).toBeGreaterThan(1);
+        expect(rows.filter(checked => checked)).toHaveLength(1);
+    });
+
+    it('should restore the stored selection after a reload', async () => {
+        watchlistServiceMock.readSelectedItems.mockReturnValue([2]);
+
+        onLangChangeSubject.next();
+        await fixture.whenStable();
+
+        expect(component.hasSelection()).toBe(true);
+        expect(component.selectedEntries().map(entry => entry.entryId)).toEqual([2]);
+        expect(component.selectedEntrySet().has(component.dataSource.data[1])).toBe(true);
+        expect(component.selectedEntrySet().has(component.dataSource.data[0])).toBe(false);
+    });
+
+    it('should show the role specific actions after the roles were loaded', async () => {
+        isWriterSubject.next(true);
+        await fixture.whenStable();
+
+        expect(component.isWriter()).toBe(true);
+        expect(fixture.nativeElement.querySelector('mat-icon[svgIcon="file_excel"]')).not.toBeNull();
+    });
 
     it('should assign sortingDataAccessor with dot notation', () => {
         const item = {
@@ -382,13 +432,13 @@ describe('WatchlistFormComponent', () => {
 
         component.masterToggle();
 
-        expect(component.areAllVisibleSelected).toBeTruthy();
+        expect(component.areAllVisibleSelected()).toBeTruthy();
 
         const ids = component.selection.selected.map(entry => entry.entryId);
         expect(watchlistServiceMock.updateSelectedItems).toHaveBeenCalledWith(ids);
 
         component.masterToggle();
-        expect(component.areAllVisibleSelected).toBeFalsy();
+        expect(component.areAllVisibleSelected()).toBeFalsy();
         expect(watchlistServiceMock.updateSelectedItems).toHaveBeenCalledWith([]);
 
         expect(watchlistServiceMock.updateSelectedItems).toHaveBeenCalledTimes(2);
@@ -456,12 +506,12 @@ describe('WatchlistFormComponent', () => {
         expect(component.selection.isEmpty()).toBeTruthy();
     });
 
-    it('should remove all items', fakeAsync(async () => {
+    it('should remove all items', () => {
         component.removeAll();
 
         expect(watchlistServiceMock.removeAll).toHaveBeenCalledTimes(1);
         expect(component.selection.isEmpty()).toBeTruthy();
-    }));
+    });
 
     it('should set boolean flags correct for selected and deleted entry', () => {
         component.selection.select(watchlistExtendedEntries[0]);
@@ -560,7 +610,7 @@ describe('WatchlistFormComponent', () => {
         });
 
         it('should clear selection after hard delete', () => {
-            jest.spyOn(component.selection, 'clear');
+            vi.spyOn(component.selection, 'clear');
             component.selection.select(watchlistExtendedEntries[0]);
             dialogRefMock.afterClosed.mockReturnValue(of(true));
 
@@ -671,7 +721,7 @@ describe('WatchlistFormComponent', () => {
         });
 
         it('should clear selection after delete', () => {
-            jest.spyOn(component.selection, 'clear');
+            vi.spyOn(component.selection, 'clear');
             component.selection.select(watchlistExtendedEntries[0]);
             dialogRefMock.afterClosed.mockReturnValue(of(true));
 
@@ -778,7 +828,7 @@ describe('WatchlistFormComponent', () => {
     });
 
     it('should clear selection after restoring', () => {
-        jest.spyOn(component.selection, 'clear');
+        vi.spyOn(component.selection, 'clear');
         component.selection.select(watchlistExtendedEntries[0]);
         dialogRefMock.afterClosed.mockReturnValue(of(true));
 
@@ -798,7 +848,7 @@ describe('WatchlistFormComponent', () => {
         onLangChangeSubject.next();
 
         expect(component.dataSource.data.length).toEqual(generatedCount);
-        expect(component.pageSizeOptions.includes(generatedCount)).toEqual(true);
+        expect(component.pageSizeOptions().includes(generatedCount)).toEqual(true);
     });
 
     it('should remove maximum watchlist entry count to pageSizeOptions when data does not exceed pageSizeOptions maximum', () => {
@@ -817,7 +867,7 @@ describe('WatchlistFormComponent', () => {
         onLangChangeSubject.next();
 
         expect(component.dataSource.data.length).toEqual(5);
-        expect(component.pageSizeOptions.includes(generatedCount)).toEqual(false);
+        expect(component.pageSizeOptions().includes(generatedCount)).toEqual(false);
     });
 
     it('should not get export when no selection', () => {

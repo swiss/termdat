@@ -1,7 +1,9 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, FormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup} from '@angular/forms';
 import {MatSelectModule} from '@angular/material/select';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {By} from '@angular/platform-browser';
+import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService, WINDOW} from '@oblique/oblique';
 import {DuplicateCheckRequest} from 'api/DuplicateCheckRequest';
 import {DuplicateCheckResponse} from 'api/DuplicateCheckResponse';
@@ -9,7 +11,6 @@ import {MockComponent, MockModule} from 'ng-mocks';
 import {Observable, of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../shared/autocomplete/autocomplete.component';
-import {ErrorService} from '../shared/error.service';
 import {LanguageService} from '../shared/language.service';
 import {DuplicateCheckComponent, exactlyOneValidator} from './duplicate-check.component';
 import {DuplicateCheckService} from './duplicate-check.service';
@@ -20,23 +21,20 @@ describe('DuplicateCheckComponent', () => {
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
-        instant: jest.fn(),
+        translate: vi.fn((key: string) => signal(key)),
+        instant: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-    };
-    const errorServiceMock = {
-        handleHttpError: jest.fn(),
-        getControlError: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
     };
     const windowMock = {
         location: {
             origin: 'https://test.ch',
         },
-        setTimeout: jest.fn(),
+        setTimeout: vi.fn(),
     };
     const extendedSearchFilterServiceMock = {
-        getCollections: jest.fn(() => of([{id: '1', label: 'Collection'}])),
-        getGlossaries: jest.fn(() => of([{id: '2', label: 'Glossary'}])),
+        getCollections: vi.fn(() => of([{id: '1', label: 'Collection'}])),
+        getGlossaries: vi.fn(() => of([{id: '2', label: 'Glossary'}])),
     };
 
     const languageServiceMock = {
@@ -44,24 +42,23 @@ describe('DuplicateCheckComponent', () => {
     };
 
     const duplicateCheckServiceMock = {
-        performDuplicateCheck: jest.fn<Observable<DuplicateCheckResponse>, [DuplicateCheckRequest]>(),
-        exportDuplicateCheckXlsx: jest.fn().mockReturnValue(of(new Blob())),
-        exportDuplicateCheckTxt: jest.fn(() => of({ids: []})),
+        performDuplicateCheck: vi.fn<(request: DuplicateCheckRequest) => Observable<DuplicateCheckResponse>>(),
+        exportDuplicateCheckXlsx: vi.fn().mockReturnValue(of(new Blob())),
+        exportDuplicateCheckTxt: vi.fn(() => of({ids: []})),
     };
 
     const notificationServiceMock = {
-        error: jest.fn(),
+        error: vi.fn(),
     };
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [DuplicateCheckComponent, MockModule(MatSelectModule), MockModule(TranslateModule), MockComponent(AutocompleteComponent)],
+            imports: [DuplicateCheckComponent, MockModule(MatSelectModule), MockComponent(AutocompleteComponent)],
             providers: [
                 {provide: DuplicateCheckService, useValue: duplicateCheckServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFilterServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {
                     provide: WINDOW,
@@ -78,7 +75,7 @@ describe('DuplicateCheckComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -86,15 +83,15 @@ describe('DuplicateCheckComponent', () => {
     });
 
     describe('exactlyOneValidator', () => {
-        let form: FormGroup;
+        let form: FormGroup<{collection: FormControl<number | null>; glossary: FormControl<number | null>}>;
 
         beforeEach(() => {
             const fb = new FormBuilder();
 
             form = fb.group(
                 {
-                    collection: fb.control<string | null>(null),
-                    glossary: fb.control<string | null>(null),
+                    collection: fb.control<number | null>(null),
+                    glossary: fb.control<number | null>(null),
                 },
                 {
                     validators: exactlyOneValidator,
@@ -108,21 +105,21 @@ describe('DuplicateCheckComponent', () => {
         });
 
         it('should be valid when only collection is selected', () => {
-            form.patchValue({collection: '1'});
+            form.patchValue({collection: 1});
 
             expect(form.valid).toBe(true);
         });
 
         it('should be valid when only glossary is selected', () => {
-            form.patchValue({glossary: '1'});
+            form.patchValue({glossary: 1});
 
             expect(form.valid).toBe(true);
         });
 
         it('should be invalid when both are selected', () => {
             form.patchValue({
-                collection: '1',
-                glossary: '2',
+                collection: 1,
+                glossary: 2,
             });
 
             expect(form.valid).toBe(false);
@@ -132,7 +129,7 @@ describe('DuplicateCheckComponent', () => {
 
     it('should disable collection when glossary is selected', () => {
         component.form.patchValue({
-            glossary: '123',
+            glossary: 123,
         });
 
         expect(component.form.get('collection')?.disabled).toBe(true);
@@ -140,21 +137,21 @@ describe('DuplicateCheckComponent', () => {
 
     it('should disable collection when glossary is selected', () => {
         component.form.patchValue({
-            glossary: '123',
+            glossary: 123,
         });
 
         expect(component.form.get('collection')?.disabled).toBe(true);
     });
 
     it('should enable glossary again when collection is cleared', () => {
-        component.form.patchValue({collection: '123'});
+        component.form.patchValue({collection: 123});
         component.form.patchValue({collection: null});
 
         expect(component.form.get('glossary')?.enabled).toBe(true);
     });
 
     it('should enable collection again when glossary is cleared', () => {
-        component.form.patchValue({glossary: '123'});
+        component.form.patchValue({glossary: 123});
         component.form.patchValue({glossary: null});
 
         expect(component.form.get('collection')?.enabled).toBe(true);
@@ -163,7 +160,7 @@ describe('DuplicateCheckComponent', () => {
     it('should perform duplicate check and export ids as text', () => {
         component.form.patchValue({
             language: 1,
-            collection: '2',
+            collection: 2,
         });
 
         duplicateCheckServiceMock.performDuplicateCheck.mockReturnValue(of({ids: [10, 20, 30]}));
@@ -172,7 +169,7 @@ describe('DuplicateCheckComponent', () => {
 
         expect(duplicateCheckServiceMock.performDuplicateCheck).toHaveBeenCalledWith({
             languageId: 1,
-            collectionId: '2',
+            collectionId: 2,
             glossaryId: undefined,
         });
 
@@ -182,7 +179,7 @@ describe('DuplicateCheckComponent', () => {
     it('should perform duplicate check for glossary and export ids as text', () => {
         component.form.patchValue({
             language: 1,
-            glossary: '3',
+            glossary: 3,
         });
 
         duplicateCheckServiceMock.performDuplicateCheck.mockReturnValue(of({ids: [10, 20, 30]}));
@@ -191,7 +188,7 @@ describe('DuplicateCheckComponent', () => {
 
         expect(duplicateCheckServiceMock.performDuplicateCheck).toHaveBeenCalledWith({
             languageId: 1,
-            glossaryId: '3',
+            glossaryId: 3,
             collectionId: undefined,
         });
     });
@@ -199,7 +196,7 @@ describe('DuplicateCheckComponent', () => {
     it('should show an error notification when duplicate check fails', () => {
         component.form.patchValue({
             language: 1,
-            collection: '2',
+            collection: 2,
         });
 
         duplicateCheckServiceMock.performDuplicateCheck.mockReturnValue(throwError(() => new Error()));
@@ -214,14 +211,14 @@ describe('DuplicateCheckComponent', () => {
     it('should perform duplicate check and export ids as xlsx', () => {
         component.form.patchValue({
             language: 1,
-            collection: '2',
+            collection: 2,
         });
 
         component.exportAsXlsx();
 
         expect(duplicateCheckServiceMock.exportDuplicateCheckXlsx).toHaveBeenCalledWith({
             languageId: 1,
-            collectionId: '2',
+            collectionId: 2,
             glossaryId: undefined,
         });
     });
@@ -238,8 +235,8 @@ describe('DuplicateCheckComponent', () => {
 
     it('should reset the form', () => {
         component.form.patchValue({
-            language: 'de',
-            collection: '1',
+            language: 1,
+            collection: 1,
         });
 
         component.reset();
@@ -249,5 +246,14 @@ describe('DuplicateCheckComponent', () => {
             collection: null,
             glossary: null,
         });
+    });
+
+    it('should show the error of the form', async () => {
+        component.form.setErrors({exactlyOneRequired: true});
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain(
+            'duplicateCheck.error.exactlyOneRequired'
+        );
     });
 });

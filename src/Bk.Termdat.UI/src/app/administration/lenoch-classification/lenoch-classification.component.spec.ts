@@ -1,3 +1,4 @@
+import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -7,8 +8,9 @@ import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatSortable, MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ObInputClearModule} from '@oblique/oblique';
+import {By} from '@angular/platform-browser';
+import {TranslateService} from '@ngx-translate/core';
+import {ObInputClearModule, WINDOW} from '@oblique/oblique';
 import {LenochClassificationDetail} from 'api/LenochClassificationDetail';
 import {MockModule} from 'ng-mocks';
 import {of, Subject} from 'rxjs';
@@ -21,14 +23,15 @@ describe('LenochClassificationComponent', () => {
 
     let details: LenochClassificationDetail[] = [];
     const lenochClassificationServiceMock = {
-        getLenochClassificationDetails: jest.fn(),
+        getLenochClassificationDetails: vi.fn(),
     };
 
     const langChangeSubject = new Subject();
     const translateServiceMock = {
+        translate: vi.fn((key: string) => signal(key)),
         onLangChange: langChangeSubject.asObservable(),
-        getCurrentLang: jest.fn(() => 'de'),
-        instant: jest.fn(),
+        getCurrentLang: vi.fn(() => 'de'),
+        instant: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -42,11 +45,11 @@ describe('LenochClassificationComponent', () => {
                 MatTooltipModule,
                 MatButtonModule,
                 MockModule(MatIconModule),
-                MockModule(TranslateModule),
                 MockModule(ObInputClearModule),
                 LenochClassificationComponent,
             ],
             providers: [
+                {provide: WINDOW, useValue: window},
                 {provide: LenochClassificationService, useValue: lenochClassificationServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
             ],
@@ -129,7 +132,7 @@ describe('LenochClassificationComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -159,13 +162,13 @@ describe('LenochClassificationComponent', () => {
     });
 
     it('should set row spans on init', () => {
-        expect(component.rowSpans).toBeDefined();
-        expect(component.rowSpans.id).toBeDefined();
-        expect(component.rowSpans.id).toHaveLength(details.length);
-        expect(component.rowSpans.subject).toBeDefined();
-        expect(component.rowSpans.subject).toHaveLength(details.length);
+        expect(component.rowSpans()).toBeDefined();
+        expect(component.rowSpans().id).toBeDefined();
+        expect(component.rowSpans().id).toHaveLength(details.length);
+        expect(component.rowSpans().subject).toBeDefined();
+        expect(component.rowSpans().subject).toHaveLength(details.length);
 
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [1, 3, 0, 0, 4, 0, 0, 0, 1],
             subject: [1, 2, 0, 1, 3, 0, 0, 1, 1],
         });
@@ -177,7 +180,7 @@ describe('LenochClassificationComponent', () => {
         await fixture.whenStable();
 
         expect(component.dataSource.filteredData).toHaveLength(3);
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [3, 0, 0],
             subject: [2, 0, 1],
         });
@@ -191,10 +194,24 @@ describe('LenochClassificationComponent', () => {
         await fixture.whenStable();
 
         expect(component.dataSource.filteredData).toHaveLength(9);
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [3, 0, 0, 1],
             subject: [2, 0, 1, 1],
         });
+    });
+
+    it('should render the row spans of the loaded data', () => {
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([1, 3, 0, 0, 4, 0, 0, 0, 1]));
+        expect(renderedRowSpans('subject')).toEqual(expectedRowSpans([1, 2, 0, 1, 3, 0, 0, 1, 1]));
+    });
+
+    it('should render the row spans of the current page', async () => {
+        component.paginator._changePageSize(5);
+        component.paginator.lastPage();
+        await fixture.whenStable();
+
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([3, 0, 0, 1]));
+        expect(renderedRowSpans('subject')).toEqual(expectedRowSpans([2, 0, 1, 1]));
     });
 
     it('updates row spans on sorting (relevant when sorting while paging)', async () => {
@@ -206,7 +223,7 @@ describe('LenochClassificationComponent', () => {
         await fixture.whenStable();
 
         expect(component.dataSource.filteredData).toHaveLength(9);
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [3, 0, 0, 1],
             subject: [2, 0, 1, 1],
         });
@@ -218,7 +235,7 @@ describe('LenochClassificationComponent', () => {
 
         expect(component.dataSource.filteredData).toHaveLength(9);
         // TODO: Von Michael interpretieren lassen ob hier was kaputt ist.
-        expect(component.rowSpans).toEqual({
+        expect(component.rowSpans()).toEqual({
             id: [4, 0, 0, 0],
             subject: [3, 0, 0, 1],
         });
@@ -282,4 +299,15 @@ describe('LenochClassificationComponent', () => {
         expect(translateServiceMock.instant).toHaveBeenCalledTimes(1);
         expect(translateServiceMock.instant).toHaveBeenCalledWith('administration.lenochClassifications.unknownSubject');
     });
+
+    function renderedRowSpans(column: string): {rowspan: string | null; display: string}[] {
+        return fixture.debugElement.queryAll(By.css(`td.mat-column-${column}`)).map(cell => ({
+            rowspan: (cell.nativeElement as HTMLElement).getAttribute('rowspan'),
+            display: (cell.nativeElement as HTMLElement).style.display,
+        }));
+    }
+
+    function expectedRowSpans(spans: number[]): {rowspan: string; display: string}[] {
+        return spans.map(span => ({rowspan: span.toString(), display: span ? '' : 'none'}));
+    }
 });

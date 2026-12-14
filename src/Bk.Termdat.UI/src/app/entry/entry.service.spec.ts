@@ -1,4 +1,4 @@
-import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
@@ -17,6 +17,7 @@ import {EntrySourceUpdate} from 'api/EntrySourceUpdate';
 import {ReferenceType} from 'api/ReferenceType';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
+import {firstValueFrom} from 'rxjs';
 import {EntryConceptSystemPositionUpdate} from '../../api/EntryConceptSystemPositionUpdate';
 import {MultiEditAction} from '../../api/MultiEditAction';
 import {Option} from '../shared/Option';
@@ -27,13 +28,17 @@ describe('EntryService', () => {
     let httpMock: HttpTestingController;
 
     const translateServiceMock = {
-        instant: jest.fn(),
+        instant: vi.fn(),
     };
 
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [],
-            providers: [{provide: TranslateService, useValue: translateServiceMock}, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+            providers: [
+                {provide: TranslateService, useValue: translateServiceMock},
+                provideHttpClient(withXhr(), withInterceptorsFromDi()),
+                provideHttpClientTesting(),
+            ],
         });
         translateServiceMock.instant.mockImplementation(value => value);
         service = TestBed.inject(EntryService);
@@ -41,7 +46,7 @@ describe('EntryService', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should be created', () => {
@@ -92,17 +97,17 @@ describe('EntryService', () => {
         httpMock.verify();
     });
 
-    it('should restore entry', done => {
+    it('should restore entry', async () => {
         const id = 1;
-        service.restore(id).subscribe(() => {
-            done();
-        });
+        const result = firstValueFrom(service.restore(id));
 
         const req = httpMock.expectOne('/api/entries/restore');
         expect(req.request.method).toEqual('POST');
         expect(req.request.body).toEqual(id);
 
         req.flush({});
+
+        await result;
     });
 
     it('should restore multiple entries', () => {
@@ -500,9 +505,9 @@ describe('EntryService', () => {
 
     it('should destroy properly', () => {
         /* eslint-disable dot-notation */
-        jest.spyOn(service['entryUpdatedSubject'], 'complete');
-        jest.spyOn(service['entryDeletedSubject'], 'complete');
-        jest.spyOn(service['entrySelectedSubject'], 'complete');
+        vi.spyOn(service['entryUpdatedSubject'], 'complete');
+        vi.spyOn(service['entryDeletedSubject'], 'complete');
+        vi.spyOn(service['entrySelectedSubject'], 'complete');
         service.ngOnDestroy();
         expect(service['entryUpdatedSubject'].complete).toHaveBeenCalledTimes(1);
         expect(service['entryDeletedSubject'].complete).toHaveBeenCalledTimes(1);

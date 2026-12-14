@@ -2,8 +2,9 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
+import {OfficeModification} from 'api/OfficeModification';
 import {MockComponent} from 'ng-mocks';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {OfficeFormComponent} from '../office-form/office-form.component';
@@ -15,28 +16,28 @@ describe('OfficeUpdateComponent', () => {
     let fixture: ComponentFixture<OfficeUpdateComponent>;
 
     const officeServiceMock = {
-        get: jest.fn(),
-        update: jest.fn(),
+        get: vi.fn(),
+        update: vi.fn(),
     };
     const errorServiceMock = {
-        handleHttpError: jest.fn(),
+        handleHttpError: vi.fn(),
     };
     const notificationServiceMock = {
-        success: jest.fn(),
+        success: vi.fn(),
     };
     const routerMock = {
-        navigate: jest.fn(),
-        paramMap: jest.fn(),
+        navigate: vi.fn(),
+        paramMap: vi.fn(),
     };
-    const paramMock = {get: jest.fn()};
+    const paramMock = {get: vi.fn()};
     const routeMock = {
         paramMap: of(paramMock),
     };
     const extendedSearchFiltersServiceMock = {
-        clear: jest.fn(),
+        clear: vi.fn(),
     };
     const httpApiInterceptorEventsMock = {
-        deactivateNotificationOnNextAPICalls: jest.fn(),
+        deactivateNotificationOnNextAPICalls: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -65,7 +66,7 @@ describe('OfficeUpdateComponent', () => {
     });
 
     afterEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should create', () => {
@@ -94,5 +95,31 @@ describe('OfficeUpdateComponent', () => {
         expect(notificationServiceMock.success).not.toHaveBeenCalled();
         expect(routerMock.navigate).not.toHaveBeenCalledTimes(1);
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+    });
+
+    it('should go back when the office cannot be loaded', async () => {
+        vi.clearAllMocks();
+        officeServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(OfficeUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'office']);
+        expect(fixture.debugElement.query(By.directive(OfficeFormComponent))).toBeNull();
+    });
+
+    it('should render the form when the office arrives after the first render', async () => {
+        const office$ = new Subject<OfficeModification>();
+        officeServiceMock.get.mockReturnValue(office$);
+        fixture = TestBed.createComponent(OfficeUpdateComponent);
+        await fixture.whenStable();
+        expect(fixture.debugElement.query(By.directive(OfficeFormComponent))).toBeNull();
+
+        const loaded = {id: 1} as OfficeModification;
+        office$.next(loaded);
+        await fixture.whenStable();
+
+        const form = fixture.debugElement.query(By.directive(OfficeFormComponent)).componentInstance as OfficeFormComponent;
+        expect(form.office).toEqual(loaded);
     });
 });
