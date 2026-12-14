@@ -14,14 +14,14 @@ import {MatError, MatFormField, MatLabel} from '@angular/material/form-field';
 import {MatIcon} from '@angular/material/icon';
 import {MatInput} from '@angular/material/input';
 import {ObInputClearDirective} from '@oblique/oblique';
-import {combineLatest, Observable, Subject} from 'rxjs';
+import {combineLatest, Observable, ReplaySubject, Subject} from 'rxjs';
 import {map, startWith, takeUntil} from 'rxjs/operators';
 import {ParentErrorStateMatcher} from '../parent-error-state-matcher';
 import {Option} from './Option';
 
 /**
  * Value of the form control behind `td-autocomplete`: the id of the selected option.
- * The component writes `undefined` when the value is not one of the options (e.g. after `reset()`),
+ * The component writes `undefined` when the value is not one of the options,
  * so treat `null` and `undefined` alike. A typed `FormControl<number | null>` can be bound.
  */
 export type AutocompleteValue = number | null | undefined;
@@ -93,7 +93,7 @@ export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, Contro
     @ViewChild(FormControlDirective, {static: true}) private readonly formControlDirective?: FormControlDirective;
     @ViewChild(MatInput, {static: true}) private readonly matInput?: MatInput;
     private _options: Option[] = [];
-    private readonly optionsSubject = new Subject<Option[]>();
+    private readonly optionsSubject = new ReplaySubject<Option[]>(1);
     private readonly unsubscribe = new Subject<void>();
 
     constructor(private readonly controlContainer: ControlContainer) {}
@@ -102,13 +102,16 @@ export class AutocompleteComponent implements OnInit, OnDestroy, DoCheck, Contro
         // We can't know, if the options or the initial value is set first. In case the value is set first,
         // it's not found in the (empty) options and therefore the control is resetted. With combineLatest,
         // we'll get the latest value again when the options are set. Then we can successfully update the controls.
-        combineLatest([this.control.valueChanges, this.optionsSubject])
+        // Both can also be set before this subscription: startWith and the replayed options cover that.
+        combineLatest([this.control.valueChanges.pipe(startWith(this.control.value)), this.optionsSubject])
             .pipe(takeUntil(this.unsubscribe))
             .subscribe(([value, _]) => {
                 const validValue = value ? this.options.find(o => o.id === value) : null;
 
                 this.input.setValue(validValue);
-                this.control.setValue(validValue?.id, {emitEvent: false});
+                if (value != null) {
+                    this.control.setValue(validValue?.id, {emitEvent: false});
+                }
             });
 
         this.errorStateMatcher = ParentErrorStateMatcher.create(this.control);

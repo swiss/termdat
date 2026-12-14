@@ -233,4 +233,14 @@ describe('AutocompleteComponent in a form', () => {
 
         expect(isInvalid()).toBe(true);
     });
+
+    it('should show the option when the value and the options are set before the autocomplete starts', async () => {
+        fixture = TestBed.createComponent(AutocompleteHostComponent);
+        fixture.componentInstance.form.controls.option.setValue(1);
+        await fixture.whenStable();
+
+        const autocomplete = fixture.debugElement.query(By.directive(AutocompleteComponent)).componentInstance as AutocompleteComponent;
+        expect(autocomplete.input.value).toEqual(fixture.componentInstance.options[0]);
+        expect(fixture.componentInstance.form.controls.option.value).toBe(1);
+    });
 });
