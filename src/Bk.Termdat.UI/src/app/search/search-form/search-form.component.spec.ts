@@ -27,10 +27,11 @@ import {
 } from '@oblique/oblique';
 import {EntrySummary} from 'api/EntrySummary';
 import {LanguageSummary} from 'api/LanguageSummary';
+import {NewsItemSummary} from 'api/NewsItemSummary';
 import {SearchPage} from 'api/SearchPage';
 import {Status} from 'api/Status';
 import {MockComponent, MockDirectives, MockModule, MockPipes} from 'ng-mocks';
-import {BehaviorSubject, of, Subject} from 'rxjs';
+import {BehaviorSubject, of, Subject, throwError} from 'rxjs';
 import {NewsService} from '../../administration/news/news.service';
 import {AuthService} from '../../auth/auth.service';
 import {Role} from '../../auth/Role';
@@ -1356,6 +1357,18 @@ describe('SearchFormComponent', () => {
         queryParamMap.emit(convertToParamMap({s: 'test'}));
 
         expect(routerMock.navigate).toHaveBeenCalledTimes(expectedNavigateCount);
+    });
+
+    it('shows the news of the current language and recovers from a failed load', () => {
+        const news = [{id: 1}] as NewsItemSummary[];
+
+        newsServiceMock.getActiveNewsSummaries.mockReturnValueOnce(throwError(() => new Error('failed')));
+        langChange$.next({lang: 'fr'});
+        expect(component.newsItems()).toEqual([]);
+
+        newsServiceMock.getActiveNewsSummaries.mockReturnValueOnce(of(news));
+        langChange$.next({lang: 'de'});
+        expect(component.newsItems()).toEqual(news);
     });
 
     it('reloads news on language change', () => {

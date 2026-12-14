@@ -5,6 +5,7 @@ import {Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {Observable, throwError} from 'rxjs';
+import {controlErrorKey} from './control-error-key.pipe';
 import {CONSOLE} from './injection.tokens';
 
 @Injectable({
@@ -56,12 +57,7 @@ export class ErrorService {
     }
 
     getControlError(errors: ValidationErrors | null, label: string, labelPrefix: string): string {
-        if (errors === null) {
-            return '';
-        }
-
-        const errorKeys = Object.keys(errors);
-
-        return this.translateService.instant(`${labelPrefix}.${errorKeys[0]}`, {field: label});
+        const key = controlErrorKey(errors, labelPrefix);
+        return key ? this.translateService.instant(key, {field: label}) : '';
     }
 }

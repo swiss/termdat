@@ -22,7 +22,7 @@ import {CollectionService} from '../../administration/collection/collection.serv
 import {EntryService} from '../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {AutocompleteComponent, AutocompleteValue} from '../../shared/autocomplete/autocomplete.component';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 import {Option} from '../../shared/Option';
 import {createSubjectFormArray, SubjectFormArray, toDomainIds} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
@@ -44,6 +44,7 @@ export type MultipleHeaderForm = FormGroup<{
     styleUrls: ['./watchlist-update-multiple-header.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,
@@ -71,7 +72,6 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit {
     private readonly watchlistService = inject(WatchlistService);
     private readonly collectionService = inject(CollectionService);
     private readonly notificationService = inject(ObNotificationService);
-    readonly errorService = inject(ErrorService);
     private readonly location = inject(Location);
 
     @ViewChild(SubjectFormComponent) subjectForm!: SubjectFormComponent;

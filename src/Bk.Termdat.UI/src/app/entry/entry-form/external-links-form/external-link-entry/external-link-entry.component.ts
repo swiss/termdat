@@ -15,7 +15,7 @@ import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
 import {ExternalLinkType} from 'api/ExternalLinkType';
 import {EMPTY, merge, of} from 'rxjs';
 import {catchError, switchMap} from 'rxjs/operators';
-import {ErrorService} from '../../../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../../../shared/control-error-key.pipe';
 import {EntryService} from '../../../entry.service';
 import {ExternalLinkForm} from '../external-link-form';
 import {ExternalLinkMode} from './ExternalLinkMode';
@@ -23,6 +23,7 @@ import {ExternalLinkMode} from './ExternalLinkMode';
 @Component({
     selector: 'td-external-link-entry',
     imports: [
+        ControlErrorKeyPipe,
         FormsModule,
         MatError,
         MatFormField,
@@ -44,7 +45,6 @@ import {ExternalLinkMode} from './ExternalLinkMode';
 })
 export class ExternalLinkEntryComponent {
     readonly activatedRoute = inject(ActivatedRoute);
-    readonly errorService = inject(ErrorService);
     private readonly translateService = inject(TranslateService);
     private readonly entryService = inject(EntryService);
 

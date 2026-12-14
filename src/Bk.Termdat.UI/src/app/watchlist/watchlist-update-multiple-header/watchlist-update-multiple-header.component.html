@@ -19,7 +19,7 @@
                 <mat-label>{{ 'field.office' | translate }}</mat-label>
                 @if (form.controls.office.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.office.errors, 'field.office' | translate, 'entry.error') }}
+                        {{ form.controls.office.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.office' | translate)} }}
                     </mat-error>
                 }
             </td-autocomplete>
@@ -28,7 +28,7 @@
                 <mat-label>{{ 'field.collection' | translate }}</mat-label>
                 @if (form.controls.collection.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.collection.errors, 'field.collection' | translate, 'entry.error') }}
+                        {{ form.controls.collection.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.collection' | translate)} }}
                     </mat-error>
                 }
             </td-autocomplete>
@@ -44,7 +44,7 @@
                 </mat-select>
                 @if (form.controls.reliability.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.reliability.errors, 'field.reliability' | translate, 'entry.error') }}
+                        {{ form.controls.reliability.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.reliability' | translate)} }}
                     </mat-error>
                 }
             </mat-form-field>
@@ -58,7 +58,7 @@
                 </mat-select>
                 @if (form.controls.state.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.state.errors, 'field.status' | translate, 'entry.error') }}
+                        {{ form.controls.state.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.status' | translate)} }}
                     </mat-error>
                 }
             </mat-form-field>

@@ -21,13 +21,14 @@ import {EntryService} from '../entry.service';
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, TranslatePipe],
 })
 export class EntryButtonListComponent {
-    readonly activatedRoute = inject(ActivatedRoute);
+    private readonly activatedRoute = inject(ActivatedRoute);
     private readonly authService = inject(AuthService);
     private readonly entryService = inject(EntryService);
     private readonly dialog = inject(MatDialog);
     private readonly notificationService = inject(ObNotificationService);
     private readonly translateService = inject(TranslateService);
 
+    readonly queryParams = toSignal(this.activatedRoute.queryParams);
     private readonly roles = toSignal(this.authService.roles$, {initialValue: []});
     private readonly userRights = toSignal(
         combineLatest([this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$, this.authService.userAccountDetail$])

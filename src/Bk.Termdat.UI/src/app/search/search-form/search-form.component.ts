@@ -5,7 +5,6 @@ import {
     ChangeDetectorRef,
     Component,
     computed,
-    DestroyRef,
     DOCUMENT,
     Inject,
     OnDestroy,
@@ -15,7 +14,7 @@ import {
     ViewChild,
     WritableSignal,
 } from '@angular/core';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, FormControl, FormGroup, PristineChangeEvent, ReactiveFormsModule} from '@angular/forms';
 import {MatAutocomplete, MatAutocompleteTrigger, MatOption} from '@angular/material/autocomplete';
 import {MatBadge} from '@angular/material/badge';
@@ -120,7 +119,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     readonly pagination: WritableSignal<Pagination>;
     filteredRecommendations!: Observable<string[]>;
     suppressRecommendationPanel = signal(false);
-    readonly newsItems = signal<NewsItemSummary[]>([]);
+    readonly newsItems: Signal<NewsItemSummary[]>;
     readonly extendSearch: Signal<boolean | null>;
     // The public dirty flag is not a signal, so the template reads the pristine events of the extended search form.
     readonly extendedSearchDirty: Signal<boolean>;
@@ -151,7 +150,6 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         private readonly changeDetectorRef: ChangeDetectorRef,
         private readonly newsService: NewsService,
         private readonly translateService: TranslateService,
-        private readonly destroyRef: DestroyRef,
         @Inject(DOCUMENT) private readonly document: Document,
         @Inject(SESSION_STORAGE) private readonly sessionStorage: Storage,
         @Inject(LOCAL_STORAGE) private readonly localStorage: Storage,
@@ -178,14 +176,14 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
             ),
             {initialValue: extendedSearchForm.dirty}
         );
+        this.newsItems = toSignal(
+            merge(of(null), this.translateService.onLangChange).pipe(switchMap(() => this.newsService.getActiveNewsSummaries().pipe(catchError(() => of([]))))),
+            {initialValue: []}
+        );
         this.updateIsEntryRoute();
     }
 
     ngOnInit(): void {
-        this.loadNews();
-
-        this.translateService.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadNews());
-
         combineLatest([this.authService.authCompleted$, this.initComplete, this.activatedRoute.queryParamMap])
             .pipe(
                 map(([, , params]) =>
@@ -589,9 +587,5 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         const hasActiveRoute = path.match(/\/search\/entry\/([\d]+|create)/gi);
 
         return hasActiveRoute === null;
-    }
-
-    private loadNews(): void {
-        this.newsService.getActiveNewsSummaries().subscribe(news => this.newsItems.set(news));
     }
 }

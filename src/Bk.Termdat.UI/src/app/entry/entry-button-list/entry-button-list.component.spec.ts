@@ -69,7 +69,7 @@ describe('EntryButtonListComponent', () => {
         instant: vi.fn(),
     };
 
-    const activatedRouteMock = {};
+    const activatedRouteMock = {queryParams: of({s: 'test'})};
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -134,6 +134,10 @@ describe('EntryButtonListComponent', () => {
         await fixture.whenStable();
 
         expect(component.currentEntry).toEqual(entryDetail);
+    });
+
+    it('should expose the query params of the current route', () => {
+        expect(component.queryParams()).toEqual({s: 'test'});
     });
 
     it('should set canCreate to false for writer without collections', () => {

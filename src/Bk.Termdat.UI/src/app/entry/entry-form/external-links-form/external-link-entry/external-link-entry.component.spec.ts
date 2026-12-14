@@ -6,12 +6,12 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, RouterModule} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ExternalLinkType} from 'api/ExternalLinkType';
 import {MockModule} from 'ng-mocks';
 import {Subject} from 'rxjs';
-import {ErrorService} from '../../../../shared/error.service';
 import {EntryService} from '../../../entry.service';
 import {ReferenceEntryMode} from '../../references-form/reference-entry/ReferenceEntryMode';
 import {ExternalLinkEntryComponent} from './external-link-entry.component';
@@ -24,10 +24,6 @@ describe('ExternalLinkEntryComponent', () => {
         snapshot: {
             queryParams: {},
         },
-    };
-
-    const errorServiceMock = {
-        getControlError: vi.fn(),
     };
 
     const onLangChangeSubject = new Subject();
@@ -58,7 +54,6 @@ describe('ExternalLinkEntryComponent', () => {
             ],
             providers: [
                 {provide: ActivatedRoute, useValue: activatedRouteMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
             ],
@@ -85,5 +80,14 @@ describe('ExternalLinkEntryComponent', () => {
 
     it('should use defaults on init', () => {
         expect(component.mode).toEqual(ReferenceEntryMode.Create);
+    });
+
+    it('should show the url error', async () => {
+        form.controls.url.markAsTouched();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.query(By.css('mat-error')).nativeElement.textContent.trim()).toEqual('url.error.required');
+        expect(translateServiceMock.translate).toHaveBeenCalledWith('url.error.required', {field: 'field.url'});
     });
 });

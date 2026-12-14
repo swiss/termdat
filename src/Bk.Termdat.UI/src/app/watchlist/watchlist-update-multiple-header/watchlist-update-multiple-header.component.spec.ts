@@ -2,7 +2,7 @@ import {Location} from '@angular/common';
 import {provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -10,6 +10,7 @@ import {MatInputModule} from '@angular/material/input';
 import {MatRadioModule} from '@angular/material/radio';
 import {MatSelectModule} from '@angular/material/select';
 import {BrowserModule} from '@angular/platform-browser';
+import {By} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
@@ -24,7 +25,6 @@ import {CollectionService} from '../../administration/collection/collection.serv
 import {EntryService} from '../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
-import {ErrorService} from '../../shared/error.service';
 import {Option} from '../../shared/Option';
 import {createSubjectForm} from '../../shared/subject-form/subject-form';
 import {SubjectFormComponent} from '../../shared/subject-form/subject-form.component';
@@ -68,10 +68,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
     const routeMock = {
         paramMap: of({get: vi.fn()}),
     };
-    const errorServiceMock = {
-        handleHttpError: vi.fn(),
-        getControlError: vi.fn(),
-    };
     const notificationServiceMock = {
         success: vi.fn(),
         error: vi.fn(),
@@ -105,7 +101,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: Router, useValue: routerMock},
                 {provide: ActivatedRoute, useValue: routeMock},
                 {provide: EntryService, useValue: entryServiceMock},
@@ -132,14 +127,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
             officeId: 1,
             collectionId: 2,
         };
-        errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null, label: string, labelPrefix: string) => {
-            if (errors === null) {
-                return '';
-            }
-
-            const errorKeys = Object.keys(errors);
-            return `${labelPrefix}.${errorKeys[0]}`;
-        });
         extendedSearchFiltersServiceMock.getOffices.mockReturnValue(of(offices));
         extendedSearchFiltersServiceMock.getStates.mockReturnValue(of(states));
         collectionServiceMock.getModificationCollections.mockReturnValue(of(collections));
@@ -167,6 +154,17 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should show the error of a header field', async () => {
+        component.form.controls.office.setErrors({required: true});
+        component.form.controls.office.markAsTouched();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const errors = fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim());
+        expect(errors).toEqual(['entry.error.required']);
+        expect(translateServiceMock.translate).toHaveBeenCalledWith('entry.error.required', {field: 'field.office'});
     });
 
     it('should navigate back to watchlist if ids are empty', () => {

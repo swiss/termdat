@@ -8,7 +8,10 @@ describe('Translation keys', () => {
         ...new Set(
             readdirSync(appDirectory, {recursive: true, encoding: 'utf8'})
                 .filter(file => file.endsWith('.html'))
-                .flatMap(file => [...readFileSync(join(appDirectory, file), 'utf8').matchAll(/'([\w.-]+)'\s*\|\s*translate\b/g)].map(match => match[1]))
+                // A literal right after another pipe's colon is that pipe's argument, e.g. the key prefix of controlErrorKey.
+                .flatMap(file =>
+                    [...readFileSync(join(appDirectory, file), 'utf8').matchAll(/(?<!\|\s*\w+\s*:\s*)'([\w.-]+)'\s*\|\s*translate\b/g)].map(match => match[1])
+                )
         ),
     ];
     // The oblique-*.json files only complete Oblique's own translations.

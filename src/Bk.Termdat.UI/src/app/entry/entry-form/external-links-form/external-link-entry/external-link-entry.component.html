@@ -12,7 +12,7 @@
         <input type="text" matInput formControlName="url" />
         @if (form.controls.url.invalid) {
             <mat-error>
-                {{ errorService.getControlError(form.controls.url.errors, 'field.url' | translate, 'url.error') }}
+                {{ form.controls.url.errors | controlErrorKey: 'url.error' | translate: {field: ('field.url' | translate)} }}
             </mat-error>
         }
     </mat-form-field>
