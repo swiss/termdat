@@ -1,5 +1,6 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
-import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -17,7 +18,7 @@ import {GlossarySummary} from 'api/GlossarySummary';
 import {OfficeSummary} from 'api/OfficeSummary';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
-import {catchError, EMPTY, forkJoin, merge, of, Subject, switchMap, takeUntil, tap} from 'rxjs';
+import {catchError, EMPTY, forkJoin, merge, of, switchMap} from 'rxjs';
 import {CollectionService} from '../../administration/collection/collection.service';
 import {GlossaryService} from '../../administration/glossary/glossary.service';
 import {EntryService} from '../../entry/entry.service';
@@ -78,80 +79,57 @@ export type FileImportForm = FormGroup<{
         TranslatePipe,
     ],
 })
-export class FileImportComponent implements OnInit, OnDestroy {
-    readonly offices = signal<OfficeSummary[]>([]);
-    readonly collections = signal<CollectionSummary[]>([]);
-    adminInfos: AdminInfoSummary[] = [];
-    readonly adminInfoChips = signal<Chip[]>([]);
-    readonly glossaryChips = signal<Chip[]>([]);
-    readonly states = signal<Option[]>([]);
-    readonly reliabilities = signal<Option[]>([]);
-    subjectDomainsForm!: SubjectFormArray;
+export class FileImportComponent {
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+    private readonly translateService = inject(TranslateService);
+    private readonly fileImportService = inject(FileImportService);
+    private readonly entryService = inject(EntryService);
+    private readonly collectionService = inject(CollectionService);
+    private readonly glossaryService = inject(GlossaryService);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly formBuilder = inject(FormBuilder);
+    private readonly router = inject(Router);
+    private readonly httpApiInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+
+    private readonly masterData = toSignal(
+        merge(of(null), this.translateService.onLangChange).pipe(
+            switchMap(() =>
+                forkJoin({
+                    collections: this.collectionService.getModificationCollections().pipe(catchError(() => of([] as CollectionSummary[]))),
+                    offices: this.extendedSearchFilterService.getOffices().pipe(catchError(() => of([] as OfficeSummary[]))),
+                    states: this.extendedSearchFilterService.getStates().pipe(catchError(() => of([] as Option[]))),
+                    reliabilities: this.entryService.getReliabilities().pipe(catchError(() => of([] as Option[]))),
+                    adminInfos: this.extendedSearchFilterService.getAdminInfos().pipe(catchError(() => of([] as AdminInfoSummary[]))),
+                    glossaries: this.glossaryService.getModificationGlossaries().pipe(catchError(() => of([] as GlossarySummary[]))),
+                })
+            )
+        )
+    );
+    readonly offices = computed(() => this.masterData()?.offices ?? []);
+    readonly collections = computed(() => this.masterData()?.collections ?? []);
+    readonly adminInfoChips = computed(() => (this.masterData()?.adminInfos ?? []).map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id)));
+    readonly glossaryChips = computed(() =>
+        (this.masterData()?.glossaries ?? []).map(glossary => new Chip(glossary.code, toCodeNameLabel(glossary), glossary.id))
+    );
+    readonly states = computed(() => this.masterData()?.states ?? []);
+    readonly reliabilities = computed(() => this.masterData()?.reliabilities ?? []);
     readonly noFileSelected = signal(true);
     readonly importedFile = signal<File | undefined>(undefined);
     importResult!: FileImportResult;
     readonly displayErrors = signal(false);
     readonly errorList = signal<string[] | undefined>(undefined);
 
-    form: FileImportForm;
-
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        private readonly translateService: TranslateService,
-        private readonly fileImportService: FileImportService,
-        private readonly entryService: EntryService,
-        private readonly collectionService: CollectionService,
-        private readonly glossaryService: GlossaryService,
-        private readonly notificationService: ObNotificationService,
-        private readonly formBuilder: FormBuilder,
-        private readonly router: Router,
-        private readonly httpApiInterceptorEvents: ObHttpApiInterceptorEvents
-    ) {
-        this.form = this.formBuilder.group({
-            office: this.formBuilder.control<number | null>(null, Validators.required),
-            collection: this.formBuilder.control<number | null>(null, Validators.required),
-            reliability: this.formBuilder.control<Reliability | null>(null, Validators.required),
-            status: this.formBuilder.control<Status | null>(null, Validators.required),
-            comment: this.formBuilder.control<string | null>('', Validators.maxLength(1000)),
-            glossaries: this.formBuilder.control<ChiplistAutocompleteValue>([]),
-            adminInfos: this.formBuilder.control<ChiplistAutocompleteInputValue>([]),
-            subjectDomains: createSubjectFormArray(true),
-        });
-    }
-
-    ngOnInit(): void {
-        this.subjectDomainsForm = this.form.controls.subjectDomains;
-
-        merge(of({lang: null, translations: null}), this.translateService.onLangChange)
-            .pipe(
-                switchMap(langChangeEvent =>
-                    forkJoin({
-                        langChangeEvent: of(langChangeEvent),
-                        collections: this.collectionService.getModificationCollections().pipe(catchError(() => of([] as CollectionSummary[]))),
-                        offices: this.extendedSearchFilterService.getOffices().pipe(catchError(() => of([] as OfficeSummary[]))),
-                        states: this.extendedSearchFilterService.getStates().pipe(catchError(() => of([] as Option[]))),
-                        reliabilities: this.entryService.getReliabilities().pipe(catchError(() => of([] as Option[]))),
-                        adminInfos: this.extendedSearchFilterService.getAdminInfos().pipe(catchError(() => of([] as AdminInfoSummary[]))),
-                        glossaries: this.glossaryService.getModificationGlossaries().pipe(catchError(() => of([] as GlossarySummary[]))),
-                    })
-                ),
-                takeUntil(this.unsubscribe),
-                tap(({collections, offices, states, reliabilities, adminInfos, glossaries}) => {
-                    this.offices.set(offices);
-                    this.states.set(states);
-                    this.adminInfos = adminInfos;
-                    this.collections.set(collections);
-                    this.adminInfoChips.set(adminInfos.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id)));
-                    this.glossaryChips.set(glossaries.map(glossary => new Chip(glossary.code, toCodeNameLabel(glossary), glossary.id)));
-                    this.reliabilities.set(reliabilities);
-                })
-            )
-            .subscribe();
-    }
-
-    ngOnDestroy(): void {}
+    readonly form: FileImportForm = this.formBuilder.group({
+        office: this.formBuilder.control<number | null>(null, Validators.required),
+        collection: this.formBuilder.control<number | null>(null, Validators.required),
+        reliability: this.formBuilder.control<Reliability | null>(null, Validators.required),
+        status: this.formBuilder.control<Status | null>(null, Validators.required),
+        comment: this.formBuilder.control<string | null>('', Validators.maxLength(1000)),
+        glossaries: this.formBuilder.control<ChiplistAutocompleteValue>([]),
+        adminInfos: this.formBuilder.control<ChiplistAutocompleteInputValue>([]),
+        subjectDomains: createSubjectFormArray(true),
+    });
+    readonly subjectDomainsForm: SubjectFormArray = this.form.controls.subjectDomains;
 
     importFile(file: File): void {
         this.displayErrors.set(false);

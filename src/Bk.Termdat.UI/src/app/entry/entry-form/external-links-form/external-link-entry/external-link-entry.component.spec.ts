@@ -7,7 +7,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {By} from '@angular/platform-browser';
-import {ActivatedRoute, RouterModule} from '@angular/router';
+import {RouterModule} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ExternalLinkType} from 'api/ExternalLinkType';
 import {MockModule} from 'ng-mocks';
@@ -19,12 +19,6 @@ import {ExternalLinkEntryComponent} from './external-link-entry.component';
 describe('ExternalLinkEntryComponent', () => {
     let component: ExternalLinkEntryComponent;
     let fixture: ComponentFixture<ExternalLinkEntryComponent>;
-
-    const activatedRouteMock = {
-        snapshot: {
-            queryParams: {},
-        },
-    };
 
     const onLangChangeSubject = new Subject();
     const translateServiceMock = {
@@ -53,7 +47,6 @@ describe('ExternalLinkEntryComponent', () => {
                 MockModule(MatIconModule),
             ],
             providers: [
-                {provide: ActivatedRoute, useValue: activatedRouteMock},
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
             ],

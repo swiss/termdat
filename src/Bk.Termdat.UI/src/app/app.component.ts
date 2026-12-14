@@ -236,8 +236,6 @@ export class AppComponent implements OnInit {
     }
 
     ngOnInit(): void {
-        this.informationService.loadApplicationVersion();
-
         if (this.frontendConfig.analytics.enabled) {
             this.loadMatomoTagManager(this.frontendConfig.analytics.containerUrl);
         }

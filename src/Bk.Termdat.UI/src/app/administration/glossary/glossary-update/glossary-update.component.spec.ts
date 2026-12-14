@@ -117,7 +117,7 @@ describe('GlossaryUpdateComponent', () => {
         const glossary$ = new Subject<GlossaryModification>();
         glossaryServiceMock.get.mockReturnValue(glossary$);
         fixture = TestBed.createComponent(GlossaryUpdateComponent);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.directive(GlossaryFormComponent))).toBeNull();
 
         const loaded = {id: 1} as GlossaryModification;

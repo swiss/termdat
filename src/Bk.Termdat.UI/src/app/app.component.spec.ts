@@ -72,7 +72,6 @@ describe('AppComponent', () => {
         info: vi.fn(),
     };
     const informationServiceMock = {
-        loadApplicationVersion: vi.fn(),
         applicationVersion: signal<string | undefined>(undefined),
     };
     const windowMock = {
@@ -164,6 +163,7 @@ describe('AppComponent', () => {
         document.head.querySelectorAll('script[src]').forEach(script => script.remove());
         delete (windowMock as {_mtm?: object[]})._mtm;
         configServiceMock.frontendConfig.analytics = {};
+        informationServiceMock.applicationVersion.set(undefined);
     });
 
     it('should create the app', () => {
@@ -281,10 +281,11 @@ describe('AppComponent', () => {
         expect(windowMock.open).toHaveBeenCalledWith('https://www.bk.admin.ch/fr/termdat-aide', '_blank');
     });
 
-    it('should load application version', () => {
-        fixture.detectChanges();
+    it('should show the application version in the footer', async () => {
+        informationServiceMock.applicationVersion.set('1.2.3');
+        await fixture.whenStable();
 
-        expect(informationServiceMock.loadApplicationVersion).toHaveBeenCalledTimes(1);
+        expect(fixture.nativeElement.textContent).toContain('Version: 1.2.3');
     });
 
     it('should load the Matomo Tag Manager container without an inline script', () => {

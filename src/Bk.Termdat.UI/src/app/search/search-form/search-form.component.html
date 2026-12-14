@@ -129,7 +129,7 @@
             </div>
 
             <section class="result-list">
-                @for (result of results(); track trackByEntryId(i, result); let i = $index) {
+                @for (result of results(); track result.id; let i = $index) {
                     <a [routerLink]="['/search/entry', result.id]" [queryParams]="activatedRoute.snapshot.queryParams" (click)="selectSearchEntry(result)">
                         <td-search-result-card
                             [result]="result"

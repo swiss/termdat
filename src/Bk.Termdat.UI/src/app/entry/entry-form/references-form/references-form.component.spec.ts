@@ -119,4 +119,18 @@ describe('ReferencesFormComponent', () => {
             expect(component.formArray.touched).toEqual(true);
         });
     });
+
+    it('should mark the summary invalid when code touches the array or sets an error on a reference', async () => {
+        const summary = fixture.debugElement.query(By.css('summary')).nativeElement as HTMLElement;
+        const entryId = formBuilder.control<number | null>(10);
+        formArray.push(formBuilder.group({entryId}));
+
+        formArray.markAllAsTouched();
+        await fixture.whenStable();
+        expect(summary.classList).not.toContain('invalid');
+
+        entryId.setErrors({unknownEntryId: true});
+        await fixture.whenStable();
+        expect(summary.classList).toContain('invalid');
+    });
 });

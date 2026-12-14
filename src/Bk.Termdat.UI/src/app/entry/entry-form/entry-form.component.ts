@@ -1,6 +1,6 @@
 import {moveItemInArray} from '@angular/cdk/drag-drop';
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
-import {afterNextRender, ChangeDetectionStrategy, Component, Injector, Input, OnDestroy, OnInit, signal} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, Component, inject, Injector, Input, OnDestroy, OnInit, signal} from '@angular/core';
 import {FormArray, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatBadge} from '@angular/material/badge';
@@ -92,6 +92,17 @@ import {SourceTemplateDefaults} from './source-templates/SourceTemplateDefaults'
     ],
 })
 export class EntryFormComponent implements OnInit, OnDestroy {
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+    private readonly languageService = inject(LanguageService);
+    private readonly translateService = inject(TranslateService);
+    private readonly entryService = inject(EntryService);
+    private readonly dialog = inject(MatDialog);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly entryFormService = inject(EntryFormService);
+    private readonly collectionService = inject(CollectionService);
+    private readonly glossaryService = inject(GlossaryService);
+    private readonly injector = inject(Injector);
+
     readonly offices = signal<OfficeSummary[]>([]);
     readonly collections = signal<CollectionSummary[]>([]);
     readonly canEditCollection = signal(false);
@@ -138,19 +149,6 @@ export class EntryFormComponent implements OnInit, OnDestroy {
     private static readonly DEFAULT_SOURCE_TEMPLATE_LANGUAGE = 'de';
     private readonly unsubscribe = new Subject<void>();
     private readonly patchControlsSubject = new Subject();
-
-    constructor(
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        private readonly languageService: LanguageService,
-        private readonly translateService: TranslateService,
-        private readonly entryService: EntryService,
-        private readonly dialog: MatDialog,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly entryFormService: EntryFormService,
-        private readonly collectionService: CollectionService,
-        private readonly glossaryService: GlossaryService,
-        private readonly injector: Injector
-    ) {}
 
     ngOnInit(): void {
         this.headForm = this.entryFormService.setupHeadForm(this.form, this._formEntry);
@@ -480,7 +478,7 @@ export class EntryFormComponent implements OnInit, OnDestroy {
             conceptSystemPosition: entry.conceptSystemPosition?.id,
         });
 
-        this.canEditCollection.set((entry.id === undefined || entry.canEditCollection) ?? false);
+        this.canEditCollection.set(entry.id === undefined || !!entry.canEditCollection);
         this.createLanguagesForm(entry.languageDetails);
     }
 

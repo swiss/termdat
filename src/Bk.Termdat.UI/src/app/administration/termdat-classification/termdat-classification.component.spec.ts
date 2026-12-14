@@ -9,6 +9,7 @@ import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatSortModule, SortDirection} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
@@ -220,6 +221,20 @@ describe('TermdatClassificationComponent', () => {
         expect(component.dataSource.data[component.dataSource.data.length - 1].id).toEqual(last);
     });
 
+    it('should render the row spans of the loaded data', () => {
+        expect(component.rowSpans()).toEqual({id: [3, 0, 0, 2, 0, 1], domainId: [1, 1, 1, 1, 1, 1]});
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([3, 0, 0, 2, 0, 1]));
+        expect(renderedRowSpans('domainId')).toEqual(expectedRowSpans([1, 1, 1, 1, 1, 1]));
+    });
+
+    it('should render the row spans of the current page', async () => {
+        component.paginator._changePageSize(4);
+        await fixture.whenStable();
+
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([2, 0, 2, 0]));
+        expect(renderedRowSpans('domainId')).toEqual(expectedRowSpans([1, 1, 1, 1]));
+    });
+
     it('should load termdat classification on init', async () => {
         expect(termdatClassificationServiceMock.getSubjectDetails).toHaveBeenCalledTimes(1);
         expect(component.dataSource.data).toEqual(classifications);
@@ -408,4 +423,15 @@ describe('TermdatClassificationComponent', () => {
         expect(termdatClassificationServiceMock.deleteSubject).toHaveBeenCalled();
         expect(errorServiceMock.handleHttpError).toHaveBeenCalled();
     });
+
+    function renderedRowSpans(column: string): {rowspan: string | null; display: string}[] {
+        return fixture.debugElement.queryAll(By.css(`td.mat-column-${column}`)).map(cell => ({
+            rowspan: (cell.nativeElement as HTMLElement).getAttribute('rowspan'),
+            display: (cell.nativeElement as HTMLElement).style.display,
+        }));
+    }
+
+    function expectedRowSpans(spans: number[]): {rowspan: string; display: string}[] {
+        return spans.map(span => ({rowspan: span.toString(), display: span ? '' : 'none'}));
+    }
 });

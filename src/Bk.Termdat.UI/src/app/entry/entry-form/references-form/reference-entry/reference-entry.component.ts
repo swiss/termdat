@@ -231,7 +231,7 @@ export class ReferenceEntryComponent implements OnInit {
 
 // Plain `+value` would turn '' and null into the entry id 0.
 function toEntryId(value: number | string | null | undefined): number | undefined {
-    if (value === null || value === undefined || String(value).trim() === '') {
+    if (value === null || value === undefined || value.toString().trim() === '') {
         return undefined;
     }
     const id = +value;

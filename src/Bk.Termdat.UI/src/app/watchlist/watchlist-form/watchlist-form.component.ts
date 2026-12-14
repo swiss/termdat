@@ -38,6 +38,7 @@ import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/c
 import {currentLang} from '../../shared/current-lang';
 import {authenticatedPageSize} from '../../shared/PaginationMapper';
 import {TdMatTableDataSource} from '../../shared/td-mat-table-data-source';
+import {IsSelectedPipe} from '../is-selected.pipe';
 import {WatchlistService} from '../watchlist.service';
 import {WatchlistExtendedEntry} from '../WatchlistExtendedEntry';
 
@@ -47,6 +48,7 @@ import {WatchlistExtendedEntry} from '../WatchlistExtendedEntry';
     styleUrls: ['./watchlist-form.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        IsSelectedPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,

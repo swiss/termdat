@@ -18,7 +18,7 @@ import {GlossarySummary} from 'api/GlossarySummary';
 import {OfficeSummary} from 'api/OfficeSummary';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {Subject, of} from 'rxjs';
+import {Subject, of, throwError} from 'rxjs';
 import {CollectionService} from '../../administration/collection/collection.service';
 import {GlossaryService} from '../../administration/glossary/glossary.service';
 import {EntryService} from '../../entry/entry.service';
@@ -154,6 +154,29 @@ describe('FileImportComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('should load the master data and reload it on language change', () => {
+        expect(component.offices()).toEqual(offices);
+        expect(component.collections()).toEqual(collections);
+        expect(component.states()).toEqual(states);
+        expect(component.reliabilities()).toEqual(reliabilities);
+        expect(component.adminInfoChips().map(chip => chip.value)).toEqual([1, 2]);
+        expect(component.glossaryChips().map(chip => chip.displayText)).toEqual(['GLOS1 - Glossary1', 'GLOS2 - Glossary2']);
+
+        const reloadedOffices = [{id: 3, name: 'Office3', code: 'OFF3'}];
+        extendedSearchFiltersServiceMock.getOffices.mockReturnValue(of(reloadedOffices));
+        langChangeSubject.next({});
+
+        expect(component.offices()).toEqual(reloadedOffices);
+    });
+
+    it('should show empty lists when the master data cannot be loaded', () => {
+        extendedSearchFiltersServiceMock.getOffices.mockReturnValue(throwError(() => new Error('load failed')));
+        langChangeSubject.next({});
+
+        expect(component.offices()).toEqual([]);
+        expect(component.collections()).toEqual(collections);
     });
 
     it('should navigate back on cancel', () => {

@@ -8,7 +8,6 @@ import {MatIcon} from '@angular/material/icon';
 import {MatInput, MatLabel} from '@angular/material/input';
 import {MatSelect} from '@angular/material/select';
 import {MatTooltip} from '@angular/material/tooltip';
-import {ActivatedRoute} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObExternalLinkModule} from '@oblique/oblique';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
@@ -44,7 +43,6 @@ import {ExternalLinkMode} from './ExternalLinkMode';
     styleUrl: './external-link-entry.component.scss',
 })
 export class ExternalLinkEntryComponent {
-    readonly activatedRoute = inject(ActivatedRoute);
     private readonly translateService = inject(TranslateService);
     private readonly entryService = inject(EntryService);
 

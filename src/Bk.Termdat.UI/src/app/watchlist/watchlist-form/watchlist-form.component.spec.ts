@@ -1,7 +1,7 @@
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MatButtonModule} from '@angular/material/button';
-import {MatCheckboxModule} from '@angular/material/checkbox';
+import {MatCheckbox, MatCheckboxModule} from '@angular/material/checkbox';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
@@ -11,6 +11,7 @@ import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, WINDOW} from '@oblique/oblique';
@@ -336,10 +337,18 @@ describe('WatchlistFormComponent', () => {
 
         component['filterSubject'].next('Second');
         vi.advanceTimersByTime(125);
-        fixture.detectChanges();
 
         expect(component.entryCount()).toBe(watchlistEntries.length);
         expect(component.filteredEntryCount()).toBe(1);
+    });
+
+    it('should check the checkbox of a selected row', async () => {
+        component.selection.select(component.dataSource.data[1]);
+        await fixture.whenStable();
+
+        const rows = fixture.debugElement.queryAll(By.css('td mat-checkbox')).map(checkbox => (checkbox.componentInstance as MatCheckbox).checked);
+        expect(rows.length).toBeGreaterThan(1);
+        expect(rows.filter(checked => checked)).toHaveLength(1);
     });
 
     it('should restore the stored selection after a reload', async () => {

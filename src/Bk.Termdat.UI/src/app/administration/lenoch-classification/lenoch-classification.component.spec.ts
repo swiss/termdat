@@ -8,6 +8,7 @@ import {MatPaginatorModule} from '@angular/material/paginator';
 import {MatSortable, MatSortModule} from '@angular/material/sort';
 import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {TranslateService} from '@ngx-translate/core';
 import {ObInputClearModule, WINDOW} from '@oblique/oblique';
 import {LenochClassificationDetail} from 'api/LenochClassificationDetail';
@@ -199,6 +200,20 @@ describe('LenochClassificationComponent', () => {
         });
     });
 
+    it('should render the row spans of the loaded data', () => {
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([1, 3, 0, 0, 4, 0, 0, 0, 1]));
+        expect(renderedRowSpans('subject')).toEqual(expectedRowSpans([1, 2, 0, 1, 3, 0, 0, 1, 1]));
+    });
+
+    it('should render the row spans of the current page', async () => {
+        component.paginator._changePageSize(5);
+        component.paginator.lastPage();
+        await fixture.whenStable();
+
+        expect(renderedRowSpans('id')).toEqual(expectedRowSpans([3, 0, 0, 1]));
+        expect(renderedRowSpans('subject')).toEqual(expectedRowSpans([2, 0, 1, 1]));
+    });
+
     it('updates row spans on sorting (relevant when sorting while paging)', async () => {
         component.paginator._changePageSize(5);
         component.paginator.lastPage();
@@ -284,4 +299,15 @@ describe('LenochClassificationComponent', () => {
         expect(translateServiceMock.instant).toHaveBeenCalledTimes(1);
         expect(translateServiceMock.instant).toHaveBeenCalledWith('administration.lenochClassifications.unknownSubject');
     });
+
+    function renderedRowSpans(column: string): {rowspan: string | null; display: string}[] {
+        return fixture.debugElement.queryAll(By.css(`td.mat-column-${column}`)).map(cell => ({
+            rowspan: (cell.nativeElement as HTMLElement).getAttribute('rowspan'),
+            display: (cell.nativeElement as HTMLElement).style.display,
+        }));
+    }
+
+    function expectedRowSpans(spans: number[]): {rowspan: string; display: string}[] {
+        return spans.map(span => ({rowspan: span.toString(), display: span ? '' : 'none'}));
+    }
 });

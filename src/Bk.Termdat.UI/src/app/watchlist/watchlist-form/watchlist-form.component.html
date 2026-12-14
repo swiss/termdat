@@ -149,7 +149,7 @@
                     <mat-checkbox
                         (click)="$event.stopPropagation()"
                         (change)="toggleRow(row)"
-                        [checked]="selectedEntrySet().has(row)"
+                        [checked]="row | isSelected: selectedEntrySet()"
                         [matTooltip]="'watchlist.select' | translate"
                         [matTooltipDisabled]="row.locked"
                         matTooltipPosition="right"

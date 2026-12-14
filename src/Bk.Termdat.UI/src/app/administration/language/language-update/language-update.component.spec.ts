@@ -114,7 +114,7 @@ describe('LanguageUpdateComponent', () => {
         const language$ = new Subject<LanguageModification>();
         languageServiceMock.get.mockReturnValue(language$);
         fixture = TestBed.createComponent(LanguageUpdateComponent);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.directive(LanguageFormComponent))).toBeNull();
 
         const loaded = {id: 1} as LanguageModification;

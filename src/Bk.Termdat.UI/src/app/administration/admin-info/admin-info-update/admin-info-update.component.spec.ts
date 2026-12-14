@@ -112,7 +112,7 @@ describe('AdminInfoUpdateComponent', () => {
         const adminInfo$ = new Subject<AdminInfoModification>();
         adminInfoServiceMock.get.mockReturnValue(adminInfo$);
         fixture = TestBed.createComponent(AdminInfoUpdateComponent);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.directive(AdminInfoFormComponent))).toBeNull();
 
         const loaded = {id: 1} as AdminInfoModification;

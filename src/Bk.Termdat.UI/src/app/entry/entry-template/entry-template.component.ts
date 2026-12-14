@@ -1,15 +1,16 @@
 import {Location} from '@angular/common';
-import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, Signal, signal, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnDestroy, ViewChild} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatButton} from '@angular/material/button';
-import {ActivatedRoute, ParamMap, Router} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObAlertComponent, ObButtonDirective, ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {EntryLanguageDetail} from 'api/EntryLanguageDetail';
 import {EntryModificationDetail} from 'api/EntryModificationDetail';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, of, throwError} from 'rxjs';
 import {Observable} from 'rxjs/internal/Observable';
-import {catchError, distinctUntilChanged, filter, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {catchError, distinctUntilChanged, filter, map, switchMap, tap} from 'rxjs/operators';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
 import {FocusRemoverDirective} from '../../shared/focus-remover.directive';
@@ -27,56 +28,43 @@ import {formPristine} from '../form-pristine';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
-export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDeactivate {
-    form: EntryForm;
-    readonly pristine: Signal<boolean>;
-    readonly entry = signal<EntryModificationDetail | undefined>(undefined);
-    templateId = 0;
+export class EntryTemplateComponent implements OnDestroy, CanComponentDeactivate {
+    readonly activatedRoute = inject(ActivatedRoute);
+    private readonly entryService = inject(EntryService);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly errorService = inject(ErrorService);
+    private readonly unsavedChangesService = inject(UnsavedChangesService);
+    private readonly router = inject(Router);
+    private readonly entryTemplateService = inject(EntryTemplateService);
+    private readonly location = inject(Location);
+
+    readonly form: EntryForm = createEntryForm();
+    readonly pristine = formPristine(this.form);
+    readonly entry = toSignal(
+        this.activatedRoute.paramMap.pipe(
+            map(params => +(params.get('id') ?? 0) || 0),
+            distinctUntilChanged(),
+            filter(id => id > 0),
+            switchMap(id =>
+                this.entryTemplateService.getTemplateById(id).pipe(
+                    // The signal would rethrow a failed load on every read; the HTTP interceptor already reports it.
+                    catchError(() => EMPTY)
+                )
+            ),
+            map(template => toNewEntry(template))
+        )
+    );
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
 
     private static readonly ID = 'entry-template';
-    private readonly unsubscribe = new Subject<void>();
 
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        private readonly entryService: EntryService,
-        private readonly notificationService: ObNotificationService,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly errorService: ErrorService,
-        private readonly unsavedChangesService: UnsavedChangesService,
-        private readonly router: Router,
-        private readonly entryTemplateService: EntryTemplateService,
-        private readonly location: Location
-    ) {
-        this.form = createEntryForm();
-        this.pristine = formPristine(this.form);
+    constructor() {
         this.unsavedChangesService.watch(EntryTemplateComponent.ID, this, this.form);
     }
 
-    ngOnInit(): void {
-        this.activatedRoute.paramMap
-            .pipe(
-                switchMap((params: ParamMap) => {
-                    const value = params.get('id') ?? '0';
-                    const id = parseInt(value, 10);
-                    this.templateId = isNaN(id) ? 0 : id;
-                    return of(this.templateId);
-                }),
-                distinctUntilChanged(),
-                filter((id: number) => id > 0),
-                switchMap((id: number) => this.entryTemplateService.getTemplateById(id)),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(entry => {
-                this.setEntry(entry);
-            });
-    }
-
     ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-
         this.unsavedChangesService.unwatch(EntryTemplateComponent.ID);
     }
 
@@ -110,25 +98,6 @@ export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDe
         );
     }
 
-    private setEntry(entry: EntryModificationDetail) {
-        this.entry.set({
-            ...entry,
-            id: undefined,
-            concurrencyToken: undefined,
-            lenochClassifications: [],
-            languageDetails:
-                entry.languageDetails?.map((details: EntryLanguageDetail) => {
-                    details.id = undefined;
-                    return details;
-                }) ?? [],
-            references:
-                entry.references?.map((refs: EntryReferenceDetail) => {
-                    refs.id = undefined;
-                    return refs;
-                }) ?? [],
-        });
-    }
-
     private saveEntry(): Observable<EntryModificationDetail> {
         this.form.markAllAsTouched();
 
@@ -158,4 +127,23 @@ export class EntryTemplateComponent implements OnInit, OnDestroy, CanComponentDe
             })
         );
     }
+}
+
+function toNewEntry(template: EntryModificationDetail): EntryModificationDetail {
+    return {
+        ...template,
+        id: undefined,
+        concurrencyToken: undefined,
+        lenochClassifications: [],
+        languageDetails:
+            template.languageDetails?.map((details: EntryLanguageDetail) => {
+                details.id = undefined;
+                return details;
+            }) ?? [],
+        references:
+            template.references?.map((refs: EntryReferenceDetail) => {
+                refs.id = undefined;
+                return refs;
+            }) ?? [],
+    };
 }

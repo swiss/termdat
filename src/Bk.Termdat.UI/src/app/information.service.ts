@@ -1,26 +1,25 @@
 import {HttpClient} from '@angular/common/http';
-import {Injectable, signal} from '@angular/core';
+import {inject, Injectable} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {Version} from 'api/Version';
-import {first} from 'rxjs';
+import {catchError, defer, map, of} from 'rxjs';
 
 @Injectable({
     providedIn: 'root',
 })
 export class InformationService {
-    readonly applicationVersion = signal<string | undefined>(undefined);
+    private readonly http = inject(HttpClient);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
 
-    constructor(
-        private readonly http: HttpClient,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents
-    ) {}
-
-    loadApplicationVersion(): void {
-        this.httpInterceptorEvents.deactivateSpinnerOnNextAPICalls(1);
-
-        this.http
-            .get<Version>('/api/system-information/version')
-            .pipe(first())
-            .subscribe(v => this.applicationVersion.set(v.applicationVersion));
-    }
+    // Without a version the footer still renders: the signal would throw the error on read.
+    readonly applicationVersion = toSignal(
+        defer(() => {
+            this.httpInterceptorEvents.deactivateSpinnerOnNextAPICalls(1);
+            return this.http.get<Version>('/api/system-information/version');
+        }).pipe(
+            map(version => version.applicationVersion),
+            catchError(() => of(undefined))
+        )
+    );
 }

@@ -118,7 +118,7 @@ describe('CollectionUpdateComponent', () => {
         const collection$ = new Subject<CollectionModification>();
         collectionServiceMock.get.mockReturnValue(collection$);
         fixture = TestBed.createComponent(CollectionUpdateComponent);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.directive(CollectionFormComponent))).toBeNull();
 
         const loaded = {id: 1} as CollectionModification;

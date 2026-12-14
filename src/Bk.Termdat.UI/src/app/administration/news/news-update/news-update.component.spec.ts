@@ -75,8 +75,8 @@ describe('NewsUpdateComponent', () => {
         }).compileComponents();
     });
 
-    function createComponent(news: Observable<NewsItemModification> = of({id: 42} as NewsItemModification)): void {
-        newsService.get.mockReturnValue(news);
+    function createComponent(news$: Observable<NewsItemModification> = of({id: 42} as NewsItemModification)): void {
+        newsService.get.mockReturnValue(news$);
         fixture = TestBed.createComponent(NewsUpdateComponent);
         component = fixture.componentInstance;
     }

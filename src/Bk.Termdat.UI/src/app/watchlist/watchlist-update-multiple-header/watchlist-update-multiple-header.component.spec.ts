@@ -159,7 +159,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
     it('should show the error of a header field', async () => {
         component.form.controls.office.setErrors({required: true});
         component.form.controls.office.markAsTouched();
-        fixture.detectChanges();
         await fixture.whenStable();
 
         const errors = fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim());

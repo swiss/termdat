@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Inject, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
@@ -38,6 +38,8 @@ import {SubjectForm} from '../subject-form';
     ],
 })
 export class SubjectEntryComponent implements OnInit {
+    private readonly window = inject(WINDOW);
+
     domains: DomainSummary[] = [];
     domainChips: Chip[] = [];
     @Input() subjects: SubjectSummary[] = [];
@@ -45,8 +47,6 @@ export class SubjectEntryComponent implements OnInit {
     @Input() formGroup!: SubjectForm;
 
     @Output() readonly subjectRemoved = new EventEmitter<void>();
-
-    constructor(@Inject(WINDOW) private readonly window: Window) {}
 
     ngOnInit(): void {
         if (this.entrySubject) {

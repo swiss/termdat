@@ -10,7 +10,7 @@ import {EntryModificationDetail} from 'api/EntryModificationDetail';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
-import {firstValueFrom, of, Subject} from 'rxjs';
+import {firstValueFrom, of, Subject, throwError} from 'rxjs';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
 import {UnsavedChangesService} from '../../shared/unsaved-changes/unsaved-changes.service';
@@ -123,7 +123,7 @@ describe('EntryTemplateUpdateComponent', () => {
         fixture.detectChanges();
         paramMapSubject.next(convertToParamMap({id: '42'}));
         // Render the loaded entry first, so the view query does not replace the fake form component afterwards.
-        fixture.detectChanges();
+        await fixture.whenStable();
         component.entryFormComponent = formComponent as unknown as EntryFormComponent;
     });
 
@@ -208,5 +208,13 @@ describe('EntryTemplateUpdateComponent', () => {
         expect(saveButton.injector.get(MatButton).disabled).toBe(false);
         expect(component.form.pristine).toEqual(false);
         expect(saveButton).toBeTruthy();
+    });
+
+    it('should keep the loaded template when loading another template fails', () => {
+        entryTemplateServiceMock.getTemplateById.mockReturnValue(throwError(() => new Error('load failed')));
+
+        paramMapSubject.next(convertToParamMap({id: 666}));
+
+        expect(component.entry()).toEqual({...entry, id: 42, concurrencyToken: undefined, lenochClassifications: []});
     });
 });

@@ -112,7 +112,7 @@ describe('OfficeUpdateComponent', () => {
         const office$ = new Subject<OfficeModification>();
         officeServiceMock.get.mockReturnValue(office$);
         fixture = TestBed.createComponent(OfficeUpdateComponent);
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.directive(OfficeFormComponent))).toBeNull();
 
         const loaded = {id: 1} as OfficeModification;

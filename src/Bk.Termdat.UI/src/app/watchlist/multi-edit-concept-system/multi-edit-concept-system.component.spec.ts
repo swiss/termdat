@@ -84,7 +84,7 @@ describe('MultiEditConceptSystemComponent', () => {
 
         fixture = TestBed.createComponent(MultiEditConceptSystemComponent);
         component = fixture.componentInstance;
-        fixture.detectChanges();
+        await fixture.whenStable();
     });
 
     afterEach(() => {
@@ -104,11 +104,11 @@ describe('MultiEditConceptSystemComponent', () => {
         {state: undefined, description: 'without state'},
         {state: {ids: [], collectionId: 4}, description: 'without ids'},
         {state: {ids: [1, 2, 3]}, description: 'without collection'},
-    ])('should go back to the watchlist without loading concept system positions when opened $description', ({state}) => {
+    ])('should go back to the watchlist without loading concept system positions when opened $description', async ({state}) => {
         vi.clearAllMocks();
         locationMock.getState.mockReturnValue(state);
 
-        TestBed.createComponent(MultiEditConceptSystemComponent).detectChanges();
+        await TestBed.createComponent(MultiEditConceptSystemComponent).whenStable();
 
         expect(routerMock.navigate).toHaveBeenCalledWith(['watchlist']);
         expect(entryServiceMock.getConceptSystemPositions).not.toHaveBeenCalled();

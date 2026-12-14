@@ -157,7 +157,7 @@ describe('EntryUpdateComponent', () => {
         fixture.detectChanges();
         paramMapSubject.next(convertToParamMap({id: '1'}));
         // Render the loaded entry first, so the view query does not replace the fake form component afterwards.
-        fixture.detectChanges();
+        await fixture.whenStable();
         component.entryFormComponent = formComponent as unknown as EntryFormComponent;
     });
 
@@ -391,5 +391,14 @@ describe('EntryUpdateComponent', () => {
 
         expect(dialogRefMock.afterClosed).toHaveBeenCalled();
         expect(entryTemplateServiceMock.createEntryTemplate).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep the loaded entry when loading another entry fails', () => {
+        errorServiceMock.handleHttpError.mockReturnValue(throwError(() => new Error('load failed')));
+        entryServiceMock.getModification.mockReturnValue(throwError(() => new Error('load failed')));
+
+        paramMapSubject.next(convertToParamMap({id: 5}));
+
+        expect(component.entry()).toEqual(entry);
     });
 });

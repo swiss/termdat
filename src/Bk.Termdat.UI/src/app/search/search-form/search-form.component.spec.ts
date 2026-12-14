@@ -324,8 +324,17 @@ describe('SearchFormComponent', () => {
         vi.useFakeTimers();
         fixture.detectChanges();
         languageSubject.next(languages);
+        // Let the change detection scheduler run first: clearing its timer would leave the fixture unstable for good.
+        await vi.advanceTimersByTimeAsync(0);
         vi.clearAllTimers();
     });
+
+    // The zoneless scheduler runs on a timer, which the fake timers of beforeEach hold back until they advance.
+    async function whenStable(): Promise<void> {
+        const stable = fixture.whenStable();
+        await vi.advanceTimersByTimeAsync(20);
+        await stable;
+    }
 
     afterEach(() => {
         component.ngOnDestroy();
@@ -1040,29 +1049,29 @@ describe('SearchFormComponent', () => {
         expect(columnLayoutMock.leftCollapsed()).toBe(true);
     });
 
-    it('should hide the extended search after a navigation', () => {
+    it('should hide the extended search after a navigation', async () => {
         component.toggleExtendedSearch();
-        fixture.detectChanges();
+        await whenStable();
 
         expect(component.extendSearch()).toBe(true);
         expect(fixture.nativeElement.querySelector('td-search-form-extended').classList).not.toContain('hidden');
 
         routerEventsSubject.next(new NavigationEnd(1, '/test', '/test/new'));
-        fixture.detectChanges();
+        await whenStable();
 
         expect(component.extendSearch()).toBe(false);
         expect(fixture.nativeElement.querySelector('td-search-form-extended').classList).toContain('hidden');
     });
 
-    it('should follow the dirty state of the extended search form', () => {
+    it('should follow the dirty state of the extended search form', async () => {
         component.extendedSearchForm.markAsDirty();
-        fixture.detectChanges();
+        await whenStable();
 
         expect(component.extendedSearchDirty()).toBe(true);
         expect(fixture.nativeElement.querySelector('#extended-search-button').classList).toContain('active');
 
         component.extendedSearchForm.markAsPristine();
-        fixture.detectChanges();
+        await whenStable();
 
         expect(component.extendedSearchDirty()).toBe(false);
         expect(fixture.nativeElement.querySelector('#extended-search-button').classList).not.toContain('active');
@@ -1083,9 +1092,9 @@ describe('SearchFormComponent', () => {
         location.pathname = pathname;
     });
 
-    it('should render the results of a search', () => {
+    it('should render the results of a search', async () => {
         component.search();
-        fixture.detectChanges();
+        await whenStable();
 
         expect(fixture.nativeElement.querySelectorAll('td-search-result-card').length).toBe(searchResult.searchEntries.length);
     });

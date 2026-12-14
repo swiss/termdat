@@ -406,10 +406,6 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         );
     }
 
-    trackByEntryId(index: number, entry: EntrySummary) {
-        return entry.id;
-    }
-
     private getSearchQueryParams(): Params {
         const defaultPagination = createDefaultPagination();
         const phrase = this.form.controls.phrase.value;

@@ -1,14 +1,15 @@
 ﻿import {HttpErrorResponse} from '@angular/common/http';
-import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, Signal, signal, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, linkedSignal, OnDestroy, ViewChild} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
-import {ActivatedRoute, ParamMap, Router} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective, ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {EntryModificationDetail} from 'api/EntryModificationDetail';
-import {of, Subject, throwError} from 'rxjs';
+import {EMPTY, of, throwError} from 'rxjs';
 import {Observable} from 'rxjs/internal/Observable';
-import {catchError, distinctUntilChanged, filter, map, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {catchError, distinctUntilChanged, filter, map, switchMap, tap} from 'rxjs/operators';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
 import {EntryTemplateService} from '../../shared/entry-template/entry-template.service';
 import {ErrorService} from '../../shared/error.service';
@@ -30,75 +31,62 @@ import {formPristine} from '../form-pristine';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, EntryFormComponent, TranslatePipe],
 })
-export class EntryUpdateComponent implements OnInit, OnDestroy, CanComponentDeactivate, CanLockedComponentDeactivate {
-    form: EntryForm;
-    readonly pristine: Signal<boolean>;
-    readonly entry = signal<EntryModificationDetail | undefined>(undefined);
+export class EntryUpdateComponent implements OnDestroy, CanComponentDeactivate, CanLockedComponentDeactivate {
+    private readonly activatedRoute = inject(ActivatedRoute);
+    private readonly entryService = inject(EntryService);
+    private readonly entryTemplateService = inject(EntryTemplateService);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly errorService = inject(ErrorService);
+    private readonly unsavedChangesService = inject(UnsavedChangesService);
+    private readonly entryLockedService = inject(EntryLockedService);
+    private readonly dialog = inject(MatDialog);
+    private readonly router = inject(Router);
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+
+    readonly form: EntryForm = createEntryForm();
+    readonly pristine = formPristine(this.form);
+    private readonly loadedEntry = toSignal(
+        this.activatedRoute.paramMap.pipe(
+            map(params => +(params.get('id') ?? 0) || 0),
+            distinctUntilChanged(),
+            filter(id => id > 0),
+            switchMap(id =>
+                this.entryService.getModification(id).pipe(
+                    catchError((error: HttpErrorResponse) => this.errorService.handleHttpError(error, 'entry.notification.editError')),
+                    switchMap(entry =>
+                        this.entryService.lock(entry.id!).pipe(
+                            map(result => {
+                                entry.locked = new Date();
+                                entry.concurrencyToken = result.concurrencyToken;
+
+                                return entry;
+                            })
+                        )
+                    ),
+                    // The signal would rethrow a failed load on every read; the error is already reported.
+                    catchError(() => EMPTY)
+                )
+            )
+        )
+    );
+    // Saving replaces the loaded entry with the updated one.
+    readonly entry = linkedSignal(() => this.loadedEntry());
 
     @ViewChild(EntryFormComponent) entryFormComponent!: EntryFormComponent;
 
     private static readonly ID = 'entry-update';
-    private readonly unsubscribe = new Subject<void>();
 
     private get locked() {
         return !!this.entry()?.locked;
     }
 
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        private readonly entryService: EntryService,
-        private readonly entryTemplateService: EntryTemplateService,
-        private readonly notificationService: ObNotificationService,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly errorService: ErrorService,
-        private readonly unsavedChangesService: UnsavedChangesService,
-        private readonly entryLockedService: EntryLockedService,
-        private readonly dialog: MatDialog,
-        private readonly router: Router,
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService
-    ) {
-        this.form = createEntryForm();
-        this.pristine = formPristine(this.form);
+    constructor() {
         this.unsavedChangesService.watch(EntryUpdateComponent.ID, this, this.form);
         this.entryLockedService.watch(EntryUpdateComponent.ID, this);
     }
 
-    ngOnInit(): void {
-        this.activatedRoute.paramMap
-            .pipe(
-                switchMap((params: ParamMap) => {
-                    const value = params.get('id') ?? '0';
-                    const id = parseInt(value, 10);
-                    return of(isNaN(id) ? 0 : id);
-                }),
-                distinctUntilChanged(),
-                filter((id: number) => id > 0),
-                switchMap((id: number) => {
-                    return this.entryService
-                        .getModification(id)
-                        .pipe(catchError((error: HttpErrorResponse) => this.errorService.handleHttpError(error, 'entry.notification.editError')));
-                }),
-                switchMap((entry: EntryModificationDetail) => {
-                    return this.entryService.lock(entry.id!).pipe(
-                        map(result => {
-                            entry.locked = new Date();
-                            entry.concurrencyToken = result.concurrencyToken;
-
-                            return entry;
-                        })
-                    );
-                }),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(entry => {
-                this.entry.set(entry);
-            });
-    }
-
     ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-
         this.unsavedChangesService.unwatch(EntryUpdateComponent.ID);
         this.entryLockedService.unwatch(EntryUpdateComponent.ID);
     }
