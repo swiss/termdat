@@ -25,7 +25,7 @@ import {formPristine} from '../form-pristine';
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, ObAlertComponent, EntryFormComponent, TranslatePipe],
 })
 export class EntryTemplateUpdateComponent implements OnDestroy, CanComponentDeactivate {
-    readonly activatedRoute = inject(ActivatedRoute);
+    private readonly activatedRoute = inject(ActivatedRoute);
     private readonly notificationService = inject(ObNotificationService);
     private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
     private readonly errorService = inject(ErrorService);
@@ -35,6 +35,7 @@ export class EntryTemplateUpdateComponent implements OnDestroy, CanComponentDeac
 
     readonly form: EntryForm = createEntryForm();
     readonly pristine = formPristine(this.form);
+    readonly queryParams = toSignal(this.activatedRoute.queryParams);
     readonly entry = toSignal(
         this.activatedRoute.paramMap.pipe(
             map(params => +(params.get('id') ?? 0) || 0),

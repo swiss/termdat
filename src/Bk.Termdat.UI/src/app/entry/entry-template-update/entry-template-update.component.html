@@ -3,7 +3,7 @@
         <button type="button" mat-button obButton="primary" (click)="save()" [disabled]="pristine()">
             {{ 'common.save' | translate }}
         </button>
-        <button mat-button obButton="primary" type="button" tdFocusRemover [routerLink]="['/user']" [queryParams]="activatedRoute.snapshot.queryParams">
+        <button mat-button obButton="primary" type="button" tdFocusRemover [routerLink]="['/user']" [queryParams]="queryParams()">
             {{ 'common.close' | translate }}
         </button>
     </div>

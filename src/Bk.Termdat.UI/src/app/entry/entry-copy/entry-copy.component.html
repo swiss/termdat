@@ -3,14 +3,7 @@
         {{ 'common.save' | translate }}
     </button>
     @if (originalId() > 0) {
-        <button
-            mat-button
-            obButton="primary"
-            type="button"
-            tdFocusRemover
-            [routerLink]="['/search/entry', originalId()]"
-            [queryParams]="activatedRoute.snapshot.queryParams"
-        >
+        <button mat-button obButton="primary" type="button" tdFocusRemover [routerLink]="['/search/entry', originalId()]" [queryParams]="queryParams()">
             {{ 'common.close' | translate }}
         </button>
     }

@@ -2,7 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatButton, MatButtonModule} from '@angular/material/button';
 import {By} from '@angular/platform-browser';
-import {ActivatedRoute, convertToParamMap, Router, RouterModule} from '@angular/router';
+import {ActivatedRoute, convertToParamMap, Router, RouterLink, RouterModule} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObAlertComponent, ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {CollectionSummary} from 'api/CollectionSummary';
@@ -45,7 +45,7 @@ describe('EntryCopyComponent', () => {
     const paramMapSubject = new Subject();
     const activatedRouteMock = {
         paramMap: paramMapSubject.asObservable(),
-        snapshot: {},
+        queryParams: of({s: 'Bund'}),
     };
 
     const langChangeSubject = new Subject();
@@ -135,6 +135,12 @@ describe('EntryCopyComponent', () => {
 
     it('should watch for unsaved changes', () => {
         expect(unsavedChangesServiceMock.watch).toHaveBeenCalledWith('entry-copy', component, component.form);
+    });
+
+    it('should keep the query params on the close link', () => {
+        const closeLink = fixture.debugElement.query(By.directive(RouterLink)).injector.get(RouterLink);
+
+        expect(closeLink.queryParams).toEqual({s: 'Bund'});
     });
 
     it('should stop watch for unsaved changes on destroy', () => {
