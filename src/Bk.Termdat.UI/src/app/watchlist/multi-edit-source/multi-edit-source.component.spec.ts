@@ -1,14 +1,14 @@
 import {Location} from '@angular/common';
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
-import {BrowserModule} from '@angular/platform-browser';
+import {BrowserModule, By} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
@@ -17,7 +17,6 @@ import {MockComponent, MockDirectives, MockModule} from 'ng-mocks';
 import {BehaviorSubject, of, Subject, throwError} from 'rxjs';
 import {MultiEditAction} from '../../../api/MultiEditAction';
 import {EntryService} from '../../entry/entry.service';
-import {ErrorService} from '../../shared/error.service';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
 import {WatchlistService} from '../watchlist.service';
@@ -37,10 +36,6 @@ describe('MultiEditSourceComponent', () => {
 
     const routerMock = {
         navigate: vi.fn(),
-    };
-
-    const errorServiceMock = {
-        getControlError: vi.fn(),
     };
 
     const locationMock = {
@@ -102,7 +97,6 @@ describe('MultiEditSourceComponent', () => {
                 {provide: ObHttpApiInterceptorEvents, useValue: httpApiInterceptorEventsMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
             ],
         }).compileComponents();
 
@@ -112,14 +106,6 @@ describe('MultiEditSourceComponent', () => {
         fixture.detectChanges();
         translateServiceMock.instant.mockImplementation(value => value);
         entryServiceMock.updateMultipleSource.mockReturnValue(of({notFullyUpdatedEntryIds: [], dataWasChanged: true, lockInfos: []}));
-        errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null, label: string, labelPrefix: string) => {
-            if (errors === null) {
-                return '';
-            }
-
-            const errorKeys = Object.keys(errors);
-            return `${labelPrefix}.${errorKeys[0]}`;
-        });
     });
 
     afterEach(() => {
@@ -240,5 +226,16 @@ describe('MultiEditSourceComponent', () => {
         expect(notificationServiceMock.warning).toHaveBeenCalledWith('entry.notification.noChanges');
         expect(notificationServiceMock.success).toHaveBeenCalledTimes(0);
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(0);
+    });
+
+    it('should show the errors of the source and the source fields', async () => {
+        component.form.controls.source.setErrors({required: true});
+        component.form.controls.sources.setErrors({atLeastOneRequired: true});
+        component.form.controls.source.markAsTouched();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain(
+            'watchlist.multiEditSource.error.atLeastOneRequired'
+        );
     });
 });

@@ -9,7 +9,7 @@
             </mat-select>
             @if (formGroup.controls.subject.invalid) {
                 <mat-error>
-                    {{ errorService.getControlError(formGroup.controls.subject.errors, 'field.subject' | translate, 'entry.error') }}
+                    {{ formGroup.controls.subject.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.subject' | translate)} }}
                 </mat-error>
             }
         </mat-form-field>

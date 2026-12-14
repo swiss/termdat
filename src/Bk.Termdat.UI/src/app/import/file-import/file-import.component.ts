@@ -30,7 +30,7 @@ import {
     ChiplistAutocompleteInputComponent,
     ChiplistAutocompleteInputValue,
 } from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 import {FileSizePipe} from '../../shared/file-size.pipe';
 import {toCodeNameLabel} from '../../shared/LabelFormat';
 import {Option} from '../../shared/Option';
@@ -57,6 +57,7 @@ export type FileImportForm = FormGroup<{
     styleUrls: ['./file-import.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         ReactiveFormsModule,
         FileImportUploadComponent,
         AutocompleteComponent,
@@ -97,7 +98,6 @@ export class FileImportComponent implements OnInit, OnDestroy {
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        public readonly errorService: ErrorService,
         private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
         private readonly translateService: TranslateService,
         private readonly fileImportService: FileImportService,

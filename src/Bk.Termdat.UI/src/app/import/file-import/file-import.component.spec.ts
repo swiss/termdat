@@ -7,6 +7,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
+import {By} from '@angular/platform-browser';
 import {Router} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
@@ -25,7 +26,6 @@ import {ExtendedSearchFiltersService} from '../../search/extended-search-filters
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
 import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
 import {FileSizePipe} from '../../shared/file-size.pipe';
 import {Option} from '../../shared/Option';
 import {createSubjectForm} from '../../shared/subject-form/subject-form';
@@ -53,11 +53,6 @@ describe('FileImportComponent', () => {
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
         instant: vi.fn(),
-    };
-
-    const errorServiceMock = {
-        getControlError: vi.fn(),
-        handleHttpError: vi.fn(),
     };
 
     const entryServiceMock = {
@@ -113,11 +108,10 @@ describe('FileImportComponent', () => {
                 MockComponent(ChiplistAutocompleteInputComponent),
                 MockComponent(MatChip),
                 MockPipe(FileSizePipe),
-                MockPipe(TranslatePipe),
+                MockPipe(TranslatePipe, (key: string) => key),
             ],
             providers: [
                 {provide: TranslateService, useValue: translateServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFiltersServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {provide: EntryService, useValue: entryServiceMock},
@@ -259,5 +253,12 @@ describe('FileImportComponent', () => {
         expect(component.noFileSelected()).toBe(true);
         expect(component.importedFile()).toBeUndefined();
         expect(fixture.nativeElement.textContent).not.toContain('terms.tbx');
+    });
+
+    it('should show the error of a header field', async () => {
+        component.form.controls.office.setErrors({required: true});
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
     });
 });

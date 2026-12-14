@@ -6,7 +6,7 @@ import {TranslatePipe} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
 import {Chip, ChipValue} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent, ChiplistAutocompleteValue} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 
 export type MultiEditChipForm = FormGroup<{multiSelect: FormControl<ChiplistAutocompleteValue>}>;
 
@@ -15,7 +15,7 @@ export type MultiEditChipForm = FormGroup<{multiSelect: FormControl<ChiplistAuto
     templateUrl: './multi-edit-chip.component.html',
     styleUrls: ['./multi-edit-chip.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, ChiplistAutocompleteComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
+    imports: [ControlErrorKeyPipe, ReactiveFormsModule, ChiplistAutocompleteComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
 })
 export class MultiEditChipComponent {
     @Input() titleTranslateKey!: string;
@@ -29,8 +29,6 @@ export class MultiEditChipComponent {
     readonly form: MultiEditChipForm = new FormGroup({
         multiSelect: new FormControl<ChiplistAutocompleteValue>(null),
     });
-
-    constructor(public readonly errorService: ErrorService) {}
 
     add() {
         this.addEvent.emit(this.form.controls.multiSelect.value ?? []);

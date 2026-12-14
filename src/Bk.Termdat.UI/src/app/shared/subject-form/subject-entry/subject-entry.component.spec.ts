@@ -11,7 +11,6 @@ import {SubjectSummary} from 'api/SubjectSummary';
 import {MockComponent, MockModule} from 'ng-mocks';
 import {AutocompleteComponent} from '../../autocomplete/autocomplete.component';
 import {ChiplistAutocompleteComponent} from '../../chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../../error.service';
 import {WINDOW} from '../../injection.tokens';
 import {createSubjectForm, SubjectForm} from '../subject-form';
 import {SubjectEntryComponent} from './subject-entry.component';
@@ -20,9 +19,6 @@ describe('SubjectEntryComponent', () => {
     let component: SubjectEntryComponent;
     let fixture: ComponentFixture<SubjectEntryComponent>;
 
-    const errorServiceMock = {
-        getControlError: vi.fn(),
-    };
     const windowMock = {
         setTimeout: vi.fn(),
     };
@@ -43,7 +39,7 @@ describe('SubjectEntryComponent', () => {
                 MockComponent(ChiplistAutocompleteComponent),
                 MockComponent(MatChip),
             ],
-            providers: [provideTranslateService(), {provide: ErrorService, useValue: errorServiceMock}, {provide: WINDOW, useValue: windowMock}],
+            providers: [provideTranslateService(), {provide: WINDOW, useValue: windowMock}],
         }).compileComponents();
 
         subjects = [
@@ -113,12 +109,13 @@ describe('SubjectEntryComponent', () => {
     });
 
     it('should show the subject error when the parent sets an error from code', async () => {
-        expect(errorServiceMock.getControlError).not.toHaveBeenCalled();
+        expect(fixture.debugElement.query(By.css('mat-error'))).toBeNull();
 
         // setErrors does not write to a value accessor; the form directives track the status as a signal.
         formGroup.controls.subject.setErrors({required: true});
+        formGroup.controls.subject.markAsTouched();
         await fixture.whenStable();
 
-        expect(errorServiceMock.getControlError).toHaveBeenCalled();
+        expect(fixture.debugElement.query(By.css('mat-error')).nativeElement.textContent.trim()).toEqual('entry.error.required');
     });
 });

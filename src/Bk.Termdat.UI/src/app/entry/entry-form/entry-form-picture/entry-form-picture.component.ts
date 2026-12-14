@@ -11,8 +11,8 @@ import {ObAlertComponent, ObButtonDirective, ObTranslateParamsPipe} from '@obliq
 import {PictureDetail} from 'api/PictureDetail';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
+import {ControlErrorKeyPipe} from '../../../shared/control-error-key.pipe';
 import {DragAndDropUploadDirective} from '../../../shared/drag-and-drop-upload.directive';
-import {ErrorService} from '../../../shared/error.service';
 import {FileSizePipe} from '../../../shared/file-size.pipe';
 import {CONSOLE} from '../../../shared/injection.tokens';
 import {PictureForm} from './picture-form';
@@ -26,6 +26,7 @@ import {PictureChange} from './PictureChange';
     styleUrls: ['./entry-form-picture.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,
@@ -68,7 +69,6 @@ export class EntryFormPictureComponent implements OnInit, OnDestroy {
     private readonly unsubscribe = new Subject<void>();
 
     constructor(
-        public readonly errorService: ErrorService,
         private readonly formBuilder: FormBuilder,
         private readonly translateService: TranslateService,
         @Inject(CONSOLE) private readonly console: Console

@@ -8,7 +8,7 @@ import {AdminInfoSummary} from 'api/AdminInfoSummary';
 import {toAdminInfos} from '../../shared/admin-infos';
 import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 
 export type MultiEditChipInputForm = FormGroup<{multiSelect: FormControl<Chip[] | null>}>;
 
@@ -17,7 +17,7 @@ export type MultiEditChipInputForm = FormGroup<{multiSelect: FormControl<Chip[] 
     templateUrl: './multi-edit-chip-input.component.html',
     styleUrls: ['./multi-edit-chip-input.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ReactiveFormsModule, ChiplistAutocompleteInputComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
+    imports: [ControlErrorKeyPipe, ReactiveFormsModule, ChiplistAutocompleteInputComponent, MatLabel, MatError, MatButton, ObButtonDirective, TranslatePipe],
 })
 export class MultiEditChipInputComponent {
     @Input() titleTranslateKey!: string;
@@ -31,8 +31,6 @@ export class MultiEditChipInputComponent {
     readonly form: MultiEditChipInputForm = new FormGroup({
         multiSelect: new FormControl<Chip[] | null>(null),
     });
-
-    constructor(public readonly errorService: ErrorService) {}
 
     add() {
         this.addEvent.emit(toAdminInfos(this.form.controls.multiSelect.value));

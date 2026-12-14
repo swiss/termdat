@@ -24,7 +24,7 @@
             </mat-select>
             @if (form.controls.language.invalid) {
                 <mat-error>
-                    {{ errorService.getControlError(form.controls.language.errors, 'search.criteria.language' | translate, 'entry.error') }}
+                    {{ form.controls.language.errors | controlErrorKey: 'entry.error' | translate: {field: ('search.criteria.language' | translate)} }}
                 </mat-error>
             }
         </mat-form-field>
@@ -52,7 +52,7 @@
             <input formControlName="searchValue" matInput type="text" placeholder="{{ 'common.searchFor' | translate }}" />
             @if (form.controls.searchValue.invalid) {
                 <mat-error>
-                    {{ errorService.getControlError(form.controls.searchValue.errors, 'common.searchFor' | translate, 'entry.error') }}
+                    {{ form.controls.searchValue.errors | controlErrorKey: 'entry.error' | translate: {field: ('common.searchFor' | translate)} }}
                 </mat-error>
             }
         </mat-form-field>

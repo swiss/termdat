@@ -1,29 +1,25 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatInputModule} from '@angular/material/input';
+import {By} from '@angular/platform-browser';
 import {TranslatePipe} from '@ngx-translate/core';
 import {MockComponent, MockModule, MockPipe} from 'ng-mocks';
 import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../../shared/error.service';
 import {MultiEditChipComponent} from './multi-edit-chip.component';
 
 describe('MultiEditChipComponent', () => {
     let component: MultiEditChipComponent;
     let fixture: ComponentFixture<MultiEditChipComponent>;
 
-    const errorServiceMock = {
-        getControlError: vi.fn(),
-    };
-
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            providers: [{provide: ErrorService, useValue: errorServiceMock}],
+            providers: [],
             imports: [
                 ReactiveFormsModule,
                 MockModule(MatInputModule),
                 MultiEditChipComponent,
                 MockComponent(ChiplistAutocompleteComponent),
-                MockPipe(TranslatePipe),
+                MockPipe(TranslatePipe, (key: string) => key),
             ],
         }).compileComponents();
     });
@@ -66,5 +62,12 @@ describe('MultiEditChipComponent', () => {
 
         expect(component.removeEvent.emit).toHaveBeenCalledTimes(1);
         expect(component.removeEvent.emit).toHaveBeenCalledWith(['1']);
+    });
+
+    it('should show the error of the chips', async () => {
+        component.form.controls.multiSelect.setErrors({required: true});
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
     });
 });

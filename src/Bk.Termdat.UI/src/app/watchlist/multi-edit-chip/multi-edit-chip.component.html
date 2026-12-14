@@ -8,7 +8,7 @@
                 <mat-label>{{ typeTranslateKey | translate }}</mat-label>
                 @if (form.controls.multiSelect.invalid) {
                     <mat-error>
-                        {{ errorService.getControlError(form.controls.multiSelect.errors, typeTranslateKey | translate, 'entry.error') }}
+                        {{ form.controls.multiSelect.errors | controlErrorKey: 'entry.error' | translate: {field: (typeTranslateKey | translate)} }}
                     </mat-error>
                 }
             </td-chiplist-autocomplete>

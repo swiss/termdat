@@ -7,13 +7,13 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
+import {By} from '@angular/platform-browser';
 import {TranslateService} from '@ngx-translate/core';
 import {ObAlertModule, ObTranslateParamsModule} from '@oblique/oblique';
 import {PictureDetail} from 'api/PictureDetail';
 import {MockDirective, MockModule, MockPipe} from 'ng-mocks';
 import {firstValueFrom} from 'rxjs';
 import {DragAndDropUploadDirective} from '../../../shared/drag-and-drop-upload.directive';
-import {ErrorService} from '../../../shared/error.service';
 import {FileSizePipe} from '../../../shared/file-size.pipe';
 import {CONSOLE} from '../../../shared/injection.tokens';
 import {EntryFormPictureComponent} from './entry-form-picture.component';
@@ -29,9 +29,6 @@ describe('EntryFormPictureComponent', () => {
     };
     const consoleMock = {
         error: vi.fn(),
-    };
-    const errorServiceMock = {
-        getControlError: vi.fn(),
     };
     let formBuilder: FormBuilder;
     let picture: PictureDetail;
@@ -57,7 +54,6 @@ describe('EntryFormPictureComponent', () => {
             providers: [
                 {provide: TranslateService, useValue: translateServiceMock},
                 {provide: CONSOLE, useValue: consoleMock},
-                {provide: ErrorService, useValue: errorServiceMock},
             ],
         }).compileComponents();
 
@@ -316,6 +312,17 @@ describe('EntryFormPictureComponent', () => {
 
         expect(component.error()).toEqual(PictureUploadError.Size);
         expect(component.loading()).toBeFalsy();
+    });
+
+    it('should show the error of a picture field', async () => {
+        component.form.controls.descriptionDe!.setErrors({required: true});
+        component.form.controls.descriptionDe!.markAsTouched();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain(
+            'entry.picture.error.required'
+        );
+        expect(translateServiceMock.translate).toHaveBeenCalledWith('entry.picture.error.required', {field: 'field.picture.descriptionDe'});
     });
 });
 

@@ -1,7 +1,7 @@
 import {TextFieldModule} from '@angular/cdk/text-field';
 import {EventEmitter, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormControl, FormGroup, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatAutocompleteModule} from '@angular/material/autocomplete';
 import {MatBadgeModule} from '@angular/material/badge';
 import {MatButtonModule} from '@angular/material/button';
@@ -12,6 +12,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import {By} from '@angular/platform-browser';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
@@ -34,7 +35,6 @@ import {ExtendedSearchFiltersService} from '../../search/extended-search-filters
 import {AutocompleteComponent} from '../../shared/autocomplete/autocomplete.component';
 import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
 import {LanguageService} from '../../shared/language.service';
 import {OpenOnFocusDirective} from '../../shared/open-on-focus.directive';
 import {Option} from '../../shared/Option';
@@ -105,9 +105,6 @@ describe('EntryFormComponent', () => {
     let formEntry: EntryModificationDetail;
     let formEntryWithDefaultCollectionId: EntryModificationDetail;
     let form: EntryForm;
-    const errorServiceMock = {
-        getControlError: vi.fn(),
-    };
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -149,7 +146,6 @@ describe('EntryFormComponent', () => {
                 {provide: GlossaryService, useValue: glossaryServiceMock},
                 {provide: MatDialog, useValue: dialogMock},
                 {provide: ObHttpApiInterceptorEvents, useValue: httpInterceptorEventsMock},
-                {provide: ErrorService, useValue: errorServiceMock},
             ],
         }).compileComponents();
 
@@ -254,14 +250,6 @@ describe('EntryFormComponent', () => {
         dialogMock.open.mockReturnValue(dialogRefMock);
         dialogRefMock.afterClosed.mockReturnValue(afterClosedMock);
         translateServiceMock.instant.mockImplementation(value => value);
-        errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null, label: string, labelPrefix: string) => {
-            if (errors === null) {
-                return '';
-            }
-
-            const errorKeys = Object.keys(errors);
-            return `${labelPrefix}.${errorKeys[0]}`;
-        });
 
         form = createEntryForm();
 
@@ -1122,5 +1110,13 @@ describe('EntryFormComponent', () => {
                 expect(component.canEditCollection()).toEqual(canEditCollection);
             }
         );
+    });
+
+    it('should show the error of a head field', async () => {
+        component.headForm.controls.office.setErrors({required: true});
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
+        expect(translateServiceMock.translate).toHaveBeenCalledWith('entry.error.required', {field: 'field.office'});
     });
 });

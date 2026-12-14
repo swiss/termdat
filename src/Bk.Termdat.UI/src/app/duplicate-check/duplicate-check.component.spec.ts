@@ -2,6 +2,7 @@ import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormBuilder, FormControl, FormGroup} from '@angular/forms';
 import {MatSelectModule} from '@angular/material/select';
+import {By} from '@angular/platform-browser';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService, WINDOW} from '@oblique/oblique';
 import {DuplicateCheckRequest} from 'api/DuplicateCheckRequest';
@@ -10,7 +11,6 @@ import {MockComponent, MockModule} from 'ng-mocks';
 import {Observable, of, Subject, throwError} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../shared/autocomplete/autocomplete.component';
-import {ErrorService} from '../shared/error.service';
 import {LanguageService} from '../shared/language.service';
 import {DuplicateCheckComponent, exactlyOneValidator} from './duplicate-check.component';
 import {DuplicateCheckService} from './duplicate-check.service';
@@ -25,10 +25,6 @@ describe('DuplicateCheckComponent', () => {
         instant: vi.fn(),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
-    };
-    const errorServiceMock = {
-        handleHttpError: vi.fn(),
-        getControlError: vi.fn(),
     };
     const windowMock = {
         location: {
@@ -63,7 +59,6 @@ describe('DuplicateCheckComponent', () => {
                 {provide: ExtendedSearchFiltersService, useValue: extendedSearchFilterServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
                 {provide: TranslateService, useValue: translateServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: ObNotificationService, useValue: notificationServiceMock},
                 {
                     provide: WINDOW,
@@ -251,5 +246,14 @@ describe('DuplicateCheckComponent', () => {
             collection: null,
             glossary: null,
         });
+    });
+
+    it('should show the error of the form', async () => {
+        component.form.setErrors({exactlyOneRequired: true});
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain(
+            'duplicateCheck.error.exactlyOneRequired'
+        );
     });
 });

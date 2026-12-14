@@ -12,7 +12,6 @@ import {of} from 'rxjs';
 import {SubjectSummary} from '../../../api/SubjectSummary';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
 import {ChiplistAutocompleteComponent} from '../chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../error.service';
 import {WINDOW} from '../injection.tokens';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
 import {createSubjectFormArray} from './subject-form';
@@ -43,7 +42,6 @@ describe('SubjectFormComponent with SubjectEntryComponent', () => {
             providers: [
                 provideTranslateService(),
                 {provide: TermdatClassificationService, useValue: {getSubjects: () => of(subjects)}},
-                {provide: ErrorService, useValue: {getControlError: vi.fn()}},
                 {provide: WINDOW, useValue: window},
             ],
         })

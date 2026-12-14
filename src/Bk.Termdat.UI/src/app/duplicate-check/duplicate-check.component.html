@@ -27,7 +27,7 @@
             </mat-select>
             @if (form.controls.language.invalid) {
                 <mat-error>
-                    {{ errorService.getControlError(form.controls.language.errors, 'search.criteria.language' | translate, 'entry.error') }}
+                    {{ form.controls.language.errors | controlErrorKey: 'entry.error' | translate: {field: ('search.criteria.language' | translate)} }}
                 </mat-error>
             }
         </mat-form-field>
@@ -39,7 +39,7 @@
         </td-autocomplete>
         @if (form.errors) {
             <mat-error>
-                {{ errorService.getControlError(form.errors, '', 'duplicateCheck.error') }}
+                {{ form.errors | controlErrorKey: 'duplicateCheck.error' | translate }}
             </mat-error>
         }
     </form>

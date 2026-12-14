@@ -35,7 +35,7 @@ import {Option as AutocompleteOption} from '../../shared/autocomplete/Option';
 import {Chip} from '../../shared/chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../shared/chiplist-autocomplete/chiplist-autocomplete.component';
 import {ChiplistAutocompleteInputComponent} from '../../shared/chiplist-autocomplete-input/chiplist-autocomplete-input.component';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 import {toCodeNameLabel} from '../../shared/LabelFormat';
 import {LanguageService} from '../../shared/language.service';
 import {Option} from '../../shared/Option';
@@ -62,6 +62,7 @@ import {SourceTemplateDefaults} from './source-templates/SourceTemplateDefaults'
     styleUrls: ['./entry-form.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         ReactiveFormsModule,
         MatAccordion,
         MatExpansionPanel,
@@ -139,7 +140,6 @@ export class EntryFormComponent implements OnInit, OnDestroy {
     private readonly patchControlsSubject = new Subject();
 
     constructor(
-        public readonly errorService: ErrorService,
         private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
         private readonly languageService: LanguageService,
         private readonly translateService: TranslateService,

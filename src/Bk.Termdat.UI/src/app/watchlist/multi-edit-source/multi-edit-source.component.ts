@@ -15,7 +15,7 @@ import {LanguageSummary} from 'api/LanguageSummary';
 import {Subject, takeUntil, tap} from 'rxjs';
 import {MultiEditAction} from '../../../api/MultiEditAction';
 import {EntryService} from '../../entry/entry.service';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
 import {WatchlistService} from '../watchlist.service';
@@ -40,6 +40,7 @@ export type MultiEditSourceForm = FormGroup<{
 @Component({
     selector: 'td-multi-edit-source',
     imports: [
+        ControlErrorKeyPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,
@@ -79,8 +80,7 @@ export class MultiEditSourceComponent implements OnInit, OnDestroy {
         private readonly translateService: TranslateService,
         private readonly notificationService: ObNotificationService,
         private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly entryService: EntryService,
-        public readonly errorService: ErrorService
+        private readonly entryService: EntryService
     ) {
         this.form = this.formBuilder.group({
             language: new FormControl<number[] | null>(null, {validators: [Validators.required]}),

@@ -9,6 +9,7 @@ import {MatInput} from '@angular/material/input';
 import {MatTooltip} from '@angular/material/tooltip';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
+import {ControlErrorKeyPipe} from '../../../shared/control-error-key.pipe';
 import {ErrorService} from '../../../shared/error.service';
 import {EntryLanguageDetailForm} from '../entry-form.service';
 import {FieldVisibilityDataFormComponent} from '../field-visibility-data-form/field-visibility-data-form.component';
@@ -24,6 +25,7 @@ import {SynonymMoveDirection} from './SynonymMoveDirection';
     styleUrls: ['./entry-form-synonym.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         ReactiveFormsModule,
         NgClass,
         FieldVisibilityDataFormComponent,
@@ -61,7 +63,7 @@ export class EntryFormSynonymComponent {
     }
 
     constructor(
-        public readonly errorService: ErrorService,
+        private readonly errorService: ErrorService,
         private readonly translateService: TranslateService,
         private readonly changeDetectorRef: ChangeDetectorRef
     ) {}

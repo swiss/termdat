@@ -42,7 +42,7 @@ describe('EntryFormSynonymComponent', () => {
                 MockComponent(SourceTemplatesComponent),
                 MockComponent(NoteTemplatesComponent),
                 MockComponent(FieldVisibilityDataFormComponent),
-                MockPipe(TranslatePipe),
+                MockPipe(TranslatePipe, (key: string) => key),
             ],
             providers: [{provide: TranslateService, useValue: translateServiceMock}, {provide: ErrorService, useValue: errorServiceMock}, EntryFormService],
         }).compileComponents();
@@ -219,5 +219,13 @@ describe('EntryFormSynonymComponent', () => {
 
         const errors = component.getInvisibleControlsErrors();
         expect(errors).toEqual([]);
+    });
+
+    it('should show the error of a field', async () => {
+        component._form.controls.name.setErrors({required: true});
+        component._form.controls.name.markAsTouched();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
     });
 });

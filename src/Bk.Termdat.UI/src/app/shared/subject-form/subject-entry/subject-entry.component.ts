@@ -12,7 +12,7 @@ import {DomainSummary} from 'api/DomainSummary';
 import {SubjectSummary} from 'api/SubjectSummary';
 import {Chip} from '../../chiplist-autocomplete/Chip';
 import {ChiplistAutocompleteComponent} from '../../chiplist-autocomplete/chiplist-autocomplete.component';
-import {ErrorService} from '../../error.service';
+import {ControlErrorKeyPipe} from '../../control-error-key.pipe';
 import {WINDOW} from '../../injection.tokens';
 import {SubjectForm} from '../subject-form';
 
@@ -22,6 +22,7 @@ import {SubjectForm} from '../subject-form';
     styleUrls: ['./subject-entry.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         ReactiveFormsModule,
         MatFormField,
         MatLabel,
@@ -45,10 +46,7 @@ export class SubjectEntryComponent implements OnInit {
 
     @Output() readonly subjectRemoved = new EventEmitter<void>();
 
-    constructor(
-        public readonly errorService: ErrorService,
-        @Inject(WINDOW) private readonly window: Window
-    ) {}
+    constructor(@Inject(WINDOW) private readonly window: Window) {}
 
     ngOnInit(): void {
         if (this.entrySubject) {

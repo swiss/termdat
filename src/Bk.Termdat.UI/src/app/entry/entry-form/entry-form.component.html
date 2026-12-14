@@ -50,7 +50,9 @@
                             @if (headForm.controls.identification.invalid) {
                                 <mat-error>
                                     {{
-                                        errorService.getControlError(headForm.controls.identification.errors, 'field.identification' | translate, 'entry.error')
+                                        headForm.controls.identification.errors
+                                            | controlErrorKey: 'entry.error'
+                                            | translate: {field: ('field.identification' | translate)}
                                     }}
                                 </mat-error>
                             }
@@ -65,11 +67,9 @@
                             @if (headForm.controls.conceptSystemPosition.invalid) {
                                 <mat-error>
                                     {{
-                                        errorService.getControlError(
-                                            headForm.controls.conceptSystemPosition.errors,
-                                            'field.conceptSystemPosition' | translate,
-                                            'entry.error'
-                                        )
+                                        headForm.controls.conceptSystemPosition.errors
+                                            | controlErrorKey: 'entry.error'
+                                            | translate: {field: ('field.conceptSystemPosition' | translate)}
                                     }}
                                 </mat-error>
                             }
@@ -80,7 +80,7 @@
                             <mat-label>{{ 'field.office' | translate }}*</mat-label>
                             @if (headForm.controls.office.invalid) {
                                 <mat-error>
-                                    {{ errorService.getControlError(headForm.controls.office.errors, 'field.office' | translate, 'entry.error') }}
+                                    {{ headForm.controls.office.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.office' | translate)} }}
                                 </mat-error>
                             }
                         </td-autocomplete>
@@ -88,7 +88,11 @@
                             <mat-label>{{ 'field.collection' | translate }}*</mat-label>
                             @if (headForm.controls.collection.invalid) {
                                 <mat-error>
-                                    {{ errorService.getControlError(headForm.controls.collection.errors, 'field.collection' | translate, 'entry.error') }}
+                                    {{
+                                        headForm.controls.collection.errors
+                                            | controlErrorKey: 'entry.error'
+                                            | translate: {field: ('field.collection' | translate)}
+                                    }}
                                 </mat-error>
                             }
                         </td-autocomplete>
@@ -103,7 +107,11 @@
                             </mat-select>
                             @if (headForm.controls.reliability.invalid) {
                                 <mat-error>
-                                    {{ errorService.getControlError(headForm.controls.reliability.errors, 'field.reliability' | translate, 'entry.error') }}
+                                    {{
+                                        headForm.controls.reliability.errors
+                                            | controlErrorKey: 'entry.error'
+                                            | translate: {field: ('field.reliability' | translate)}
+                                    }}
                                 </mat-error>
                             }
                         </mat-form-field>
@@ -116,7 +124,7 @@
                             </mat-select>
                             @if (headForm.controls.status.invalid) {
                                 <mat-error>
-                                    {{ errorService.getControlError(headForm.controls.status.errors, 'field.status' | translate, 'entry.error') }}
+                                    {{ headForm.controls.status.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.status' | translate)} }}
                                 </mat-error>
                             }
                         </mat-form-field>
@@ -128,11 +136,9 @@
                             @if (headForm.controls.relatedCollections.invalid) {
                                 <mat-error>
                                     {{
-                                        errorService.getControlError(
-                                            headForm.controls.relatedCollections.errors,
-                                            'field.relatedCollections' | translate,
-                                            'entry.error'
-                                        )
+                                        headForm.controls.relatedCollections.errors
+                                            | controlErrorKey: 'entry.error'
+                                            | translate: {field: ('field.relatedCollections' | translate)}
                                     }}
                                 </mat-error>
                             }
@@ -141,7 +147,11 @@
                             <mat-label>{{ 'field.glossaries' | translate }}</mat-label>
                             @if (headForm.controls.glossaries.invalid) {
                                 <mat-error>
-                                    {{ errorService.getControlError(headForm.controls.glossaries.errors, 'field.glossaries' | translate, 'entry.error') }}
+                                    {{
+                                        headForm.controls.glossaries.errors
+                                            | controlErrorKey: 'entry.error'
+                                            | translate: {field: ('field.glossaries' | translate)}
+                                    }}
                                 </mat-error>
                             }
                         </td-chiplist-autocomplete>
@@ -152,7 +162,7 @@
                             <textarea formControlName="comment" matInput cdkTextareaAutosize></textarea>
                             @if (headForm.controls.comment.invalid) {
                                 <mat-error>
-                                    {{ errorService.getControlError(headForm.controls.comment.errors, 'field.comment' | translate, 'entry.error') }}
+                                    {{ headForm.controls.comment.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.comment' | translate)} }}
                                 </mat-error>
                             }
                         </mat-form-field>
@@ -160,7 +170,11 @@
                             <mat-label>{{ 'field.adminInfos' | translate }}</mat-label>
                             @if (headForm.controls.adminInfos.invalid) {
                                 <mat-error>
-                                    {{ errorService.getControlError(headForm.controls.adminInfos.errors, 'field.adminInfos' | translate, 'entry.error') }}
+                                    {{
+                                        headForm.controls.adminInfos.errors
+                                            | controlErrorKey: 'entry.error'
+                                            | translate: {field: ('field.adminInfos' | translate)}
+                                    }}
                                 </mat-error>
                             }
                         </td-chiplist-autocomplete-input>

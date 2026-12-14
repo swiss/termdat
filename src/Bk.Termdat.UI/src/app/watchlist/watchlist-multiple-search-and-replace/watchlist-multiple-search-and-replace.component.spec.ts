@@ -1,14 +1,14 @@
 import {Location} from '@angular/common';
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormsModule, ReactiveFormsModule, ValidationErrors} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatOptionModule} from '@angular/material/core';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatRadioModule} from '@angular/material/radio';
 import {MatSelectModule} from '@angular/material/select';
-import {BrowserModule} from '@angular/platform-browser';
+import {BrowserModule, By} from '@angular/platform-browser';
 import {Router, RouterLink} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObHttpApiInterceptorEvents, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
@@ -17,7 +17,6 @@ import {MockComponent, MockDirectives, MockModule} from 'ng-mocks';
 import {BehaviorSubject, of, Subject, throwError} from 'rxjs';
 import {EntryService} from '../../entry/entry.service';
 import {StorageKeys} from '../../search/StorageKeys';
-import {ErrorService} from '../../shared/error.service';
 import {LOCAL_STORAGE} from '../../shared/injection.tokens';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
@@ -34,9 +33,6 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         instant: vi.fn(),
         onLangChange: onLangChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
-    };
-    const errorServiceMock = {
-        getControlError: vi.fn(),
     };
     const locationMock = {
         getState: vi.fn(),
@@ -94,7 +90,6 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
             providers: [
                 {provide: LOCAL_STORAGE, useValue: localStorageMock},
                 {provide: TranslateService, useValue: translateServiceMock},
-                {provide: ErrorService, useValue: errorServiceMock},
                 {provide: LanguageService, useValue: languageServiceMock},
                 {provide: WatchlistService, useValue: watchlistServiceMock},
                 {provide: Location, useValue: locationMock},
@@ -107,14 +102,6 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
 
         locationMock.getState.mockReturnValue({ids: [1, 2, 3, 4, 5]});
         translateServiceMock.instant.mockImplementation(input => input);
-        errorServiceMock.getControlError.mockImplementation((errors: ValidationErrors | null, label: string, labelPrefix: string) => {
-            if (errors === null) {
-                return '';
-            }
-
-            const errorKeys = Object.keys(errors);
-            return `${labelPrefix}.${errorKeys[0]}`;
-        });
         entryServiceMock.multipleSearchAndReplace.mockReturnValue(
             of({
                 entryCount: 1,
@@ -242,5 +229,14 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         component.ngOnInit();
         expect(component.form.controls.language.value).toEqual(component.languageOptionDefaultValues);
         expect(component.form.controls.language.value).toEqual(component.languageOptionDefaultValues);
+    });
+
+    it('should show the error of the search value', async () => {
+        component.form.controls.searchValue.setErrors({required: true});
+        component.form.controls.searchValue.markAsTouched();
+        await fixture.whenStable();
+
+        expect(fixture.debugElement.queryAll(By.css('mat-error')).map(error => error.nativeElement.textContent.trim())).toContain('entry.error.required');
+        expect(translateServiceMock.translate).toHaveBeenCalledWith('entry.error.required', {field: 'common.searchFor'});
     });
 });

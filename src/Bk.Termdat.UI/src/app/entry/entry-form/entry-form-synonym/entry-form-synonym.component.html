@@ -58,7 +58,7 @@
                     <textarea matInput formControlName="name" cdkTextareaAutosize></textarea>
                     @if (_form.controls.name.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.name.errors, 'field.name' | translate, 'entry.error') }}
+                            {{ _form.controls.name.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.name' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>
@@ -68,7 +68,7 @@
                         <textarea matInput formControlName="nameSource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.nameSource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.nameSource.errors, 'field.name' | translate, 'entry.error') }}
+                                {{ _form.controls.nameSource.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.name' | translate)} }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -82,7 +82,7 @@
                     <textarea matInput formControlName="terminus" cdkTextareaAutosize></textarea>
                     @if (_form.controls.terminus.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.terminus.errors, 'field.terminus' | translate, 'entry.error') }}
+                            {{ _form.controls.terminus.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.terminus' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>
@@ -92,7 +92,7 @@
                         <textarea matInput formControlName="terminusSource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.terminusSource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.terminusSource.errors, 'field.terminus' | translate, 'entry.error') }}
+                                {{ _form.controls.terminusSource.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.terminus' | translate)} }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -110,7 +110,7 @@
                     <textarea matInput formControlName="phraseology" cdkTextareaAutosize></textarea>
                     @if (_form.controls.phraseology.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.phraseology.errors, 'field.phraseology' | translate, 'entry.error') }}
+                            {{ _form.controls.phraseology.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.phraseology' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>
@@ -120,7 +120,11 @@
                         <textarea matInput formControlName="phraseologySource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.phraseologySource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.phraseologySource.errors, 'field.phraseology' | translate, 'entry.error') }}
+                                {{
+                                    _form.controls.phraseologySource.errors
+                                        | controlErrorKey: 'entry.error'
+                                        | translate: {field: ('field.phraseology' | translate)}
+                                }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -138,7 +142,7 @@
                     <textarea matInput formControlName="abbreviation" cdkTextareaAutosize></textarea>
                     @if (_form.controls.abbreviation.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.abbreviation.errors, 'field.abbreviation' | translate, 'entry.error') }}
+                            {{ _form.controls.abbreviation.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.abbreviation' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>
@@ -148,7 +152,11 @@
                         <textarea matInput formControlName="abbreviationSource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.abbreviationSource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.abbreviationSource.errors, 'field.abbreviation' | translate, 'entry.error') }}
+                                {{
+                                    _form.controls.abbreviationSource.errors
+                                        | controlErrorKey: 'entry.error'
+                                        | translate: {field: ('field.abbreviation' | translate)}
+                                }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -166,7 +174,7 @@
                     <textarea matInput formControlName="definition" cdkTextareaAutosize></textarea>
                     @if (_form.controls.definition.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.definition.errors, 'field.definition' | translate, 'entry.error') }}
+                            {{ _form.controls.definition.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.definition' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>
@@ -176,7 +184,11 @@
                         <textarea matInput formControlName="definitionSource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.definitionSource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.definitionSource.errors, 'field.definition' | translate, 'entry.error') }}
+                                {{
+                                    _form.controls.definitionSource.errors
+                                        | controlErrorKey: 'entry.error'
+                                        | translate: {field: ('field.definition' | translate)}
+                                }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -195,7 +207,7 @@
                         <textarea matInput formControlName="note" cdkTextareaAutosize></textarea>
                         @if (_form.controls.note.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.note.errors, 'field.note' | translate, 'entry.error') }}
+                                {{ _form.controls.note.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.note' | translate)} }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -207,7 +219,7 @@
                         <textarea matInput formControlName="noteSource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.noteSource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.noteSource.errors, 'field.note' | translate, 'entry.error') }}
+                                {{ _form.controls.noteSource.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.note' | translate)} }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -221,7 +233,7 @@
                     <textarea matInput formControlName="context" cdkTextareaAutosize></textarea>
                     @if (_form.controls.context.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.context.errors, 'field.context' | translate, 'entry.error') }}
+                            {{ _form.controls.context.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.context' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>
@@ -231,7 +243,7 @@
                         <textarea matInput formControlName="contextSource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.contextSource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.contextSource.errors, 'field.context' | translate, 'entry.error') }}
+                                {{ _form.controls.contextSource.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.context' | translate)} }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -249,7 +261,7 @@
                     <textarea matInput formControlName="metadata" cdkTextareaAutosize></textarea>
                     @if (_form.controls.metadata.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.metadata.errors, 'field.metadata' | translate, 'entry.error') }}
+                            {{ _form.controls.metadata.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.metadata' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>
@@ -259,7 +271,7 @@
                         <textarea matInput formControlName="metadataSource" cdkTextareaAutosize></textarea>
                         @if (_form.controls.metadataSource.invalid) {
                             <mat-error>
-                                {{ errorService.getControlError(_form.controls.metadataSource.errors, 'field.metadata' | translate, 'entry.error') }}
+                                {{ _form.controls.metadataSource.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.metadata' | translate)} }}
                             </mat-error>
                         }
                     </mat-form-field>
@@ -277,7 +289,7 @@
                     <textarea matInput formControlName="country" cdkTextareaAutosize></textarea>
                     @if (_form.controls.country.invalid) {
                         <mat-error>
-                            {{ errorService.getControlError(_form.controls.country.errors, 'field.country' | translate, 'entry.error') }}
+                            {{ _form.controls.country.errors | controlErrorKey: 'entry.error' | translate: {field: ('field.country' | translate)} }}
                         </mat-error>
                     }
                 </mat-form-field>

@@ -13,7 +13,7 @@ import {EntryContentMove} from 'api/EntryContentMove';
 import {LanguageSummary} from 'api/LanguageSummary';
 import {Subject, takeUntil, tap} from 'rxjs';
 import {EntryService} from '../../entry/entry.service';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
 import {WatchlistService} from '../watchlist.service';
@@ -28,6 +28,7 @@ export type MultiMoveContentForm = FormGroup<{
 @Component({
     selector: 'td-multi-move-content',
     imports: [
+        ControlErrorKeyPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,
@@ -65,8 +66,7 @@ export class MultiMoveContentComponent implements OnInit, OnDestroy {
         private readonly translateService: TranslateService,
         private readonly notificationService: ObNotificationService,
         private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly entryService: EntryService,
-        public readonly errorService: ErrorService
+        private readonly entryService: EntryService
     ) {
         this.form = this.formBuilder.group(
             {

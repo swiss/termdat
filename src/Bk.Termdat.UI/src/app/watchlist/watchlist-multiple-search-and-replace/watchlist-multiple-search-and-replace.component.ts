@@ -17,7 +17,7 @@ import {Subject} from 'rxjs';
 import {takeUntil, tap} from 'rxjs/operators';
 import {EntryService} from '../../entry/entry.service';
 import {StorageKeys} from '../../search/StorageKeys';
-import {ErrorService} from '../../shared/error.service';
+import {ControlErrorKeyPipe} from '../../shared/control-error-key.pipe';
 import {LOCAL_STORAGE} from '../../shared/injection.tokens';
 import {LanguageService} from '../../shared/language.service';
 import {SelectAllComponent} from '../../shared/select-all/select-all.component';
@@ -36,6 +36,7 @@ export type MultipleSearchAndReplaceForm = FormGroup<{
     styleUrls: ['./watchlist-multiple-search-and-replace.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ControlErrorKeyPipe,
         MatButton,
         ObButtonDirective,
         MatIcon,
@@ -65,7 +66,6 @@ export class WatchlistMultipleSearchAndReplaceComponent implements OnInit, OnDes
 
     constructor(
         private readonly formBuilder: FormBuilder,
-        public readonly errorService: ErrorService,
         private readonly languageService: LanguageService,
         private readonly watchlistService: WatchlistService,
         private readonly location: Location,

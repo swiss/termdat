@@ -13,7 +13,7 @@ import {catchError, forkJoin, of, startWith, switchMap, take, tap} from 'rxjs';
 import {ExtendedSearchFiltersService} from '../search/extended-search-filters.service';
 import {AutocompleteComponent} from '../shared/autocomplete/autocomplete.component';
 import {Option} from '../shared/autocomplete/Option';
-import {ErrorService} from '../shared/error.service';
+import {ControlErrorKeyPipe} from '../shared/control-error-key.pipe';
 import {LanguageService} from '../shared/language.service';
 import {DuplicateCheckService} from './duplicate-check.service';
 
@@ -27,6 +27,7 @@ export type DuplicateCheckForm = FormGroup<{
 @Component({
     selector: 'td-duplicate-check',
     imports: [
+        ControlErrorKeyPipe,
         TranslatePipe,
         MatLabel,
         ReactiveFormsModule,
@@ -53,7 +54,6 @@ export class DuplicateCheckComponent implements OnInit {
     constructor(
         private readonly formBuilder: FormBuilder,
         private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        protected readonly errorService: ErrorService,
         private readonly translateService: TranslateService,
         private readonly languageService: LanguageService,
         private readonly duplicateCheckService: DuplicateCheckService,
