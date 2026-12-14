@@ -228,7 +228,6 @@ describe('AutocompleteComponent in a form', () => {
         expect(isInvalid()).toBe(false);
 
         fixture.componentInstance.form.markAllAsTouched();
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(isInvalid()).toBe(true);

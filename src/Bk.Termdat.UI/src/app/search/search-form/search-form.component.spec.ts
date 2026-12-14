@@ -971,15 +971,15 @@ describe('SearchFormComponent', () => {
         expect(searchServiceMock.changeTargetLanguages).toHaveBeenLastCalledWith([]);
     });
 
-    it('can get recommendations based on search input', () => {
+    it('can get recommendations based on search input', async () => {
         component.form.controls.phrase.setValue('test');
 
         vi.advanceTimersByTime(400);
-        fixture.detectChanges();
+        await whenStable();
 
         // The options are rendered in the overlay panel, which only exists while the panel is open.
         fixture.debugElement.query(By.directive(MatAutocompleteTrigger)).injector.get(MatAutocompleteTrigger).openPanel();
-        fixture.detectChanges();
+        await whenStable();
 
         const autoComplete = fixture.debugElement.query(By.directive(MatAutocomplete)).componentInstance as MatAutocomplete;
         expect(autoComplete.options.length).toEqual(3);

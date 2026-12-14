@@ -77,7 +77,6 @@ describe('ExternalLinkEntryComponent', () => {
 
     it('should show the url error', async () => {
         form.controls.url.markAsTouched();
-        fixture.detectChanges();
         await fixture.whenStable();
 
         expect(fixture.debugElement.query(By.css('mat-error')).nativeElement.textContent.trim()).toEqual('url.error.required');
