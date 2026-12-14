@@ -137,6 +137,7 @@ describe('SearchFormComponent', () => {
             },
         },
         queryParamMap,
+        queryParams: of({s: 'Bund'}),
     };
 
     const documentMock = {
@@ -1097,6 +1098,15 @@ describe('SearchFormComponent', () => {
         await whenStable();
 
         expect(fixture.nativeElement.querySelectorAll('td-search-result-card').length).toBe(searchResult.searchEntries.length);
+    });
+
+    it('should keep the query params of the search on the result links', async () => {
+        component.search();
+        await whenStable();
+
+        const resultLinks = fixture.debugElement.queryAll(By.css('td-search-result-card')).map(card => card.parent!.injector.get(RouterLink));
+        expect(resultLinks.length).toBe(searchResult.searchEntries.length);
+        expect(resultLinks.map(link => link.queryParams)).toEqual(searchResult.searchEntries.map(() => ({s: 'Bund'})));
     });
 
     it('should add all entries to watchlist', () => {

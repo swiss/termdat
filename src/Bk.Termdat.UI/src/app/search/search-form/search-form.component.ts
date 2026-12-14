@@ -120,6 +120,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     filteredRecommendations!: Observable<string[]>;
     suppressRecommendationPanel = signal(false);
     readonly newsItems: Signal<NewsItemSummary[]>;
+    readonly queryParams: Signal<Params | undefined>;
     readonly extendSearch: Signal<boolean | null>;
     // The public dirty flag is not a signal, so the template reads the pristine events of the extended search form.
     readonly extendedSearchDirty: Signal<boolean>;
@@ -135,7 +136,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     private preselectedLanguageIds: number[] = [];
 
     constructor(
-        public readonly activatedRoute: ActivatedRoute,
+        private readonly activatedRoute: ActivatedRoute,
         private readonly formBuilder: FormBuilder,
         private readonly searchService: SearchService,
         private readonly entryService: EntryService,
@@ -180,6 +181,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
             merge(of(null), this.translateService.onLangChange).pipe(switchMap(() => this.newsService.getActiveNewsSummaries().pipe(catchError(() => of([]))))),
             {initialValue: []}
         );
+        this.queryParams = toSignal(this.activatedRoute.queryParams);
         this.updateIsEntryRoute();
     }
 
