@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
@@ -12,10 +13,9 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObExternalLinkModule} from '@oblique/oblique';
 import {ExternalLinkDetail} from 'api/ExternalLinkDetail';
 import {ExternalLinkType} from 'api/ExternalLinkType';
-import {merge, of, Subject} from 'rxjs';
-import {switchMap, takeUntil} from 'rxjs/operators';
+import {EMPTY, merge, of} from 'rxjs';
+import {catchError, switchMap} from 'rxjs/operators';
 import {ErrorService} from '../../../../shared/error.service';
-import {Option} from '../../../../shared/Option';
 import {EntryService} from '../../../entry.service';
 import {ExternalLinkForm} from '../external-link-form';
 import {ExternalLinkMode} from './ExternalLinkMode';
@@ -42,8 +42,16 @@ import {ExternalLinkMode} from './ExternalLinkMode';
     changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './external-link-entry.component.scss',
 })
-export class ExternalLinkEntryComponent implements OnInit, OnDestroy {
-    readonly externalLinkTypes = signal<Option[]>([]);
+export class ExternalLinkEntryComponent {
+    readonly activatedRoute = inject(ActivatedRoute);
+    readonly errorService = inject(ErrorService);
+    private readonly translateService = inject(TranslateService);
+    private readonly entryService = inject(EntryService);
+
+    readonly externalLinkTypes = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(switchMap(() => this.entryService.getExternalLinkTypes().pipe(catchError(() => EMPTY)))),
+        {initialValue: []}
+    );
     EXTERNAL_LINK_MODE = ExternalLinkMode;
 
     @Input() mode: ExternalLinkMode = ExternalLinkMode.Create;
@@ -52,29 +60,6 @@ export class ExternalLinkEntryComponent implements OnInit, OnDestroy {
 
     @Output() readonly externalLinkRemoved = new EventEmitter<void>();
     @Output() readonly externalLinkCreated = new EventEmitter<ExternalLinkDetail>();
-
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        public readonly errorService: ErrorService,
-        private readonly translateService: TranslateService,
-        private readonly entryService: EntryService
-    ) {}
-
-    ngOnInit(): void {
-        merge(of(true), this.translateService.onLangChange)
-            .pipe(
-                switchMap(() => this.entryService.getExternalLinkTypes()),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(options => this.externalLinkTypes.set(options));
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
 
     remove(): void {
         this.externalLinkRemoved.emit();

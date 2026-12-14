@@ -12,7 +12,6 @@ import {takeUntil} from 'rxjs/operators';
     imports: [MatCheckbox],
 })
 export class SelectAllComponent<T = unknown> implements OnInit, OnDestroy {
-    /** The control of a multiple select; "select all" sets it to `values`, "select none" to `[]`. */
     @Input() selectControl!: AbstractControl<T[] | null>;
     @Input() values: T[] = [];
 

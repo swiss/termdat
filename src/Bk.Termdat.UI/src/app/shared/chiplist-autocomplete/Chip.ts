@@ -1,4 +1,3 @@
-/** The value a chip stands for, usually the id of an entity. */
 export type ChipValue = string | number;
 
 export class Chip {

@@ -39,7 +39,6 @@ export type EntryLanguageDetailForm = FormGroup<{
     country: FormControl<string | null>;
 }>;
 
-/** The synonyms of one language. */
 export type EntryLanguageForm = FormGroup<{
     languageId: FormControl<number>;
     entries: FormArray<EntryLanguageDetailForm>;
@@ -194,7 +193,7 @@ export class EntryFormService {
         });
     }
 
-    /** Maps the synonyms of all languages to the API model; `sequence` is the position within the language. */
+    /** `sequence` is the position of the synonym within its language. */
     toLanguageDetails(languages: ReturnType<EntryLanguagesFormArray['getRawValue']>): EntryLanguageDetail[] {
         return languages.flatMap(({entries, languageId}) => {
             return entries.map((entry, i) => {

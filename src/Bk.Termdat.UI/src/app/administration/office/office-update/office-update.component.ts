@@ -1,7 +1,9 @@
-import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
-import {switchMap, tap} from 'rxjs/operators';
+import {EMPTY} from 'rxjs';
+import {catchError, switchMap} from 'rxjs/operators';
 import {OfficeModification} from '../../../../api/OfficeModification';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
@@ -15,44 +17,34 @@ import {OfficeService} from '../office.service';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [OfficeFormComponent],
 })
-export class OfficeUpdateComponent implements OnInit {
-    readonly office = signal<OfficeModification | undefined>(undefined);
+export class OfficeUpdateComponent {
+    private readonly officeService = inject(OfficeService);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly router = inject(Router);
+    private readonly errorService = inject(ErrorService);
+    private readonly route = inject(ActivatedRoute);
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
 
-    constructor(
-        private readonly officeService: OfficeService,
-        private readonly notificationService: ObNotificationService,
-        private readonly router: Router,
-        private readonly errorService: ErrorService,
-        private readonly route: ActivatedRoute,
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents
-    ) {}
-
-    ngOnInit(): void {
-        this.route.paramMap
-            .pipe(
-                switchMap(params => {
-                    const idParam = params.get('id');
-                    if (!idParam) {
+    readonly office = toSignal(
+        this.route.paramMap.pipe(
+            switchMap(params => {
+                const idParam = params.get('id');
+                if (!idParam) {
+                    this.back();
+                    return EMPTY;
+                }
+                this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
+                return this.officeService.get(+idParam).pipe(
+                    catchError(error => {
+                        this.errorService.handleHttpError(error, 'collection.notification.saveError');
                         this.back();
-                    }
-                    const officeId = +idParam!;
-                    this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
-                    return this.officeService.get(officeId).pipe(
-                        tap({
-                            next: data => {
-                                this.office.set(data);
-                            },
-                            error: error => {
-                                this.errorService.handleHttpError(error, 'collection.notification.saveError');
-                                this.back();
-                            },
-                        })
-                    );
-                })
-            )
-            .subscribe();
-    }
+                        return EMPTY;
+                    })
+                );
+            })
+        )
+    );
 
     save(update: OfficeModification): void {
         const officeUpdate = {...this.office(), ...update};

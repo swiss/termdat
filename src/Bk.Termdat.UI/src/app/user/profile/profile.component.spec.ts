@@ -101,40 +101,32 @@ describe('ProfileComponent', () => {
     });
 
     it('should retrieve source templates', () => {
-        expect(component.userInfo()?.sourceTemplates).toBe(sourceTemplates);
+        expect(component.sourceTemplates()).toBe(sourceTemplates);
     });
 
     it('should show the template lists after the role changed', () => {
-        fixture.detectChanges();
-
         expect(component.canManageTemplates()).toBe(true);
         expect(fixture.nativeElement.querySelector('td-source-template-list')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('td-entry-template-list')).not.toBeNull();
     });
 
-    it('should destroy properly', () => {
-        /* eslint-disable dot-notation */
-        vi.spyOn(component['unsubscribe'], 'next');
-        vi.spyOn(component['unsubscribe'], 'complete');
-        component.ngOnDestroy();
-        expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
-        expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);
+    it('should not load source templates without a role that manages them', async () => {
+        sourceTemplatesServiceMock.getSourceTemplates.mockClear();
+        isAdminSubject.next(false);
+        fixture = TestBed.createComponent(ProfileComponent);
+        await fixture.whenStable();
+
+        expect(sourceTemplatesServiceMock.getSourceTemplates).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('td-source-template-list')).toBeNull();
     });
 
-    it.each([[true, false, false, false, 1]])(
-        'should call reloadSourceTemplates with permission',
-        (isAdmin, isSuperUser, isWriter, isSuperReader, expectedCalls) => {
-            const spyReload = vi.spyOn(component, 'reloadSourceTemplates');
+    it('should reload the source templates when the list asks for it', async () => {
+        const reloaded = [sourceTemplates[0]];
+        sourceTemplatesServiceMock.getSourceTemplates.mockReturnValue(of(reloaded));
 
-            authServiceMock.isAdmin$ = of(isAdmin);
-            authServiceMock.isSuperUser$ = of(isSuperUser);
-            authServiceMock.isSuperUser$ = of(isSuperReader);
-            authServiceMock.isWriter$ = of(isWriter);
+        component.reloadSourceTemplates();
+        await fixture.whenStable();
 
-            component.ngOnInit();
-            fixture.detectChanges();
-
-            expect(spyReload).toHaveBeenCalledTimes(expectedCalls);
-        }
-    );
+        expect(component.sourceTemplates()).toBe(reloaded);
+    });
 });

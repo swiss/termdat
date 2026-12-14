@@ -102,15 +102,26 @@ describe('GlossaryUpdateComponent', () => {
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
     });
 
+    it('should go back when the glossary cannot be loaded', async () => {
+        vi.clearAllMocks();
+        glossaryServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(GlossaryUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'glossary']);
+        expect(fixture.debugElement.query(By.directive(GlossaryFormComponent))).toBeNull();
+    });
+
     it('should render the form when the glossary arrives after the first render', async () => {
-        const glossary = new Subject<GlossaryModification>();
-        glossaryServiceMock.get.mockReturnValue(glossary);
+        const glossary$ = new Subject<GlossaryModification>();
+        glossaryServiceMock.get.mockReturnValue(glossary$);
         fixture = TestBed.createComponent(GlossaryUpdateComponent);
         fixture.detectChanges();
         expect(fixture.debugElement.query(By.directive(GlossaryFormComponent))).toBeNull();
 
         const loaded = {id: 1} as GlossaryModification;
-        glossary.next(loaded);
+        glossary$.next(loaded);
         await fixture.whenStable();
 
         const form = fixture.debugElement.query(By.directive(GlossaryFormComponent)).componentInstance as GlossaryFormComponent;

@@ -1,12 +1,12 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, Input, Output, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatButton} from '@angular/material/button';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObNotificationService} from '@oblique/oblique';
 import {EntryDetail} from 'api/EntryDetail';
-import {UserAccountDetail} from 'api/UserAccountDetail';
-import {combineLatest, Subject} from 'rxjs';
+import {combineLatest} from 'rxjs';
 import {filter, switchMap} from 'rxjs/operators';
 import {AuthService} from '../../auth/auth.service';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
@@ -20,10 +20,29 @@ import {EntryService} from '../entry.service';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatButton, ObButtonDirective, FocusRemoverDirective, RouterLink, TranslatePipe],
 })
-export class EntryButtonListComponent implements OnInit, OnDestroy {
-    readonly canCreateAndDeleteAndUpdate = signal(false);
-    readonly isAdmin = signal(false);
-    readonly canCreate = signal(false);
+export class EntryButtonListComponent {
+    readonly activatedRoute = inject(ActivatedRoute);
+    private readonly authService = inject(AuthService);
+    private readonly entryService = inject(EntryService);
+    private readonly dialog = inject(MatDialog);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly translateService = inject(TranslateService);
+
+    private readonly roles = toSignal(this.authService.roles$, {initialValue: []});
+    private readonly userRights = toSignal(
+        combineLatest([this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$, this.authService.userAccountDetail$])
+    );
+
+    readonly canCreateAndDeleteAndUpdate = computed(() => this.roles().length > 0);
+    readonly isAdmin = computed(() => this.userRights()?.[0] ?? false);
+    readonly canCreate = computed(() => {
+        const rights = this.userRights();
+        if (!rights) {
+            return false;
+        }
+        const [isAdmin, isSuperUser, isWriter, userAccount] = rights;
+        return (userAccount.collections.length > 0 && isWriter) || isSuperUser || isAdmin;
+    });
     readonly entry = signal<EntryDetail | undefined>(undefined);
 
     @Input() set currentEntry(value: EntryDetail | undefined) {
@@ -35,35 +54,6 @@ export class EntryButtonListComponent implements OnInit, OnDestroy {
 
     /** Emits a copy of the entry after a delete, restore or unlock changed it; bind it with `[(currentEntry)]`. */
     @Output() readonly currentEntryChange = new EventEmitter<EntryDetail>();
-
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        private readonly authService: AuthService,
-        private readonly entryService: EntryService,
-        private readonly dialog: MatDialog,
-        private readonly notificationService: ObNotificationService,
-        private readonly translateService: TranslateService
-    ) {}
-
-    ngOnInit(): void {
-        this.authService.roles$.subscribe(roles => {
-            this.canCreateAndDeleteAndUpdate.set(roles.length > 0);
-        });
-
-        combineLatest([this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$, this.authService.userAccountDetail$]).subscribe(
-            ([isAdmin, isSuperUser, isWriter, userAccount]) => {
-                this.isAdmin.set(isAdmin);
-                this.setCanCreate(userAccount, isWriter, isSuperUser);
-            }
-        );
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
 
     softDeleteEntry(id: number) {
         this.dialog
@@ -164,10 +154,6 @@ export class EntryButtonListComponent implements OnInit, OnDestroy {
 
             this.updateEntry({locked: undefined});
         });
-    }
-
-    setCanCreate(userAccount: UserAccountDetail, isWriter: boolean, isSuperUser: boolean): void {
-        this.canCreate.set((userAccount.collections.length > 0 && isWriter) || isSuperUser || this.isAdmin());
     }
 
     // Replaces the entry instead of changing it in place, so OnPush views that show it render the change.

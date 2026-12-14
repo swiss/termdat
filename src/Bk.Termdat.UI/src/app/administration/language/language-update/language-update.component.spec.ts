@@ -99,15 +99,26 @@ describe('LanguageUpdateComponent', () => {
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
     });
 
+    it('should go back when the language cannot be loaded', async () => {
+        vi.clearAllMocks();
+        languageServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(LanguageUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'language']);
+        expect(fixture.debugElement.query(By.directive(LanguageFormComponent))).toBeNull();
+    });
+
     it('should render the form when the language arrives after the first render', async () => {
-        const language = new Subject<LanguageModification>();
-        languageServiceMock.get.mockReturnValue(language);
+        const language$ = new Subject<LanguageModification>();
+        languageServiceMock.get.mockReturnValue(language$);
         fixture = TestBed.createComponent(LanguageUpdateComponent);
         fixture.detectChanges();
         expect(fixture.debugElement.query(By.directive(LanguageFormComponent))).toBeNull();
 
         const loaded = {id: 1} as LanguageModification;
-        language.next(loaded);
+        language$.next(loaded);
         await fixture.whenStable();
 
         const form = fixture.debugElement.query(By.directive(LanguageFormComponent)).componentInstance as LanguageFormComponent;

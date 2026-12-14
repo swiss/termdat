@@ -1,5 +1,6 @@
 import {AsyncPipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, Input, OnDestroy, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, Input, Signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatTooltip} from '@angular/material/tooltip';
 import {IsActiveMatchOptions, RouterLinkActive} from '@angular/router';
@@ -7,8 +8,8 @@ import {TranslatePipe} from '@ngx-translate/core';
 import {EntryLanguageSummary} from 'api/EntryLanguageSummary';
 import {EntrySummary} from 'api/EntrySummary';
 import {Status} from 'api/Status';
-import {Observable, of, Subject} from 'rxjs';
-import {switchMap, takeUntil} from 'rxjs/operators';
+import {Observable, of, ReplaySubject} from 'rxjs';
+import {switchMap} from 'rxjs/operators';
 import {AuthService} from '../../auth/auth.service';
 import {WatchlistService} from '../../watchlist/watchlist.service';
 
@@ -19,13 +20,13 @@ import {WatchlistService} from '../../watchlist/watchlist.service';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [RouterLinkActive, MatCheckbox, MatTooltip, AsyncPipe, TranslatePipe],
 })
-export class SearchResultCardComponent implements OnDestroy {
+export class SearchResultCardComponent {
     readonly separator = ' — ';
 
     isValidated = false;
     isMainOffice = false;
     canBeAddedToWatchList = false;
-    readonly isWatchlistItem = signal(false);
+    readonly isWatchlistItem: Signal<boolean>;
     isAuthenticated$: Observable<boolean>;
     readonly routerLinkActiveOptions: IsActiveMatchOptions = {
         queryParams: 'ignored',
@@ -39,7 +40,7 @@ export class SearchResultCardComponent implements OnDestroy {
     @Input() number!: number;
 
     private _result!: EntrySummary;
-    private readonly unsubscribe = new Subject<void>();
+    private readonly result$ = new ReplaySubject<EntrySummary>(1);
 
     @Input() set result(value: EntrySummary) {
         this._result = value;
@@ -48,8 +49,7 @@ export class SearchResultCardComponent implements OnDestroy {
         this.isValidated = this._result.status === Status.Validated;
         this.isMainOffice = this._result.isMainOffice;
         this.canBeAddedToWatchList = this._result.canBeAddedToWatchList;
-        this.unsubscribe.next();
-        this.subscribeToWatchlist();
+        this.result$.next(this._result);
     }
     get result(): EntrySummary {
         return this._result;
@@ -60,11 +60,12 @@ export class SearchResultCardComponent implements OnDestroy {
         private readonly authService: AuthService
     ) {
         this.isAuthenticated$ = this.authService.isAuthenticated$;
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
+        this.isWatchlistItem = toSignal(
+            this.result$.pipe(
+                switchMap(result => this.isAuthenticated$.pipe(switchMap(isAuth => (isAuth ? this.watchlistService.isWatchlistItem(result.id) : of(false)))))
+            ),
+            {initialValue: false}
+        );
     }
 
     toggleWatchlistItem() {
@@ -77,14 +78,5 @@ export class SearchResultCardComponent implements OnDestroy {
 
     private getLabel(term: EntryLanguageSummary) {
         return [term.terminus, term.name, term.abbreviation].filter(x => x).join(this.separator);
-    }
-
-    private subscribeToWatchlist() {
-        this.isAuthenticated$
-            .pipe(
-                switchMap(isAuth => (isAuth ? this.watchlistService.isWatchlistItem(this.result.id) : of(false))),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(isWatchlistItem => this.isWatchlistItem.set(isWatchlistItem));
     }
 }

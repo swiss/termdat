@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output, signal} from '@angular/core';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatIconButton} from '@angular/material/button';
@@ -13,11 +14,10 @@ import {ObButtonDirective, ObHttpApiInterceptorEvents} from '@oblique/oblique';
 import {EntryReferenceDetail} from 'api/EntryReferenceDetail';
 import {EntryReferenceLanguageDetail} from 'api/EntryReferenceLanguageDetail';
 import {ReferenceType} from 'api/ReferenceType';
-import {merge, of, Subject} from 'rxjs';
-import {catchError, debounceTime, map, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {EMPTY, merge, of} from 'rxjs';
+import {catchError, debounceTime, map, startWith, switchMap, tap} from 'rxjs/operators';
 import {ErrorService} from '../../../../shared/error.service';
 import {LanguageService} from '../../../../shared/language.service';
-import {Option} from '../../../../shared/Option';
 import {EntryService} from '../../../entry.service';
 import {ReferenceForm} from '../reference-form';
 import {ReferenceEntryMode} from './ReferenceEntryMode';
@@ -43,15 +43,29 @@ import {ReferenceEntryMode} from './ReferenceEntryMode';
         TranslatePipe,
     ],
 })
-export class ReferenceEntryComponent implements OnInit, OnDestroy {
-    readonly referenceTypes = signal<Option[]>([]);
+export class ReferenceEntryComponent implements OnInit {
+    private readonly activatedRoute = inject(ActivatedRoute);
+    private readonly errorService = inject(ErrorService);
+    private readonly formBuilder = inject(FormBuilder);
+    private readonly translateService = inject(TranslateService);
+    private readonly entryService = inject(EntryService);
+    private readonly languageService = inject(LanguageService);
+    private readonly httpApiInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly destroyRef = inject(DestroyRef);
+
+    readonly referenceTypes = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(switchMap(() => this.entryService.getReferenceTypes().pipe(catchError(() => EMPTY)))),
+        {initialValue: []}
+    );
+    readonly queryParams = toSignal(this.activatedRoute.queryParams);
     readonly text = signal('');
+    readonly entryIdError = signal('');
     languages: EntryReferenceLanguageDetail[] = [];
     REFERENCE_ENTRY_MODE = ReferenceEntryMode;
     readonly loading = signal(false);
 
     @Input() mode: ReferenceEntryMode = ReferenceEntryMode.Create;
-    @Input() _form!: ReferenceForm;
+    @Input({required: true}) form!: ReferenceForm;
 
     @Input() set entryReference(value: EntryReferenceDetail | undefined) {
         this._entryReference = value;
@@ -64,53 +78,28 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
         }
     }
 
-    @Input()
-    set form(value: ReferenceForm) {
-        this._form = value;
-
-        if (this._entryReference !== undefined) {
-            this.setupForm(this._entryReference);
-        }
-    }
-
-    get form(): ReferenceForm {
-        return this._form;
-    }
-
     @Output() readonly referenceRemoved = new EventEmitter<void>();
     @Output() readonly referenceCreated = new EventEmitter<EntryReferenceDetail>();
 
     private _entryReference?: EntryReferenceDetail;
-    private readonly unsubscribe = new Subject<void>();
 
     /** `setupForm` adds the control before anything reads it. */
     private get entryIdControl() {
         return this.form.controls.entryId!;
     }
 
-    constructor(
-        public readonly activatedRoute: ActivatedRoute,
-        public readonly errorService: ErrorService,
-        private readonly formBuilder: FormBuilder,
-        private readonly translateService: TranslateService,
-        private readonly entryService: EntryService,
-        private readonly languageService: LanguageService,
-        private readonly httpApiInterceptorEvents: ObHttpApiInterceptorEvents
-    ) {}
-
     ngOnInit(): void {
         this.setupForm(this._entryReference);
 
-        merge(of(true), this.translateService.onLangChange)
-            .pipe(
-                switchMap(() => this.entryService.getReferenceTypes()),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(options => this.referenceTypes.set(options));
+        this.translateService.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+            this.text.set(this.getTextFromLanguages());
+            this.updateEntryIdError();
+        });
 
-        this.translateService.onLangChange.pipe(takeUntil(this.unsubscribe)).subscribe(() => this.text.set(this.getTextFromLanguages()));
+        // The group also emits when setupForm replaces the entryId control; startWith covers the control set up above.
+        this.form.statusChanges.pipe(startWith(null), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateEntryIdError());
 
-        this.entryIdControl.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(() => {
+        this.entryIdControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.text.set('');
             this.languages = [];
         });
@@ -120,9 +109,9 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
                 tap(() => this.loading.set(true)),
                 debounceTime(300),
                 switchMap(value => {
-                    const id = parseInt(String(value), 10);
+                    const id = toEntryId(value);
 
-                    if (isNaN(id)) {
+                    if (id === undefined) {
                         return of({entry: null, error: undefined});
                     }
 
@@ -137,7 +126,7 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
                         })
                     );
                 }),
-                takeUntil(this.unsubscribe)
+                takeUntilDestroyed(this.destroyRef)
             )
             .subscribe(({entry, error}) => {
                 this.loading.set(false);
@@ -159,11 +148,6 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
             });
     }
 
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
-
     remove(): void {
         this.referenceRemoved.emit();
     }
@@ -183,6 +167,11 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
         this.referenceCreated.emit(value);
 
         this.reset();
+    }
+
+    private updateEntryIdError(): void {
+        const errors = this.form.controls.entryId?.errors ?? null;
+        this.entryIdError.set(this.errorService.getControlError(errors, this.translateService.instant('field.entryId'), 'entry.error'));
     }
 
     private getTextFromLanguages(): string {
@@ -236,5 +225,15 @@ export class ReferenceEntryComponent implements OnInit, OnDestroy {
                 emitEvent: false,
             }
         );
+        this.updateEntryIdError();
     }
+}
+
+// Plain `+value` would turn '' and null into the entry id 0.
+function toEntryId(value: number | string | null | undefined): number | undefined {
+    if (value === null || value === undefined || String(value).trim() === '') {
+        return undefined;
+    }
+    const id = +value;
+    return Number.isInteger(id) ? id : undefined;
 }

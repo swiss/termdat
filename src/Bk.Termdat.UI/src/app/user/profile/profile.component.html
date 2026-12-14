@@ -21,7 +21,7 @@
     </div>
     @if (canManageTemplates()) {
         <div>
-            <td-source-template-list (reload)="reloadSourceTemplates()" [sourceTemplates]="userInfo()?.sourceTemplates" />
+            <td-source-template-list (reload)="reloadSourceTemplates()" [sourceTemplates]="sourceTemplates()" />
             <td-entry-template-list />
         </div>
     }

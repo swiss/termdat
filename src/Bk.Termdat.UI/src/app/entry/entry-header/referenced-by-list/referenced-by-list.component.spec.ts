@@ -175,6 +175,18 @@ describe('ReferencedByListComponent', () => {
         ]);
     });
 
+    it('should update display references when the first language loads', async () => {
+        fixture.componentRef.setInput('references', references);
+        await fixture.whenStable();
+        expect(component.displayReferences()[0].text).toBe('Reference 1 Lang 2');
+
+        languageServiceMock.getCurrentLanguageId.mockReturnValue(1);
+        onLangChangeSubject.next(true);
+        await fixture.whenStable();
+
+        expect(component.displayReferences()[0].text).toBe('Reference 1 Lang 1');
+    });
+
     it('should handle empty or null for references', () => {
         expect(async () => {
             fixture.componentRef.setInput('references', []);

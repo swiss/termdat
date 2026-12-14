@@ -1,5 +1,5 @@
-import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, Signal, signal} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, Input, OnInit} from '@angular/core';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {ReactiveFormsModule} from '@angular/forms';
 import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
@@ -8,8 +8,8 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective} from '@oblique/oblique';
 import {DomainSummary} from 'api/DomainSummary';
 import {SubjectSummary} from 'api/SubjectSummary';
-import {ReplaySubject, Subject} from 'rxjs';
-import {catchError, map, startWith, switchMap, takeUntil} from 'rxjs/operators';
+import {EMPTY, merge, of, ReplaySubject} from 'rxjs';
+import {catchError, map, shareReplay, startWith, switchMap, take} from 'rxjs/operators';
 import {TermdatClassificationService} from '../../administration/termdat-classification/termdat-classification.service';
 import {currentLang} from '../current-lang';
 import {SubjectEntryComponent} from './subject-entry/subject-entry.component';
@@ -22,11 +22,38 @@ import {createSubjectForm, SubjectForm, SubjectFormArray} from './subject-form';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [SubjectEntryComponent, ReactiveFormsModule, MatIconButton, ObButtonDirective, MatTooltip, MatIcon, TranslatePipe],
 })
-export class SubjectFormComponent implements OnInit, OnDestroy {
+export class SubjectFormComponent implements OnInit {
+    private readonly termdatClassificationService = inject(TermdatClassificationService);
+    private readonly translateService = inject(TranslateService);
+    private readonly destroyRef = inject(DestroyRef);
+
+    private _formArray!: SubjectFormArray;
+    private readonly formArrayChanges$ = new ReplaySubject<SubjectFormArray>(1);
+    private readonly subjects$ = merge(of(null), this.translateService.onLangChange).pipe(
+        switchMap(() => this.termdatClassificationService.getSubjects().pipe(catchError(() => EMPTY))),
+        map(subjects => subjects.sort((a, b) => a.name.localeCompare(b.name, currentLang(this.translateService), {sensitivity: 'accent'}))),
+        shareReplay({bufferSize: 1, refCount: true})
+    );
+
+    readonly subjects = toSignal(this.subjects$, {initialValue: []});
+    // The rows follow the form array: adding or removing a control emits valueChanges,
+    // also when the parent changes the array from code.
+    readonly controls = toSignal(
+        this.formArrayChanges$.pipe(
+            switchMap(formArray =>
+                formArray.valueChanges.pipe(
+                    startWith(null),
+                    map(() => [...formArray.controls])
+                )
+            )
+        ),
+        {initialValue: [], equal: haveSameElements}
+    );
+
     /** Create it with `createSubjectFormArray`; the component fills it from `entrySubjects` and `entryDomains`. */
     @Input({required: true}) set formArray(formArray: SubjectFormArray) {
         this._formArray = formArray;
-        this.formArrayChanges.next(formArray);
+        this.formArrayChanges$.next(formArray);
     }
     get formArray(): SubjectFormArray {
         return this._formArray;
@@ -35,55 +62,9 @@ export class SubjectFormComponent implements OnInit, OnDestroy {
     @Input() entrySubjects: SubjectSummary[] = [];
     @Input() required: boolean = true;
 
-    readonly subjects = signal<SubjectSummary[]>([]);
-    readonly controls: Signal<SubjectForm[]>;
-
-    private _formArray!: SubjectFormArray;
-    private readonly formArrayChanges = new ReplaySubject<SubjectFormArray>(1);
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly termdatClassificationService: TermdatClassificationService,
-        private readonly translateService: TranslateService
-    ) {
-        // The rows follow the form array: adding or removing a control emits valueChanges,
-        // also when the parent changes the array from code.
-        this.controls = toSignal(
-            this.formArrayChanges.pipe(
-                switchMap(formArray =>
-                    formArray.valueChanges.pipe(
-                        startWith(null),
-                        map(() => [...formArray.controls])
-                    )
-                )
-            ),
-            {initialValue: [], equal: haveSameElements}
-        );
-    }
-
     ngOnInit(): void {
-        this.termdatClassificationService
-            .getSubjects()
-            .pipe(
-                catchError(() => []),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(subjects => {
-                this.subjects.set(subjects.sort((a, b) => a.name.localeCompare(b.name, currentLang(this.translateService), {sensitivity: 'accent'})));
-                this.setupForm(this.entrySubjects);
-            });
-
-        this.translateService.onLangChange
-            .pipe(
-                switchMap(() => this.termdatClassificationService.getSubjects()),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(subjects => this.subjects.set(subjects));
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
+        // The rows need the entrySubjects input and the loaded subjects.
+        this.subjects$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.setupForm(this.entrySubjects));
     }
 
     addSubject() {

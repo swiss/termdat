@@ -1,10 +1,11 @@
-import {ChangeDetectionStrategy, Component, Input, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, Input} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {EntryChipFieldUpdate} from 'api/EntryChipFieldUpdate';
 import {MultiEditAction} from 'api/MultiEditAction';
-import {merge, of, Subject} from 'rxjs';
-import {catchError, switchMap, takeUntil} from 'rxjs/operators';
+import {merge, of} from 'rxjs';
+import {catchError, map, switchMap} from 'rxjs/operators';
 import {CollectionService} from '../../../administration/collection/collection.service';
 import {EntryService} from '../../../entry/entry.service';
 import {Chip, ChipValue} from '../../../shared/chiplist-autocomplete/Chip';
@@ -19,31 +20,22 @@ import {MultiEditChipComponent} from '../multi-edit-chip.component';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MultiEditChipComponent],
 })
-export class MultiEditChipCollectionsComponent implements OnInit {
+export class MultiEditChipCollectionsComponent {
+    private readonly collectionService = inject(CollectionService);
+    private readonly translateService = inject(TranslateService);
+    private readonly watchlistService = inject(WatchlistService);
+    private readonly entryService = inject(EntryService);
+    private readonly notificationService = inject(ObNotificationService);
+
     @Input() ids!: number[];
 
-    readonly collectionChips = signal<Chip[]>([]);
-
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly collectionService: CollectionService,
-        private readonly translateService: TranslateService,
-        private readonly watchlistService: WatchlistService,
-        private readonly entryService: EntryService,
-        private readonly notificationService: ObNotificationService
-    ) {}
-
-    ngOnInit(): void {
-        merge(of(true), this.translateService.onLangChange)
-            .pipe(
-                switchMap(() => this.collectionService.getModificationCollections().pipe(catchError(() => of([])))),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(result => {
-                this.collectionChips.set(result.map(collection => new Chip(collection.code, toCodeNameLabel(collection), collection.id)));
-            });
-    }
+    readonly collectionChips = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(
+            switchMap(() => this.collectionService.getModificationCollections().pipe(catchError(() => of([])))),
+            map(result => result.map(collection => new Chip(collection.code, toCodeNameLabel(collection), collection.id)))
+        ),
+        {initialValue: []}
+    );
 
     add(codes: ChipValue[]) {
         this.callUpdate(

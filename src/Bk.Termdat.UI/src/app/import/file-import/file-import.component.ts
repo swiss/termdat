@@ -40,7 +40,6 @@ import {FileImportErrorComponent} from './file-import-error/file-import-error.co
 import {FileImportUploadComponent} from './file-import-upload/file-import-upload.component';
 import {FileImportService} from './file-import.service';
 
-/** The settings the imported entries get. */
 export type FileImportForm = FormGroup<{
     office: FormControl<number | null>;
     collection: FormControl<number | null>;

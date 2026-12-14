@@ -1,6 +1,7 @@
 import {SelectionModel} from '@angular/cdk/collections';
 import {AsyncPipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatButton} from '@angular/material/button';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatDialog} from '@angular/material/dialog';
@@ -78,6 +79,16 @@ import {WatchlistExtendedEntry} from '../WatchlistExtendedEntry';
     ],
 })
 export class WatchlistFormComponent implements OnInit, OnDestroy {
+    private readonly watchlistService = inject(WatchlistService);
+    private readonly translateService = inject(TranslateService);
+    private readonly httpApiInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly authService = inject(AuthService);
+    private readonly dialog = inject(MatDialog);
+    private readonly entryService = inject(EntryService);
+    private readonly router = inject(Router);
+    private readonly conceptSystemService = inject(ConceptSystemService);
+
     readonly pageSizeOptions = signal<number[]>(authenticatedPageSize);
     readonly areAllVisibleSelected = signal(false);
     readonly fieldValueTranslation = signal<string | undefined>(undefined);
@@ -99,9 +110,9 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
     readonly entryCount = signal(0);
     readonly filteredEntryCount = signal(0);
 
-    readonly isAdmin = signal(false);
-    readonly isWriter = signal(false);
-    readonly isSuperUser = signal(false);
+    readonly isAdmin = toSignal(this.authService.isAdmin$, {initialValue: false});
+    readonly isWriter = toSignal(this.authService.isWriter$, {initialValue: false});
+    readonly isSuperUser = toSignal(this.authService.isSuperUser$, {initialValue: false});
     areAllSelectedDeleted$ = new Observable<boolean>();
     areAllSelectedNotDeleted$ = new Observable<boolean>();
     areAllSuitableForConceptSystemPositionChange$ = new Observable<boolean>();
@@ -126,32 +137,14 @@ export class WatchlistFormComponent implements OnInit, OnDestroy {
 
     readonly selection = new SelectionModel<WatchlistExtendedEntry>(true, []);
     // The selection also changes after a reload, so the template reads it through a signal.
-    readonly selectedEntries = signal<WatchlistExtendedEntry[]>([]);
+    readonly selectedEntries = toSignal(this.selection.changed.pipe(map(() => this.selection.selected)), {initialValue: []});
     readonly hasSelection = computed(() => this.selectedEntries().length > 0);
     readonly selectedEntrySet = computed(() => new Set(this.selectedEntries()));
     private readonly reload = new Subject<void>();
     private readonly filterSubject = new Subject<string>();
     private readonly unsubscribe = new Subject<void>();
 
-    constructor(
-        private readonly watchlistService: WatchlistService,
-        private readonly translateService: TranslateService,
-        private readonly httpApiInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly notificationService: ObNotificationService,
-        private readonly authService: AuthService,
-        private readonly dialog: MatDialog,
-        private readonly entryService: EntryService,
-        private readonly router: Router,
-        private readonly conceptSystemService: ConceptSystemService
-    ) {}
-
     ngOnInit(): void {
-        this.authService.isAdmin$.subscribe(admin => this.isAdmin.set(admin));
-        this.authService.isWriter$.subscribe(isWriter => this.isWriter.set(isWriter));
-        this.authService.isSuperUser$.subscribe(isSuperUser => this.isSuperUser.set(isSuperUser));
-
-        this.selection.changed.pipe(takeUntil(this.unsubscribe)).subscribe(() => this.selectedEntries.set(this.selection.selected));
-
         this.conceptSystemService.getConceptSystemDetails().subscribe(cs => {
             this.collectionsWithConceptSystems = cs.map(y => y.collection);
         });

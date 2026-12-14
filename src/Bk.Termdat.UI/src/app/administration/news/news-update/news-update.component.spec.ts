@@ -73,28 +73,31 @@ describe('NewsUpdateComponent', () => {
                 {provide: TranslateService, useValue: translateService},
             ],
         }).compileComponents();
+    });
 
+    function createComponent(news: Observable<NewsItemModification> = of({id: 42} as NewsItemModification)): void {
+        newsService.get.mockReturnValue(news);
         fixture = TestBed.createComponent(NewsUpdateComponent);
         component = fixture.componentInstance;
-    });
+    }
 
     afterEach(() => {
         vi.resetAllMocks();
     });
 
     it('should create', () => {
+        createComponent();
         expect(component).toBeTruthy();
     });
 
-    it('should load news on init', () => {
+    it('should load news on init', async () => {
         const news = {
             id: 42,
             titleEn: 'News',
         } as NewsItemModification;
 
-        newsService.get.mockReturnValue(of(news));
-
-        fixture.detectChanges();
+        createComponent(of(news));
+        await fixture.whenStable();
 
         expect(newsService.get).toHaveBeenCalledWith(42);
         expect(component.newsItem()).toEqual(news);
@@ -102,33 +105,36 @@ describe('NewsUpdateComponent', () => {
     });
 
     it('should render the form when the news item arrives after the first render', async () => {
-        const newsItem = new Subject<NewsItemModification>();
-        newsService.get.mockReturnValue(newsItem);
-        fixture.detectChanges();
+        const newsItem$ = new Subject<NewsItemModification>();
+        createComponent(newsItem$);
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.directive(NewsFormComponent))).toBeNull();
 
         const loaded = {id: 42, titleEn: 'News'} as NewsItemModification;
-        newsItem.next(loaded);
+        newsItem$.next(loaded);
         await fixture.whenStable();
 
         const form = fixture.debugElement.query(By.directive(NewsFormComponent)).componentInstance as NewsFormComponent;
         expect(form.newsItem).toEqual(loaded);
     });
 
-    it('should navigate back when id is missing', () => {
+    it('should navigate back when id is missing', async () => {
         routeMock.paramMap = of(convertToParamMap({}));
 
-        fixture = TestBed.createComponent(NewsUpdateComponent);
-        fixture.detectChanges();
+        createComponent();
+        await fixture.whenStable();
 
+        expect(newsService.get).not.toHaveBeenCalled();
         expect(router.navigate).toHaveBeenCalledWith(['administration', 'news']);
     });
 
     it('should update news successfully', () => {
-        component.newsItem.set({
-            id: 42,
-            titleEn: 'Old title',
-        } as NewsItemModification);
+        createComponent(
+            of({
+                id: 42,
+                titleEn: 'Old title',
+            } as NewsItemModification)
+        );
 
         const update = {
             titleEn: 'New title',
@@ -151,9 +157,7 @@ describe('NewsUpdateComponent', () => {
     });
 
     it('should handle update error', () => {
-        component.newsItem.set({
-            id: 42,
-        } as NewsItemModification);
+        createComponent();
 
         const error = new Error('error');
 
@@ -164,12 +168,11 @@ describe('NewsUpdateComponent', () => {
         expect(errorService.handleHttpError).toHaveBeenCalledWith(error, 'news.notification.saveError');
     });
 
-    it('should handle loading error', () => {
+    it('should handle loading error', async () => {
         const error = new Error('error');
 
-        newsService.get.mockReturnValue(throwError(() => error));
-
-        fixture.detectChanges();
+        createComponent(throwError(() => error));
+        await fixture.whenStable();
 
         expect(newsService.get).toHaveBeenCalledWith(42);
 

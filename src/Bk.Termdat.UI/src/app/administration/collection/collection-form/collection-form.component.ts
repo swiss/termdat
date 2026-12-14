@@ -1,6 +1,7 @@
 import {CdkTextareaAutosize} from '@angular/cdk/text-field';
 import {KeyValuePipe} from '@angular/common';
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -12,10 +13,9 @@ import {MatSlideToggle} from '@angular/material/slide-toggle';
 import {RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObUnsavedChangesDirective} from '@oblique/oblique';
-import {ClassificationSummary} from 'api/ClassificationSummary';
 import {CollectionModification} from 'api/CollectionModification';
-import {merge, of, Subject} from 'rxjs';
-import {switchMap, takeUntil} from 'rxjs/operators';
+import {merge, of} from 'rxjs';
+import {switchMap} from 'rxjs/operators';
 import {formatDateTime} from '../../../shared/date-util';
 import {ClassificationService} from '../classification.service';
 
@@ -31,7 +31,7 @@ export type CollectionForm = FormGroup<{
     descriptionIt: FormControl<string | null>;
     descriptionRm: FormControl<string | null>;
     descriptionEn: FormControl<string | null>;
-    // Read-only, shows the title of the concept system.
+    // Holds the title, not the concept system itself.
     conceptSystem: FormControl<string | null>;
     documentation: FormControl<string | null>;
     description: FormControl<string | null>;
@@ -66,9 +66,36 @@ export type CollectionForm = FormGroup<{
         ObUnsavedChangesDirective,
     ],
 })
-export class CollectionFormComponent implements OnInit, OnDestroy {
-    form: CollectionForm;
-    readonly classifications = signal<ClassificationSummary[]>([]);
+export class CollectionFormComponent implements OnInit {
+    private readonly formBuilder = inject(FormBuilder);
+    private readonly translateService = inject(TranslateService);
+    private readonly classificationService = inject(ClassificationService);
+    private readonly destroyRef = inject(DestroyRef);
+
+    readonly form: CollectionForm = this.formBuilder.group({
+        id: this.formBuilder.control<number | null>({value: null, disabled: true}),
+        active: this.formBuilder.control<boolean | null>(true),
+        code: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(10)]),
+        classificationId: this.formBuilder.control<number | null>(null),
+        activeApi: this.formBuilder.control<boolean | null>(false),
+        exportLindas: this.formBuilder.control<boolean | null>(false),
+        descriptionDe: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
+        descriptionFr: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
+        descriptionIt: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
+        descriptionRm: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
+        descriptionEn: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
+        conceptSystem: this.formBuilder.control<string | null>({value: null, disabled: true}),
+        documentation: this.formBuilder.control<string | null>(null, Validators.maxLength(1000)),
+        description: this.formBuilder.control<string | null>(null, Validators.maxLength(1000)),
+        created: this.formBuilder.control<string | null>({value: '', disabled: true}),
+        createdBy: this.formBuilder.control<string | null>({value: '', disabled: true}),
+        modified: this.formBuilder.control<string | null>({value: '', disabled: true}),
+        modifiedBy: this.formBuilder.control<string | null>({value: '', disabled: true}),
+    });
+    readonly classifications = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(switchMap(() => this.classificationService.getClassifications())),
+        {initialValue: []}
+    );
 
     @Input() titleTranslateKey!: string;
     @Input() set collection(value: CollectionModification) {
@@ -81,45 +108,9 @@ export class CollectionFormComponent implements OnInit, OnDestroy {
     }
     @Output() readonly saved = new EventEmitter<CollectionModification>();
 
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly formBuilder: FormBuilder,
-        private readonly translateService: TranslateService,
-        private readonly classificationService: ClassificationService
-    ) {
-        this.form = this.formBuilder.group({
-            id: this.formBuilder.control<number | null>({value: null, disabled: true}),
-            active: this.formBuilder.control<boolean | null>(true),
-            code: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(10)]),
-            classificationId: this.formBuilder.control<number | null>(null),
-            activeApi: this.formBuilder.control<boolean | null>(false),
-            exportLindas: this.formBuilder.control<boolean | null>(false),
-            descriptionDe: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
-            descriptionFr: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
-            descriptionIt: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
-            descriptionRm: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
-            descriptionEn: this.formBuilder.control<string | null>('', [Validators.required, Validators.maxLength(1000)]),
-            conceptSystem: this.formBuilder.control<string | null>({value: null, disabled: true}),
-            documentation: this.formBuilder.control<string | null>(null, Validators.maxLength(1000)),
-            description: this.formBuilder.control<string | null>(null, Validators.maxLength(1000)),
-            created: this.formBuilder.control<string | null>({value: '', disabled: true}),
-            createdBy: this.formBuilder.control<string | null>({value: '', disabled: true}),
-            modified: this.formBuilder.control<string | null>({value: '', disabled: true}),
-            modifiedBy: this.formBuilder.control<string | null>({value: '', disabled: true}),
-        });
-    }
-
     ngOnInit(): void {
-        merge(of(true), this.translateService.onLangChange)
-            .pipe(
-                switchMap(() => this.classificationService.getClassifications()),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(classifications => {
-                this.classifications.set(classifications);
-            });
-        this.form.controls.activeApi.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(val => {
+        // Subscribed after the first collection input, so resetting the form to the loaded collection keeps its classification.
+        this.form.controls.activeApi.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(val => {
             if (val) {
                 this.form.controls.classificationId.setValidators([Validators.required]);
             } else {
@@ -128,11 +119,6 @@ export class CollectionFormComponent implements OnInit, OnDestroy {
             }
             this.form.controls.classificationId.updateValueAndValidity();
         });
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
     }
 
     save(): void {

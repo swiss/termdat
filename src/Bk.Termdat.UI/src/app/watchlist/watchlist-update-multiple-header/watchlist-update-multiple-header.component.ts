@@ -1,5 +1,6 @@
 import {Location} from '@angular/common';
-import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, ViewChild} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {MatOption} from '@angular/material/autocomplete';
 import {MatButton} from '@angular/material/button';
@@ -15,8 +16,8 @@ import {EntryHeaderModification} from 'api/EntryHeaderModification';
 import {OfficeSummary} from 'api/OfficeSummary';
 import {Reliability} from 'api/Reliability';
 import {Status} from 'api/Status';
-import {forkJoin, merge, of, Subject} from 'rxjs';
-import {catchError, switchMap, takeUntil, tap} from 'rxjs/operators';
+import {forkJoin, merge, of} from 'rxjs';
+import {catchError, switchMap} from 'rxjs/operators';
 import {CollectionService} from '../../administration/collection/collection.service';
 import {EntryService} from '../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../search/extended-search-filters.service';
@@ -61,12 +62,36 @@ export type MultipleHeaderForm = FormGroup<{
         MatRadioButton,
     ],
 })
-export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy {
+export class WatchlistUpdateMultipleHeaderComponent implements OnInit {
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly translateService = inject(TranslateService);
+    private readonly router = inject(Router);
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+    private readonly entryService = inject(EntryService);
+    private readonly watchlistService = inject(WatchlistService);
+    private readonly collectionService = inject(CollectionService);
+    private readonly notificationService = inject(ObNotificationService);
+    readonly errorService = inject(ErrorService);
+    private readonly location = inject(Location);
+
     @ViewChild(SubjectFormComponent) subjectForm!: SubjectFormComponent;
-    readonly offices = signal<OfficeSummary[]>([]);
-    readonly collections = signal<CollectionSummary[]>([]);
-    readonly reliabilities = signal<Option[]>([]);
-    readonly states = signal<Option[]>([]);
+
+    private readonly options = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(
+            switchMap(() =>
+                forkJoin({
+                    collections: this.collectionService.getModificationCollections().pipe(catchError(() => of([]))),
+                    offices: this.extendedSearchFilterService.getOffices().pipe(catchError(() => of([]))),
+                    states: this.extendedSearchFilterService.getStates().pipe(catchError(() => of([]))),
+                    reliabilities: this.entryService.getReliabilities().pipe(catchError(() => of([]))),
+                })
+            )
+        )
+    );
+    readonly offices = computed<OfficeSummary[]>(() => this.options()?.offices ?? []);
+    readonly collections = computed<CollectionSummary[]>(() => this.options()?.collections ?? []);
+    readonly reliabilities = computed<Option[]>(() => this.options()?.reliabilities ?? []);
+    readonly states = computed<Option[]>(() => this.options()?.states ?? []);
 
     readonly form: MultipleHeaderForm = new FormGroup({
         office: new FormControl<AutocompleteValue>(null),
@@ -77,22 +102,7 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
         replaceSubjects: new FormControl<boolean | null>(false),
     });
 
-    private readonly unsubscribe = new Subject<void>();
-
     private idsToModify: number[] = [];
-
-    constructor(
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly translateService: TranslateService,
-        private readonly router: Router,
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        private readonly entryService: EntryService,
-        private readonly watchlistService: WatchlistService,
-        private readonly collectionService: CollectionService,
-        private readonly notificationService: ObNotificationService,
-        public readonly errorService: ErrorService,
-        private readonly location: Location
-    ) {}
 
     ngOnInit(): void {
         const state = this.location.getState() as {ids: number[]};
@@ -100,32 +110,6 @@ export class WatchlistUpdateMultipleHeaderComponent implements OnInit, OnDestroy
         if (this.idsToModify.length === 0) {
             void this.router.navigate(['watchlist']);
         }
-
-        merge(of({lang: null, translations: null}), this.translateService.onLangChange)
-            .pipe(
-                switchMap(langChangeEvent =>
-                    forkJoin({
-                        langChangeEvent: of(langChangeEvent),
-                        collections: this.collectionService.getModificationCollections().pipe(catchError(() => of([]))),
-                        offices: this.extendedSearchFilterService.getOffices().pipe(catchError(() => of([]))),
-                        states: this.extendedSearchFilterService.getStates().pipe(catchError(() => of([]))),
-                        reliabilities: this.entryService.getReliabilities().pipe(catchError(() => of([]))),
-                    })
-                ),
-                takeUntil(this.unsubscribe),
-                tap(({collections, offices, states, reliabilities}) => {
-                    this.offices.set(offices);
-                    this.states.set(states);
-                    this.collections.set(collections.slice(0));
-                    this.reliabilities.set(reliabilities);
-                })
-            )
-            .subscribe();
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
     }
 
     save(): void {

@@ -48,10 +48,10 @@ describe('AppComponent', () => {
     ];
 
     // Like TranslateService.onLangChange, it does not replay a language change made before subscribing.
-    const langChangeSubject = new Subject<{lang: string}>();
+    const langChange$ = new Subject<{lang: string}>();
     const translateServiceMock = {
         getCurrentLang: vi.fn(),
-        onLangChange: langChangeSubject.asObservable(),
+        onLangChange: langChange$.asObservable(),
     };
 
     const languageServiceMock = {
@@ -129,7 +129,6 @@ describe('AppComponent', () => {
                 {provide: WINDOW, useValue: windowMock},
             ],
         })
-            // Render only the template of AppComponent: replace its standalone imports with mocks.
             .overrideComponent(AppComponent, {
                 set: {
                     imports: [
@@ -246,7 +245,7 @@ describe('AppComponent', () => {
     });
 
     it('should change current language', async () => {
-        langChangeSubject.next({lang: 'en'});
+        langChange$.next({lang: 'en'});
         await fixture.whenStable();
 
         expect(component.currentLanguage()).toBe('en');
@@ -273,7 +272,7 @@ describe('AppComponent', () => {
     });
 
     it('should open help in new tab/window', async () => {
-        langChangeSubject.next({lang: 'fr'});
+        langChange$.next({lang: 'fr'});
         await fixture.whenStable();
 
         component.showHelp();

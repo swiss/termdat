@@ -97,15 +97,26 @@ describe('AdminInfoUpdateComponent', () => {
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
     });
 
+    it('should go back when the adminInfo cannot be loaded', async () => {
+        vi.clearAllMocks();
+        adminInfoServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(AdminInfoUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'adminInfo']);
+        expect(fixture.debugElement.query(By.directive(AdminInfoFormComponent))).toBeNull();
+    });
+
     it('should render the form when the adminInfo arrives after the first render', async () => {
-        const adminInfo = new Subject<AdminInfoModification>();
-        adminInfoServiceMock.get.mockReturnValue(adminInfo);
+        const adminInfo$ = new Subject<AdminInfoModification>();
+        adminInfoServiceMock.get.mockReturnValue(adminInfo$);
         fixture = TestBed.createComponent(AdminInfoUpdateComponent);
         fixture.detectChanges();
         expect(fixture.debugElement.query(By.directive(AdminInfoFormComponent))).toBeNull();
 
         const loaded = {id: 1} as AdminInfoModification;
-        adminInfo.next(loaded);
+        adminInfo$.next(loaded);
         await fixture.whenStable();
 
         const form = fixture.debugElement.query(By.directive(AdminInfoFormComponent)).componentInstance as AdminInfoFormComponent;

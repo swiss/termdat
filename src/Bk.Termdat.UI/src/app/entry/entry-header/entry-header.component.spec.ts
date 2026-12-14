@@ -93,6 +93,7 @@ describe('EntryDetailMetadataComponent', () => {
             ],
         }).compileComponents();
         translateServiceMock = TestBed.inject(TranslateService);
+        translateServiceMock.getCurrentLang = vi.fn(() => 'de');
 
         entry = {
             collection: {
@@ -320,15 +321,6 @@ describe('EntryDetailMetadataComponent', () => {
         expect(component.translatedPictureAltText()).toBe('fr description');
     });
 
-    it('should destroy properly', () => {
-        /* eslint-disable dot-notation */
-        vi.spyOn(component['unsubscribe'], 'next');
-        vi.spyOn(component['unsubscribe'], 'complete');
-        component.ngOnDestroy();
-        expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
-        expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);
-    });
-
     it('should generate email link', () => {
         expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/1');
 
@@ -339,22 +331,30 @@ describe('EntryDetailMetadataComponent', () => {
     it('should update email link when language changes', () => {
         expect(translateServiceMock.instant).toHaveBeenCalledTimes(2);
 
-        component.entry()!.id = 2;
-
+        translateServiceMock.getCurrentLang = vi.fn(() => 'fr');
         onLangChangeEventEmitter.next();
 
-        expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/2');
+        expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/1');
         expect(translateServiceMock.instant).toHaveBeenCalledTimes(4);
+    });
+
+    it('should translate the email link again when the first language loads', () => {
+        expect(translateServiceMock.instant).toHaveBeenCalledTimes(2);
+
+        onLangChangeEventEmitter.next();
+        component.emailLink();
+
+        expect(translateServiceMock.instant).toHaveBeenCalledTimes(4);
+    });
+
+    it('should update email link when the entry changes', () => {
+        component.entryDetail = {...entry, id: 2};
+
+        expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/2');
     });
 
     it('should not generate email link when entry is undefined', () => {
         component.entry.set(undefined);
-
-        expect(component.emailLink()).toEqual('mailto:BK_DevOPS@bit.admin.ch?subject=feedback.subject&body=feedback.body%0D%0Dhttps://test.ch/entry/1');
-
-        component.emailLink.set('');
-
-        onLangChangeEventEmitter.next();
 
         expect(component.emailLink()).toEqual('');
     });

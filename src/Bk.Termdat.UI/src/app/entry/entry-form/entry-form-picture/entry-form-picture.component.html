@@ -1,5 +1,5 @@
 <details>
-    <summary [class]="{invalid: form.touched && form.invalid}">
+    <summary [class.invalid]="form.touched && form.invalid">
         <h6>{{ 'field.picture' | translate }}</h6>
         <button mat-button obButton="tertiary" type="button" (click)="deletePictureData()" [disabled]="!hasData">
             <mat-icon svgIcon="minus" class="ob-icon" />&nbsp;{{ 'entry.removePictureData' | translate }}
@@ -57,7 +57,7 @@
                         {{ 'entry.picture.hintText' | obTranslateParams: {size: displaySize | fileSize: 0} }}
                     </div>
                 </div>
-                <mat-progress-bar mode="indeterminate" color="primary" [class]="{loading: loading()}" class="picture-progress" />
+                <mat-progress-bar mode="indeterminate" color="primary" [class.loading]="loading()" class="picture-progress" />
             </div>
         }
         <form [formGroup]="form">

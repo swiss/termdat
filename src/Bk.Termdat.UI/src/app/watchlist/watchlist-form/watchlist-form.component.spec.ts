@@ -342,11 +342,11 @@ describe('WatchlistFormComponent', () => {
         expect(component.filteredEntryCount()).toBe(1);
     });
 
-    it('should restore the stored selection after a reload', () => {
+    it('should restore the stored selection after a reload', async () => {
         watchlistServiceMock.readSelectedItems.mockReturnValue([2]);
 
         onLangChangeSubject.next();
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(component.hasSelection()).toBe(true);
         expect(component.selectedEntries().map(entry => entry.entryId)).toEqual([2]);
@@ -354,9 +354,9 @@ describe('WatchlistFormComponent', () => {
         expect(component.selectedEntrySet().has(component.dataSource.data[0])).toBe(false);
     });
 
-    it('should show the role specific actions after the roles were loaded', () => {
+    it('should show the role specific actions after the roles were loaded', async () => {
         isWriterSubject.next(true);
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(component.isWriter()).toBe(true);
         expect(fixture.nativeElement.querySelector('mat-icon[svgIcon="file_excel"]')).not.toBeNull();

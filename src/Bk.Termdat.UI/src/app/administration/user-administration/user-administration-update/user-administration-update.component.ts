@@ -26,7 +26,6 @@ export type UserAccountForm = FormGroup<{
     email: FormControl<string | null>;
     role: FormControl<string | null>;
     lastAction: FormControl<Date | null>;
-    // Ids of the authorized collections and glossaries.
     collections: FormControl<number[] | null>;
     glossaries: FormControl<number[] | null>;
     information: FormControl<string | null>;

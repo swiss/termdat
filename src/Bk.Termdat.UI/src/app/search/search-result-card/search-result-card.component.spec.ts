@@ -13,7 +13,6 @@ import {AuthService} from '../../auth/auth.service';
 import {WatchlistService} from '../../watchlist/watchlist.service';
 import {SearchResultCardComponent} from './search-result-card.component';
 
-/* eslint-disable dot-notation */
 describe('SearchResultCardComponent', () => {
     let component: SearchResultCardComponent;
     let fixture: ComponentFixture<SearchResultCardComponent>;
@@ -152,14 +151,12 @@ describe('SearchResultCardComponent', () => {
         });
     });
 
-    it('should unsubscribe on destroy', () => {
-        vi.spyOn(component['unsubscribe'], 'next');
-        vi.spyOn(component['unsubscribe'], 'complete');
+    it('should stop watching the watchlist state on destroy', () => {
+        expect(isWatchlistItemMockSubject.observed).toBe(true);
 
-        component.ngOnDestroy();
+        fixture.destroy();
 
-        expect(component['unsubscribe'].next).toHaveBeenCalled();
-        expect(component['unsubscribe'].complete).toHaveBeenCalled();
+        expect(isWatchlistItemMockSubject.observed).toBe(false);
     });
 
     it('should set authentication status', async () => {
@@ -170,53 +167,47 @@ describe('SearchResultCardComponent', () => {
         expect(await firstValueFrom(component.isAuthenticated$)).toBe(false);
     });
 
-    it('should unsubscribe and resubscribe when changing the entry', () => {
-        vi.useFakeTimers();
-        vi.spyOn(component['unsubscribe'], 'next');
-
-        fixture.componentRef.setInput('result', {...searchResultAch});
-
-        expect(component['unsubscribe'].next).toHaveBeenCalled();
-
-        // isAuth and isWatchlistItem
+    it('should watch the watchlist state of the current entry', () => {
         isAuthSubject.next(true);
         isWatchlistItemMockSubject.next(true);
 
-        vi.advanceTimersByTime(300);
-        expect(watchlistServiceMock.isWatchlistItem).toHaveBeenCalled();
+        fixture.componentRef.setInput('result', searchResultNotAch);
+
+        expect(watchlistServiceMock.isWatchlistItem).toHaveBeenLastCalledWith(searchResultNotAch.id);
         expect(component.isWatchlistItem()).toBe(true);
 
-        // isAuth and not isWatchlistItem
         isWatchlistItemMockSubject.next(false);
-        vi.advanceTimersByTime(300);
-        expect(component.isWatchlistItem()).toBe(false);
-
-        // not isAuth
-        watchlistServiceMock.isWatchlistItem.mockClear();
-        isAuthSubject.next(false);
-        isWatchlistItemMockSubject.next(true);
-
-        vi.advanceTimersByTime(300);
-        expect(watchlistServiceMock.isWatchlistItem).not.toHaveBeenCalled();
         expect(component.isWatchlistItem()).toBe(false);
     });
 
-    it('should render the watchlist state emitted by the service', () => {
+    it('should not query the watchlist when not authenticated', () => {
+        watchlistServiceMock.isWatchlistItem.mockClear();
+        isWatchlistItemMockSubject.next(true);
+
+        isAuthSubject.next(false);
+
+        expect(watchlistServiceMock.isWatchlistItem).not.toHaveBeenCalled();
+        expect(component.isWatchlistItem()).toBe(false);
+
+        isAuthSubject.next(true);
+    });
+
+    it('should render the watchlist state emitted by the service', async () => {
         isAuthSubject.next(true);
         isWatchlistItemMockSubject.next(false);
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         const checkbox = fixture.debugElement.query(By.css('mat-checkbox')).componentInstance as MatCheckbox;
         expect(checkbox.checked).toBe(false);
 
         isWatchlistItemMockSubject.next(true);
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(checkbox.checked).toBe(true);
     });
 
     it('should add to watchlist on toggle', () => {
-        component.isWatchlistItem.set(false);
+        isWatchlistItemMockSubject.next(false);
 
         component.toggleWatchlistItem();
 
@@ -225,7 +216,7 @@ describe('SearchResultCardComponent', () => {
     });
 
     it('should remove from watchlist on toggle', () => {
-        component.isWatchlistItem.set(true);
+        isWatchlistItemMockSubject.next(true);
 
         component.toggleWatchlistItem();
 

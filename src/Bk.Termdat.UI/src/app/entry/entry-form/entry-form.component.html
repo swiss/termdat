@@ -4,17 +4,16 @@
         @if (this.form.controls.head) {
             <mat-expansion-panel
                 [expanded]="true"
-                [class]="{
-                    invalid:
-                        (headForm.invalid &&
-                            !!(
-                                (this.headForm.controls.status.touched && this.headForm.controls.status.errors) ||
-                                (this.headForm.controls.reliability.touched && this.headForm.controls.reliability.errors) ||
-                                (this.headForm.controls.office.touched && this.headForm.controls.office.errors) ||
-                                (this.headForm.controls.collection.touched && this.headForm.controls.collection.errors)
-                            )) ||
-                        (pictureForm.invalid && pictureForm.touched),
-                }"
+                [class.invalid]="
+                    (headForm.invalid &&
+                        !!(
+                            (this.headForm.controls.status.touched && this.headForm.controls.status.errors) ||
+                            (this.headForm.controls.reliability.touched && this.headForm.controls.reliability.errors) ||
+                            (this.headForm.controls.office.touched && this.headForm.controls.office.errors) ||
+                            (this.headForm.controls.collection.touched && this.headForm.controls.collection.errors)
+                        )) ||
+                    (pictureForm.invalid && pictureForm.touched)
+                "
             >
                 <mat-expansion-panel-header>
                     <mat-panel-title>
@@ -187,7 +186,7 @@
                 @for (formLanguage of languageForms(); track formLanguage.controls.languageId.value; let i = $index) {
                     <mat-expansion-panel
                         [formGroupName]="i"
-                        [class]="{invalid: formLanguage.touched && (formLanguage.invalid || languages.errors?.language)}"
+                        [class.invalid]="formLanguage.touched && (formLanguage.invalid || languages.errors?.language)"
                         [expanded]="true"
                     >
                         <mat-expansion-panel-header>

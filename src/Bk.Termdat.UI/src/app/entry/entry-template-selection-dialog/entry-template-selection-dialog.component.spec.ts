@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {FormBuilder, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatOptionModule} from '@angular/material/core';
 import {MatDialogModule, MatDialogRef} from '@angular/material/dialog';
@@ -15,14 +15,13 @@ import {EntryTemplateSelectionDialogComponent} from './entry-template-selection-
 describe('EntryTemplateSelectionDialogComponent', () => {
     let component: EntryTemplateSelectionDialogComponent;
     let fixture: ComponentFixture<EntryTemplateSelectionDialogComponent>;
-    let formBuilder: FormBuilder;
 
     const dialogRefMock = {
         close: vi.fn(),
     };
-    const langChangeSubject = new Subject<{lang: string}>();
+    const langChange$ = new Subject<{lang: string}>();
     const translateServiceMock = {
-        onLangChange: langChangeSubject.asObservable(),
+        onLangChange: langChange$.asObservable(),
     };
     const entryTemplateServiceMock = {
         getEntryTemplates: vi.fn(() => of([])),
@@ -48,16 +47,10 @@ describe('EntryTemplateSelectionDialogComponent', () => {
             ],
         }).compileComponents();
 
-        formBuilder = TestBed.inject(FormBuilder);
-
         fixture = TestBed.createComponent(EntryTemplateSelectionDialogComponent);
         component = fixture.componentInstance;
 
-        component.templateSelectionForm = formBuilder.group({
-            entryTemplateId: formBuilder.control<number | null>(null),
-        });
-
-        fixture.detectChanges();
+        await fixture.whenStable();
     });
 
     afterEach(() => {
@@ -72,9 +65,13 @@ describe('EntryTemplateSelectionDialogComponent', () => {
         expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalledTimes(1);
     });
 
+    it('should reload templates on language change', () => {
+        langChange$.next({lang: 'fr'});
+
+        expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalledTimes(2);
+    });
+
     it('closes dialog on confirm with the selected template-id', () => {
-        component.ngOnInit();
-        fixture.detectChanges();
         component.templateSelectionForm.controls.entryTemplateId.setValue(42);
 
         component.selectTemplate();

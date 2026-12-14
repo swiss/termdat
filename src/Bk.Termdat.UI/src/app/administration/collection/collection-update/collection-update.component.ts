@@ -1,8 +1,10 @@
-import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {CollectionModification} from 'api/CollectionModification';
-import {switchMap, tap} from 'rxjs/operators';
+import {EMPTY} from 'rxjs';
+import {catchError, switchMap} from 'rxjs/operators';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {ErrorService} from '../../../shared/error.service';
 import {CollectionFormComponent} from '../collection-form/collection-form.component';
@@ -15,44 +17,34 @@ import {CollectionService} from '../collection.service';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CollectionFormComponent],
 })
-export class CollectionUpdateComponent implements OnInit {
-    readonly collection = signal<CollectionModification | undefined>(undefined);
+export class CollectionUpdateComponent {
+    private readonly collectionService = inject(CollectionService);
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly errorService = inject(ErrorService);
+    private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
 
-    constructor(
-        private readonly collectionService: CollectionService,
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        private readonly notificationService: ObNotificationService,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly errorService: ErrorService,
-        private readonly router: Router,
-        private readonly route: ActivatedRoute
-    ) {}
-
-    ngOnInit(): void {
-        this.route.paramMap
-            .pipe(
-                switchMap(params => {
-                    const idParam = params.get('id');
-                    if (!idParam) {
+    readonly collection = toSignal(
+        this.route.paramMap.pipe(
+            switchMap(params => {
+                const idParam = params.get('id');
+                if (!idParam) {
+                    this.back();
+                    return EMPTY;
+                }
+                this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
+                return this.collectionService.get(+idParam).pipe(
+                    catchError(error => {
+                        this.errorService.handleHttpError(error, 'collection.notification.saveError');
                         this.back();
-                    }
-                    const collectionId = +idParam!;
-                    this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
-                    return this.collectionService.get(collectionId).pipe(
-                        tap({
-                            next: data => {
-                                this.collection.set(data);
-                            },
-                            error: error => {
-                                this.errorService.handleHttpError(error, 'collection.notification.saveError');
-                                this.back();
-                            },
-                        })
-                    );
-                })
-            )
-            .subscribe();
-    }
+                        return EMPTY;
+                    })
+                );
+            })
+        )
+    );
 
     save(update: CollectionModification): void {
         const collectionUpdate = {...this.collection(), ...update};

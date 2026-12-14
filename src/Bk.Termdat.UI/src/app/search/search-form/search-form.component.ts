@@ -116,7 +116,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     readonly results = signal<EntrySummary[] | undefined>(undefined);
     readonly currentEntry = signal<EntrySummary | undefined>(undefined);
     readonly resultLength = signal(0);
-    readonly pageSizeOptions = signal<number[]>([]);
+    readonly pageSizeOptions: Signal<number[]>;
     readonly pagination: WritableSignal<Pagination>;
     filteredRecommendations!: Observable<string[]>;
     suppressRecommendationPanel = signal(false);
@@ -168,6 +168,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         this.sourceLanguageControl = this.form.controls.sourceLanguage;
         this.targetLanguageControl = this.form.controls.targetLanguage;
         this.pagination = signal(this.getPaginationFromQueryParams());
+        this.pageSizeOptions = toSignal(this.pageSizeService.pageSize$, {initialValue: []});
         this.extendSearch = toSignal(this.form.controls.extendSearch.valueChanges, {initialValue: this.form.controls.extendSearch.value});
         const extendedSearchForm = this.extendedSearchForm;
         this.extendedSearchDirty = toSignal(
@@ -310,8 +311,6 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
                     this.columnLayout?.leftCollapsed.set(true);
                 }
             });
-
-        this.pageSizeService.pageSize$.pipe(takeUntil(this.unsubscribe)).subscribe(options => this.pageSizeOptions.set(options));
 
         this.extendedSearchFilterService.resetExtendedSearch$.pipe(takeUntil(this.unsubscribe)).subscribe(() => this.resetExtendedSearch());
     }

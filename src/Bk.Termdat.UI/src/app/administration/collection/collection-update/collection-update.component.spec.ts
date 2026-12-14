@@ -103,15 +103,26 @@ describe('CollectionUpdateComponent', () => {
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
     });
 
+    it('should go back when the collection cannot be loaded', async () => {
+        vi.clearAllMocks();
+        collectionServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(CollectionUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'collection']);
+        expect(fixture.debugElement.query(By.directive(CollectionFormComponent))).toBeNull();
+    });
+
     it('should render the form when the collection arrives after the first render', async () => {
-        const collection = new Subject<CollectionModification>();
-        collectionServiceMock.get.mockReturnValue(collection);
+        const collection$ = new Subject<CollectionModification>();
+        collectionServiceMock.get.mockReturnValue(collection$);
         fixture = TestBed.createComponent(CollectionUpdateComponent);
         fixture.detectChanges();
         expect(fixture.debugElement.query(By.directive(CollectionFormComponent))).toBeNull();
 
         const loaded = {id: 1} as CollectionModification;
-        collection.next(loaded);
+        collection$.next(loaded);
         await fixture.whenStable();
 
         const form = fixture.debugElement.query(By.directive(CollectionFormComponent)).componentInstance as CollectionFormComponent;

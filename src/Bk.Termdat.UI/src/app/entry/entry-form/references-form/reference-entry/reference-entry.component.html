@@ -13,13 +13,13 @@
         @let entryId = form.controls.entryId;
         @if (entryId?.invalid) {
             <mat-error>
-                {{ errorService.getControlError(entryId?.errors ?? null, 'field.entryId' | translate, 'entry.error') }}
+                {{ entryIdError() }}
             </mat-error>
         }
     </mat-form-field>
     <div class="span-6 link">
         @if (text()) {
-            <a [routerLink]="['/search', 'entry', form.controls.entryId?.value]" [queryParams]="activatedRoute.snapshot.queryParams" target="_blank">
+            <a [routerLink]="['/search', 'entry', form.controls.entryId?.value]" [queryParams]="queryParams()" target="_blank">
                 {{ text() }}
             </a>
         }

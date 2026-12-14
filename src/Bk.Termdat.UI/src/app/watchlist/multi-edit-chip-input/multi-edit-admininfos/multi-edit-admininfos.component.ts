@@ -1,11 +1,12 @@
-import {ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, Input} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {AdminInfoSummary} from 'api/AdminInfoSummary';
 import {EntryChipFieldInputUpdate} from 'api/EntryChipFieldInputUpdate';
 import {MultiEditAction} from 'api/MultiEditAction';
-import {merge, of, Subject} from 'rxjs';
-import {catchError, switchMap, takeUntil} from 'rxjs/operators';
+import {merge, of} from 'rxjs';
+import {catchError, map, switchMap} from 'rxjs/operators';
 import {EntryService} from '../../../entry/entry.service';
 import {ExtendedSearchFiltersService} from '../../../search/extended-search-filters.service';
 import {Chip} from '../../../shared/chiplist-autocomplete/Chip';
@@ -19,36 +20,22 @@ import {MultiEditChipInputComponent} from '../multi-edit-chip-input.component';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MultiEditChipInputComponent],
 })
-export class MultiEditAdminInfosComponent implements OnInit, OnDestroy {
+export class MultiEditAdminInfosComponent {
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+    private readonly translateService = inject(TranslateService);
+    private readonly watchlistService = inject(WatchlistService);
+    private readonly entryService = inject(EntryService);
+    private readonly notificationService = inject(ObNotificationService);
+
     @Input() ids!: number[];
 
-    readonly adminInfoChips = signal<Chip[]>([]);
-
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        private readonly translateService: TranslateService,
-        private readonly watchlistService: WatchlistService,
-        private readonly entryService: EntryService,
-        private readonly notificationService: ObNotificationService
-    ) {}
-
-    ngOnInit(): void {
-        merge(of(true), this.translateService.onLangChange)
-            .pipe(
-                switchMap(() => this.extendedSearchFilterService.getAdminInfos().pipe(catchError(() => of([])))),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(result => {
-                this.adminInfoChips.set(result.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id)));
-            });
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
+    readonly adminInfoChips = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(
+            switchMap(() => this.extendedSearchFilterService.getAdminInfos().pipe(catchError(() => of([])))),
+            map(result => result.map(adminInfo => new Chip(adminInfo.code, adminInfo.code, adminInfo.id)))
+        ),
+        {initialValue: []}
+    );
 
     add(codes: AdminInfoSummary[]): void {
         this.callUpdate(codes, MultiEditAction.Add);

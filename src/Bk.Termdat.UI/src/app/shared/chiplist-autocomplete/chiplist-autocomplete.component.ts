@@ -22,7 +22,6 @@ import {map, startWith, takeUntil} from 'rxjs/operators';
 import {ParentErrorStateMatcher} from '../parent-error-state-matcher';
 import {Chip, ChipValue} from './Chip';
 
-/** Value of the form control behind `td-chiplist-autocomplete`: the values of the selected chips. */
 export type ChiplistAutocompleteValue = ChipValue[] | null;
 
 @Component({

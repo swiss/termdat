@@ -246,15 +246,15 @@ describe('FileImportComponent', () => {
         expect(fileImportServiceMock.importFile).toHaveBeenCalledTimes(1);
     });
 
-    it('should hide the chosen file after a successful import', () => {
+    it('should hide the chosen file after a successful import', async () => {
         component.form.patchValue({office: 1, collection: 2, reliability: 3, status: Status.Validated, comment: '5', glossaries: [], adminInfos: []});
         component.form.controls.subjectDomains.push(createSubjectForm(1, [2], true));
         component.importFile(new File(['content'], 'terms.tbx'));
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.nativeElement.textContent).toContain('terms.tbx');
 
         component.import();
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(component.noFileSelected()).toBe(true);
         expect(component.importedFile()).toBeUndefined();

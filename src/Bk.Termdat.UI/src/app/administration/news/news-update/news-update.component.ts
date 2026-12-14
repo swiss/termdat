@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ObHttpApiInterceptorEvents, ObNotificationService} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
@@ -16,41 +17,34 @@ import {NewsService} from '../news.service';
     changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './news-update.component.scss',
 })
-export class NewsUpdateComponent implements OnInit {
-    readonly newsItem = signal<NewsItemModification | undefined>(undefined);
+export class NewsUpdateComponent {
+    private readonly newsService = inject(NewsService);
+    private readonly extendedSearchFilterService = inject(ExtendedSearchFiltersService);
+    private readonly notificationService = inject(ObNotificationService);
+    private readonly httpInterceptorEvents = inject(ObHttpApiInterceptorEvents);
+    private readonly errorService = inject(ErrorService);
+    private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
 
-    constructor(
-        private readonly newsService: NewsService,
-        private readonly extendedSearchFilterService: ExtendedSearchFiltersService,
-        private readonly notificationService: ObNotificationService,
-        private readonly httpInterceptorEvents: ObHttpApiInterceptorEvents,
-        private readonly errorService: ErrorService,
-        private readonly router: Router,
-        private readonly route: ActivatedRoute
-    ) {}
-
-    ngOnInit(): void {
-        this.route.paramMap
-            .pipe(
-                switchMap(params => {
-                    const idParam = params.get('id');
-                    if (!idParam) {
+    readonly newsItem = toSignal(
+        this.route.paramMap.pipe(
+            switchMap(params => {
+                const idParam = params.get('id');
+                if (!idParam) {
+                    this.back();
+                    return EMPTY;
+                }
+                this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
+                return this.newsService.get(+idParam).pipe(
+                    catchError(error => {
+                        this.errorService.handleHttpError(error, 'news.notification.saveError');
                         this.back();
                         return EMPTY;
-                    }
-                    const newsId = +idParam;
-                    this.httpInterceptorEvents.deactivateNotificationOnNextAPICalls(1);
-                    return this.newsService.get(newsId).pipe(
-                        catchError(error => {
-                            this.errorService.handleHttpError(error, 'news.notification.saveError');
-                            this.back();
-                            return EMPTY;
-                        })
-                    );
-                })
-            )
-            .subscribe(data => this.newsItem.set(data));
-    }
+                    })
+                );
+            })
+        )
+    );
 
     save(update: NewsItemModification): void {
         const newsItemUpdate = {...this.newsItem(), ...update};

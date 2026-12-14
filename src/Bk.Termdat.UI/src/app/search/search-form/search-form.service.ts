@@ -6,7 +6,6 @@ import {Status} from '../../../api/Status';
 
 export type SearchQueryFieldsForm = FormGroup<{[K in keyof SearchQueryFields]: FormControl<SearchQueryFields[K] | null>}>;
 
-/** One control per search query property, as `SearchFormService.setupFormGroup` creates them. */
 export type ExtendedSearchControls = {
     [K in Exclude<keyof SearchQuery, 'fields'>]-?: FormControl<SearchQuery[K] | null>;
 } & {fields: SearchQueryFieldsForm};

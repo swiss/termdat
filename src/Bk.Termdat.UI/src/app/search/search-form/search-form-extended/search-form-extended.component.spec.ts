@@ -505,6 +505,15 @@ describe('SearchFormExtendedComponent', () => {
         expect(extendedSearchFiltersServiceMock.getUserAccounts).toHaveBeenCalledTimes(2);
     });
 
+    it('should reload admin infos when the extended search data is reloaded', () => {
+        extendedSearchFiltersServiceMock.getAdminInfos.mockClear().mockReturnValue(of([{id: 3, code: 'new'}]));
+
+        extendedSearchFiltersServiceMock.reloadExtendedSearchData$.next(undefined);
+
+        expect(extendedSearchFiltersServiceMock.getAdminInfos).toHaveBeenCalledTimes(1);
+        expect(component.adminInfoChips()).toEqual([new Chip('new', 'new', 3)]);
+    });
+
     it('should append (LINDAS) postfix to collections exported to LINDAS', () => {
         extendedSearchFiltersServiceMock.getCollections
             .mockReset()
@@ -566,7 +575,7 @@ describe('SearchFormExtendedComponent', () => {
     });
 
     it('should catch errors when data loading fails', async () => {
-        const form = component.form;
+        const form = component.searchForm;
 
         extendedSearchFiltersServiceMock.getAdminInfos.mockReset().mockReturnValue(throwError(() => ({})));
         extendedSearchFiltersServiceMock.getCollections.mockReset().mockReturnValue(throwError(() => ({})));
@@ -657,14 +666,14 @@ describe('SearchFormExtendedComponent', () => {
         await fixture.whenStable();
 
         vi.spyOn(component, 'filterUserAccounts');
-        component.form!.controls.modifiedBy!.setValue('test');
+        component.searchForm!.controls.modifiedBy!.setValue('test');
         expect(component.filterUserAccounts).toHaveBeenCalledTimes(1);
-        component.form!.controls.createdBy!.setValue('test');
+        component.searchForm!.controls.createdBy!.setValue('test');
         expect(component.filterUserAccounts).toHaveBeenCalledTimes(2);
     });
 
     it('should setup extended form correctly', () => {
-        expect(component.form?.value).toEqual({
+        expect(component.searchForm?.value).toEqual({
             adminInfos: [],
             adminInfosExclude: false,
             adminInfosPriority: false,
@@ -718,7 +727,7 @@ describe('SearchFormExtendedComponent', () => {
     });
 
     it('should reset form back to defaults', () => {
-        component.form?.patchValue({
+        component.searchForm?.patchValue({
             adminInfos: [1],
             adminInfosPriority: true,
             collections: [1],
@@ -757,7 +766,7 @@ describe('SearchFormExtendedComponent', () => {
 
         component.reset();
 
-        expect(component.form?.value).toEqual({
+        expect(component.searchForm?.value).toEqual({
             adminInfos: [],
             adminInfosExclude: false,
             adminInfosPriority: false,
@@ -843,8 +852,8 @@ describe('SearchFormExtendedComponent', () => {
     ])(
         'should handle form-dirty flag of extended search form correctly: $createdBy, $modifiedBy, $modifiedFrom, $modifiedTo',
         ({entryIds, createdBy, modifiedBy, modifiedFrom, modifiedTo, isDirty}) => {
-            component.form?.markAsDirty();
-            component.form?.patchValue({
+            component.searchForm?.markAsDirty();
+            component.searchForm?.patchValue({
                 adminInfos: [],
                 adminInfosPriority: false,
                 collections: [],
@@ -885,7 +894,7 @@ describe('SearchFormExtendedComponent', () => {
                 subjectDomainsPriority: false,
             });
 
-            expect(component.form?.dirty).toEqual(isDirty);
+            expect(component.searchForm?.dirty).toEqual(isDirty);
         }
     );
 });

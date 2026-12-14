@@ -9,10 +9,10 @@ describe('PictureMetadataComponent', () => {
     let component: PictureMetadataComponent;
     let fixture: ComponentFixture<PictureMetadataComponent>;
 
-    const onLangChange = new Subject<LangChangeEvent>();
+    const onLangChange$ = new Subject<LangChangeEvent>();
     const translateServiceMock = {
         getCurrentLang: vi.fn(() => 'de'),
-        onLangChange,
+        onLangChange: onLangChange$,
     };
 
     beforeEach(async () => {
@@ -38,14 +38,14 @@ describe('PictureMetadataComponent', () => {
         expect(component).toBeTruthy();
     });
 
-    it('should show the description of the new language after a language change', () => {
+    it('should show the description of the new language after a language change', async () => {
         fixture.componentRef.setInput('picture', {descriptionDe: 'Beschreibung', descriptionFr: 'description'});
-        fixture.detectChanges();
+        await fixture.whenStable();
         expect(fixture.debugElement.query(By.css('dd')).nativeElement.textContent).toBe('Beschreibung');
 
         translateServiceMock.getCurrentLang.mockReturnValue('fr');
-        onLangChange.next({lang: 'fr'} as LangChangeEvent);
-        fixture.detectChanges();
+        onLangChange$.next({lang: 'fr'} as LangChangeEvent);
+        await fixture.whenStable();
 
         expect(fixture.debugElement.query(By.css('dd')).nativeElement.textContent).toBe('description');
     });

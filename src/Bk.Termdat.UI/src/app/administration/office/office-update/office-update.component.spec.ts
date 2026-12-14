@@ -97,15 +97,26 @@ describe('OfficeUpdateComponent', () => {
         expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
     });
 
+    it('should go back when the office cannot be loaded', async () => {
+        vi.clearAllMocks();
+        officeServiceMock.get.mockReturnValue(throwError(() => ({})));
+        fixture = TestBed.createComponent(OfficeUpdateComponent);
+        await fixture.whenStable();
+
+        expect(errorServiceMock.handleHttpError).toHaveBeenCalledTimes(1);
+        expect(routerMock.navigate).toHaveBeenCalledWith(['administration', 'office']);
+        expect(fixture.debugElement.query(By.directive(OfficeFormComponent))).toBeNull();
+    });
+
     it('should render the form when the office arrives after the first render', async () => {
-        const office = new Subject<OfficeModification>();
-        officeServiceMock.get.mockReturnValue(office);
+        const office$ = new Subject<OfficeModification>();
+        officeServiceMock.get.mockReturnValue(office$);
         fixture = TestBed.createComponent(OfficeUpdateComponent);
         fixture.detectChanges();
         expect(fixture.debugElement.query(By.directive(OfficeFormComponent))).toBeNull();
 
         const loaded = {id: 1} as OfficeModification;
-        office.next(loaded);
+        office$.next(loaded);
         await fixture.whenStable();
 
         const form = fixture.debugElement.query(By.directive(OfficeFormComponent)).componentInstance as OfficeFormComponent;

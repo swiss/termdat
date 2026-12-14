@@ -28,14 +28,14 @@
         @if (entry.locked) {
             <div class="notification">
                 <ob-alert type="info">
-                    {{ 'entry.locked' | translate: {email: entry.lockedBy, minutes: getLockedMinutes(entry.locked)} }}
+                    {{ 'entry.locked' | translate: {email: entry.lockedBy, minutes: lockedMinutes()} }}
                 </ob-alert>
             </div>
         }
         @if (!hideHeadData()) {
             <td-entry-header class="head-data" [entryDetail]="entry" />
         }
-        <td-entry-detail #details class="result-details" [class]="{'hide-head-data': hideHeadData()}" [entry]="entry" [currentDisplay]="currentDisplay()" />
+        <td-entry-detail #details class="result-details" [class.hide-head-data]="hideHeadData()" [entry]="entry" [currentDisplay]="currentDisplay()" />
     </section>
 }
 @if (!currentEntry()) {

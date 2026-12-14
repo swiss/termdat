@@ -112,12 +112,12 @@ describe('SubjectEntryComponent', () => {
         expect(removeCounter).toEqual(1);
     });
 
-    it('should show the subject error when the parent sets an error from code', () => {
+    it('should show the subject error when the parent sets an error from code', async () => {
         expect(errorServiceMock.getControlError).not.toHaveBeenCalled();
 
         // setErrors does not write to a value accessor; the form directives track the status as a signal.
         formGroup.controls.subject.setErrors({required: true});
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(errorServiceMock.getControlError).toHaveBeenCalled();
     });

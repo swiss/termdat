@@ -16,7 +16,7 @@ import {routes} from './app/app.routes';
 import {authErrorInterceptor} from './app/auth/auth-error.interceptor';
 import {ConfigsService, frontendBanner} from './app/config.service';
 import {LanguageHeaderInterceptor} from './app/interceptor/language-header.interceptor';
-import {DEFAULT_LANGUAGE} from './app/shared/current-lang';
+import {defaultLanguage} from './app/shared/current-lang';
 import {CONSOLE, DOCUMENT, LOCAL_STORAGE, LOCATION, SESSION_STORAGE, WINDOW} from './app/shared/injection.tokens';
 import {TD_DATE_FORMATS, TdDateAdapter} from './app/shared/td-date-adapter';
 import {TermdatPaginatorIntl} from './app/shared/termdat-paginator-intl';
@@ -42,7 +42,7 @@ bootstrapApplication(AppComponent, {
                     {prefix: './assets/i18n/', suffix: `.json?v=${new Date().toISOString()}`},
                 ],
                 locales: {
-                    defaultLanguage: DEFAULT_LANGUAGE,
+                    defaultLanguage,
                     locales: ['de', 'fr', 'it', 'rm', 'en'],
                     disabled: false,
                 },

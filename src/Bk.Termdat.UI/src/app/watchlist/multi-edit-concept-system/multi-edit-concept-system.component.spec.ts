@@ -118,11 +118,11 @@ describe('MultiEditConceptSystemComponent', () => {
         expect(component.conceptSystemPositions().length).toBe(2);
     });
 
-    it('should reload the concept system positions on language change', () => {
+    it('should reload the concept system positions on language change', async () => {
         entryServiceMock.getConceptSystemPositions.mockReturnValue(of([{id: 3, value: 'ConceptSystem3'}]));
 
         langChangeSubject.next({lang: 'fr'});
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(component.conceptSystemPositions()).toEqual([{id: 3, code: '', name: 'ConceptSystem3'}]);
         expect(entryServiceMock.getConceptSystemPositions).toHaveBeenLastCalledWith(4);
@@ -131,7 +131,6 @@ describe('MultiEditConceptSystemComponent', () => {
     it('should call update service for remove', async () => {
         await fixture.whenStable();
 
-        component.ngOnInit();
         component.remove();
 
         expect(entryServiceMock.updateMultipleConceptSystemPosition).toHaveBeenCalledTimes(1);
@@ -145,7 +144,6 @@ describe('MultiEditConceptSystemComponent', () => {
 
     it('should call update service for set', async () => {
         await fixture.whenStable();
-        component.ngOnInit();
 
         component.form.controls.conceptSystemPosition.setValue(4);
 

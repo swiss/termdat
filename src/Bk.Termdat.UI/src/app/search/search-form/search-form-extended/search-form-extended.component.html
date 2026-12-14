@@ -1,5 +1,5 @@
 @if (showForm()) {
-    <form [formGroup]="form!" class="extended-search-form" (submit)="search()" (reset)="reset()">
+    <form [formGroup]="searchForm!" class="extended-search-form" (submit)="search()" (reset)="reset()">
         <div class="default">
             <!-- Entry-IDs -->
             <div class="search-control">
@@ -18,7 +18,7 @@
                             <mat-icon svgIcon="xmark_circle" class="ob-icon" />
                             <span class="ob-screen-reader-only">{{ 'common.clear' | translate }}</span>
                         </button>
-                        @for (error of form!.controls.entryIds?.errors | keyvalue; track error.key) {
+                        @for (error of searchForm!.controls.entryIds?.errors | keyvalue; track error.key) {
                             <mat-error>
                                 {{ 'i18n.validation.entryIds.error' | translate }}
                             </mat-error>
@@ -293,7 +293,7 @@
                             </mat-date-range-input>
                             <mat-datepicker-toggle matSuffix [for]="picker" />
                             <mat-date-range-picker #picker />
-                            @for (error of form!.controls.modifiedFrom?.errors || form!.controls.modifiedTo?.errors | keyvalue; track error.key) {
+                            @for (error of searchForm!.controls.modifiedFrom?.errors || searchForm!.controls.modifiedTo?.errors | keyvalue; track error.key) {
                                 <mat-error>
                                     {{ 'i18n.validation.' + error.key | translate: error.value }}
                                 </mat-error>

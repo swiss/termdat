@@ -49,13 +49,10 @@ export default defineConfig([
             '@typescript-eslint/member-ordering': [
                 'error',
                 {
+                    // Instance fields share one group: a field initialised with toSignal() or computed() has to follow the inject() fields it reads.
                     default: [
                         'public-static-field',
-                        'public-instance-field',
-                        'protected-static-field',
-                        'protected-instance-field',
-                        'private-static-field',
-                        'private-instance-field',
+                        ['instance-field', 'protected-static-field', 'private-static-field'],
                         'public-constructor',
                         'protected-constructor',
                         'private-constructor',

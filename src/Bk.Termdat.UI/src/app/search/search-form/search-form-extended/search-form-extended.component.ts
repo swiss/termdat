@@ -83,21 +83,19 @@ import {ExtendedSearchForm, SearchFormService} from '../search-form.service';
     ],
 })
 export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterViewInit {
-    get form(): ExtendedSearchForm | undefined {
-        return this._form;
-    }
     @Input() set form(value: ExtendedSearchForm | undefined) {
-        this._form = value;
-        if (this._form) {
+        this.searchForm = value;
+        if (this.searchForm) {
             const savedValues = this.getSavedSearchValues();
             if (savedValues) {
-                this._form.markAsDirty();
+                this.searchForm.markAsDirty();
             }
-            this._form = this.searchFormService.setupFormGroup(this._form, savedValues);
+            this.searchForm = this.searchFormService.setupFormGroup(this.searchForm, savedValues);
         }
     }
     @Output() readonly searched = new EventEmitter();
-    readonly adminInfoChips = signal<Chip[] | undefined>(undefined);
+    searchForm: ExtendedSearchForm | undefined;
+    readonly adminInfoChips: Signal<Chip[] | undefined>;
     readonly collectionChips = signal<Chip[] | undefined>(undefined);
     readonly relatedCollectionChips = signal<Chip[] | undefined>(undefined);
     readonly subjectDomainChips = signal<Chip[] | undefined>(undefined);
@@ -114,14 +112,13 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
     readonly createdByUserAccounts$ = signal<Observable<UserAccountSummary[]>>(of([]));
     dataLoadedSubject = new Subject<boolean>();
 
-    readonly isAdmin = signal(false);
-    readonly isSuperUser = signal(false);
-    readonly isSuperReader = signal(false);
-    readonly isWriter = signal(false);
+    readonly isAdmin: Signal<boolean>;
+    readonly isSuperUser: Signal<boolean>;
+    readonly isSuperReader: Signal<boolean>;
+    readonly isWriter: Signal<boolean>;
     readonly showForm = signal(true);
     readonly showSlideToggleTooltip: Signal<boolean>;
 
-    private _form: ExtendedSearchForm | undefined;
     private readonly unsubscribe = new Subject<void>();
     private formDefaultValues!: SearchQuery;
 
@@ -139,6 +136,23 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         this.showSlideToggleTooltip = toSignal(fromEvent<MediaQueryListEvent>(narrowScreen, 'change').pipe(map(event => event.matches)), {
             initialValue: narrowScreen.matches,
         });
+        this.isAdmin = toSignal(this.authService.isAdmin$, {initialValue: false});
+        this.isSuperUser = toSignal(this.authService.isSuperUser$, {initialValue: false});
+        this.isSuperReader = toSignal(this.authService.isSuperReader$, {initialValue: false});
+        this.isWriter = toSignal(this.authService.isWriter$, {initialValue: false});
+        this.adminInfoChips = toSignal(
+            this.extendedSearchFilterService.reloadExtendedSearchData$.pipe(
+                startWith(undefined),
+                switchMap(() => zip(this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$, this.authService.isSuperReader$)),
+                switchMap(([isAdmin, isSuperUser, isWriter, isSuperReader]) => {
+                    if (isAdmin || isSuperUser || isWriter || isSuperReader) {
+                        return this.extendedSearchFilterService.getAdminInfos().pipe(catchError(() => of([])));
+                    }
+                    return of([]);
+                }),
+                map(adminInfos => adminInfos.map(info => new Chip(info.code, info.code, info.id)))
+            )
+        );
     }
 
     ngOnInit(): void {
@@ -151,10 +165,10 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
                 takeUntil(this.unsubscribe)
             )
             .subscribe(() => {
-                if (this.form) {
-                    this.form.reset(this.formDefaultValues);
-                    this.form.markAsPristine();
-                    this.form.markAsUntouched();
+                if (this.searchForm) {
+                    this.searchForm.reset(this.formDefaultValues);
+                    this.searchForm.markAsPristine();
+                    this.searchForm.markAsUntouched();
 
                     // Note: Hide and show the form to force Angular to reset the form controls visually (checkboxes).
                     this.showForm.set(false);
@@ -174,12 +188,12 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
     }
 
     ngAfterViewInit(): void {
-        this.form?.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(formValues => this.verifyIsEqualtoDefaultValues(formValues));
+        this.searchForm?.valueChanges.pipe(takeUntil(this.unsubscribe)).subscribe(formValues => this.verifyIsEqualtoDefaultValues(formValues));
         this.setupExcludePriorityInteractions();
     }
 
     search(): void {
-        if (this.form?.valid) {
+        if (this.searchForm?.valid) {
             this.searched.emit();
         }
     }
@@ -205,7 +219,7 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
     }
 
     clear(fieldName: string) {
-        this.form?.get(fieldName)?.patchValue(null);
+        this.searchForm?.get(fieldName)?.patchValue(null);
     }
 
     private setupExcludePriorityInteractions(): void {
@@ -218,8 +232,8 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         ];
 
         pairs.forEach(({exclude, priority}) => {
-            const excludeControl = this.form?.get(exclude);
-            const priorityControl = this.form?.get(priority);
+            const excludeControl = this.searchForm?.get(exclude);
+            const priorityControl = this.searchForm?.get(priority);
             if (!excludeControl || !priorityControl) {
                 return;
             }
@@ -248,7 +262,7 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
         values.modifiedTo = values.modifiedTo === null ? undefined : values.modifiedTo;
 
         if (isEqual(values, this.formDefaultValues)) {
-            this.form?.markAsPristine();
+            this.searchForm?.markAsPristine();
         }
     }
 
@@ -286,20 +300,6 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
     }
 
     private initializeData(): void {
-        zip(this.authService.isAdmin$, this.authService.isSuperUser$, this.authService.isWriter$, this.authService.isSuperReader$)
-            .pipe(
-                switchMap(([isAdmin, isSuperUser, isWriter, isSuperReader]) => {
-                    if (isAdmin || isSuperUser || isWriter || isSuperReader) {
-                        return this.extendedSearchFilterService.getAdminInfos().pipe(catchError(() => of([])));
-                    }
-                    return of([]);
-                }),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(adminInfos => {
-                this.adminInfoChips.set(adminInfos.map(info => new Chip(info.code, info.code, info.id)));
-            });
-
         const userAccounts$ = merge(
             zip(this.authService.isAdmin$, this.authService.isSuperUser$).pipe(map(([isAdmin, isSuperUser]) => isAdmin || isSuperUser)),
             merge(this.translateService.onLangChange, this.extendedSearchFilterService.cleared$).pipe(switchMap(() => of(this.isAdmin() || this.isSuperUser())))
@@ -370,30 +370,14 @@ export class SearchFormExtendedComponent implements OnInit, OnDestroy, AfterView
                 this.dataLoadedSubject.next(true);
             });
 
-        this.authService.isAdmin$.pipe(takeUntil(this.unsubscribe)).subscribe(isAdmin => {
-            this.isAdmin.set(isAdmin);
-        });
-
-        this.authService.isSuperUser$.pipe(takeUntil(this.unsubscribe)).subscribe(isSuperUser => {
-            this.isSuperUser.set(isSuperUser);
-        });
-
-        this.authService.isSuperReader$.pipe(takeUntil(this.unsubscribe)).subscribe(isSuperReader => {
-            this.isSuperReader.set(isSuperReader);
-        });
-
-        this.authService.isWriter$.pipe(takeUntil(this.unsubscribe)).subscribe(isWriter => {
-            this.isWriter.set(isWriter);
-        });
-
         this.modifiedByUserAccounts$.set(
-            combineLatest([userAccounts$, this.form!.controls.modifiedBy!.valueChanges.pipe(startWith(''))]).pipe(
+            combineLatest([userAccounts$, this.searchForm!.controls.modifiedBy!.valueChanges.pipe(startWith(''))]).pipe(
                 map(([_, value]) => this.filterUserAccounts(value))
             )
         );
 
         this.createdByUserAccounts$.set(
-            combineLatest([userAccounts$, this.form!.controls.createdBy!.valueChanges.pipe(startWith(''))]).pipe(
+            combineLatest([userAccounts$, this.searchForm!.controls.createdBy!.valueChanges.pipe(startWith(''))]).pipe(
                 map(([_, value]) => this.filterUserAccounts(value))
             )
         );

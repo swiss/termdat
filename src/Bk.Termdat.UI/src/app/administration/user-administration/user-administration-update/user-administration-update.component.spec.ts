@@ -151,14 +151,14 @@ describe('UserAdministrationUpdateComponent', () => {
     });
 
     it('should pass chips loaded after the first render to the chiplists', async () => {
-        const reloadedCollections = new Subject<CollectionSummary[]>();
-        extendedSearchFiltersServiceMock.getCollections.mockReturnValue(reloadedCollections);
+        const reloadedCollections$ = new Subject<CollectionSummary[]>();
+        extendedSearchFiltersServiceMock.getCollections.mockReturnValue(reloadedCollections$);
         extendedSearchFiltersServiceMock.getGlossaries.mockReturnValue(of(glossaries));
         userAccountServiceMock.get.mockReturnValue(of(userAccountDetailWriter));
 
         langChangeSubject.next({});
-        reloadedCollections.next([collections[1]]);
-        reloadedCollections.complete();
+        reloadedCollections$.next([collections[1]]);
+        reloadedCollections$.complete();
         await fixture.whenStable();
 
         const [collectionChiplist, glossaryChiplist] = fixture.debugElement

@@ -1,12 +1,12 @@
 import {CdkScrollable} from '@angular/cdk/scrolling';
-import {ChangeDetectionStrategy, Component, Inject, OnDestroy, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {MatIconButton} from '@angular/material/button';
 import {MAT_DIALOG_DATA, MatDialogClose, MatDialogContent, MatDialogRef, MatDialogTitle} from '@angular/material/dialog';
 import {MatIcon} from '@angular/material/icon';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {PictureDetail} from 'api/PictureDetail';
-import {from, of, Subject} from 'rxjs';
-import {mergeAll, takeUntil} from 'rxjs/operators';
+import {map} from 'rxjs/operators';
 import {currentLang} from '../../../shared/current-lang';
 
 @Component({
@@ -16,28 +16,18 @@ import {currentLang} from '../../../shared/current-lang';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatDialogTitle, MatIconButton, MatDialogClose, MatIcon, CdkScrollable, MatDialogContent, TranslatePipe],
 })
-export class PictureDialogComponent implements OnInit, OnDestroy {
-    readonly translatedPictureAltText = signal<string | undefined>(undefined);
+export class PictureDialogComponent {
+    protected readonly dialogRef = inject<MatDialogRef<void>>(MatDialogRef);
+    readonly data = inject<PictureDetail>(MAT_DIALOG_DATA);
+    private readonly translateService = inject(TranslateService);
 
-    private readonly unsubscribe = new Subject<void>();
+    private readonly lang = toSignal(this.translateService.onLangChange.pipe(map(() => currentLang(this.translateService))), {
+        initialValue: currentLang(this.translateService),
+    });
 
-    constructor(
-        protected readonly dialogRef: MatDialogRef<void>,
-        @Inject(MAT_DIALOG_DATA) public data: PictureDetail,
-        private readonly translateService: TranslateService
-    ) {}
-
-    ngOnInit(): void {
-        from([of({}), this.translateService.onLangChange])
-            .pipe(mergeAll(), takeUntil(this.unsubscribe))
-            .subscribe(() => {
-                const descriptionKey = `description${currentLang(this.translateService)[0].toLocaleUpperCase()}${currentLang(this.translateService).slice(1)}`;
-                this.translatedPictureAltText.set(this.data[descriptionKey as keyof PictureDetail] as string);
-            });
-    }
-
-    ngOnDestroy(): void {
-        this.unsubscribe.next();
-        this.unsubscribe.complete();
-    }
+    readonly translatedPictureAltText = computed(() => {
+        const lang = this.lang();
+        const descriptionKey = `description${lang[0].toLocaleUpperCase()}${lang.slice(1)}`;
+        return this.data[descriptionKey as keyof PictureDetail] as string;
+    });
 }

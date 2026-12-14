@@ -1,10 +1,11 @@
-import {ChangeDetectionStrategy, Component, Input, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, Input} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
 import {EntryChipFieldUpdate} from 'api/EntryChipFieldUpdate';
 import {MultiEditAction} from 'api/MultiEditAction';
-import {merge, of, Subject} from 'rxjs';
-import {catchError, switchMap, takeUntil} from 'rxjs/operators';
+import {merge, of} from 'rxjs';
+import {catchError, map, switchMap} from 'rxjs/operators';
 import {GlossaryService} from '../../../administration/glossary/glossary.service';
 import {EntryService} from '../../../entry/entry.service';
 import {Chip, ChipValue} from '../../../shared/chiplist-autocomplete/Chip';
@@ -18,31 +19,22 @@ import {MultiEditChipComponent} from '../multi-edit-chip.component';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MultiEditChipComponent],
 })
-export class MultiEditChipGlossariesComponent implements OnInit {
+export class MultiEditChipGlossariesComponent {
+    private readonly glossaryService = inject(GlossaryService);
+    private readonly translateService = inject(TranslateService);
+    private readonly watchlistService = inject(WatchlistService);
+    private readonly entryService = inject(EntryService);
+    private readonly notificationService = inject(ObNotificationService);
+
     @Input() ids!: number[];
 
-    readonly glossaryChips = signal<Chip[]>([]);
-
-    private readonly unsubscribe = new Subject<void>();
-
-    constructor(
-        private readonly glossaryService: GlossaryService,
-        private readonly translateService: TranslateService,
-        private readonly watchlistService: WatchlistService,
-        private readonly entryService: EntryService,
-        private readonly notificationService: ObNotificationService
-    ) {}
-
-    ngOnInit(): void {
-        merge(of(true), this.translateService.onLangChange)
-            .pipe(
-                switchMap(() => this.glossaryService.getModificationGlossaries().pipe(catchError(() => of([])))),
-                takeUntil(this.unsubscribe)
-            )
-            .subscribe(result => {
-                this.glossaryChips.set(result.map(Chip.fromOption));
-            });
-    }
+    readonly glossaryChips = toSignal(
+        merge(of(true), this.translateService.onLangChange).pipe(
+            switchMap(() => this.glossaryService.getModificationGlossaries().pipe(catchError(() => of([])))),
+            map(result => result.map(Chip.fromOption))
+        ),
+        {initialValue: []}
+    );
 
     add(codes: ChipValue[]) {
         this.callUpdate(

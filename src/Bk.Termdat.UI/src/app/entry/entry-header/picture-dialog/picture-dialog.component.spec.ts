@@ -65,13 +65,4 @@ describe('PictureDialogComponent', () => {
 
         expect(component.translatedPictureAltText()).toBe('fr description');
     });
-
-    it('should destroy properly', () => {
-        /* eslint-disable dot-notation */
-        vi.spyOn(component['unsubscribe'], 'next');
-        vi.spyOn(component['unsubscribe'], 'complete');
-        component.ngOnDestroy();
-        expect(component['unsubscribe'].next).toHaveBeenCalledTimes(1);
-        expect(component['unsubscribe'].complete).toHaveBeenCalledTimes(1);
-    });
 });

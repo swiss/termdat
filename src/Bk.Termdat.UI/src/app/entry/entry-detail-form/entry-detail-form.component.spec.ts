@@ -307,8 +307,9 @@ describe('EntryDetailFormComponent', () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2023-05-25T12:25:00Z'));
 
-        const minutes = component.getLockedMinutes(date);
-        expect(minutes).toEqual(expectedMinutes);
+        component.currentEntry.set({...entryDetail, locked: date});
+
+        expect(component.lockedMinutes()).toEqual(expectedMinutes);
 
         vi.useRealTimers();
     });

@@ -48,7 +48,7 @@ describe('ReferencesFormComponent with ReferenceEntryComponent', () => {
             ],
             providers: [
                 provideTranslateService(),
-                {provide: ActivatedRoute, useValue: {snapshot: {queryParams: {}}}},
+                {provide: ActivatedRoute, useValue: {queryParams: of({})}},
                 {provide: LanguageService, useValue: {getCurrentLanguageId: () => 1}},
                 {provide: ErrorService, useValue: {getControlError: vi.fn()}},
                 {provide: EntryService, useValue: {getReferenceTypes: () => of([]), getReferenceEntry: vi.fn()}},
