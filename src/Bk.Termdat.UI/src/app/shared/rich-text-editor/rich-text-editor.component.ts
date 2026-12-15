@@ -63,7 +63,7 @@ export class RichTextEditorComponent {
         },
     }));
 
-    // undefined until loaded; an empty key shows the editor with the Froala watermark
+    // undefined until loaded; an empty key shows the editor with the Froala license notice
     protected readonly froalaKey: Signal<string | undefined>;
 
     private readonly configService = inject(ConfigsService);

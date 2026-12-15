@@ -187,7 +187,7 @@ dotnet user-secrets set "AutoMapper:LicenseKey" "your_automapper_license_key" --
 ```
 
 - `DocumentService` credentials are placeholders: the Document Service is an internal system which is only required for specific features and is not reachable locally.
-- `Frontend:FroalaKey` is the license key for the Froala rich text editor. Without a valid key the editor shows a watermark.
+- `Frontend:FroalaKey` is the license key for the Froala rich text editor. Without a valid key the editor shows a license notice, on localhost too.
 
 ### Bk.Termdat.Search.Api
 
