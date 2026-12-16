@@ -1,7 +1,8 @@
 import {HttpClient} from '@angular/common/http';
 import {Injectable, signal} from '@angular/core';
 import {ObHttpApiInterceptorEvents, ObIBanner} from '@oblique/oblique';
-import {Observable, tap} from 'rxjs';
+import {FroalaConfig} from 'api/FroalaConfig';
+import {map, Observable, shareReplay, tap} from 'rxjs';
 
 export interface FrontendConfig {
     banner: string;
@@ -24,7 +25,6 @@ export interface FrontendConfig {
         trackerUrl: string;
         containerUrl: string;
     };
-    froalaKey: string;
 }
 
 // SMELL: module-level state outside DI. provideObliqueConfiguration takes the banner before the configuration is loaded,
@@ -34,6 +34,7 @@ export const frontendBanner = signal<ObIBanner | undefined>(undefined);
 @Injectable({providedIn: 'root'})
 export class ConfigsService {
     frontendConfig!: FrontendConfig;
+    private froalaKey$: Observable<string> | null = null;
 
     constructor(
         private readonly http: HttpClient,
@@ -49,5 +50,15 @@ export class ConfigsService {
                 this.frontendConfig = c;
             })
         );
+    }
+
+    getFroalaKey(): Observable<string> {
+        if (this.froalaKey$ === null) {
+            this.froalaKey$ = this.http.get<FroalaConfig>('/api/configs/froala').pipe(
+                map(c => c.key),
+                shareReplay(1)
+            );
+        }
+        return this.froalaKey$;
     }
 }

@@ -1,4 +1,7 @@
+using System;
 using System.Threading.Tasks;
+using Bk.Termdat.Business.Resource.Models;
+using Bk.Termdat.CrossCutting;
 using Bk.Termdat.CrossCutting.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,20 +10,24 @@ using Microsoft.Extensions.Options;
 namespace Bk.Termdat.Private.Api.Controllers;
 
 [ApiController]
-[AllowAnonymous]
 [Route("api/configs")]
 public class ConfigsController : ControllerBase
 {
-    private readonly IOptions<FrontendOptions> _frontendOptions;
-
-    public ConfigsController(IOptions<FrontendOptions> frontendOptions)
+    [HttpGet("frontend")]
+    [AllowAnonymous]
+    public Task<ActionResult> GetFrontendOptions([FromServices] IOptions<FrontendOptions> frontendOptions)
     {
-        _frontendOptions = frontendOptions;
+        ArgumentNullException.ThrowIfNull(frontendOptions);
+
+        return Task.FromResult<ActionResult>(Ok(frontendOptions.Value));
     }
 
-    [HttpGet("frontend")]
-    public Task<ActionResult> GetFrontendOptions()
+    [HttpGet("froala")]
+    [Authorize(Policy = AuthorizationPolicies.RequireAdminPolicy)]
+    public ActionResult<FroalaConfig> GetFroalaConfig([FromServices] IOptions<FroalaOptions> froalaOptions)
     {
-        return Task.FromResult<ActionResult>(Ok(_frontendOptions.Value));
+        ArgumentNullException.ThrowIfNull(froalaOptions);
+
+        return Ok(new FroalaConfig { Key = froalaOptions.Value.FroalaKey });
     }
 }

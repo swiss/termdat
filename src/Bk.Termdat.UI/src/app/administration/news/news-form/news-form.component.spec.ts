@@ -34,9 +34,7 @@ const routeMock = {
 };
 
 const configServiceMock = {
-    frontendConfig: {
-        froalaKey: 'test-key',
-    },
+    getFroalaKey: () => of('test-key'),
 };
 
 describe('NewsFormComponent', () => {

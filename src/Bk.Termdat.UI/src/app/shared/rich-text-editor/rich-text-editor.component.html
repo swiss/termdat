@@ -1,1 +1,3 @@
-<div [formControlName]="controlName()" [froalaEditor]="options()"></div>
+@if (froalaKey() !== undefined) {
+    <div [formControlName]="controlName()" [froalaEditor]="options()"></div>
+}

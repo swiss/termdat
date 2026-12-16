@@ -49,6 +49,7 @@ try
     builder.Services.AddValidatedOptions<StatisticDeleteOptions>(builder.Configuration, StatisticDeleteOptions.SectionKey);
     builder.Services.AddValidatedOptions<EmailOptions>(builder.Configuration, EmailOptions.SectionKey);
     builder.Services.AddValidatedOptions<FrontendOptions>(builder.Configuration, FrontendOptions.SectionKey);
+    builder.Services.AddValidatedOptions<FroalaOptions>(builder.Configuration, FroalaOptions.SectionKey);
     var migrationOptions = builder.Services.AddValidatedOptions<MigrationOptions>(builder.Configuration, MigrationOptions.SectionKey).Get<MigrationOptions>()!;
     var searchApiOptionsSection = builder.Services.AddValidatedOptions<SearchApiOptions>(builder.Configuration, SearchApiOptions.SectionKey);
     var authenticationOptionsSection = builder.Services.AddValidatedOptions<AuthenticationOptions>(builder.Configuration, AuthenticationOptions.SectionKey);
