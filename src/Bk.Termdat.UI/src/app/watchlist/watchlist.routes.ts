@@ -18,7 +18,7 @@ export const watchlistRoutes = [
     {
         path: 'updateMandatoryHeaderFields',
         component: WatchlistUpdateMultipleHeaderComponent,
-        data: {title: 'watchlist.editHeaderData', roles: [Role.Admin, Role.Writer]},
+        data: {title: 'entry.multiEditHeaderDataMandatoryFields', roles: [Role.Admin, Role.Writer]},
         canActivate: [RoleGuard],
     },
     {
@@ -52,7 +52,7 @@ export const watchlistRoutes = [
     {
         path: 'multipleSearchAndReplace',
         component: WatchlistMultipleSearchAndReplaceComponent,
-        data: {title: 'watchlist.multipleSearchAndReplace', roles: [Role.Admin, Role.Writer]},
+        data: {title: 'entry.multipleSearchAndReplace', roles: [Role.Admin, Role.Writer]},
         canActivate: [RoleGuard],
     },
 ];
