@@ -23,6 +23,8 @@ namespace Bk.Termdat.Infrastructure.Search.Tests.Repositories;
 [TestFixture]
 internal class SearchRepositoryTests
 {
+    private const string RankingPhrase = "Aufsicht";
+
     private SearchRepository searchRepository;
     private SearchGateway gateway;
     private SearchFilterParameter searchFilterParameter;
@@ -1695,6 +1697,57 @@ internal class SearchRepositoryTests
         Assert.That(ids[2], Is.EqualTo(1));
     }
 
+    [TestCase(new[] { 2, 10, 7, 9 })]
+    [TestCase(new[] { 9, 2, 10, 7 })]
+    public async Task Search_WithEqualScores_SortsByLanguageCountDescending(int[] languageCounts)
+    {
+        var data = languageCounts.Select(count => CreateRankingEntry(count, languageCount: count));
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 10, 9, 7, 2 }));
+    }
+
+    [TestCase(new[] { 20190905, 20260128, 20250721, 20091029 })]
+    [TestCase(new[] { 20091029, 20250721, 20260128, 20190905 })]
+    public async Task Search_WithEqualScoresAndLanguageCounts_SortsByModifiedDescending(int[] modifiedDates)
+    {
+        var data = modifiedDates.Select(date => CreateRankingEntry(date, modified: new DateTime(date / 10000, date / 100 % 100, date % 100, 0, 0, 0, DateTimeKind.Utc)));
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 20260128, 20250721, 20190905, 20091029 }));
+    }
+
+    [Test]
+    public async Task Search_WithEqualScores_PrefersLanguageCountOverModified()
+    {
+        List<IndexEntry> data =
+        [
+            CreateRankingEntry(1, languageCount: 2, modified: new DateTime(2019, 9, 5, 0, 0, 0, DateTimeKind.Utc)),
+            CreateRankingEntry(2, languageCount: 5, modified: new DateTime(2009, 10, 29, 0, 0, 0, DateTimeKind.Utc)),
+        ];
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 2, 1 }));
+    }
+
+    [TestCase("Aufsicht ")]
+    [TestCase(" Aufsicht")]
+    public async Task Search_WithSurroundingWhitespaceInEntry_RanksEntryAsExactMatch(string name)
+    {
+        List<IndexEntry> data =
+        [
+            CreateRankingEntry(1, languageCount: 2),
+            CreateRankingEntry(2, name, languageCount: 5),
+        ];
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 2, 1 }));
+    }
+
     [TestCaseSource(nameof(subjectAndDomainFilterTestCases))]
     public async Task Search_CanFilterSubjectsAndDomains(IEnumerable<string> subjectDomainIds, int expectedHits)
     {
@@ -2133,6 +2186,32 @@ internal class SearchRepositoryTests
         Assert.That(result.EntryIds.Count, Is.EqualTo(1));
 
         Assert.That(result.EntryIds.First(), Is.EqualTo(4));
+    }
+
+    private async Task<IEnumerable<int>> ImportAndSearchRankingEntries(IEnumerable<IndexEntry> data)
+    {
+        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
+        GenerateFilterParameterAndFields(RankingPhrase);
+
+        return searchRepository.Search(searchFilterParameter, searchFields).EntryIds;
+    }
+
+    private static IndexEntry CreateRankingEntry(int entryId, string name = RankingPhrase, int languageCount = 1, DateTime modified = default)
+    {
+        return new IndexEntry
+        {
+            EntryId = entryId,
+            SequenceId = 1,
+            LanguageId = 2,
+            OfficeId = 1,
+            CollectionId = 68,
+            CollectionIsActive = true,
+            Status = Business.Domain.Models.Status.Validated,
+            Reliability = Business.Domain.Models.Reliability.Approved,
+            Name = name,
+            LanguageCount = languageCount,
+            Modified = modified,
+        };
     }
 
     private void GenerateFilterParameterAndFields(string phrase)

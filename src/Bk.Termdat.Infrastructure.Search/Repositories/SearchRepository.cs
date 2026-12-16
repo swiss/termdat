@@ -380,10 +380,9 @@ public class SearchRepository : ISearchRepository
         return value;
     }
 
-    private static BytesRef ToIntBytesRef(string dateTimeString)
+    private static string ToKeyword(string value)
     {
-        var value = ToInt64DateTime(dateTimeString);
-        return new BytesRef(BitConverter.GetBytes(value));
+        return value.Trim().ToUpperInvariant();
     }
 
 #pragma warning disable S3776 // Cognitive Complexity of methods should not be too high
@@ -407,9 +406,9 @@ public class SearchRepository : ISearchRepository
             new StringField(SearchGateway.DeletedField, entry.Deleted.ToString(), Field.Store.NO),
             new Int64Field(SearchGateway.ModifiedField, ToInt64DateTime(ToIndexDateTime(entry.Modified)), Field.Store.NO),
 
-            // Sort fields
-            new SortedDocValuesField(SearchGateway.LanguageCountSortField, new BytesRef(entry.LanguageCount)),
-            new SortedDocValuesField(SearchGateway.ModifiedSortField, ToIntBytesRef(ToSortDateTime(entry.Modified))),
+            // Sort fields are compared byte by byte, so their values need a fixed width
+            new SortedDocValuesField(SearchGateway.LanguageCountSortField, new BytesRef(entry.LanguageCount.ToString("D3", CultureInfo.InvariantCulture))),
+            new SortedDocValuesField(SearchGateway.ModifiedSortField, new BytesRef(ToSortDateTime(entry.Modified))),
         };
 
         if (!string.IsNullOrWhiteSpace(entry.CreatedBy))
@@ -426,63 +425,63 @@ public class SearchRepository : ISearchRepository
         {
             fields.Add(new TextField(SearchGateway.TerminusField, entry.Terminus, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.TerminusEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Terminus, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.TerminusKeywordField, entry.Terminus.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.TerminusKeywordField, ToKeyword(entry.Terminus), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Name))
         {
             fields.Add(new TextField(SearchGateway.NameField, entry.Name, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.NameEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Name, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.NameKeywordField, entry.Name.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.NameKeywordField, ToKeyword(entry.Name), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Abbreviation))
         {
             fields.Add(new TextField(SearchGateway.AbbreviationField, entry.Abbreviation, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.AbbreviationEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Abbreviation, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.AbbreviationKeywordField, entry.Abbreviation.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.AbbreviationKeywordField, ToKeyword(entry.Abbreviation), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Phraseology))
         {
             fields.Add(new TextField(SearchGateway.PhraseologyField, entry.Phraseology, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.PhraseologyEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Phraseology, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.PhraseologyKeywordField, entry.Phraseology.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.PhraseologyKeywordField, ToKeyword(entry.Phraseology), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Definition))
         {
             fields.Add(new TextField(SearchGateway.DefinitionField, entry.Definition, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.DefinitionEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Definition, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.DefinitionKeywordField, entry.Definition.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.DefinitionKeywordField, ToKeyword(entry.Definition), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Note))
         {
             fields.Add(new TextField(SearchGateway.NoteField, entry.Note, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.NoteEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Note, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.NoteKeywordField, entry.Note.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.NoteKeywordField, ToKeyword(entry.Note), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Context))
         {
             fields.Add(new TextField(SearchGateway.ContextField, entry.Context, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.ContextEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Context, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.ContextKeywordField, entry.Context.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.ContextKeywordField, ToKeyword(entry.Context), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Country))
         {
             fields.Add(new TextField(SearchGateway.CountryField, entry.Country, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.CountryEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Country, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.CountryKeywordField, entry.Country.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.CountryKeywordField, ToKeyword(entry.Country), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Metadata))
         {
             fields.Add(new TextField(SearchGateway.MetadataField, entry.Metadata, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.MetadataEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Metadata, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.MetadataKeywordField, entry.Metadata.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.MetadataKeywordField, ToKeyword(entry.Metadata), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Comment))
