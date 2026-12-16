@@ -72,6 +72,20 @@ describe('SearchService', () => {
         expect(data).toBeTruthy();
     });
 
+    it('should get the search result of one entry by its id without phrase and languages', () => {
+        let data;
+
+        service.getSearchResultByEntryId(537685).subscribe(result => (data = result));
+
+        const req = httpMock.expectOne('/api/search/search?pageindex=1&pagesize=1&entryIds=537685');
+        expect(req.request.method).toBe('GET');
+
+        req.flush({});
+        httpMock.verify();
+
+        expect(data).toBeTruthy();
+    });
+
     it.each([
         {
             param: 'entryIds',
