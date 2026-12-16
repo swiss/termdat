@@ -66,11 +66,8 @@ describe('UnsavedChangesService', () => {
         expect(service).toBeTruthy();
     });
 
-    it('should bind unload events on create', () => {
-        expect(rendererMock.listen).toHaveBeenCalledTimes(2);
-        expect(rendererMock.listen).toHaveBeenCalledWith('window', 'beforeunload', expect.any(Function));
-        expect(rendererMock.listen).toHaveBeenCalledWith('window', 'unload', expect.any(Function));
-        expect(register.length).toEqual(2);
+    it('should only bind beforeunload, as browsers block unload listeners', () => {
+        expect(rendererMock.listen).toHaveBeenCalledExactlyOnceWith('window', 'beforeunload', expect.any(Function));
     });
 
     it('should run canUnload on watched components when beforeunload() is triggered', () => {
@@ -91,29 +88,9 @@ describe('UnsavedChangesService', () => {
         expect(fakeComponent.canUnload).toHaveBeenCalledTimes(1);
     });
 
-    it('should run canUnload on watched components when unload() is triggered', () => {
-        const unloadHandler = register[1];
-        expect(unloadHandler[0]).toEqual('window:unload');
-
-        const fakeComponent = {
-            canUnload: vi.fn(),
-            canDeactivate: vi.fn(),
-        };
-
-        service.watch('fake', fakeComponent, formMock);
-
-        const event = {};
-
-        unloadHandler[1](event);
-
-        expect(fakeComponent.canUnload).toHaveBeenCalledTimes(1);
-    });
-
     it('should add returnValue to event to trigger browser dialog when canUnload returns false on any component', () => {
         const beforeunloadHandler = register[0];
-        const unloadHandler = register[1];
         expect(beforeunloadHandler[0]).toEqual('window:beforeunload');
-        expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent1 = {
             canUnload: vi.fn(),
@@ -129,26 +106,17 @@ describe('UnsavedChangesService', () => {
         service.watch('fake2', fakeComponent2, formMock);
         translateServiceMock.instant.mockReturnValue('i18n.validation.unsavedChanges');
 
-        const event1 = {};
-        const return1 = beforeunloadHandler[1](event1);
-        expect(return1).toEqual('i18n.validation.unsavedChanges');
+        const event = {};
+        const returnValue = beforeunloadHandler[1](event);
+        expect(returnValue).toEqual('i18n.validation.unsavedChanges');
 
         // @ts-ignore
-        expect(event1.returnValue).toEqual('i18n.validation.unsavedChanges');
-
-        const event2 = {};
-        const return2 = unloadHandler[1](event2);
-        expect(return2).toEqual('i18n.validation.unsavedChanges');
-
-        // @ts-ignore
-        expect(event2.returnValue).toEqual('i18n.validation.unsavedChanges');
+        expect(event.returnValue).toEqual('i18n.validation.unsavedChanges');
     });
 
     it('should not add returnValue to event when canUnload returns true on all components', () => {
         const beforeunloadHandler = register[0];
-        const unloadHandler = register[1];
         expect(beforeunloadHandler[0]).toEqual('window:beforeunload');
-        expect(unloadHandler[0]).toEqual('window:unload');
 
         const fakeComponent1 = {
             canUnload: vi.fn(),
@@ -164,24 +132,14 @@ describe('UnsavedChangesService', () => {
         service.watch('fake2', fakeComponent2, formMock);
 
         const event = {};
-        const return1 = beforeunloadHandler[1](event);
-        expect(return1).toBeNull();
+        const returnValue = beforeunloadHandler[1](event);
+        expect(returnValue).toBeNull();
 
         expect(fakeComponent1.canUnload).toHaveBeenCalledTimes(1);
         expect(fakeComponent2.canUnload).toHaveBeenCalledTimes(1);
 
         // @ts-ignore
         expect(event.returnValue).toBeUndefined();
-
-        const event2 = {};
-        const return2 = unloadHandler[1](event2);
-        expect(return2).toBeNull();
-
-        expect(fakeComponent1.canUnload).toHaveBeenCalledTimes(2);
-        expect(fakeComponent2.canUnload).toHaveBeenCalledTimes(2);
-
-        // @ts-ignore
-        expect(event2.returnValue).toBeUndefined();
     });
 
     it('should not call canUnload on unwatched components', () => {

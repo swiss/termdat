@@ -22,8 +22,7 @@ export class UnsavedChangesService {
         private readonly rendererFactory2: RendererFactory2
     ) {
         const renderer = this.rendererFactory2.createRenderer(null, null);
-        renderer.listen('window', 'beforeunload', event => this.onUnload(event));
-        renderer.listen('window', 'unload', event => this.onUnload(event));
+        renderer.listen('window', 'beforeunload', event => this.onBeforeUnload(event));
 
         this.unsavedChanges$ = this.changeSubject.asObservable().pipe(
             debounceTime(50),
@@ -73,7 +72,7 @@ export class UnsavedChangesService {
         return Object.values(this.watchedComponents).some(c => !c.component.canUnload());
     }
 
-    private onUnload(event: BeforeUnloadEvent) {
+    private onBeforeUnload(event: BeforeUnloadEvent) {
         if (this.hasUnconfirmedChanges()) {
             const confirmationMessage = this.translateService.instant('i18n.validation.unsavedChanges');
             event.returnValue = confirmationMessage;
