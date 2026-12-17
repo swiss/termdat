@@ -551,7 +551,7 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     private updateFromSearchResult(entryId: number) {
-        return this.searchService.getSearchResult(`EntryId:${entryId}`, {pageIndex: 1, pageSize: 1}).pipe(
+        return this.searchService.getSearchResultByEntryId(entryId).pipe(
             switchMap(result => {
                 if (result.searchEntries.length !== 1) {
                     return this.searchObservable();

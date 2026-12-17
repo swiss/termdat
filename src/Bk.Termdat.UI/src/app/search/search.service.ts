@@ -27,6 +27,13 @@ export class SearchService {
         return this.httpClient.get<SearchPage>('/api/search/search', {params});
     }
 
+    // Filters by entry ID instead of searching the phrase "EntryId:<id>": the API returns no hits for a phrase without source languages.
+    getSearchResultByEntryId(entryId: number): Observable<SearchPage> {
+        const params = new HttpParams().set('pageindex', 1).set('pagesize', 1).set('entryIds', entryId);
+
+        return this.httpClient.get<SearchPage>('/api/search/search', {params});
+    }
+
     getRecommendation(phrase: string, sourceLanguageIds?: number[] | null): Observable<string[]> {
         let params = new HttpParams().set('phrase', phrase);
         if (sourceLanguageIds?.length) {

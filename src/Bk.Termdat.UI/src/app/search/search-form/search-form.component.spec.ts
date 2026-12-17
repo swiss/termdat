@@ -73,6 +73,7 @@ describe('SearchFormComponent', () => {
     const languageFilterSubject = new Subject();
     const searchServiceMock = {
         getSearchResult: vi.fn(),
+        getSearchResultByEntryId: vi.fn(),
         getRecommendation: vi.fn(),
         changeSourceLanguages: vi.fn(),
         changeTargetLanguages: vi.fn(),
@@ -861,7 +862,7 @@ describe('SearchFormComponent', () => {
         component.form.get('phrase')?.patchValue('test');
 
         const entryId = searchResult.searchEntries[0].id;
-        searchServiceMock.getSearchResult.mockReturnValue(
+        searchServiceMock.getSearchResultByEntryId.mockReturnValue(
             of({
                 searchEntries: [
                     {
@@ -874,8 +875,8 @@ describe('SearchFormComponent', () => {
         );
         entryDeletedSubject.next(entryId);
 
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(1);
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(`EntryId:${entryId}`, {pageIndex: 1, pageSize: 1});
+        expect(searchServiceMock.getSearchResultByEntryId).toHaveBeenCalledExactlyOnceWith(entryId);
+        expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(0);
         expect(component.results()![0].deleted).toEqual(true);
     });
 
@@ -887,16 +888,15 @@ describe('SearchFormComponent', () => {
         component.form.get('phrase')?.patchValue(searchPhrase);
 
         const entryId = searchResult.searchEntries[0].id;
-        searchServiceMock.getSearchResult.mockReturnValue(
+        searchServiceMock.getSearchResultByEntryId.mockReturnValue(
             of({
                 searchEntries: [],
             })
         );
         entryDeletedSubject.next(entryId);
 
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(2);
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(`EntryId:${entryId}`, {pageIndex: 1, pageSize: 1});
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(searchPhrase, {pageIndex: 1, pageSize: 25}, null, null, expect.anything());
+        expect(searchServiceMock.getSearchResultByEntryId).toHaveBeenCalledExactlyOnceWith(entryId);
+        expect(searchServiceMock.getSearchResult).toHaveBeenCalledExactlyOnceWith(searchPhrase, {pageIndex: 1, pageSize: 25}, null, null, expect.anything());
     });
 
     it('should update entry from search when updated', () => {
@@ -905,7 +905,7 @@ describe('SearchFormComponent', () => {
         component.form.get('phrase')?.patchValue('test');
 
         const entryId = searchResult.searchEntries[0].id;
-        searchServiceMock.getSearchResult.mockReturnValue(
+        searchServiceMock.getSearchResultByEntryId.mockReturnValue(
             of({
                 searchEntries: [
                     {
@@ -917,9 +917,26 @@ describe('SearchFormComponent', () => {
         );
         entryUpdatedSubject.next(entryId);
 
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(1);
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledWith(`EntryId:${entryId}`, {pageIndex: 1, pageSize: 1});
+        expect(searchServiceMock.getSearchResultByEntryId).toHaveBeenCalledExactlyOnceWith(entryId);
+        expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(0);
         expect(component.results()![0].status).toEqual(Status.InProgress);
+    });
+
+    it('should stay on an updated entry that is not the first search result', () => {
+        const secondEntry = {...searchResult.searchEntries[0], id: 2};
+        component.results.set([searchResult.searchEntries[0], secondEntry]);
+        component.currentEntry.set(secondEntry);
+        component.form.get('phrase')?.patchValue('test');
+        routerMock.navigate.mockClear();
+
+        searchServiceMock.getSearchResultByEntryId.mockReturnValue(of({searchEntries: [{...secondEntry, status: Status.InProgress}]}));
+        entryUpdatedSubject.next(secondEntry.id);
+
+        expect(searchServiceMock.getSearchResultByEntryId).toHaveBeenCalledExactlyOnceWith(secondEntry.id);
+        expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(0);
+        expect(routerMock.navigate).toHaveBeenCalledTimes(0);
+        expect(component.currentEntry()?.id).toBe(secondEntry.id);
+        expect(component.results()![1].status).toEqual(Status.InProgress);
     });
 
     it('should search with phrase when updated and when no results for entry specific returned', () => {
@@ -929,20 +946,15 @@ describe('SearchFormComponent', () => {
         component.form.get('phrase')?.patchValue(searchPhrase);
 
         const entryId = searchResult.searchEntries[0].id;
-        searchServiceMock.getSearchResult.mockReturnValue(
+        searchServiceMock.getSearchResultByEntryId.mockReturnValue(
             of({
                 searchEntries: [],
             })
         );
         entryUpdatedSubject.next(entryId);
 
-        expect(searchServiceMock.getSearchResult).toHaveBeenCalledTimes(2);
-
-        const calls = searchServiceMock.getSearchResult.mock.calls;
-        expect(calls[0][0]).toBe(`EntryId:${entryId}`);
-        expect(calls[0][1]).toEqual({pageIndex: 1, pageSize: 1});
-        expect(calls[1][0]).toBe(searchPhrase);
-        expect(calls[1][1]).toEqual({pageIndex: 1, pageSize: 25});
+        expect(searchServiceMock.getSearchResultByEntryId).toHaveBeenCalledExactlyOnceWith(entryId);
+        expect(searchServiceMock.getSearchResult).toHaveBeenCalledExactlyOnceWith(searchPhrase, {pageIndex: 1, pageSize: 25}, null, null, expect.anything());
     });
 
     it('should change source languages on search service when values change', () => {
