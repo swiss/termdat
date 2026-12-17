@@ -14,13 +14,9 @@ public class SearchOptions
     [Required]
     public int AchOfficeId { get; set; }
     [Required]
-    public float QueryBoostPriorityMultiplier { get; set; }
-    [Required]
     public float QueryBoostHighestPriority { get; set; }
     [Required]
     public float QueryBoostVeryHighPriority { get; set; }
-    [Required]
-    public float QueryBoostHighPriority { get; set; }
     [Required]
     public float QueryBoostMidPriority { get; set; }
     [Required]

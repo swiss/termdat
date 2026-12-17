@@ -90,6 +90,7 @@ public class SearchGateway : ISearchGateway
     public const string CountryKeywordField = nameof(IndexEntry.Country) + KeywordFieldSuffix;
     public const string LanguageCountSortField = "LanguageCountSort";
     public const string ModifiedSortField = nameof(IndexEntry.Modified) + "Sort";
+    public const string ReliabilitySortField = nameof(IndexEntry.Reliability) + "Sort";
 
     protected Directory Directory { get; set; } = null!;
     protected Dictionary<string, Analyzer> FieldSpecificAnalyzer { get; set; }
