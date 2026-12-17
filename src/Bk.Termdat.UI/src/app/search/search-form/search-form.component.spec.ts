@@ -1277,6 +1277,28 @@ describe('SearchFormComponent', () => {
         expect(component.targetLanguageControl.value).toEqual([1, 2, 3, 4]);
     });
 
+    it('should keep the preselected languages when the URL and the storage have none after they arrive', () => {
+        localStorageMock.getItem.mockReturnValue(null);
+        languageSubject.next(languages);
+        vi.advanceTimersByTime(25);
+
+        queryParamMap.emit(convertToParamMap({}));
+
+        expect(component.sourceLanguageControl.value).toEqual([1, 2]);
+        expect(component.targetLanguageControl.value).toEqual([1, 2]);
+    });
+
+    it('should preselect the languages when they arrive after the URL and the storage had none', () => {
+        localStorageMock.getItem.mockReturnValue(null);
+        queryParamMap.emit(convertToParamMap({}));
+
+        languageSubject.next(languages);
+        vi.advanceTimersByTime(25);
+
+        expect(component.sourceLanguageControl.value).toEqual([1, 2]);
+        expect(component.targetLanguageControl.value).toEqual([1, 2]);
+    });
+
     it('should keep selected language on language changes ids to source and target language', () => {
         component.sourceLanguageControl.setValue([5]);
         component.targetLanguageControl.setValue([4]);
