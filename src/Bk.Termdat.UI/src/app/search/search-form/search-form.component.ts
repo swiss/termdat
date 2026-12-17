@@ -204,18 +204,8 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
                 distinctUntilChanged((a, b) => a.phrase === b.phrase && a.sourceLanguage === b.sourceLanguage && a.targetLanguage === b.targetLanguage),
                 tap(params => {
                     this.form.controls.phrase.setValue(params.phrase, {emitEvent: false});
-                    this.form.controls.sourceLanguage.setValue(
-                        this.isNullOrEmpty(params.sourceLanguage) ? null : params.sourceLanguage.split(',').map(Number),
-                        {
-                            emitEvent: false,
-                        }
-                    );
-                    this.form.controls.targetLanguage.setValue(
-                        this.isNullOrEmpty(params.targetLanguage) ? null : params.targetLanguage.split(',').map(Number),
-                        {
-                            emitEvent: false,
-                        }
-                    );
+                    this.form.controls.sourceLanguage.setValue(this.toLanguageIds(params.sourceLanguage), {emitEvent: false});
+                    this.form.controls.targetLanguage.setValue(this.toLanguageIds(params.targetLanguage), {emitEvent: false});
 
                     this.changeDetectorRef.detectChanges();
                 }),
@@ -434,6 +424,16 @@ export class SearchFormComponent implements OnInit, OnDestroy, AfterViewInit {
         }
 
         return queryParams;
+    }
+
+    // Without languages in the URL or the storage, falls back to the preselection: the languages may have arrived before this,
+    // e.g. when the login completes late, and nothing would preselect them again. Before they arrive, null lets the preselection fill them.
+    private toLanguageIds(languageIds: string): number[] | null {
+        if (!this.isNullOrEmpty(languageIds)) {
+            return languageIds.split(',').map(Number);
+        }
+
+        return this.preselectedLanguageIds.length ? this.preselectedLanguageIds : null;
     }
 
     private searchObservable(): Observable<SearchPage> {
