@@ -102,12 +102,13 @@ internal class ExceptionMiddlewareTests
         actionResultExecutor.ExecuteAsync(Arg.Any<ActionContext>(), Arg.Any<ObjectResult>())
             .ReturnsForAnyArgs(Task.CompletedTask);
 
+        await using var serviceProvider = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(actionResultExecutor)
+            .BuildServiceProvider();
         var context = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection()
-                .AddLogging()
-                .AddSingleton(actionResultExecutor)
-                .BuildServiceProvider()
+            RequestServices = serviceProvider
         };
 
         next = _ => Task.FromException(exception);
@@ -126,6 +127,7 @@ internal class ExceptionMiddlewareTests
     [
         new TestCaseData(new SearchException("SHOULD BE CATCHED")).SetArgDisplayNames(nameof(SearchException)),
         new TestCaseData(new BusinessValidationException(string.Empty, "SHOULD BE CATCHED")).SetArgDisplayNames(nameof(BusinessValidationException)),
+        new TestCaseData(new CanNotBeChangedException("SHOULD BE CATCHED")).SetArgDisplayNames(nameof(CanNotBeChangedException)),
     ];
 
     [TestCaseSource(nameof(badRequestExceptions))]
@@ -142,12 +144,13 @@ internal class ExceptionMiddlewareTests
             }
         });
 
+        using var serviceProvider = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(_ => apiBehaviorOptions)
+            .BuildServiceProvider();
         var context = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection()
-                .AddLogging()
-                .AddSingleton(_ => apiBehaviorOptions)
-                .BuildServiceProvider()
+            RequestServices = serviceProvider
         };
 
         next = _ => Task.FromException(exception);
@@ -176,12 +179,13 @@ internal class ExceptionMiddlewareTests
             }
         });
 
+        using var serviceProvider = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(_ => apiBehaviorOptions)
+            .BuildServiceProvider();
         var context = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection()
-                .AddLogging()
-                .AddSingleton(_ => apiBehaviorOptions)
-                .BuildServiceProvider(),
+            RequestServices = serviceProvider,
         };
         context.Response.Body = new MemoryStream();
         context.Request.Path = "/";

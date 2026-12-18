@@ -69,10 +69,6 @@ describe('MultiEditAdminInfosComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should call update service for remove', async () => {
         await fixture.whenStable();
 

@@ -34,10 +34,6 @@ describe('LanguageDetailComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should set DisplayMode.Complete', () => {
         component.displayMode = DisplayMode.Complete;
         expect(component.displayComplete).toBeTruthy();

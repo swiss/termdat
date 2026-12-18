@@ -79,10 +79,6 @@ describe('NewsCreateComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should create news successfully', () => {
         const news = {
             isEnabled: true,

@@ -15,27 +15,41 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 [TestFixture]
 internal class SearchMappingProfileTests
 {
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
     private ResourceModels.SearchQuery searchQuery;
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
 
-    [SetUp]
-    public void SetUp()
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
     {
         var services = new ServiceCollection();
-        services.AddScoped(_ => authorizationServiceMock);
-        services.AddScoped(_ => identityServiceMock);
+        services.AddScoped(_ => authorizationService);
+        services.AddScoped(_ => identityService);
         services.AddTransient<PopulateModifiedAndCreatedAction>();
-        var provider = services.BuildServiceProvider();
+        serviceProvider = services.BuildServiceProvider();
 
         using var loggerFactory = LoggerFactory.Create(_ => { });
         var config = new MapperConfiguration(c =>
         {
-            c.ConstructServicesUsing(provider.GetRequiredService);
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
             c.AddProfile(new SearchMappingProfile());
         }, loggerFactory);
         mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
+
+    [SetUp]
+    public void SetUp()
+    {
+        authorizationService.ClearSubstitute();
+        identityService.ClearSubstitute();
 
         searchQuery = new ResourceModels.SearchQuery()
         {
@@ -106,7 +120,7 @@ internal class SearchMappingProfileTests
     [TearDown]
     public void TearDown()
     {
-        authorizationServiceMock.ClearSubstitute();
+        authorizationService.ClearSubstitute();
     }
 
     [Test]
@@ -117,16 +131,16 @@ internal class SearchMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapSearchFilterParameter()
+    public void Map_WithSearchQuery_MapsSearchFilterParameter()
     {
         var result = mapper.Map<ResourceModels.SearchFilterParameter>(searchQuery);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             AssertSearchFilterParameterMapping(result);
             Assert.That(result.CreatedBy, Is.EqualTo(searchQuery.CreatedBy.ToLowerInvariant()));
             Assert.That(result.ModifiedBy, Is.EqualTo(searchQuery.ModifiedBy.ToLowerInvariant()));
-        });
+        }
     }
 
     [TestCaseSource(nameof(_searchFieldsTestCases))]
@@ -183,20 +197,20 @@ internal class SearchMappingProfileTests
     public void Map_ForRoleWriter_UpdatesCreatedByAndModifiedByFields()
     {
         const string email = "writer@test.ch";
-        authorizationServiceMock.IsWriter().Returns(true);
-        identityServiceMock.GetCurrentEmail().Returns(email);
+        authorizationService.IsWriter().Returns(true);
+        identityService.GetCurrentEmail().Returns(email);
 
         searchQuery.CreatedByUser = true;
         searchQuery.ModifiedByUser = true;
 
         var result = mapper.Map<ResourceModels.SearchFilterParameter>(searchQuery);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             AssertSearchFilterParameterMapping(result);
             Assert.That(result.CreatedBy, Is.EqualTo(email));
             Assert.That(result.ModifiedBy, Is.EqualTo(email));
-        });
+        }
     }
 
     [Test]

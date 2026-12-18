@@ -28,12 +28,15 @@ export class TermdatPaginatorIntl extends MatPaginatorIntl implements OnDestroy 
     }
 
     getTranslationChanges(): void {
-        this.translateService.stream(['pagination.entriesPerPage', 'pagination.of', 'pagination.total']).subscribe(translation => {
-            this.itemsPerPageLabel = `${translation['pagination.entriesPerPage']}`;
-            this.ofLabel = translation['pagination.of'];
-            this.totalLabel = translation['pagination.total'];
-            this.changes.next();
-        }, takeUntil(this.unsubscribe));
+        this.translateService
+            .stream(['pagination.entriesPerPage', 'pagination.of', 'pagination.total'])
+            .pipe(takeUntil(this.unsubscribe))
+            .subscribe(translation => {
+                this.itemsPerPageLabel = `${translation['pagination.entriesPerPage']}`;
+                this.ofLabel = translation['pagination.of'];
+                this.totalLabel = translation['pagination.total'];
+                this.changes.next();
+            });
     }
 
     getRangeLabel = (pageIndex: number, pageSize: number, length: number): string => {

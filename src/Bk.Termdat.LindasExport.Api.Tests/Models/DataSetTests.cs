@@ -8,7 +8,7 @@ namespace Bk.Termdat.LindasExport.Api.Tests.Models;
 internal class DataSetTests
 {
     [Test]
-    public void GetTriples_ShouldSucceed()
+    public void GetTriples_WithGraph_ReturnsExpectedDataSetTriples()
     {
         using var graph = new Graph();
         var triples = DataSet.GetTriples(graph).ToList();
@@ -32,7 +32,7 @@ internal class DataSetTests
         var accessUrlTriple = graph.GetTriplesWithPredicate(UriFactory.Create(Uris.Access)).ToList();
         var voidTriple = graph.GetTriplesWithSubject(UriFactory.Create(Uris.Void)).ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(dataSetTriples, Has.Count.EqualTo(25));
             Assert.That(triples, Has.Count.EqualTo(dataSetTriples.Count + voidTriple.Count));
@@ -99,6 +99,6 @@ internal class DataSetTests
 
             Assert.That(voidTriple, Has.Count.EqualTo(1));
             Assert.That(voidTriple.First().Object.ToString(), Is.EqualTo(Uris.DataSetUri));
-        });
+        }
     }
 }

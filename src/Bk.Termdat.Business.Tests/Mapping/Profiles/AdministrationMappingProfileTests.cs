@@ -24,11 +24,43 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 [TestFixture]
 internal class AdministrationMappingProfileTests
 {
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
     private readonly ICultureService cultureService = Substitute.For<ICultureService>();
     private readonly IOptions<PrivateOptions> privateOptions = Substitute.For<IOptions<PrivateOptions>>();
     private readonly IOptions<AuthorizationOptions> authOptions = Substitute.For<IOptions<AuthorizationOptions>>();
     private AuthorizationOptions options;
+
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        var services = new ServiceCollection();
+        services.AddSingleton(cultureService);
+        services.AddSingleton(authOptions);
+        services.AddTransient(typeof(TranslationResolver<,>));
+        services.AddTransient(typeof(LanguageTranslationResolver<,>));
+        services.AddTransient<RoleValueResolver>();
+        services.AddTransient<HasFullAccessResolver>();
+        services.AddTransient<IsWriterResolver>();
+        services.AddTransient<IsSuperReaderResolver>();
+        serviceProvider = services.BuildServiceProvider();
+
+        var config = new MapperConfiguration(c =>
+        {
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
+            c.AddProfile(new AdministrationMappingProfile());
+            c.AddProfile(new SharedMappingProfile());
+        }, loggerFactory);
+
+        mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
 
     [SetUp]
     public void SetUp()
@@ -49,27 +81,6 @@ internal class AdministrationMappingProfileTests
             var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
-
-        using var loggerFactory = LoggerFactory.Create(_ => { });
-        var services = new ServiceCollection();
-        services.AddSingleton(cultureService);
-        services.AddSingleton(authOptions);
-        services.AddTransient(typeof(TranslationResolver<,>));
-        services.AddTransient(typeof(LanguageTranslationResolver<,>));
-        services.AddTransient<RoleValueResolver>();
-        services.AddTransient<HasFullAccessResolver>();
-        services.AddTransient<IsWriterResolver>();
-        services.AddTransient<IsSuperReaderResolver>();
-        var provider = services.BuildServiceProvider();
-
-        var config = new MapperConfiguration(c =>
-        {
-            c.ConstructServicesUsing(provider.GetRequiredService);
-            c.AddProfile(new AdministrationMappingProfile());
-            c.AddProfile(new SharedMappingProfile());
-        }, loggerFactory);
-
-        mapper = config.CreateMapper();
     }
 
     [TearDown]
@@ -1379,7 +1390,7 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.Email, Is.EqualTo(userAccount.Email));
@@ -1395,7 +1406,7 @@ internal class AdministrationMappingProfileTests
                 Is.EqualTo(userAccount.AuthorizedGlossaries.First().Code));
             Assert.That(mappedDetail.Collections.First().Code,
                 Is.EqualTo(userAccount.AuthorizedCollections.First().Code));
-        });
+        }
     }
 
     [TestCaseSource(nameof(roleMapTestCases))]
@@ -1406,12 +1417,12 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.HasRole, Is.EqualTo(hasRole));
             Assert.That(mappedDetail.Role, Is.EqualTo(expectedRoleText));
-        });
+        }
     }
 
     [TestCaseSource(nameof(hasFullAccessMapTestCases))]
@@ -1422,11 +1433,11 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.HasFullAccess, Is.EqualTo(expectedAccess));
-        });
+        }
     }
 
     [TestCaseSource(nameof(isWriterAccessMapTestCases))]
@@ -1437,11 +1448,11 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.IsWriter, Is.EqualTo(expectedAccess));
-        });
+        }
     }
 
     [Test]

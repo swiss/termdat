@@ -43,10 +43,6 @@ describe('GlossaryService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get glossary details', () => {
         let data: GlossaryDetail[];
         service.getGlossaryDetails().subscribe(result => (data = result));

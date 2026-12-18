@@ -19,12 +19,12 @@ internal class EntryCreateValidatorTests
     }
 
     [Test]
-    public void ShouldHaveErrorWhenMaximumLengthExceeded()
+    public void Validate_WhenMaximumLengthExceeded_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new EntryCreate
         {
-            Comment = faker.Random.String(4001),
+            Comment = faker.Random.String2(4001),
         };
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(entryCreate => entryCreate.Comment);

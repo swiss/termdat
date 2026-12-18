@@ -265,10 +265,6 @@ describe('EntryFormComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should load required data on init', () => {
         expect(collectionServiceMock.getActiveCollections).toHaveBeenCalledTimes(1);
         expect(collectionServiceMock.getModificationCollections).toHaveBeenCalledTimes(1);

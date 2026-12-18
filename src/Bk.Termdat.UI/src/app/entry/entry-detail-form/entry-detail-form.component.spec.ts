@@ -132,10 +132,6 @@ describe('EntryDetailFormComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should load entry from activated route param', () => {
         expect(component.currentEntry()).toBeTruthy();
         expect(component.currentEntry()).toEqual(entryDetail);

@@ -101,10 +101,6 @@ describe('ReferencedByListComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should update display references', async () => {
         expect(component.displayReferences()).toEqual([]);
 

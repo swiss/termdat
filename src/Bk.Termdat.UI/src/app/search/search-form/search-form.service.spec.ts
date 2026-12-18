@@ -1,5 +1,4 @@
-import {TestBed} from '@angular/core/testing';
-import {AbstractControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {AbstractControl, FormBuilder, FormGroup} from '@angular/forms';
 import {CommentStatus} from 'api/CommentStatus';
 import {SearchQuery} from '../../../api/SearchQuery';
 import {Status} from '../../../api/Status';
@@ -63,14 +62,7 @@ describe('SearchFormService', () => {
     };
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            imports: [ReactiveFormsModule],
-        });
-        service = TestBed.inject(SearchFormService);
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
+        service = new SearchFormService(new FormBuilder());
     });
 
     it('returns the correct values for admin on getSearchValues', () => {

@@ -19,28 +19,28 @@ internal class EntryLanguageDetailValidatorTests
     }
 
     [Test]
-    public void ShouldHaveErrorWhenMaximumLengthExceeded()
+    public void Validate_WhenMaximumLengthExceeded_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new EntryModificationLanguageDetail
         {
-            Terminus = faker.Random.String(4001),
-            TerminusSource = faker.Random.String(4001),
-            Name = faker.Random.String(4001),
-            NameSource = faker.Random.String(4001),
-            Abbreviation = faker.Random.String(4001),
-            AbbreviationSource = faker.Random.String(4001),
-            Phraseology = faker.Random.String(4001),
-            PhraseologySource = faker.Random.String(4001),
-            Definition = faker.Random.String(4001),
-            DefinitionSource = faker.Random.String(4001),
-            Note = faker.Random.String(4001),
-            NoteSource = faker.Random.String(4001),
-            Context = faker.Random.String(4001),
-            ContextSource = faker.Random.String(4001),
-            Country = faker.Random.String(4001),
-            Metadata = faker.Random.String(4001),
-            MetadataSource = faker.Random.String(4001),
+            Terminus = faker.Random.String2(4001),
+            TerminusSource = faker.Random.String2(4001),
+            Name = faker.Random.String2(4001),
+            NameSource = faker.Random.String2(4001),
+            Abbreviation = faker.Random.String2(4001),
+            AbbreviationSource = faker.Random.String2(4001),
+            Phraseology = faker.Random.String2(4001),
+            PhraseologySource = faker.Random.String2(4001),
+            Definition = faker.Random.String2(4001),
+            DefinitionSource = faker.Random.String2(4001),
+            Note = faker.Random.String2(4001),
+            NoteSource = faker.Random.String2(4001),
+            Context = faker.Random.String2(4001),
+            ContextSource = faker.Random.String2(4001),
+            Country = faker.Random.String2(4001),
+            Metadata = faker.Random.String2(4001),
+            MetadataSource = faker.Random.String2(4001),
         };
 
         var result = validator.TestValidate(model);

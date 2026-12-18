@@ -11,7 +11,6 @@ import {AdminInfoService} from '../admin-info.service';
 import {AdminInfoCreateComponent} from './admin-info-create.component';
 
 describe('AdminInfoCreateComponent', () => {
-    let component: AdminInfoCreateComponent;
     let fixture: ComponentFixture<AdminInfoCreateComponent>;
     const adminInfoServiceMock = {
         create: vi.fn(),
@@ -50,16 +49,11 @@ describe('AdminInfoCreateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(AdminInfoCreateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should create on save', () => {

@@ -1,4 +1,3 @@
-import {TestBed} from '@angular/core/testing';
 import {BehaviorSubject, firstValueFrom} from 'rxjs';
 import {AuthService} from '../auth/auth.service';
 import {Role} from '../auth/Role';
@@ -14,15 +13,7 @@ describe('PageSizeService', () => {
     };
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            providers: [{provide: AuthService, useValue: authServiceMock}],
-        });
-
-        service = TestBed.inject(PageSizeService);
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
+        service = new PageSizeService(authServiceMock as unknown as AuthService);
     });
 
     it('returns default pageSize for pageSize$', async () => {

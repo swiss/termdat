@@ -514,17 +514,35 @@ describe('WatchlistFormComponent', () => {
     });
 
     it('should set boolean flags correct for selected and deleted entry', () => {
+        let isAllDeleted: boolean | undefined;
+        let isAllNotDeleted: boolean | undefined;
+        component.areAllSelectedDeleted$.subscribe(deleted => {
+            isAllDeleted = deleted;
+        });
+        component.areAllSelectedNotDeleted$.subscribe(notDeleted => {
+            isAllNotDeleted = notDeleted;
+        });
+
         component.selection.select(watchlistExtendedEntries[0]);
 
-        component.areAllSelectedDeleted$.subscribe(deleted => expect(deleted).toBeTruthy());
-        component.areAllSelectedNotDeleted$.subscribe(notDeleted => expect(notDeleted).toBeFalsy());
+        expect(isAllDeleted).toBe(true);
+        expect(isAllNotDeleted).toBe(false);
     });
 
     it('should set boolean flags correct for selected and not deleted entry', () => {
+        let isAllDeleted: boolean | undefined;
+        let isAllNotDeleted: boolean | undefined;
+        component.areAllSelectedDeleted$.subscribe(deleted => {
+            isAllDeleted = deleted;
+        });
+        component.areAllSelectedNotDeleted$.subscribe(notDeleted => {
+            isAllNotDeleted = notDeleted;
+        });
+
         component.selection.select(watchlistExtendedEntries[2]);
 
-        component.areAllSelectedDeleted$.subscribe(deleted => expect(deleted).toBeFalsy());
-        component.areAllSelectedNotDeleted$.subscribe(notDeleted => expect(notDeleted).toBeTruthy());
+        expect(isAllDeleted).toBe(false);
+        expect(isAllNotDeleted).toBe(true);
     });
 
     describe('hard-delete-selected', () => {
@@ -924,21 +942,50 @@ describe('WatchlistFormComponent', () => {
         expect(watchlistServiceMock.updateSelectedItems).toHaveBeenCalledWith([watchlistExtendedEntries[0].entryId]);
     });
 
-    it('should set boolean true flag for selected and not deleted entry, which all have the same collection with concept system ', () => {
-        component.selection.select(watchlistExtendedEntries[0], watchlistExtendedEntries[4]);
+    it('should set boolean true flag for selected and not deleted entries with the same collection having a concept system', () => {
+        let suitable: boolean | undefined;
+        component.areAllSuitableForConceptSystemPositionChange$.subscribe(result => {
+            suitable = result;
+        });
 
-        component.areAllSuitableForConceptSystemPositionChange$.subscribe(result => expect(result).toBeTruthy());
-    });
-
-    it('should set boolean false flag for selected and not deleted entry, which dont have the same collection with concept system ', () => {
-        component.selection.select(watchlistExtendedEntries[0], watchlistExtendedEntries[1]);
-
-        component.areAllSuitableForConceptSystemPositionChange$.subscribe(result => expect(result).toBeTruthy());
-    });
-
-    it('should set boolean false flag for correct for selected and not deleted entry, which all have the same collection without concept system ', () => {
         component.selection.select(watchlistExtendedEntries[2], watchlistExtendedEntries[3]);
 
-        component.areAllSuitableForConceptSystemPositionChange$.subscribe(result => expect(result).toBeTruthy());
+        expect(suitable).toBe(true);
+    });
+
+    it('should set boolean false flag when selected entries belong to different collections', () => {
+        let suitable: boolean | undefined;
+        component.areAllSuitableForConceptSystemPositionChange$.subscribe(result => {
+            suitable = result;
+        });
+
+        component.selection.select(watchlistExtendedEntries[2], watchlistExtendedEntries[4]);
+
+        expect(suitable).toBe(false);
+    });
+
+    it('should set boolean false flag when a selected entry is deleted', () => {
+        let suitable: boolean | undefined;
+        component.areAllSuitableForConceptSystemPositionChange$.subscribe(result => {
+            suitable = result;
+        });
+
+        component.selection.select(watchlistExtendedEntries[0], watchlistExtendedEntries[4]);
+
+        expect(suitable).toBe(false);
+    });
+
+    it('should set boolean false flag when selected entries share a collection without concept system', () => {
+        let suitable: boolean | undefined;
+        component.areAllSuitableForConceptSystemPositionChange$.subscribe(result => {
+            suitable = result;
+        });
+
+        component.selection.select(
+            {...watchlistExtendedEntries[2], collection: {...watchlistExtendedEntries[2].collection, id: 99, code: 'COL99'}},
+            {...watchlistExtendedEntries[3], collection: {...watchlistExtendedEntries[3].collection, id: 99, code: 'COL99'}}
+        );
+
+        expect(suitable).toBe(false);
     });
 });

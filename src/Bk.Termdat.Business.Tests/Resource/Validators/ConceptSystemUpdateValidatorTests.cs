@@ -31,17 +31,17 @@ internal class ConceptSystemUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenTitleExceedsMaxLength()
+    public void Validate_WhenTitleExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new ConceptSystemUpdate
         {
-            Title = faker.Random.String(1001, 1002),
+            Title = faker.Random.String2(1001, 1002),
             Positions = new List<ConceptSystemPositionUpdate>
             {
                 new()
                 {
-                    Value = faker.Random.String(1001, 1002)
+                    Value = faker.Random.String2(1001, 1002)
                 }
             }
         };
@@ -52,18 +52,18 @@ internal class ConceptSystemUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new ConceptSystemUpdate
         {
             Id = faker.Random.Number(1, 1000),
-            Title = faker.Random.String(1, 200),
+            Title = faker.Random.String2(1, 200),
             CollectionId = faker.Random.Number(1, 100),
             Positions = Enumerable.Range(0, faker.Random.Number(1, 4)).Select(i => new ConceptSystemPositionUpdate
             {
                 Id = i,
-                Value = faker.Random.String(1, 200)
+                Value = faker.Random.String2(1, 200)
             }).ToList()
         };
 

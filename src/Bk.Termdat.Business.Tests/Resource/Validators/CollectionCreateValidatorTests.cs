@@ -54,7 +54,7 @@ internal class CollectionCreateValidatorTests
             DescriptionFr = null,
             DescriptionIt = null,
             DescriptionRm = null,
-            Code = faker.Random.String(11)
+            Code = faker.Random.String2(11)
         };
 
         var result = validator.TestValidate(model);
@@ -66,24 +66,24 @@ internal class CollectionCreateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new CollectionCreate
         {
-            Code = faker.Random.String(1, 5),
-            DescriptionDe = faker.Random.String(1001, 1002),
-            DescriptionFr = faker.Random.String(1001, 1002),
-            DescriptionEn = faker.Random.String(1001, 1002),
-            DescriptionIt = faker.Random.String(1001, 1002),
-            DescriptionRm = faker.Random.String(1001, 1002),
-            Documentation = faker.Random.String(1001, 1002),
-            Description = faker.Random.String(1001, 1002)
+            Code = faker.Random.String2(1, 5),
+            DescriptionDe = faker.Random.String2(1001, 1002),
+            DescriptionFr = faker.Random.String2(1001, 1002),
+            DescriptionEn = faker.Random.String2(1001, 1002),
+            DescriptionIt = faker.Random.String2(1001, 1002),
+            DescriptionRm = faker.Random.String2(1001, 1002),
+            Documentation = faker.Random.String2(1001, 1002),
+            Description = faker.Random.String2(1001, 1002)
         };
 
         var result = validator.TestValidate(model);
         result.ShouldNotHaveValidationErrorFor(m => m.Code);
-        result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);
+        result.ShouldHaveValidationErrorFor(m => m.DescriptionDe);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionFr);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionIt);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);
@@ -93,18 +93,18 @@ internal class CollectionCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new CollectionCreate
         {
-            Code = faker.Random.String(1, 10),
-            DescriptionDe = faker.Random.String(1, 200),
-            DescriptionFr = faker.Random.String(1, 200),
-            DescriptionEn = faker.Random.String(1, 200),
-            DescriptionIt = faker.Random.String(1, 200),
-            DescriptionRm = faker.Random.String(1, 200),
-            Description = faker.Random.String(1, 200)
+            Code = faker.Random.String2(1, 10),
+            DescriptionDe = faker.Random.String2(1, 200),
+            DescriptionFr = faker.Random.String2(1, 200),
+            DescriptionEn = faker.Random.String2(1, 200),
+            DescriptionIt = faker.Random.String2(1, 200),
+            DescriptionRm = faker.Random.String2(1, 200),
+            Description = faker.Random.String2(1, 200)
         };
 
         var result = validator.TestValidate(model);

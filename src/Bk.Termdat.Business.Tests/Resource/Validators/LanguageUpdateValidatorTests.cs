@@ -52,7 +52,7 @@ internal class LanguageUpdateValidatorTests
             DescriptionFr = null,
             DescriptionIt = null,
             DescriptionRm = null,
-            IsoCode = faker.Random.String(3)
+            IsoCode = faker.Random.String2(3)
         };
 
         var result = validator.TestValidate(model);
@@ -60,22 +60,22 @@ internal class LanguageUpdateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new LanguageUpdate
         {
-            IsoCode = faker.Random.String(1, 2),
-            DescriptionDe = faker.Random.String(1001, 1002),
-            DescriptionFr = faker.Random.String(1001, 1002),
-            DescriptionEn = faker.Random.String(1001, 1002),
-            DescriptionIt = faker.Random.String(1001, 1002),
-            DescriptionRm = faker.Random.String(1001, 1002),
+            IsoCode = faker.Random.String2(1, 2),
+            DescriptionDe = faker.Random.String2(1001, 1002),
+            DescriptionFr = faker.Random.String2(1001, 1002),
+            DescriptionEn = faker.Random.String2(1001, 1002),
+            DescriptionIt = faker.Random.String2(1001, 1002),
+            DescriptionRm = faker.Random.String2(1001, 1002),
         };
 
         var result = validator.TestValidate(model);
         result.ShouldNotHaveValidationErrorFor(m => m.IsoCode);
-        result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);
+        result.ShouldHaveValidationErrorFor(m => m.DescriptionDe);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionFr);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionIt);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);
@@ -83,18 +83,18 @@ internal class LanguageUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new LanguageUpdate
         {
             Id = faker.Random.Number(1, 10),
-            IsoCode = faker.Random.String(1, 2),
-            DescriptionDe = faker.Random.String(1, 200),
-            DescriptionFr = faker.Random.String(1, 200),
-            DescriptionEn = faker.Random.String(1, 200),
-            DescriptionIt = faker.Random.String(1, 200),
-            DescriptionRm = faker.Random.String(1, 200)
+            IsoCode = faker.Random.String2(1, 2),
+            DescriptionDe = faker.Random.String2(1, 200),
+            DescriptionFr = faker.Random.String2(1, 200),
+            DescriptionEn = faker.Random.String2(1, 200),
+            DescriptionIt = faker.Random.String2(1, 200),
+            DescriptionRm = faker.Random.String2(1, 200)
         };
 
         var result = validator.TestValidate(model);

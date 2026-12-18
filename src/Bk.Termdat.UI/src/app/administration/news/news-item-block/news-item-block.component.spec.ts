@@ -35,10 +35,6 @@ describe('NewsItemBlockComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should display news data', () => {
         const compiled = fixture.nativeElement as HTMLElement;
 

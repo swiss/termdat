@@ -168,10 +168,6 @@ describe('ExtendedSearchFiltersService', () => {
         vi.resetAllMocks();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should load admin infos', () => {
         let data;
         service.getAdminInfos().subscribe(result => (data = result));

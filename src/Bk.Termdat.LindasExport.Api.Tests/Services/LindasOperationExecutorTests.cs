@@ -23,7 +23,7 @@ internal class LindasOperationExecutorTests
                 : Task.CompletedTask;
         }, CancellationToken.None);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(calls, Is.EqualTo(5));
             Assert.That(timeProvider.Delays, Is.EqualTo(new[]
@@ -33,7 +33,7 @@ internal class LindasOperationExecutorTests
                 TimeSpan.FromMinutes(9),
                 TimeSpan.FromMinutes(16)
             }));
-        });
+        }
     }
 
     [Test]
@@ -82,11 +82,11 @@ internal class LindasOperationExecutorTests
                 return Task.FromException(new InvalidOperationException());
             }, CancellationToken.None));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(exception, Is.Not.Null);
             Assert.That(calls, Is.EqualTo(5));
-        });
+        }
     }
 
     [Test]

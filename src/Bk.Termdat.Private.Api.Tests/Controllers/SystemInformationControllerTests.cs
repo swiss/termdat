@@ -7,14 +7,23 @@ using Version = Bk.Termdat.Business.Resource.Models.Version;
 namespace Bk.Termdat.Private.Api.Tests.Controllers;
 
 [TestFixture]
+[NonParallelizable]
 internal class SystemInformationControllerTests
 {
     private SystemInformationController controller;
+    private string? originalApplicationVersion;
 
     [SetUp]
     public void SetUp()
     {
+        originalApplicationVersion = Environment.GetEnvironmentVariable("APPLICATION_VERSION");
         controller = new SystemInformationController();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        Environment.SetEnvironmentVariable("APPLICATION_VERSION", originalApplicationVersion);
     }
 
     [TestCase(null, null)]

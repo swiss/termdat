@@ -46,10 +46,6 @@ describe('AdminInfoService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get admininfo summary', () => {
         let data: AdminInfoSummary[];
         service.getAdminInfos().subscribe(result => (data = result));

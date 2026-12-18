@@ -83,10 +83,6 @@ describe('AuthService', () => {
         vi.resetAllMocks();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     describe('Authentication state management via checkAuth', () => {
         it('should return authenticated as true when user is authorized', () => {
             const mockAuthResponse: AuthResponse = {

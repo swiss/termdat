@@ -11,7 +11,6 @@ import {OfficeService} from '../office.service';
 import {OfficeCreateComponent} from './office-create.component';
 
 describe('OfficeCreateComponent', () => {
-    let component: OfficeCreateComponent;
     let fixture: ComponentFixture<OfficeCreateComponent>;
     const officeServiceMock = {
         create: vi.fn(),
@@ -50,16 +49,11 @@ describe('OfficeCreateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(OfficeCreateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should create on save', () => {

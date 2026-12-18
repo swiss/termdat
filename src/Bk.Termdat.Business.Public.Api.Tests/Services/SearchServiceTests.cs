@@ -85,10 +85,10 @@ internal class SearchServiceTests
     {
         var search = ArrangeSearch(returnType);
 
-        var entries = fixture.CreateMany<Entry>();
+        var entries = PublicApiTestData.CreateEntries();
         getEntriesByIds(entryRepository, search.SearchResult.EntryIds).Returns(entries);
 
-        var entryDetails = fixture.CreateMany<EntryDetail>().ToList();
+        var entryDetails = PublicApiTestData.CreateEntryDetails();
         mapper.Map<IEnumerable<EntryDetail>>(null, null)
             .ReturnsForAnyArgs(entryDetails);
 
@@ -111,7 +111,7 @@ internal class SearchServiceTests
     {
         var search = ArrangeSearch(ReturnType.Detail);
 
-        var entries = fixture.CreateMany<Entry>().ToList();
+        var entries = PublicApiTestData.CreateEntries();
         entryRepository.GetByIdsForApiDetail(search.SearchResult.EntryIds).Returns(entries);
 
         var inOutOrMax = 0;
@@ -195,7 +195,7 @@ internal class SearchServiceTests
         var search = ArrangeSearch(ReturnType.Summary, searchFields);
 
         var entryId = default(int);
-        var entries = fixture.CreateMany<Entry>().ToList();
+        var entries = PublicApiTestData.CreateEntries();
         entries.ForEach(e =>
         {
             e.Id = entryId++;
@@ -203,7 +203,7 @@ internal class SearchServiceTests
         entryRepository.GetByIdsForApiSummary(search.SearchResult.EntryIds).Returns(entries);
 
         entryId = default;
-        var entryDetails = fixture.CreateMany<EntryDetail>().ToList();
+        var entryDetails = PublicApiTestData.CreateEntryDetails();
         entryDetails.ForEach(e =>
         {
             e.Id = entryId++;

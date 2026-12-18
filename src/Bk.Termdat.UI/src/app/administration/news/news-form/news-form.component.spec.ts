@@ -11,16 +11,10 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObUnsavedChangesDirective, WINDOW} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
 import {MockDirectives, MockModule, MockPipe} from 'ng-mocks';
-import {of, Subject} from 'rxjs';
+import {of} from 'rxjs';
 import {ConfigsService} from '../../../config.service';
+import {createTranslateServiceMock} from '../../../shared/testing/translate-service.mock';
 import {NewsFormComponent} from './news-form.component';
-
-const translateService = {
-    getCurrentLang: vi.fn().mockReturnValue('de'),
-    onLangChange: new Subject(),
-    get: vi.fn((key: string) => of(key)),
-    instant: vi.fn((key: string) => key),
-};
 
 const routeMock = {
     snapshot: {
@@ -42,6 +36,7 @@ describe('NewsFormComponent', () => {
     let fixture: ComponentFixture<NewsFormComponent>;
 
     beforeEach(async () => {
+        const translateService = createTranslateServiceMock();
         await TestBed.configureTestingModule({
             imports: [
                 NewsFormComponent,
@@ -86,11 +81,7 @@ describe('NewsFormComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
-    it('should patch form values when initialData is provided', () => {
+    it('should patch form values when initialData is provided', async () => {
         const newsItem: NewsItemModification = {
             isEnabled: true,
             validFrom: new Date('2025-01-01'),
@@ -108,12 +99,46 @@ describe('NewsFormComponent', () => {
         };
 
         fixture.componentRef.setInput('initialData', newsItem);
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(component.form.controls.titleDe.value).toBe('Titel DE');
         expect(component.form.controls.textDe.value).toBe('Text DE');
         expect(component.form.controls.validFrom.value).toEqual(newsItem.validFrom);
         expect(component.form.controls.validTo.value).toEqual(newsItem.validTo);
         expect(component.form.controls.isEnabled.value).toBe(true);
+    });
+
+    it('should not emit saved when form is invalid', () => {
+        const emitSpy = vi.spyOn(component.saved, 'emit');
+
+        component.save();
+
+        expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit saved with form values when form is valid', async () => {
+        const emitSpy = vi.spyOn(component.saved, 'emit');
+        const newsItem: NewsItemModification = {
+            isEnabled: true,
+            validFrom: new Date('2025-01-01'),
+            validTo: new Date('2025-01-02'),
+            titleDe: 'Titel DE',
+            titleFr: 'Titre FR',
+            titleIt: 'Titolo IT',
+            titleRm: 'Titlu RM',
+            titleEn: 'Title EN',
+            textDe: 'Text DE',
+            textFr: 'Text FR',
+            textIt: 'Text IT',
+            textRm: 'Text RM',
+            textEn: 'Text EN',
+        };
+        fixture.componentRef.setInput('initialData', newsItem);
+        await fixture.whenStable();
+
+        component.save();
+
+        expect(emitSpy).toHaveBeenCalledTimes(1);
+        expect(emitSpy).toHaveBeenCalledWith(expect.objectContaining({titleDe: 'Titel DE', isEnabled: true}));
     });
 });

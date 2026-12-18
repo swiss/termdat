@@ -73,10 +73,6 @@ describe('MultiEditCommentComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     afterEach(() => {
         vi.clearAllMocks();
     });

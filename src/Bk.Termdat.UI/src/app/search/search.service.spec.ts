@@ -20,10 +20,6 @@ describe('SearchService', () => {
         httpMock = TestBed.inject(HttpTestingController);
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get a search result', () => {
         let data;
         const phrase = 'corona';

@@ -79,10 +79,6 @@ describe('SubjectFormComponent', () => {
 
     const renderedEntries = () => fixture.debugElement.queryAll(By.css('td-subject-entry'));
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     describe('empty subjects', () => {
         it('should set new subject on empty init', () => {
             expect(renderedEntries().length).toEqual(1);

@@ -1,4 +1,3 @@
-import {TestBed} from '@angular/core/testing';
 import {ActivatedRouteSnapshot, Router, RouterStateSnapshot} from '@angular/router';
 import {RedirectGuard} from './redirect.guard';
 
@@ -18,14 +17,7 @@ describe('RedirectGuard', () => {
     } as unknown as ActivatedRouteSnapshot;
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            providers: [{provide: Router, useValue: routerMock}],
-        });
-        guard = TestBed.inject(RedirectGuard);
-    });
-
-    it('should be created', () => {
-        expect(guard).toBeTruthy();
+        guard = new RedirectGuard(routerMock as unknown as Router);
     });
 
     it('will redirect without queryParams', () => {

@@ -25,10 +25,10 @@ internal class LindasExportOptionsTests
             results,
             true);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(isValid, Is.False);
             Assert.That(results, Has.Count.EqualTo(1));
-        });
+        }
     }
 }

@@ -134,11 +134,11 @@ internal class EntryRepositoryTests
         var afterUpdate = await entryRepository.GetByIdForEntryDetail(1);
         Assert.That(afterUpdate.ExternalLinks, Has.Count.EqualTo(1));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(afterUpdate.ExternalLinks.Single().Url, Is.EqualTo("https://new.example.com"));
             Assert.That(afterUpdate.ExternalLinks.Single().Type, Is.EqualTo(ExternalLinkType.Wikidata));
-        });
+        }
     }
 
     [Test]
@@ -1000,13 +1000,13 @@ internal class EntryRepositoryTests
 
         var expiredLockedEntries = (await entryRepository.GetExpiredLockedEntries()).ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(expiredLockedEntries, Has.Count.EqualTo(3));
             Assert.That(expiredLockedEntries, Has.Member(bla[0]));
             Assert.That(expiredLockedEntries, Has.Member(bla[1]));
             Assert.That(expiredLockedEntries, Has.Member(bla[3]));
-        });
+        }
 
         bla[0].Locked = null;
         bla[1].Locked = null;

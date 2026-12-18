@@ -1,12 +1,13 @@
+import {ElementRef} from '@angular/core';
 import {FocusRemoverDirective} from './focus-remover.directive';
 
 describe('FocusRemoverDirective', () => {
-    const elementRefMock = {
-        nativeElement: vi.fn(),
-    };
+    it('should blur the host element on click', () => {
+        const blur = vi.fn();
+        const directive = new FocusRemoverDirective({nativeElement: {blur}} as ElementRef);
 
-    it('should create an instance', () => {
-        const directive = new FocusRemoverDirective(elementRefMock);
-        expect(directive).toBeTruthy();
+        directive.onClick();
+
+        expect(blur).toHaveBeenCalledTimes(1);
     });
 });

@@ -41,10 +41,6 @@ describe('SourceTemplateFormComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should call create event', () => {
         const spy = vi.spyOn(component.create, 'emit');
 

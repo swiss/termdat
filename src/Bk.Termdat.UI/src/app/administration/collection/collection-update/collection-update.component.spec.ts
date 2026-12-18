@@ -13,7 +13,6 @@ import {CollectionService} from '../collection.service';
 import {CollectionUpdateComponent} from './collection-update.component';
 
 describe('CollectionUpdateComponent', () => {
-    let component: CollectionUpdateComponent;
     let fixture: ComponentFixture<CollectionUpdateComponent>;
 
     const collectionServiceMock = {
@@ -63,16 +62,11 @@ describe('CollectionUpdateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(CollectionUpdateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should update on save', () => {

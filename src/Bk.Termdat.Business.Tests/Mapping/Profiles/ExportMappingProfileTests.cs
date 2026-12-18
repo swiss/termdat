@@ -22,8 +22,9 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 [TestFixture]
 internal class ExportMappingProfileTests
 {
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
-    private ITermdatUrlService termdatUrlService;
+    private readonly ITermdatUrlService termdatUrlService = Substitute.For<ITermdatUrlService>();
     private readonly ICultureService cultureService = Substitute.For<ICultureService>();
     private DomainModels.Entry entry;
     private DomainModels.Entry referencedEntry1;
@@ -31,20 +32,9 @@ internal class ExportMappingProfileTests
     private DomainModels.Entry referencedEntry3;
     private DomainModels.Entry referencedEntry4;
 
-    [SetUp]
-    public void SetUp()
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
     {
-        termdatUrlService = Substitute.For<ITermdatUrlService>();
-        termdatUrlService.GetTermdatUrl(default).ReturnsForAnyArgs("https://localhost/test");
-
-        cultureService.ClearSubstitute();
-        cultureService.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
-        {
-            var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
-            return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
-        });
-        cultureService.GetCurrentIsoCode().ReturnsForAnyArgs("current");
-
         var services = new ServiceCollection();
         services.AddScoped(_ => cultureService);
         services.AddScoped(_ => termdatUrlService);
@@ -55,15 +45,36 @@ internal class ExportMappingProfileTests
         services.AddTransient<GlossariesResolver>();
         services.AddTransient<TermdatClassificationsResolver>();
         services.AddTransient<ExportWatchlistEntryLanguageItemAction>();
-        var provider = services.BuildServiceProvider();
+        serviceProvider = services.BuildServiceProvider();
 
         using var loggerFactory = LoggerFactory.Create(_ => { });
         var config = new MapperConfiguration(c =>
         {
-            c.ConstructServicesUsing(provider.GetRequiredService);
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
             c.AddProfile(new ExportMappingProfile());
         }, loggerFactory);
         mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
+
+    [SetUp]
+    public void SetUp()
+    {
+        termdatUrlService.ClearSubstitute();
+        termdatUrlService.GetTermdatUrl(default).ReturnsForAnyArgs("https://localhost/test");
+
+        cultureService.ClearSubstitute();
+        cultureService.GetTranslation(Arg.Any<IEnumerable<DomainModels.IEntityNameTranslation>>()).Returns(x =>
+        {
+            var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
+            return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
+        });
+        cultureService.GetCurrentIsoCode().ReturnsForAnyArgs("current");
 
         referencedEntry1 = GenerateReferencedEntry(2);
         referencedEntry2 = GenerateReferencedEntry(3);

@@ -1,5 +1,4 @@
-import {TestBed} from '@angular/core/testing';
-import {ReactiveFormsModule} from '@angular/forms';
+import {FormBuilder} from '@angular/forms';
 import {CollectionSummary} from 'api/CollectionSummary';
 import {ConceptSystemPositionSummary} from 'api/ConceptSystemPositionSummary';
 import {EntryModificationDetail} from 'api/EntryModificationDetail';
@@ -18,11 +17,7 @@ describe('EntryFormService', () => {
     let detail: EntryModificationLanguageDetail;
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            providers: [EntryFormService],
-            imports: [ReactiveFormsModule],
-        });
-        service = TestBed.inject(EntryFormService);
+        service = new EntryFormService(new FormBuilder());
 
         detail = {
             abbreviation: 'abbreviation',
@@ -46,10 +41,6 @@ describe('EntryFormService', () => {
             terminus: 'terminus',
             terminusSource: 'terminusSource',
         };
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
     });
 
     it('should create empty language detail form', () => {

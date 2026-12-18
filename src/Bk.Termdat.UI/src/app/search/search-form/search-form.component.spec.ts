@@ -344,10 +344,6 @@ describe('SearchFormComponent', () => {
         vi.useRealTimers();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should initialize properly', () => {
         expect(component.pagination().pageSize).toStrictEqual(25);
         expect(component.languageOptions()).toStrictEqual(languages);

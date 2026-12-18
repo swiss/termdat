@@ -50,7 +50,7 @@ internal class OfficeCreateValidatorTests
             DescriptionFr = null,
             DescriptionIt = null,
             DescriptionRm = null,
-            Code = faker.Random.String(6)
+            Code = faker.Random.String2(6)
         };
 
         var result = validator.TestValidate(model);
@@ -58,22 +58,22 @@ internal class OfficeCreateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new OfficeCreate
         {
-            Code = faker.Random.String(1, 5),
-            DescriptionDe = faker.Random.String(1001, 1002),
-            DescriptionFr = faker.Random.String(1001, 1002),
-            DescriptionEn = faker.Random.String(1001, 1002),
-            DescriptionIt = faker.Random.String(1001, 1002),
-            DescriptionRm = faker.Random.String(1001, 1002),
+            Code = faker.Random.String2(1, 5),
+            DescriptionDe = faker.Random.String2(1001, 1002),
+            DescriptionFr = faker.Random.String2(1001, 1002),
+            DescriptionEn = faker.Random.String2(1001, 1002),
+            DescriptionIt = faker.Random.String2(1001, 1002),
+            DescriptionRm = faker.Random.String2(1001, 1002),
         };
 
         var result = validator.TestValidate(model);
         result.ShouldNotHaveValidationErrorFor(m => m.Code);
-        result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);
+        result.ShouldHaveValidationErrorFor(m => m.DescriptionDe);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionFr);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionIt);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);
@@ -81,17 +81,17 @@ internal class OfficeCreateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new OfficeCreate
         {
-            Code = faker.Random.String(1, 5),
-            DescriptionDe = faker.Random.String(1, 100),
-            DescriptionFr = faker.Random.String(1, 100),
-            DescriptionEn = faker.Random.String(1, 100),
-            DescriptionIt = faker.Random.String(1, 100),
-            DescriptionRm = faker.Random.String(1, 100),
+            Code = faker.Random.String2(1, 5),
+            DescriptionDe = faker.Random.String2(1, 100),
+            DescriptionFr = faker.Random.String2(1, 100),
+            DescriptionEn = faker.Random.String2(1, 100),
+            DescriptionIt = faker.Random.String2(1, 100),
+            DescriptionRm = faker.Random.String2(1, 100),
         };
 
         var result = validator.TestValidate(model);

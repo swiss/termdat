@@ -36,10 +36,6 @@ describe('ReferenceListComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should update display of same references', async () => {
         expect(component.references).toEqual([]);
         expect(component.displayReferences).toEqual([]);

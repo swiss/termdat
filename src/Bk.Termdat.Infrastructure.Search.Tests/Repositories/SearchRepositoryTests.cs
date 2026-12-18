@@ -7,7 +7,6 @@ using Bk.Termdat.Business.Domain.Projections;
 using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.CrossCutting.Configuration;
 using Bk.Termdat.Infrastructure.Search.Repositories;
-using Bogus;
 using Lucene.Net.Documents;
 using Lucene.Net.Index;
 using Lucene.Net.Search;
@@ -27,11 +26,15 @@ internal class SearchRepositoryTests
 
     private SearchRepository searchRepository;
     private SearchGateway gateway;
+    private SearchRepository sharedGeneratedRepository;
+    private SearchGateway sharedGeneratedGateway;
+    private SearchRepository sharedCombinedRepository;
+    private SearchGateway sharedCombinedGateway;
     private SearchFilterParameter searchFilterParameter;
     private SearchFields searchFields;
-    private IOptions<SearchOptions> searchOptionsMock;
+    private IOptions<SearchOptions> searchOptions;
     private IList<IndexEntry> indexEntries;
-    private readonly SearchOptions searchOptions = new()
+    private readonly SearchOptions defaultSearchOptions = new()
     {
         RefreshDelay = 5.0f,
         PreferredEntrySequenceId = "1",
@@ -47,17 +50,37 @@ internal class SearchRepositoryTests
         RecreateIndexOnStartUp = true
     };
 
+    [OneTimeSetUp]
+    public async Task OneTimeSetUp()
+    {
+        searchOptions = Substitute.For<IOptions<SearchOptions>>();
+        searchOptions.Value.Returns(defaultSearchOptions);
+
+        indexEntries = TestHelpers.GenerateIndexEntries();
+
+        sharedGeneratedGateway = new TestSearchGateway(Substitute.For<ILogger<SearchGateway>>(), searchOptions, null);
+        sharedGeneratedRepository = new SearchRepository(Substitute.For<ILogger<SearchRepository>>(), sharedGeneratedGateway, searchOptions);
+        await sharedGeneratedRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+
+        var combinedEntries = TestHelpers.GetStaticIndexEntries();
+        combinedEntries.AddRange(indexEntries);
+        sharedCombinedGateway = new TestSearchGateway(Substitute.For<ILogger<SearchGateway>>(), searchOptions, null);
+        sharedCombinedRepository = new SearchRepository(Substitute.For<ILogger<SearchRepository>>(), sharedCombinedGateway, searchOptions);
+        await sharedCombinedRepository.ImportEntries(combinedEntries.ToAsyncEnumerable(), CancellationToken.None);
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        sharedGeneratedGateway.Dispose();
+        sharedCombinedGateway.Dispose();
+    }
+
     [SetUp]
     public void Setup()
     {
-        Randomizer.Seed = new Random(8675309);
-
-        searchOptionsMock = Substitute.For<IOptions<SearchOptions>>();
-        searchOptionsMock.Value.Returns(searchOptions);
-
-        gateway = new TestSearchGateway(Substitute.For<ILogger<SearchGateway>>(), searchOptionsMock, null);
-        searchRepository = new SearchRepository(Substitute.For<ILogger<SearchRepository>>(), gateway, searchOptionsMock);
-        indexEntries = TestHelpers.GenerateIndexEntries();
+        gateway = new TestSearchGateway(Substitute.For<ILogger<SearchGateway>>(), searchOptions, null);
+        searchRepository = new SearchRepository(Substitute.For<ILogger<SearchRepository>>(), gateway, searchOptions);
     }
 
     [TearDown]
@@ -67,39 +90,44 @@ internal class SearchRepositoryTests
     }
 
     [Test]
-    public async Task ImportEntries_AddsEntryToIndex()
+    public async Task ImportEntries_WithValidEntries_AddsEntryToIndex()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var localEntries = TestHelpers.GenerateIndexEntries(40, 10);
+        await searchRepository.ImportEntries(localEntries.ToAsyncEnumerable(), CancellationToken.None);
 
         var query = new MatchAllDocsQuery();
-        var searcher = gateway.SearcherManager.Acquire();
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(query, 100000);
 
-        var docs = searcher.Search(query, 100000);
+            Assert.That(docs?.TotalHits, Is.EqualTo(40));
 
-        Assert.That(docs, Is.Not.Null);
-        Assert.That(docs.TotalHits, Is.EqualTo(4000));
+            var entry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
 
-        var entry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(entry1.EntryId, Is.EqualTo(localEntries[0].EntryId));
+                Assert.That(entry1.LanguageId, Is.EqualTo(localEntries[0].LanguageId));
+                Assert.That(entry1.SequenceId, Is.EqualTo(localEntries[0].SequenceId));
 
-        Assert.That(entry1.EntryId, Is.EqualTo(indexEntries[0].EntryId));
-        Assert.That(entry1.LanguageId, Is.EqualTo(indexEntries[0].LanguageId));
-        Assert.That(entry1.SequenceId, Is.EqualTo(indexEntries[0].SequenceId));
-
-        Assert.That(entry1.Terminus, Is.EqualTo(indexEntries[0].Terminus));
-        Assert.That(entry1.Abbreviation, Is.EqualTo(indexEntries[0].Abbreviation));
-        Assert.That(entry1.Name, Is.EqualTo(indexEntries[0].Name));
-        Assert.That(entry1.Phraseology, Is.EqualTo(indexEntries[0].Phraseology));
-        Assert.That(entry1.Definition, Is.EqualTo(indexEntries[0].Definition));
-        Assert.That(entry1.Note, Is.EqualTo(indexEntries[0].Note));
-        Assert.That(entry1.Context, Is.EqualTo(indexEntries[0].Context));
-        Assert.That(entry1.Metadata, Is.EqualTo(indexEntries[0].Metadata));
-        Assert.That(entry1.Country, Is.EqualTo(indexEntries[0].Country));
+                Assert.That(entry1.Terminus, Is.EqualTo(localEntries[0].Terminus));
+                Assert.That(entry1.Abbreviation, Is.EqualTo(localEntries[0].Abbreviation));
+                Assert.That(entry1.Name, Is.EqualTo(localEntries[0].Name));
+                Assert.That(entry1.Phraseology, Is.EqualTo(localEntries[0].Phraseology));
+                Assert.That(entry1.Definition, Is.EqualTo(localEntries[0].Definition));
+                Assert.That(entry1.Note, Is.EqualTo(localEntries[0].Note));
+                Assert.That(entry1.Context, Is.EqualTo(localEntries[0].Context));
+                Assert.That(entry1.Metadata, Is.EqualTo(localEntries[0].Metadata));
+                Assert.That(entry1.Country, Is.EqualTo(localEntries[0].Country));
+            }
+        });
     }
 
     [Test]
-    public async Task ImportEntries_AddsEntryToIndexForNullValues()
+    public async Task ImportEntries_WithNullValues_AddsEntryToIndex()
     {
-        var indexEntry = indexEntries.First();
+        var localEntries = TestHelpers.GenerateIndexEntries(40, 10);
+        var indexEntry = localEntries.First();
         indexEntry.CreatedBy = null;
         indexEntry.ModifiedBy = null;
         indexEntry.Comment = null;
@@ -113,87 +141,106 @@ internal class SearchRepositoryTests
         indexEntry.Metadata = null;
         indexEntry.Country = null;
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        await searchRepository.ImportEntries(localEntries.ToAsyncEnumerable(), CancellationToken.None);
 
         var query = new MatchAllDocsQuery();
-        var searcher = gateway.SearcherManager.Acquire();
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(query, 100000);
 
-        var docs = searcher.Search(query, 100000);
+            Assert.That(docs?.TotalHits, Is.EqualTo(40));
 
-        Assert.That(docs, Is.Not.Null);
-        Assert.That(docs.TotalHits, Is.EqualTo(4000));
+            var entry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
 
-        var entry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
-
-        Assert.That(entry1.EntryId, Is.EqualTo(indexEntry.EntryId));
-        Assert.That(entry1.LanguageId, Is.EqualTo(indexEntry.LanguageId));
-        Assert.That(entry1.SequenceId, Is.EqualTo(indexEntry.SequenceId));
-        Assert.That(entry1.Abbreviation, Is.EqualTo(null));
-        Assert.That(entry1.Name, Is.EqualTo(null));
-        Assert.That(entry1.Terminus, Is.EqualTo(null));
-        Assert.That(entry1.Phraseology, Is.EqualTo(null));
-        Assert.That(entry1.Context, Is.EqualTo(null));
-        Assert.That(entry1.Country, Is.EqualTo(null));
-        Assert.That(entry1.Definition, Is.EqualTo(null));
-        Assert.That(entry1.Note, Is.EqualTo(null));
-        Assert.That(entry1.Metadata, Is.EqualTo(null));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(entry1.EntryId, Is.EqualTo(indexEntry.EntryId));
+                Assert.That(entry1.LanguageId, Is.EqualTo(indexEntry.LanguageId));
+                Assert.That(entry1.SequenceId, Is.EqualTo(indexEntry.SequenceId));
+                Assert.That(entry1.Abbreviation, Is.Null);
+                Assert.That(entry1.Name, Is.Null);
+                Assert.That(entry1.Terminus, Is.Null);
+                Assert.That(entry1.Phraseology, Is.Null);
+                Assert.That(entry1.Context, Is.Null);
+                Assert.That(entry1.Country, Is.Null);
+                Assert.That(entry1.Definition, Is.Null);
+                Assert.That(entry1.Note, Is.Null);
+                Assert.That(entry1.Metadata, Is.Null);
+            }
+        });
     }
 
     [Test]
-    public async Task ImportEntries_DoesNotThrowExceptionIfSingleEntryGeneratesException()
+    public async Task ImportEntries_WithInvalidEntries_SkipsFaultyEntriesWithoutThrowing()
     {
         var indexEntriesLocal = new[] { indexEntries[0], null, indexEntries[1], default, indexEntries[2], new IndexEntry(), indexEntries[3] }.ToAsyncEnumerable();
         await searchRepository.ImportEntries(indexEntriesLocal, CancellationToken.None);
 
         var query = new MatchAllDocsQuery();
-        var searcher = gateway.SearcherManager.Acquire();
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(query, 100000);
 
-        var docs = searcher.Search(query, 100000);
-
-        Assert.That(docs, Is.Not.Null);
-        Assert.That(docs.TotalHits, Is.EqualTo(5));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(docs, Is.Not.Null);
+                Assert.That(docs.TotalHits, Is.EqualTo(5));
+            }
+        });
     }
 
     [Test]
-    public async Task ImportEntries_AddsMultipleEntriesToIndex()
+    public async Task ImportEntries_WithMultipleEntries_AddsAllEntriesToIndex()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var localEntries = TestHelpers.GenerateIndexEntries(40, 10);
+        await searchRepository.ImportEntries(localEntries.ToAsyncEnumerable(), CancellationToken.None);
 
         var query = new MatchAllDocsQuery();
-        var searcher = gateway.SearcherManager.Acquire();
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(query, 100000);
 
-        var docs = searcher.Search(query, 100000);
-
-        Assert.That(docs, Is.Not.Null);
-        Assert.That(docs.TotalHits, Is.EqualTo(4000));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(docs, Is.Not.Null);
+                Assert.That(docs.TotalHits, Is.EqualTo(40));
+            }
+        });
     }
 
     [Test]
-    public void ImportEntries_AddsEntriesToIndex()
+    public void AddEntries_WithMultipleEntries_AddsEntriesToIndex()
     {
-        searchRepository.AddEntries(indexEntries);
+        var localEntries = TestHelpers.GenerateIndexEntries(40, 10);
+        searchRepository.AddEntries(localEntries);
 
         var query = new MatchAllDocsQuery();
-        var searcher = gateway.SearcherManager.Acquire();
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(query, 100000);
 
-        var docs = searcher.Search(query, 100000);
-
-        Assert.That(docs, Is.Not.Null);
-        Assert.That(docs.TotalHits, Is.EqualTo(4000));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(docs, Is.Not.Null);
+                Assert.That(docs.TotalHits, Is.EqualTo(40));
+            }
+        });
     }
 
     [Test]
-    public async Task Search_ReturnsEntries()
+    public void Search_WithMatchingPhrase_ReturnsEntries()
     {
         var searchPhrase = "XSS";
 
         GenerateFilterParameterAndFields(searchPhrase);
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
 
         foreach (var hit in result.EntryIds)
         {
@@ -205,39 +252,44 @@ internal class SearchRepositoryTests
                 e.Abbreviation.Contains(searchPhrase) ||
                 e.Phraseology.Contains(searchPhrase));
 
-            Assert.That(dataEntries, Is.Not.Empty);
-            Assert.That(hasMatchingEntry, Is.True);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(dataEntries, Is.Not.Empty);
+                Assert.That(hasMatchingEntry, Is.True);
+            }
         }
     }
 
     [Test]
-    public async Task Search_WithLimit_ReturnsLimitedEntries()
+    public void Search_WithLimit_ReturnsLimitedEntries()
     {
         GenerateFilterParameterAndFields("XSS");
         searchFilterParameter.PageSize = 10;
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.EqualTo(10));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.EqualTo(10));
+        }
     }
 
     [Test]
-    public async Task Search_WithLanguageFilter_ReturnsFilteredEntries()
+    public void Search_WithLanguageFilter_ReturnsFilteredEntries()
     {
         var searchPhrase = "JSON";
         GenerateFilterParameterAndFields(searchPhrase);
         searchFilterParameter.SourceLanguageIds = [7];
         searchFilterParameter.PageSize = 4000;
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
 
         foreach (var hit in result.EntryIds)
         {
@@ -249,13 +301,16 @@ internal class SearchRepositoryTests
                 e.Abbreviation.Contains(searchPhrase) ||
                 e.Phraseology.Contains(searchPhrase));
 
-            Assert.That(dataEntries, Is.Not.Empty);
-            Assert.That(hasMatchingEntry, Is.True);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(dataEntries, Is.Not.Empty);
+                Assert.That(hasMatchingEntry, Is.True);
+            }
         }
     }
 
     [Test]
-    public async Task Search_WithMultipleLanguageFilters_ReturnsFilteredEntriesInAnyOfTheLanguagesProvided()
+    public void Search_WithMultipleLanguageFilters_ReturnsFilteredEntriesInAnyOfTheLanguagesProvided()
     {
         var searchPhrase = "JSON";
         GenerateFilterParameterAndFields(searchPhrase);
@@ -263,20 +318,21 @@ internal class SearchRepositoryTests
         var singleSourceLanguageId = new[] { 7 };
         searchFilterParameter.PageSize = 4000;
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
         searchFilterParameter.SourceLanguageIds = multipleSourceLanguageIds;
-        var resultMultiple = searchRepository.Search(searchFilterParameter, searchFields);
+        var resultMultiple = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
         searchFilterParameter.SourceLanguageIds = singleSourceLanguageId;
-        var resultSingle = searchRepository.Search(searchFilterParameter, searchFields);
+        var resultSingle = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(resultMultiple, Is.Not.Null);
-        Assert.That(resultMultiple.EntryIds, Is.Not.Empty);
-        Assert.That(resultMultiple.TotalEntryCount, Is.GreaterThan(0));
-        Assert.That(resultSingle.EntryIds, Is.Not.Empty);
-        Assert.That(resultSingle.TotalEntryCount, Is.GreaterThan(0));
-        Assert.That(resultMultiple.TotalEntryCount, Is.GreaterThan(resultSingle.TotalEntryCount));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultMultiple, Is.Not.Null);
+            Assert.That(resultMultiple.EntryIds, Is.Not.Empty);
+            Assert.That(resultMultiple.TotalEntryCount, Is.GreaterThan(0));
+            Assert.That(resultSingle.EntryIds, Is.Not.Empty);
+            Assert.That(resultSingle.TotalEntryCount, Is.GreaterThan(0));
+            Assert.That(resultMultiple.TotalEntryCount, Is.GreaterThan(resultSingle.TotalEntryCount));
+        }
 
         foreach (var hit in resultMultiple.EntryIds)
         {
@@ -288,52 +344,59 @@ internal class SearchRepositoryTests
                 e.Abbreviation.Contains(searchPhrase) ||
                 e.Phraseology.Contains(searchPhrase));
 
-            Assert.That(dataEntries, Is.Not.Empty);
-            Assert.That(hasMatchingEntry, Is.True);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(dataEntries, Is.Not.Empty);
+                Assert.That(hasMatchingEntry, Is.True);
+            }
         }
     }
 
     [TestCase(0, null)]
     [TestCase(0, new[] { 7 })]
-    public async Task Recommend_ReturnsEntriesForTerminus(int entryIndex, int[] languageIds)
+    public void Recommend_WithTerminusPhrase_ReturnsMatchingEntries(int entryIndex, int[] languageIds)
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
         var phrase = indexEntries[entryIndex].Terminus;
-        var result = searchRepository.Recommend(phrase, languageIds).ToList();
+        var result = sharedGeneratedRepository.Recommend(phrase, languageIds).ToList();
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.Count, Is.GreaterThanOrEqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.Count, Is.GreaterThanOrEqualTo(1));
+        }
     }
 
     [TestCase(0, null)]
     [TestCase(0, new[] { 6 })]
-    public async Task Recommend_ReturnsEntriesForName(int entryIndex, int[] languageIds)
+    public void Recommend_WithNamePhrase_ReturnsMatchingEntries(int entryIndex, int[] languageIds)
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
         var phrase = indexEntries[entryIndex].Name;
 
-        var result = searchRepository.Recommend(phrase, languageIds).ToList();
+        var result = sharedGeneratedRepository.Recommend(phrase, languageIds).ToList();
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.Count, Is.GreaterThanOrEqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.Count, Is.GreaterThanOrEqualTo(1));
+        }
     }
 
     [TestCase(0, null)]
     [TestCase(0, new[] { 7 })]
-    public async Task Recommend_ReturnsEntriesForPhraseology(int entryIndex, int[] languageIds)
+    public void Recommend_WithPhraseologyPhrase_ReturnsMatchingEntries(int entryIndex, int[] languageIds)
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
         var phrase = indexEntries[entryIndex].Phraseology;
-        var result = searchRepository.Recommend(phrase, languageIds).ToList();
+        var result = sharedGeneratedRepository.Recommend(phrase, languageIds).ToList();
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.Count, Is.GreaterThanOrEqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.Count, Is.GreaterThanOrEqualTo(1));
+        }
     }
 
     [Test]
-    public async Task Recommend_PerformsWildcardSearchAndSortsHitsByLengthThenByScore()
+    public async Task Recommend_WithWildcardMatches_SortsHitsByLengthThenByScore()
     {
         var data = TestHelpers.GetStaticIndexEntries();
         data.Add(new IndexEntry
@@ -351,23 +414,26 @@ internal class SearchRepositoryTests
             Reliability = Business.Domain.Models.Reliability.Approved,
             Terminus = "Unique Office3"
         });
-        data.AddRange(indexEntries);
+        data.AddRange(CreateBalancedReliabilityBackgroundEntries());
         await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
 
         var results = searchRepository.Recommend("UNIQUE").ToList();
-        Assert.That(results, Is.Not.Empty);
-        Assert.That(results.Count, Is.EqualTo(10));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results.Count, Is.EqualTo(10));
 
-        Assert.That(results[0], Is.EqualTo("UNIQUE"));
-        Assert.That(results[1], Is.EqualTo("UNIQUE Name"));
-        Assert.That(results[2], Is.EqualTo("UNIQUEPARTIAL"));
-        Assert.That(results[3], Is.EqualTo("Unique Office3"));
-        Assert.That(results[4], Is.EqualTo("uNiQuE Office1"));
-        Assert.That(results[5], Is.EqualTo("UNIQUE Terminus"));
-        Assert.That(results[6], Is.EqualTo("UNIQUE Approved"));
-        Assert.That(results[7], Is.EqualTo("UNIQUE Verified"));
-        Assert.That(results[8], Is.EqualTo("UNIQUE Tentative"));
-        Assert.That(results[9], Is.EqualTo("UNIQUE Validated"));
+            Assert.That(results[0], Is.EqualTo("UNIQUE"));
+            Assert.That(results[1], Is.EqualTo("UNIQUE Name"));
+            Assert.That(results[2], Is.EqualTo("UNIQUEPARTIAL"));
+            Assert.That(results[3], Is.EqualTo("Unique Office3"));
+            Assert.That(results[4], Is.EqualTo("uNiQuE Office1"));
+            Assert.That(results[5], Is.EqualTo("UNIQUE Terminus"));
+            Assert.That(results[6], Is.EqualTo("UNIQUE Approved"));
+            Assert.That(results[7], Is.EqualTo("UNIQUE Verified"));
+            Assert.That(results[8], Is.EqualTo("UNIQUE Tentative"));
+            Assert.That(results[9], Is.EqualTo("UNIQUE Validated"));
+        }
     }
 
     [Test]
@@ -424,54 +490,54 @@ internal class SearchRepositoryTests
     }
 
     [Test]
-    public async Task Recommend_MultipleTermsAreUsedInConjunction()
+    public void Recommend_WithMultipleTerms_UsesTermsInConjunction()
     {
-        var data = TestHelpers.GetStaticIndexEntries();
-        data.AddRange(indexEntries);
-        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
-        var results = searchRepository.Recommend("Unique offi").ToList();
-        var results2 = searchRepository.Recommend("UNIQUE te").ToList();
+        var results = sharedCombinedRepository.Recommend("Unique offi").ToList();
+        var results2 = sharedCombinedRepository.Recommend("UNIQUE te").ToList();
 
-        Assert.That(results.Count, Is.EqualTo(2));
-        Assert.That(results[0], Is.EqualTo("uNiQuE Office1"));
-        Assert.That(results[1], Is.EqualTo("uNiQuE Office3"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results.Count, Is.EqualTo(2));
+            Assert.That(results[0], Is.EqualTo("uNiQuE Office1"));
+            Assert.That(results[1], Is.EqualTo("uNiQuE Office3"));
 
-        Assert.That(results2.Count, Is.EqualTo(2));
-        Assert.That(results2[0], Is.EqualTo("UNIQUE Terminus"));
-        Assert.That(results2[1], Is.EqualTo("UNIQUE Tentative"));
+            Assert.That(results2.Count, Is.EqualTo(2));
+            Assert.That(results2[0], Is.EqualTo("UNIQUE Terminus"));
+            Assert.That(results2[1], Is.EqualTo("UNIQUE Tentative"));
+        }
     }
 
     [Test]
-    public async Task Recommend_DoesNotReturnDuplicates()
+    public void Recommend_WithDuplicateTerms_DoesNotReturnDuplicates()
     {
-        var data = TestHelpers.GetStaticIndexEntries();
-        data.AddRange(indexEntries);
-        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
+        var results = sharedCombinedRepository.Recommend("SUPERUNIQUE", [10]).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results.Count, Is.EqualTo(1));
 
-        var results = searchRepository.Recommend("SUPERUNIQUE", [10]).ToList();
-        Assert.That(results, Is.Not.Empty);
-        Assert.That(results.Count, Is.EqualTo(1));
-
-        Assert.That(results[0], Is.EqualTo("SUPERUNIQUE"));
+            Assert.That(results[0], Is.EqualTo("SUPERUNIQUE"));
+        }
     }
 
     [Test]
-    public async Task Recommend_ReturnsEmptyResultForSearchesWithNullOrLessThenMinimumLength()
+    public void Recommend_WithNullOrTooShortPhrase_ReturnsEmptyResult()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var resultsNull = sharedGeneratedRepository.Recommend(null).ToList();
+        var resultsBelowMin = sharedGeneratedRepository.Recommend("Com").ToList();
 
-        var resultsNull = searchRepository.Recommend(null).ToList();
-        var resultsBelowMin = searchRepository.Recommend("Com").ToList();
-
-        Assert.That(resultsNull, Is.Empty);
-        Assert.That(resultsBelowMin, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultsNull, Is.Empty);
+            Assert.That(resultsBelowMin, Is.Empty);
+        }
     }
 
     [Test]
     public async Task Recommend_WithDeletedFlagFilter_ReturnsEntriesCorrectly()
     {
         const string searchPhrase = "UNIQUE";
-        var data = indexEntries.ToArray();
+        var data = TestHelpers.GenerateIndexEntries(40, 40).ToArray();
 
         data[0].Name = searchPhrase;
         data[0].Deleted = true;
@@ -481,57 +547,57 @@ internal class SearchRepositoryTests
         var resultWithoutDeleted = searchRepository.Recommend(searchPhrase).ToList();
         var resultIncludingDeleted = searchRepository.Recommend(searchPhrase, null, true).ToList();
 
-        Assert.That(resultWithoutDeleted, Is.Empty);
-        Assert.That(resultIncludingDeleted, Is.Not.Empty);
-        Assert.That(resultIncludingDeleted.Count, Is.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultWithoutDeleted, Is.Empty);
+            Assert.That(resultIncludingDeleted, Is.Not.Empty);
+            Assert.That(resultIncludingDeleted.Count, Is.EqualTo(1));
+        }
     }
 
     [Test]
-    public async Task Recommend_PrioritizeValidatedEntries()
+    public void Recommend_WithMixedStatuses_PrioritizesValidatedEntries()
     {
-        var data = TestHelpers.GetStaticIndexEntries();
-        data.AddRange(indexEntries);
-        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
+        var results = sharedCombinedRepository.Recommend("UNIQUE", [8]).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results.Count, Is.EqualTo(2));
 
-        var results = searchRepository.Recommend("UNIQUE", [8]).ToList();
-        Assert.That(results, Is.Not.Empty);
-        Assert.That(results.Count, Is.EqualTo(2));
-
-        Assert.That(results[0], Is.EqualTo("UNIQUE Validated"));
-        Assert.That(results[1], Is.EqualTo("UNIQUE InProgress"));
+            Assert.That(results[0], Is.EqualTo("UNIQUE Validated"));
+            Assert.That(results[1], Is.EqualTo("UNIQUE InProgress"));
+        }
     }
 
     [Test]
-    public async Task Recommend_PrioritizeAchOfficeEntries()
+    public void Recommend_WithMixedOffices_PrioritizesAchOfficeEntries()
     {
-        var data = TestHelpers.GetStaticIndexEntries();
-        data.AddRange(indexEntries);
-        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
-
-        var results = searchRepository.Recommend("UNIQUE", [7]).ToList();
-        Assert.That(results, Is.Not.Empty);
-        Assert.That(results.Count, Is.EqualTo(2));
-        Assert.That(results[0], Is.EqualTo("uNiQuE Office1"));
-        Assert.That(results[1], Is.EqualTo("uNiQuE Office3"));
+        var results = sharedCombinedRepository.Recommend("UNIQUE", [7]).ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results.Count, Is.EqualTo(2));
+            Assert.That(results[0], Is.EqualTo("uNiQuE Office1"));
+            Assert.That(results[1], Is.EqualTo("uNiQuE Office3"));
+        }
     }
 
     [Test]
-    public async Task Recommend_PrioritizePreferredEntries()
+    public void Recommend_WithPreferredSequenceIds_PrioritizesPreferredEntries()
     {
-        var data = TestHelpers.GetStaticIndexEntries();
-        data.AddRange(indexEntries);
-        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
-
-        var results = searchRepository.Recommend("PREFERRED").ToList();
-        Assert.That(results, Is.Not.Empty);
-        Assert.That(results.Count, Is.EqualTo(3));
-        Assert.That(results[0], Is.EqualTo("PREFERRED 1"));
-        Assert.That(results[1], Is.EqualTo("preferred 2"));
-        Assert.That(results[2], Is.EqualTo("PrEfErReD 3"));
+        var results = sharedCombinedRepository.Recommend("PREFERRED").ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results.Count, Is.EqualTo(3));
+            Assert.That(results[0], Is.EqualTo("PREFERRED 1"));
+            Assert.That(results[1], Is.EqualTo("preferred 2"));
+            Assert.That(results[2], Is.EqualTo("PrEfErReD 3"));
+        }
     }
 
     [Test]
-    public async Task Recommend_PrioritizeEntriesByReliability()
+    public async Task Recommend_WithVaryingReliabilities_PrioritizesByReliability()
     {
         var data = TestHelpers.GetStaticIndexEntries();
 
@@ -540,24 +606,27 @@ internal class SearchRepositoryTests
             indexEntry.Terminus = $"UNIQUE {(int)indexEntry.Reliability}";
         }
 
-        data.AddRange(indexEntries);
+        data.AddRange(CreateBalancedReliabilityBackgroundEntries());
         await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
 
         var results = searchRepository.Recommend("UNIQUE", [6]).ToList();
-        Assert.That(results, Is.Not.Empty);
-        Assert.That(results.Count, Is.EqualTo(5));
-        Assert.That(results[0], Is.EqualTo("UNIQUE 4"));
-        Assert.That(results[1], Is.EqualTo("UNIQUE 3"));
-        Assert.That(results[2], Is.EqualTo("UNIQUE 2"));
-        Assert.That(results[3], Is.EqualTo("UNIQUE 1"));
-        Assert.That(results[4], Is.EqualTo("UNIQUE 0"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results.Count, Is.EqualTo(5));
+            Assert.That(results[0], Is.EqualTo("UNIQUE 4"));
+            Assert.That(results[1], Is.EqualTo("UNIQUE 3"));
+            Assert.That(results[2], Is.EqualTo("UNIQUE 2"));
+            Assert.That(results[3], Is.EqualTo("UNIQUE 1"));
+            Assert.That(results[4], Is.EqualTo("UNIQUE 0"));
+        }
     }
 
     [Test]
     public async Task Search_WithDeletedFlagFilter_ReturnsEntriesCorrectly()
     {
         const string searchPhrase = "UNIQUE";
-        var data = indexEntries.ToArray();
+        var data = TestHelpers.GenerateIndexEntries(40, 40).ToArray();
 
         data[0].Abbreviation = searchPhrase;
         data[1].Abbreviation = searchPhrase;
@@ -573,18 +642,21 @@ internal class SearchRepositoryTests
         var resultWithoutDeleted = searchRepository.Search(searchFilterParameter, searchFields);
         var resultIncludingDeleted = searchRepository.Search(searchFilterParameter, searchFields, true);
 
-        Assert.That(resultWithoutDeleted, Is.Not.Null);
-        Assert.That(resultWithoutDeleted.TotalEntryCount, Is.EqualTo(2));
-        Assert.That(resultWithoutDeleted.EntryIds.Count(), Is.EqualTo(2));
-        Assert.That(resultIncludingDeleted, Is.Not.Null);
-        Assert.That(resultIncludingDeleted.TotalEntryCount, Is.EqualTo(4));
-        Assert.That(resultIncludingDeleted.EntryIds.Count(), Is.EqualTo(4));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultWithoutDeleted, Is.Not.Null);
+            Assert.That(resultWithoutDeleted.TotalEntryCount, Is.EqualTo(2));
+            Assert.That(resultWithoutDeleted.EntryIds.Count(), Is.EqualTo(2));
+            Assert.That(resultIncludingDeleted, Is.Not.Null);
+            Assert.That(resultIncludingDeleted.TotalEntryCount, Is.EqualTo(4));
+            Assert.That(resultIncludingDeleted.EntryIds.Count(), Is.EqualTo(4));
+        }
     }
 
     [Test]
     public async Task Search_WithDeletedSearchButWithoutPriority_ReturnsEntriesCorrectly()
     {
-        var data = indexEntries.ToArray();
+        var data = TestHelpers.GenerateIndexEntries(40, 40).ToArray();
 
         data[1].Deleted = true;
         data[2].Deleted = true;
@@ -599,15 +671,18 @@ internal class SearchRepositoryTests
 
         var resultIncludingDeleted = searchRepository.Search(searchFilterParameter, searchFields, true);
 
-        Assert.That(resultIncludingDeleted, Is.Not.Null);
-        Assert.That(resultIncludingDeleted.TotalEntryCount, Is.EqualTo(3));
-        Assert.That(resultIncludingDeleted.EntryIds.Count(), Is.EqualTo(3));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultIncludingDeleted, Is.Not.Null);
+            Assert.That(resultIncludingDeleted.TotalEntryCount, Is.EqualTo(3));
+            Assert.That(resultIncludingDeleted.EntryIds.Count(), Is.EqualTo(3));
+        }
     }
 
     [Test]
     public async Task Search_WithDeletedAndPrioritySearch_ReturnsEntriesCorrectly()
     {
-        var data = indexEntries.ToArray();
+        var data = TestHelpers.GenerateIndexEntries(40, 40).ToArray();
 
         data[1].Deleted = true;
         data[2].Deleted = true;
@@ -621,15 +696,18 @@ internal class SearchRepositoryTests
         searchFilterParameter.DeletedPriority = true;
 
         var resultIncludingDeleted = searchRepository.Search(searchFilterParameter, searchFields);
-        Assert.That(resultIncludingDeleted, Is.Not.Null);
-        Assert.That(resultIncludingDeleted.TotalEntryCount, Is.EqualTo(searchFilterParameter.PageSize));
-        Assert.That(resultIncludingDeleted.EntryIds.Count(), Is.EqualTo(searchFilterParameter.PageSize));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultIncludingDeleted, Is.Not.Null);
+            Assert.That(resultIncludingDeleted.TotalEntryCount, Is.EqualTo(37));
+            Assert.That(resultIncludingDeleted.EntryIds.Count(), Is.EqualTo(37));
+        }
     }
 
     [Test]
     public async Task Search_WithCommentStatus_ReturnsEntriesCorrectly()
     {
-        var data = TestHelpers.GenerateIndexEntries(1000).ToList();
+        var data = TestHelpers.GenerateIndexEntries(100).ToList();
 
         await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
 
@@ -685,19 +763,28 @@ internal class SearchRepositoryTests
         var resultsTrueAndFalse = searchRepository.Search(searchFilterParameter, searchFields);
 
         var expectedTrue = data.Count(d => !string.IsNullOrWhiteSpace(d.Comment));
-        Assert.That(resultsTrue, Is.Not.Null);
-        Assert.That(resultsTrue.TotalEntryCount, Is.EqualTo(expectedTrue));
-        Assert.That(resultsTrue.EntryIds.Count(), Is.EqualTo(expectedTrue));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultsTrue, Is.Not.Null);
+            Assert.That(resultsTrue.TotalEntryCount, Is.EqualTo(expectedTrue));
+            Assert.That(resultsTrue.EntryIds.Count(), Is.EqualTo(expectedTrue));
+        }
 
         var expectedFalse = data.Count(d => string.IsNullOrWhiteSpace(d.Comment));
-        Assert.That(resultsFalse, Is.Not.Null);
-        Assert.That(resultsFalse.TotalEntryCount, Is.EqualTo(expectedFalse));
-        Assert.That(resultsFalse.EntryIds.Count(), Is.EqualTo(expectedFalse));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultsFalse, Is.Not.Null);
+            Assert.That(resultsFalse.TotalEntryCount, Is.EqualTo(expectedFalse));
+            Assert.That(resultsFalse.EntryIds.Count(), Is.EqualTo(expectedFalse));
+        }
 
         var expectedTrueAndFalse = data.Count;
-        Assert.That(resultsTrueAndFalse, Is.Not.Null);
-        Assert.That(resultsTrueAndFalse.TotalEntryCount, Is.EqualTo(expectedTrueAndFalse));
-        Assert.That(resultsTrueAndFalse.EntryIds.Count(), Is.EqualTo(expectedTrueAndFalse));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(resultsTrueAndFalse, Is.Not.Null);
+            Assert.That(resultsTrueAndFalse.TotalEntryCount, Is.EqualTo(expectedTrueAndFalse));
+            Assert.That(resultsTrueAndFalse.EntryIds.Count(), Is.EqualTo(expectedTrueAndFalse));
+        }
     }
 
     [Test]
@@ -775,172 +862,199 @@ internal class SearchRepositoryTests
     }
 
     [Test]
-    public async Task DeletesEntriesCorrectly()
+    public async Task DeleteEntries_WithExistingEntryIds_RemovesMatchingEntries()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var localEntries = TestHelpers.GenerateIndexEntries(40, 10);
+        await searchRepository.ImportEntries(localEntries.ToAsyncEnumerable(), CancellationToken.None);
 
-        var matchId1Query = new TermQuery(new Term(nameof(IndexEntry.EntryId), indexEntries[0].EntryId.ToString()));
-        var matchId2Query = new TermQuery(new Term(nameof(IndexEntry.EntryId), indexEntries[1].EntryId.ToString()));
-        var matchId3Query = new TermQuery(new Term(nameof(IndexEntry.EntryId), indexEntries[2].EntryId.ToString()));
+        var matchId1Query = new TermQuery(new Term(nameof(IndexEntry.EntryId), localEntries[0].EntryId.ToString()));
+        var matchId2Query = new TermQuery(new Term(nameof(IndexEntry.EntryId), localEntries[1].EntryId.ToString()));
+        var matchId3Query = new TermQuery(new Term(nameof(IndexEntry.EntryId), localEntries[2].EntryId.ToString()));
         var totalQuery = new MatchAllDocsQuery();
 
-        var searcher = gateway.SearcherManager.Acquire();
+        ExecuteWithSearcher(searcher =>
+        {
+            var matchId1Docs = searcher.Search(matchId1Query, 100000);
+            var matchId2Docs = searcher.Search(matchId2Query, 100000);
+            var matchId3Docs = searcher.Search(matchId3Query, 100000);
+            var total = searcher.Search(totalQuery, 100000);
 
-        var matchId1Docs = searcher.Search(matchId1Query, 100000);
-        var matchId2Docs = searcher.Search(matchId2Query, 100000);
-        var matchId3Docs = searcher.Search(matchId3Query, 100000);
-        var total = searcher.Search(totalQuery, 100000);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(matchId1Docs.TotalHits, Is.EqualTo(4));
+                Assert.That(matchId2Docs.TotalHits, Is.EqualTo(4));
+                Assert.That(matchId3Docs.TotalHits, Is.EqualTo(4));
+                Assert.That(total.TotalHits, Is.EqualTo(40));
+            }
+        });
 
-        Assert.That(matchId1Docs.TotalHits, Is.EqualTo(4));
-        Assert.That(matchId2Docs.TotalHits, Is.EqualTo(4));
-        Assert.That(matchId3Docs.TotalHits, Is.EqualTo(4));
-        Assert.That(total.TotalHits, Is.EqualTo(4000));
+        searchRepository.DeleteEntries([localEntries[0].EntryId, localEntries[2].EntryId]);
+        ExecuteWithSearcher(searcher =>
+        {
+            var matchId1AfterDeleteDocs = searcher.Search(matchId1Query, 100000);
+            var matchId2AfterDeleteDocs = searcher.Search(matchId2Query, 100000);
+            var matchId3AfterDeleteDocs = searcher.Search(matchId3Query, 100000);
+            var totalAfterDelete = searcher.Search(new MatchAllDocsQuery(), 100000);
 
-        searchRepository.DeleteEntries([indexEntries[0].EntryId, indexEntries[2].EntryId]);
-        searcher = gateway.SearcherManager.Acquire();
-
-        var matchId1AfterDeleteDocs = searcher.Search(matchId1Query, 100000);
-        var matchId2AfterDeleteDocs = searcher.Search(matchId2Query, 100000);
-        var matchId3AfterDeleteDocs = searcher.Search(matchId3Query, 100000);
-
-        Assert.That(matchId1AfterDeleteDocs.TotalHits, Is.EqualTo(0));
-        Assert.That(matchId2AfterDeleteDocs.TotalHits, Is.EqualTo(4));
-        Assert.That(matchId3AfterDeleteDocs.TotalHits, Is.EqualTo(0));
-
-        var totalAfterDelete = searcher.Search(new MatchAllDocsQuery(), 100000);
-        Assert.That(totalAfterDelete.TotalHits, Is.EqualTo(3992));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(matchId1AfterDeleteDocs.TotalHits, Is.EqualTo(0));
+                Assert.That(matchId2AfterDeleteDocs.TotalHits, Is.EqualTo(4));
+                Assert.That(matchId3AfterDeleteDocs.TotalHits, Is.EqualTo(0));
+                Assert.That(totalAfterDelete.TotalHits, Is.EqualTo(32));
+            }
+        });
     }
 
     [Test]
-    public async Task UpdatesEntriesCorrectly()
+    public async Task UpdateEntries_WithModifiedEntry_UpdatesIndexedEntry()
     {
-        indexEntries[0].LanguageId = 1;
-        indexEntries[1].EntryId = indexEntries[0].EntryId;
-        indexEntries[1].LanguageId = 2;
-        indexEntries[2].EntryId = indexEntries[0].EntryId;
-        indexEntries[2].LanguageId = 3;
-        await searchRepository.ImportEntries(new[] { indexEntries[0], indexEntries[1], indexEntries[2], indexEntries[3], indexEntries[4], indexEntries[5] }.ToAsyncEnumerable(), CancellationToken.None);
+        var localEntries = TestHelpers.GenerateIndexEntries(10, 10);
+        localEntries[0].LanguageId = 1;
+        localEntries[1].EntryId = localEntries[0].EntryId;
+        localEntries[1].LanguageId = 2;
+        localEntries[2].EntryId = localEntries[0].EntryId;
+        localEntries[2].LanguageId = 3;
+        await searchRepository.ImportEntries(new[] { localEntries[0], localEntries[1], localEntries[2], localEntries[3], localEntries[4], localEntries[5] }.ToAsyncEnumerable(), CancellationToken.None);
 
-        var matchQuery = new TermQuery(new Term(nameof(IndexEntry.EntryId), indexEntries[0].EntryId.ToString()));
-        var searcher = gateway.SearcherManager.Acquire();
-        var docs = searcher.Search(matchQuery, 100000);
+        var matchQuery = new TermQuery(new Term(nameof(IndexEntry.EntryId), localEntries[0].EntryId.ToString()));
+        IndexEntry oldEntry1 = null;
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(matchQuery, 100000);
 
-        Assert.That(docs.TotalHits, Is.EqualTo(3));
-        var oldEntry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
+            Assert.That(docs.TotalHits, Is.EqualTo(3));
+            oldEntry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
+        });
 
-        indexEntries[0].Name = "NEW Name";
-        indexEntries[0].Terminus = "NEW Terminus";
-        indexEntries[0].Phraseology = "NEW Phraseology";
-        indexEntries[0].Abbreviation = "NEW Abbreviation";
+        localEntries[0].Name = "NEW Name";
+        localEntries[0].Terminus = "NEW Terminus";
+        localEntries[0].Phraseology = "NEW Phraseology";
+        localEntries[0].Abbreviation = "NEW Abbreviation";
 
-        searchRepository.UpdateEntries([indexEntries[0], indexEntries[1], indexEntries[2]]);
-        searcher = gateway.SearcherManager.Acquire();
+        searchRepository.UpdateEntries([localEntries[0], localEntries[1], localEntries[2]]);
+        ExecuteWithSearcher(searcher =>
+        {
+            var afterUpdateDocs = searcher.Search(matchQuery, 100000);
+            Assert.That(afterUpdateDocs.TotalHits, Is.EqualTo(3));
 
-        var afterUpdateDocs = searcher.Search(matchQuery, 100000);
-        Assert.That(afterUpdateDocs.TotalHits, Is.EqualTo(3));
+            var entries = afterUpdateDocs.ScoreDocs.Select(d => GetIndexEntry(searcher.Doc(d.Doc))).ToList();
 
-        var entries = afterUpdateDocs.ScoreDocs.Select(d => GetIndexEntry(searcher.Doc(d.Doc))).ToList();
+            var entry1 = entries.Single(e => e.EntryId == localEntries[0].EntryId && e.LanguageId == localEntries[0].LanguageId && e.SequenceId == localEntries[0].SequenceId);
+            var entry2 = entries.Single(e => e.EntryId == localEntries[1].EntryId && e.LanguageId == localEntries[1].LanguageId && e.SequenceId == localEntries[1].SequenceId);
+            var entry3 = entries.Single(e => e.EntryId == localEntries[2].EntryId && e.LanguageId == localEntries[2].LanguageId && e.SequenceId == localEntries[2].SequenceId);
 
-        var entry1 = entries.Single(e => e.EntryId == indexEntries[0].EntryId && e.LanguageId == indexEntries[0].LanguageId && e.SequenceId == indexEntries[0].SequenceId);
-        var entry2 = entries.Single(e => e.EntryId == indexEntries[1].EntryId && e.LanguageId == indexEntries[1].LanguageId && e.SequenceId == indexEntries[1].SequenceId);
-        var entry3 = entries.Single(e => e.EntryId == indexEntries[2].EntryId && e.LanguageId == indexEntries[2].LanguageId && e.SequenceId == indexEntries[2].SequenceId);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(entry1.Name, Is.Not.EqualTo(oldEntry1.Name));
+                Assert.That(entry1.Terminus, Is.Not.EqualTo(oldEntry1.Terminus));
+                Assert.That(entry1.Phraseology, Is.Not.EqualTo(oldEntry1.Phraseology));
+                Assert.That(entry1.Abbreviation, Is.Not.EqualTo(oldEntry1.Abbreviation));
 
-        Assert.That(entry1.Name, Is.Not.EqualTo(oldEntry1.Name));
-        Assert.That(entry1.Terminus, Is.Not.EqualTo(oldEntry1.Terminus));
-        Assert.That(entry1.Phraseology, Is.Not.EqualTo(oldEntry1.Phraseology));
-        Assert.That(entry1.Abbreviation, Is.Not.EqualTo(oldEntry1.Abbreviation));
-
-        AssertIndexEntry(entry1, indexEntries[0]);
-        AssertIndexEntry(entry2, indexEntries[1]);
-        AssertIndexEntry(entry3, indexEntries[2]);
+                AssertIndexEntry(entry1, localEntries[0]);
+                AssertIndexEntry(entry2, localEntries[1]);
+                AssertIndexEntry(entry3, localEntries[2]);
+            }
+        });
     }
 
     [Test]
-    public async Task UpdateCanUpdateMultipleIndexEntriesWithDifferentEntryIds()
+    public async Task UpdateEntries_WithMultipleEntryIds_UpdatesAllMatchingEntries()
     {
-        indexEntries[0].LanguageId = 1;
-        indexEntries[1].EntryId = indexEntries[0].EntryId;
-        indexEntries[1].LanguageId = 2;
-        indexEntries[2].EntryId = indexEntries[0].EntryId;
-        indexEntries[2].LanguageId = 3;
-        await searchRepository.ImportEntries(new[] { indexEntries[0], indexEntries[1], indexEntries[2], indexEntries[3], indexEntries[4], indexEntries[5] }.ToAsyncEnumerable(), CancellationToken.None);
+        var localEntries = TestHelpers.GenerateIndexEntries(10, 10);
+        localEntries[0].LanguageId = 1;
+        localEntries[1].EntryId = localEntries[0].EntryId;
+        localEntries[1].LanguageId = 2;
+        localEntries[2].EntryId = localEntries[0].EntryId;
+        localEntries[2].LanguageId = 3;
+        await searchRepository.ImportEntries(new[] { localEntries[0], localEntries[1], localEntries[2], localEntries[3], localEntries[4], localEntries[5] }.ToAsyncEnumerable(), CancellationToken.None);
 
         var matchQuery = new BooleanQuery
         {
-            { new TermQuery(new Term(nameof(IndexEntry.EntryId), indexEntries[0].EntryId.ToString())), Occur.SHOULD },
-            { new TermQuery(new Term(nameof(IndexEntry.EntryId), indexEntries[3].EntryId.ToString())), Occur.SHOULD }
+            { new TermQuery(new Term(nameof(IndexEntry.EntryId), localEntries[0].EntryId.ToString())), Occur.SHOULD },
+            { new TermQuery(new Term(nameof(IndexEntry.EntryId), localEntries[3].EntryId.ToString())), Occur.SHOULD }
         };
-        var searcher = gateway.SearcherManager.Acquire();
-        var docs = searcher.Search(matchQuery, 100000);
+        IndexEntry oldEntry1 = null;
+        IndexEntry oldEntry4 = null;
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(matchQuery, 100000);
 
-        Assert.That(docs.TotalHits, Is.EqualTo(4));
-        var oldEntry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
-        var oldEntry4 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[3].Doc));
+            Assert.That(docs.TotalHits, Is.EqualTo(4));
+            oldEntry1 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[0].Doc));
+            oldEntry4 = GetIndexEntry(searcher.Doc(docs.ScoreDocs[3].Doc));
+        });
 
-        indexEntries[0].Name = "NEW Name";
-        indexEntries[0].Terminus = "NEW Terminus";
-        indexEntries[0].Phraseology = "NEW Phraseology";
-        indexEntries[0].Abbreviation = "NEW Abbreviation";
-        indexEntries[3].Name = "NEW Name";
-        indexEntries[3].Terminus = "NEW Terminus";
-        indexEntries[3].Phraseology = "NEW Phraseology";
-        indexEntries[3].Abbreviation = "NEW Abbreviation";
+        localEntries[0].Name = "NEW Name";
+        localEntries[0].Terminus = "NEW Terminus";
+        localEntries[0].Phraseology = "NEW Phraseology";
+        localEntries[0].Abbreviation = "NEW Abbreviation";
+        localEntries[3].Name = "NEW Name";
+        localEntries[3].Terminus = "NEW Terminus";
+        localEntries[3].Phraseology = "NEW Phraseology";
+        localEntries[3].Abbreviation = "NEW Abbreviation";
 
-        searchRepository.UpdateEntries([indexEntries[0], indexEntries[1], indexEntries[2], indexEntries[3]]);
-        searcher = gateway.SearcherManager.Acquire();
+        searchRepository.UpdateEntries([localEntries[0], localEntries[1], localEntries[2], localEntries[3]]);
+        ExecuteWithSearcher(searcher =>
+        {
+            var afterUpdateDocs = searcher.Search(matchQuery, 100000);
+            Assert.That(afterUpdateDocs.TotalHits, Is.EqualTo(4));
 
-        var afterUpdateDocs = searcher.Search(matchQuery, 100000);
-        Assert.That(afterUpdateDocs.TotalHits, Is.EqualTo(4));
+            var entries = afterUpdateDocs.ScoreDocs.Select(d => GetIndexEntry(searcher.Doc(d.Doc))).ToList();
 
-        var entries = afterUpdateDocs.ScoreDocs.Select(d => GetIndexEntry(searcher.Doc(d.Doc))).ToList();
+            var entry1 = entries.Single(e => e.EntryId == localEntries[0].EntryId && e.LanguageId == localEntries[0].LanguageId && e.SequenceId == localEntries[0].SequenceId);
+            var entry2 = entries.Single(e => e.EntryId == localEntries[1].EntryId && e.LanguageId == localEntries[1].LanguageId && e.SequenceId == localEntries[1].SequenceId);
+            var entry3 = entries.Single(e => e.EntryId == localEntries[2].EntryId && e.LanguageId == localEntries[2].LanguageId && e.SequenceId == localEntries[2].SequenceId);
+            var entry4 = entries.Single(e => e.EntryId == localEntries[3].EntryId && e.LanguageId == localEntries[3].LanguageId && e.SequenceId == localEntries[3].SequenceId);
 
-        var entry1 = entries.Single(e => e.EntryId == indexEntries[0].EntryId && e.LanguageId == indexEntries[0].LanguageId && e.SequenceId == indexEntries[0].SequenceId);
-        var entry2 = entries.Single(e => e.EntryId == indexEntries[1].EntryId && e.LanguageId == indexEntries[1].LanguageId && e.SequenceId == indexEntries[1].SequenceId);
-        var entry3 = entries.Single(e => e.EntryId == indexEntries[2].EntryId && e.LanguageId == indexEntries[2].LanguageId && e.SequenceId == indexEntries[2].SequenceId);
-        var entry4 = entries.Single(e => e.EntryId == indexEntries[3].EntryId && e.LanguageId == indexEntries[3].LanguageId && e.SequenceId == indexEntries[3].SequenceId);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(entry1.Name, Is.Not.EqualTo(oldEntry1.Name));
+                Assert.That(entry1.Terminus, Is.Not.EqualTo(oldEntry1.Terminus));
+                Assert.That(entry1.Phraseology, Is.Not.EqualTo(oldEntry1.Phraseology));
+                Assert.That(entry1.Abbreviation, Is.Not.EqualTo(oldEntry1.Abbreviation));
+                Assert.That(entry4.Name, Is.Not.EqualTo(oldEntry4.Name));
+                Assert.That(entry4.Terminus, Is.Not.EqualTo(oldEntry4.Terminus));
+                Assert.That(entry4.Phraseology, Is.Not.EqualTo(oldEntry4.Phraseology));
+                Assert.That(entry4.Abbreviation, Is.Not.EqualTo(oldEntry4.Abbreviation));
 
-        Assert.That(entry1.Name, Is.Not.EqualTo(oldEntry1.Name));
-        Assert.That(entry1.Terminus, Is.Not.EqualTo(oldEntry1.Terminus));
-        Assert.That(entry1.Phraseology, Is.Not.EqualTo(oldEntry1.Phraseology));
-        Assert.That(entry1.Abbreviation, Is.Not.EqualTo(oldEntry1.Abbreviation));
-        Assert.That(entry4.Name, Is.Not.EqualTo(oldEntry4.Name));
-        Assert.That(entry4.Terminus, Is.Not.EqualTo(oldEntry4.Terminus));
-        Assert.That(entry4.Phraseology, Is.Not.EqualTo(oldEntry4.Phraseology));
-        Assert.That(entry4.Abbreviation, Is.Not.EqualTo(oldEntry4.Abbreviation));
-
-
-        AssertIndexEntry(entry1, indexEntries[0]);
-        AssertIndexEntry(entry2, indexEntries[1]);
-        AssertIndexEntry(entry3, indexEntries[2]);
+                AssertIndexEntry(entry1, localEntries[0]);
+                AssertIndexEntry(entry2, localEntries[1]);
+                AssertIndexEntry(entry3, localEntries[2]);
+            }
+        });
     }
 
     [Test]
-    public async Task UpdatesEntriesShouldRemoveLanguagesCorrectly()
+    public async Task UpdateEntries_WithRemovedLanguages_DeletesRemovedLanguageDocuments()
     {
-        indexEntries[0].LanguageId = 1;
-        indexEntries[1].EntryId = indexEntries[0].EntryId;
-        indexEntries[1].LanguageId = 2;
-        indexEntries[2].EntryId = indexEntries[0].EntryId;
-        indexEntries[2].LanguageId = 3;
-        await searchRepository.ImportEntries(new[] { indexEntries[0], indexEntries[1], indexEntries[2], indexEntries[3] }.ToAsyncEnumerable(), CancellationToken.None);
+        var localEntries = TestHelpers.GenerateIndexEntries(10, 10);
+        localEntries[0].LanguageId = 1;
+        localEntries[1].EntryId = localEntries[0].EntryId;
+        localEntries[1].LanguageId = 2;
+        localEntries[2].EntryId = localEntries[0].EntryId;
+        localEntries[2].LanguageId = 3;
+        await searchRepository.ImportEntries(new[] { localEntries[0], localEntries[1], localEntries[2], localEntries[3] }.ToAsyncEnumerable(), CancellationToken.None);
 
-        var matchQuery = new TermQuery(new Term(nameof(IndexEntry.EntryId), indexEntries[0].EntryId.ToString()));
-        var searcher = gateway.SearcherManager.Acquire();
-        var docs = searcher.Search(matchQuery, 100000);
+        var matchQuery = new TermQuery(new Term(nameof(IndexEntry.EntryId), localEntries[0].EntryId.ToString()));
+        ExecuteWithSearcher(searcher =>
+        {
+            var docs = searcher.Search(matchQuery, 100000);
+            Assert.That(docs.TotalHits, Is.EqualTo(3));
+        });
 
-        Assert.That(docs.TotalHits, Is.EqualTo(3));
+        searchRepository.UpdateEntries([localEntries[0]]);
+        ExecuteWithSearcher(searcher =>
+        {
+            var afterUpdateDocs = searcher.Search(matchQuery, 100000);
+            Assert.That(afterUpdateDocs.TotalHits, Is.EqualTo(1));
 
-        searchRepository.UpdateEntries([indexEntries[0]]);
-        searcher = gateway.SearcherManager.Acquire();
+            var entries = afterUpdateDocs.ScoreDocs.Select(d => GetIndexEntry(searcher.Doc(d.Doc))).ToList();
 
-        var afterUpdateDocs = searcher.Search(matchQuery, 100000);
-        Assert.That(afterUpdateDocs.TotalHits, Is.EqualTo(1));
+            var entry1 = entries.Single(e => e.EntryId == localEntries[0].EntryId && e.LanguageId == localEntries[0].LanguageId && e.SequenceId == localEntries[0].SequenceId);
 
-        var entries = afterUpdateDocs.ScoreDocs.Select(d => GetIndexEntry(searcher.Doc(d.Doc))).ToList();
-
-        var entry1 = entries.Single(e => e.EntryId == indexEntries[0].EntryId && e.LanguageId == indexEntries[0].LanguageId && e.SequenceId == indexEntries[0].SequenceId);
-
-        AssertIndexEntry(entry1, indexEntries[0]);
+            AssertIndexEntry(entry1, localEntries[0]);
+        });
     }
 
     [Test]
@@ -951,7 +1065,7 @@ internal class SearchRepositoryTests
     }
 
     [Test]
-    public async Task Search_WithFilterAbbreviationReturnsResult()
+    public async Task Search_WithAbbreviationFilter_ReturnsMatchingResult()
     {
         const string phrase = "Abbreviation";
         var data = TestHelpers.GetStaticIndexEntries();
@@ -967,7 +1081,7 @@ internal class SearchRepositoryTests
             CollectionIsActive = true,
             Terminus = phrase
         });
-        data.AddRange(indexEntries);
+        data.AddRange(TestHelpers.GenerateIndexEntries(40, 10));
         await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
 
         searchFilterParameter = new SearchFilterParameter
@@ -987,9 +1101,12 @@ internal class SearchRepositoryTests
         };
         var result = searchRepository.Search(searchFilterParameter, fields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.TotalEntryCount, Is.EqualTo(1));
-        Assert.That(result.EntryIds.First(), Is.EqualTo(11));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.TotalEntryCount, Is.EqualTo(1));
+            Assert.That(result.EntryIds.First(), Is.EqualTo(11));
+        }
     }
 
     [Test]
@@ -1060,20 +1177,21 @@ internal class SearchRepositoryTests
     }
 
     [Test]
-    public async Task Search_WithMutationDateRangeFindsHits()
+    public void Search_WithMutationDateRange_FindsHits()
     {
         var searchPhrase = "CSS";
         GenerateFilterParameterAndFields(searchPhrase);
         searchFilterParameter.ModifiedFrom = DateTime.UtcNow.AddDays(-15);
         searchFilterParameter.ModifiedTo = DateTime.UtcNow;
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
-        Assert.That(result.EntryIds.Count, Is.LessThan(244));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+            Assert.That(result.EntryIds.Count, Is.LessThan(244));
+        }
 
         foreach (var hit in result.EntryIds)
         {
@@ -1085,28 +1203,29 @@ internal class SearchRepositoryTests
                 e.Abbreviation.Contains(searchPhrase) ||
                 e.Phraseology.Contains(searchPhrase));
 
-            Assert.That(dataEntries, Is.Not.Empty);
-            Assert.That(hasMatchingEntry, Is.True);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(dataEntries, Is.Not.Empty);
+                Assert.That(hasMatchingEntry, Is.True);
+            }
         }
     }
 
     [Test]
-    public async Task Search_WithMutationDateRangeAndPriority_FindsMoreHits()
+    public void Search_WithMutationDateRangeAndPriority_FindsMoreHits()
     {
         var searchPhrase = "CSS";
         GenerateFilterParameterAndFields(searchPhrase);
         searchFilterParameter.ModifiedFrom = DateTime.UtcNow.AddDays(-390);
         searchFilterParameter.ModifiedTo = DateTime.UtcNow.AddDays(-370);
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
             Assert.That(result.EntryIds, Is.Not.Empty);
-        });
+        }
 
         var entryCounter = result.EntryIds.Count();
 
@@ -1120,23 +1239,23 @@ internal class SearchRepositoryTests
                 e.Abbreviation.Contains(searchPhrase) ||
                 e.Phraseology.Contains(searchPhrase));
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(dataEntries, Is.Not.Empty);
                 Assert.That(hasMatchingEntry, Is.True);
-            });
+            }
         }
 
         searchFilterParameter.ModifiedPeriodPriority = true;
 
-        result = searchRepository.Search(searchFilterParameter, searchFields);
+        result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
             Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
             Assert.That(result.EntryIds.Count, Is.GreaterThan(entryCounter));
-        });
+        }
 
         var entryId = result.EntryIds.First();
         var dataEntriesModified = indexEntries.Where(d => d.EntryId == entryId).ToList();
@@ -1144,519 +1263,590 @@ internal class SearchRepositoryTests
         var hasMatchingModifiedEntry = dataEntriesModified.Any(e =>
             e.Modified > DateTime.UtcNow.AddDays(-382) && e.Modified < DateTime.UtcNow.AddDays(-378));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(dataEntriesModified, Is.Not.Empty);
             Assert.That(hasMatchingModifiedEntry, Is.True);
-        });
+        }
     }
 
     [Test]
-    public async Task Search_WithPastMutationDateDoesNotFindHits()
+    public void Search_WithPastMutationDate_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.ModifiedFrom = DateTime.UtcNow.AddDays(-600);
         searchFilterParameter.ModifiedTo = DateTime.UtcNow.AddDays(-700);
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result.EntryIds, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.EntryIds, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithMutationDateRangeAndExcludeFindsNoHits()
+    public void Search_WithMutationDateRangeAndExclude_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.ModifiedFrom = DateTime.UtcNow.AddDays(-1000);
         searchFilterParameter.ModifiedTo = DateTime.UtcNow;
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var includedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var includedResult = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(includedResult, Is.Not.Null);
-        Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(includedResult, Is.Not.Null);
+            Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        }
 
         searchFilterParameter.ModifiedPeriodExclude = true;
-        var excludedResult = searchRepository.Search(searchFilterParameter, searchFields);
+        var excludedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(excludedResult, Is.Not.Null);
-        Assert.That(excludedResult.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(excludedResult, Is.Not.Null);
+            Assert.That(excludedResult.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithDomainDoesFindHits()
+    public void Search_WithExistingDomain_FindsHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.LenochClassifications = [200];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithDomainDoesNotFindHits()
+    public void Search_WithNonExistingDomain_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.LenochClassifications = [400, 500, 600];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingCollectionFindsHits()
+    public void Search_WithExistingCollection_FindsHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Collections = [68, 10301, 10299, 10297, 10292];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingCollectionAndPriorityFindsMoreHits()
+    public void Search_WithExistingCollectionAndPriority_FindsMoreHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Collections = [68];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.AtLeast(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.AtLeast(1));
+        }
 
         var entries = result.EntryIds.Count();
 
         searchFilterParameter.CollectionsPriority = true;
 
-        result = searchRepository.Search(searchFilterParameter, searchFields);
+        result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.AtLeast(entries + 1));
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.AtLeast(entries + 1));
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithNonExistingCollectionFindsNoHits()
+    public void Search_WithNonExistingCollection_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Collections = [645, 343, 18890];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingCollectionAndExcludeFindsNoHits()
+    public void Search_WithExistingCollectionAndExclude_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Collections = [68, 10301, 10299, 10297, 10292];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var includedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var includedResult = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(includedResult, Is.Not.Null);
-        Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(includedResult, Is.Not.Null);
+            Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        }
 
         searchFilterParameter.CollectionsExclude = true;
-        var excludedResult = searchRepository.Search(searchFilterParameter, searchFields);
+        var excludedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(excludedResult, Is.Not.Null);
-        Assert.That(excludedResult.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(excludedResult, Is.Not.Null);
+            Assert.That(excludedResult.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingRelatedCollectionsFindsHits()
+    public void Search_WithExistingRelatedCollections_FindsHits()
     {
         GenerateFilterParameterAndFields(string.Empty);
         searchFilterParameter.RelatedCollections = [200, 300];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithNonExistingRelatedCollectionsFindsNoHits()
+    public void Search_WithNonExistingRelatedCollections_FindsNoHits()
     {
         GenerateFilterParameterAndFields(string.Empty);
         searchFilterParameter.RelatedCollections = [201, 301];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingGlossaryFindsHits()
+    public void Search_WithExistingGlossary_FindsHits()
     {
         GenerateFilterParameterAndFields(string.Empty);
         searchFilterParameter.Glossaries = [500, 600];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithNonExistingGlossaryFindsNoHits()
+    public void Search_WithNonExistingGlossary_FindsNoHits()
     {
         GenerateFilterParameterAndFields(string.Empty);
         searchFilterParameter.Glossaries = [645, 343, 18890];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingGlossaryAndExcludeFindsNoHits()
+    public void Search_WithExistingGlossaryAndExclude_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Glossaries = [500];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var includedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var includedResult = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(includedResult, Is.Not.Null);
-        Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(includedResult, Is.Not.Null);
+            Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        }
 
         searchFilterParameter.GlossariesExclude = true;
-        var excludedResult = searchRepository.Search(searchFilterParameter, searchFields);
+        var excludedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(excludedResult, Is.Not.Null);
-        Assert.That(excludedResult.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(excludedResult, Is.Not.Null);
+            Assert.That(excludedResult.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingCreatorFindsHits()
+    public void Search_WithExistingCreator_FindsHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.CreatedBy = "test@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
     }
 
     [Test]
-    public async Task Serach_WithExistingCreatorAndPriorityFindsMoreHits()
+    public void Search_WithExistingCreatorAndPriority_FindsMoreHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.CreatedBy = "test@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
 
         var entries = result.EntryIds.Count();
 
         searchFilterParameter.CreatedByPriority = true;
 
-        result = searchRepository.Search(searchFilterParameter, searchFields);
+        result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.AtLeast(entries + 1));
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.AtLeast(entries + 1));
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithNonExistingCreatorFindsNoHits()
+    public void Search_WithNonExistingCreator_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.CreatedBy = "miro@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingCreatorAndExcludeFindsNoHits()
+    public async Task Search_WithExistingCreatorAndExclude_FindsNoHits()
     {
         GenerateFilterParameterAndFields(string.Empty);
-        foreach (var entry in indexEntries)
+        var localEntries = TestHelpers.GenerateIndexEntries(20, 20);
+        foreach (var entry in localEntries)
         {
             entry.CreatedBy = "all@test.ch";
         }
         searchFilterParameter.CreatedBy = "all@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        await searchRepository.ImportEntries(localEntries.ToAsyncEnumerable(), CancellationToken.None);
 
         var includedResult = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(includedResult, Is.Not.Null);
-        Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(includedResult, Is.Not.Null);
+            Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        }
 
         searchFilterParameter.CreatedByExclude = true;
         var excludedResult = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(excludedResult, Is.Not.Null);
-        Assert.That(excludedResult.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(excludedResult, Is.Not.Null);
+            Assert.That(excludedResult.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingModifierFindsHits()
+    public void Search_WithExistingModifier_FindsHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.ModifiedBy = "michael@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingModifierAndPriorityFindsMoreHits()
+    public void Search_WithExistingModifierAndPriority_FindsMoreHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.ModifiedBy = "michael@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
 
         var entries = result.EntryIds.Count();
 
         searchFilterParameter.ModifiedByPriority = true;
 
-        result = searchRepository.Search(searchFilterParameter, searchFields);
+        result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.AtLeast(entries + 1));
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.AtLeast(entries + 1));
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingModifierAndWrongPriorityFieldsFindsNotMoreHits()
+    public void Search_WithExistingModifierAndWrongPriorityFields_FindsNoAdditionalHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.ModifiedBy = "michael@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
 
         var entries = result.EntryIds.Count();
 
         searchFilterParameter.CreatedByPriority = true;
 
-        result = searchRepository.Search(searchFilterParameter, searchFields);
+        result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.EqualTo(entries));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.EqualTo(entries));
+        }
     }
 
     [Test]
-    public async Task Search_WithNonExistingModifierFindsNoHits()
+    public void Search_WithNonExistingModifier_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.ModifiedBy = "louis@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingModifierAndExcludeFindsNoHits()
+    public async Task Search_WithExistingModifierAndExclude_FindsNoHits()
     {
         GenerateFilterParameterAndFields(string.Empty);
-        foreach (var entry in indexEntries)
+        var localEntries = TestHelpers.GenerateIndexEntries(20, 20);
+        foreach (var entry in localEntries)
         {
             entry.ModifiedBy = "all@test.ch";
         }
         searchFilterParameter.ModifiedBy = "all@test.ch";
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        await searchRepository.ImportEntries(localEntries.ToAsyncEnumerable(), CancellationToken.None);
 
         var includedResult = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(includedResult, Is.Not.Null);
-        Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(includedResult, Is.Not.Null);
+            Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        }
 
         searchFilterParameter.ModifiedByExclude = true;
         var excludedResult = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(excludedResult, Is.Not.Null);
-        Assert.That(excludedResult.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(excludedResult, Is.Not.Null);
+            Assert.That(excludedResult.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingAdminInfoFindsHits()
+    public void Search_WithExistingAdminInfo_FindsHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.AdminInfos = [1];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithNonExistingAdminInfoButPriorityFindsHits()
+    public void Search_WithNonExistingAdminInfoAndPriority_FindsHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.AdminInfos = [666];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
 
         searchFilterParameter.AdminInfosPriority = true;
 
-        result = searchRepository.Search(searchFilterParameter, searchFields);
+        result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithNonExistingAdminInfoFindsNoHits()
+    public void Search_WithNonExistingAdminInfo_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.AdminInfos = [666];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result.EntryIds, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.EntryIds, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithExistingAdminInfoAndExcludeFindsNoHits()
+    public void Search_WithExistingAdminInfoAndExclude_FindsNoHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.AdminInfos = [1];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var includedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var includedResult = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(includedResult, Is.Not.Null);
-        Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(includedResult, Is.Not.Null);
+            Assert.That(includedResult.EntryIds, Is.Not.Empty);
+        }
 
         searchFilterParameter.AdminInfosPriority = true;
         searchFilterParameter.AdminInfosExclude = true;
-        var excludedResult = searchRepository.Search(searchFilterParameter, searchFields);
+        var excludedResult = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(excludedResult, Is.Not.Null);
-        Assert.That(excludedResult.EntryIds, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(excludedResult, Is.Not.Null);
+            Assert.That(excludedResult.EntryIds, Is.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithStatusValidatedFindsHits()
+    public void Search_WithStatusValidated_FindsHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Status = [Status.Validated];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
     }
 
     [Test]
-    public async Task Search_WithStatusValidatedAndPriorityFindsAllHits()
+    public void Search_WithStatusValidatedAndPriority_FindsAllHits()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Status = [Status.Validated];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        }
 
         searchFilterParameter.StatusPriority = true;
 
-        result = searchRepository.Search(searchFilterParameter, searchFields);
+        result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
-    public async Task Search_WithStatusValidatedAndInProgressMatchesTotalNumberOfEntries()
+    public void Search_WithStatusValidatedAndInProgress_MatchesTotalNumberOfEntries()
     {
         GenerateFilterParameterAndFields("CSS");
         searchFilterParameter.Status = [Status.Validated, Status.InProgress];
 
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
-
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+        }
     }
 
     [Test]
@@ -1669,7 +1859,7 @@ internal class SearchRepositoryTests
             indexEntry.Terminus = $"term inus {indexEntries[0].Abbreviation}";
         }
 
-        data.AddRange(indexEntries);
+        data.AddRange(TestHelpers.GenerateIndexEntries(200, 50));
         await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
 
         GenerateFilterParameterAndFields("TeRm INUS");
@@ -1681,9 +1871,12 @@ internal class SearchRepositoryTests
         GenerateFilterParameterAndFields(indexEntries[0].Abbreviation);
         var moreResults = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result.TotalEntryCount, Is.EqualTo(8));
-        Assert.That(result2.TotalEntryCount, Is.EqualTo(result.TotalEntryCount));
-        Assert.That(result.TotalEntryCount, Is.LessThan(moreResults.TotalEntryCount));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.TotalEntryCount, Is.EqualTo(8));
+            Assert.That(result2.TotalEntryCount, Is.EqualTo(result.TotalEntryCount));
+            Assert.That(result.TotalEntryCount, Is.LessThan(moreResults.TotalEntryCount));
+        }
     }
 
     [Test]
@@ -1694,17 +1887,20 @@ internal class SearchRepositoryTests
         data[3].Terminus = "UNIQUE Super Terminus";
         data[4].Terminus = "UNIQUE Terminus";
 
-        data.AddRange(indexEntries);
+        data.AddRange(TestHelpers.GenerateIndexEntries(40, 10));
         await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
 
         GenerateFilterParameterAndFields("UNIQUE Terminus");
         var result = searchRepository.Search(searchFilterParameter, searchFields);
 
         var ids = result.EntryIds.ToList();
-        Assert.That(result.TotalEntryCount, Is.EqualTo(3));
-        Assert.That(ids[0], Is.EqualTo(3));
-        Assert.That(ids[1], Is.EqualTo(2));
-        Assert.That(ids[2], Is.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.TotalEntryCount, Is.EqualTo(3));
+            Assert.That(ids[0], Is.EqualTo(3));
+            Assert.That(ids[1], Is.EqualTo(2));
+            Assert.That(ids[2], Is.EqualTo(1));
+        }
     }
 
     [TestCase(new[] { 2, 10, 7, 9 })]
@@ -1937,10 +2133,8 @@ internal class SearchRepositoryTests
     }
 
     [Test]
-    public async Task Serach_CanUsePriorityForAllFields()
+    public void Search_WithPriorityForAllFields_FindsHits()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
         searchFields = new()
         {
             Terminus = true,
@@ -1997,17 +2191,18 @@ internal class SearchRepositoryTests
             PageSize = 1000,
         };
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.InstanceOf<SearchResult>());
-        Assert.That(result.TotalEntryCount, Is.GreaterThanOrEqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<SearchResult>());
+            Assert.That(result.TotalEntryCount, Is.GreaterThanOrEqualTo(1));
+        }
     }
 
     [Test]
-    public async Task Serach_CanUseFilterForAllFields()
+    public void Search_WithFilterForAllFields_FindsExactHit()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
         searchFields = new()
         {
             Terminus = true,
@@ -2058,17 +2253,18 @@ internal class SearchRepositoryTests
             PageSize = 1000,
         };
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.InstanceOf<SearchResult>());
-        Assert.That(result.TotalEntryCount, Is.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<SearchResult>());
+            Assert.That(result.TotalEntryCount, Is.EqualTo(1));
+        }
     }
 
     [Test]
-    public async Task Serach_CanUseFilterAndPriorityCombinationForAllFields()
+    public void Search_WithFilterAndPriorityCombinationForAllFields_FindsHits()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
         searchFields = new()
         {
             Terminus = true,
@@ -2127,16 +2323,18 @@ internal class SearchRepositoryTests
             PageSize = 1000,
         };
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.InstanceOf<SearchResult>());
-        Assert.That(result.TotalEntryCount, Is.GreaterThanOrEqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<SearchResult>());
+            Assert.That(result.TotalEntryCount, Is.GreaterThanOrEqualTo(1));
+        }
     }
 
     [Test]
-    public async Task Serach_ShouldFindReferences()
+    public void Search_WithReference_FindsMatchingEntry()
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
         var entryWithReferenceId = indexEntries.First(i => i.References.Any() && !i.Deleted);
 
         var phrase = $"References: {entryWithReferenceId.References.First()}";
@@ -2162,11 +2360,14 @@ internal class SearchRepositoryTests
             Comment = true,
         };
 
-        var result = searchRepository.Search(searchFilterParameter, searchFields);
+        var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.InstanceOf<SearchResult>());
-        Assert.That(result.TotalEntryCount, Is.GreaterThanOrEqualTo(1));
-        Assert.That(result.EntryIds, Contains.Item(entryWithReferenceId.EntryId));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.InstanceOf<SearchResult>());
+            Assert.That(result.TotalEntryCount, Is.GreaterThanOrEqualTo(1));
+            Assert.That(result.EntryIds, Contains.Item(entryWithReferenceId.EntryId));
+        }
     }
 
     [TestCase("EntryId:[1 TO ]")]
@@ -2176,13 +2377,11 @@ internal class SearchRepositoryTests
     [TestCase("bund AND OR bund")]
     [TestCase("EntryId: 1 AND")]
     [TestCase("EntryId: 1 OR")]
-    public async Task Serach_ShouldNotThrowQueryParserExceptionOnInvalidLuceneQuerySyntax(string searchPhrase)
+    public void Search_WithInvalidLuceneQuerySyntax_DoesNotThrowQueryParserException(string searchPhrase)
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
         GenerateFilterParameterAndFields(searchPhrase);
 
-        Assert.DoesNotThrow(() => searchRepository.Search(searchFilterParameter, searchFields, true));
+        Assert.DoesNotThrow(() => sharedGeneratedRepository.Search(searchFilterParameter, searchFields, true));
     }
 
     [TestCase("EntryId:[1 TO ]")]
@@ -2192,11 +2391,9 @@ internal class SearchRepositoryTests
     [TestCase("bund AND OR bund")]
     [TestCase("EntryId: 1 AND")]
     [TestCase("EntryId: 1 OR")]
-    public async Task Recommend_ShouldNotThrowQueryParserExceptionOnInvalidLuceneQuerySyntax(string searchPhrase)
+    public void Recommend_WithInvalidLuceneQuerySyntax_DoesNotThrowQueryParserException(string searchPhrase)
     {
-        await searchRepository.ImportEntries(indexEntries.ToAsyncEnumerable(), CancellationToken.None);
-
-        Assert.DoesNotThrow(() => searchRepository.Recommend(searchPhrase, [1, 2, 3]));
+        Assert.DoesNotThrow(() => sharedGeneratedRepository.Recommend(searchPhrase, [1, 2, 3]));
     }
 
     [TestCase("Gilliéron")]
@@ -2286,7 +2483,7 @@ internal class SearchRepositoryTests
     [TestCase(false, false, false, false, true, false, false)]
     [TestCase(false, false, false, false, false, true, false)]
     [TestCase(false, false, false, false, false, false, true)]
-    public async Task Serach_WithHasMissingSource_ShouldFindEntries(bool terminus, bool name, bool abbreviation, bool phraseology, bool definition, bool note, bool context)
+    public async Task Search_WithHasMissingSource_ShouldFindEntries(bool terminus, bool name, bool abbreviation, bool phraseology, bool definition, bool note, bool context)
     {
         var data = TestHelpers.GetStaticIndexEntries();
         await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
@@ -2315,10 +2512,13 @@ internal class SearchRepositoryTests
 
         var result = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.EqualTo(1));
 
-        Assert.That(result.EntryIds.First(), Is.EqualTo(4));
+            Assert.That(result.EntryIds.First(), Is.EqualTo(4));
+        }
     }
 
     private async Task<IEnumerable<int>> ImportAndSearchRankingEntries(IEnumerable<IndexEntry> data)
@@ -2360,8 +2560,38 @@ internal class SearchRepositoryTests
     {
         searchFilterParameter.Status = [Status.Validated];
         searchFilterParameter.StatusPriority = true;
-        searchFilterParameter.Offices = [searchOptions.AchOfficeId];
+        searchFilterParameter.Offices = [defaultSearchOptions.AchOfficeId];
         searchFilterParameter.OfficesPriority = true;
+    }
+
+    private static IEnumerable<IndexEntry> CreateBalancedReliabilityBackgroundEntries()
+    {
+        var reliabilities = Enum.GetValues<Business.Domain.Models.Reliability>();
+        return Enumerable.Range(1000, 500).Select(id => new IndexEntry
+        {
+            EntryId = id,
+            SequenceId = 1,
+            LanguageId = 2,
+            OfficeId = 2,
+            CollectionId = 999,
+            CollectionIsActive = true,
+            Status = Business.Domain.Models.Status.InProgress,
+            Reliability = reliabilities[id % reliabilities.Length],
+            Terminus = "Background",
+        });
+    }
+
+    private void ExecuteWithSearcher(Action<IndexSearcher> action)
+    {
+        var searcher = gateway.SearcherManager.Acquire();
+        try
+        {
+            action(searcher);
+        }
+        finally
+        {
+            gateway.SearcherManager.Release(searcher);
+        }
     }
 
     private void GenerateFilterParameterAndFields(string phrase)
@@ -2417,18 +2647,21 @@ internal class SearchRepositoryTests
 
     private static void AssertIndexEntry(IndexEntry actual, IndexEntry expected)
     {
-        Assert.That(actual.EntryId, Is.EqualTo(expected.EntryId));
-        Assert.That(actual.LanguageId, Is.EqualTo(expected.LanguageId));
-        Assert.That(actual.SequenceId, Is.EqualTo(expected.SequenceId));
-        Assert.That(actual.Terminus, Is.EqualTo(expected.Terminus));
-        Assert.That(actual.Abbreviation, Is.EqualTo(expected.Abbreviation));
-        Assert.That(actual.Name, Is.EqualTo(expected.Name));
-        Assert.That(actual.Phraseology, Is.EqualTo(expected.Phraseology));
-        Assert.That(actual.Definition, Is.EqualTo(expected.Definition));
-        Assert.That(actual.Note, Is.EqualTo(expected.Note));
-        Assert.That(actual.Context, Is.EqualTo(expected.Context));
-        Assert.That(actual.Metadata, Is.EqualTo(expected.Metadata));
-        Assert.That(actual.Country, Is.EqualTo(expected.Country));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual.EntryId, Is.EqualTo(expected.EntryId));
+            Assert.That(actual.LanguageId, Is.EqualTo(expected.LanguageId));
+            Assert.That(actual.SequenceId, Is.EqualTo(expected.SequenceId));
+            Assert.That(actual.Terminus, Is.EqualTo(expected.Terminus));
+            Assert.That(actual.Abbreviation, Is.EqualTo(expected.Abbreviation));
+            Assert.That(actual.Name, Is.EqualTo(expected.Name));
+            Assert.That(actual.Phraseology, Is.EqualTo(expected.Phraseology));
+            Assert.That(actual.Definition, Is.EqualTo(expected.Definition));
+            Assert.That(actual.Note, Is.EqualTo(expected.Note));
+            Assert.That(actual.Context, Is.EqualTo(expected.Context));
+            Assert.That(actual.Metadata, Is.EqualTo(expected.Metadata));
+            Assert.That(actual.Country, Is.EqualTo(expected.Country));
+        }
     }
 
     private static readonly object[] subjectAndDomainFilterTestCases =

@@ -53,10 +53,6 @@ describe('PictureDialogComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should calculate translated picture alt text', () => {
         expect(component.translatedPictureAltText()).toBe('de description');
 

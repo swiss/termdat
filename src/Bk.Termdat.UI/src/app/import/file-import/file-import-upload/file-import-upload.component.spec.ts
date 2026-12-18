@@ -36,10 +36,6 @@ describe('FileImportUploadComponent', () => {
         await fixture.whenStable();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('can drop file', () => {
         expect(component.errorMessage).toBeUndefined();
 

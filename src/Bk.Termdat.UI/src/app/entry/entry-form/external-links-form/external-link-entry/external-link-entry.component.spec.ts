@@ -67,10 +67,6 @@ describe('ExternalLinkEntryComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should use defaults on init', () => {
         expect(component.mode).toEqual(ReferenceEntryMode.Create);
     });

@@ -57,10 +57,6 @@ describe('EntryTemplateSelectionDialogComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should initialize templates', () => {
         expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalledTimes(1);
     });

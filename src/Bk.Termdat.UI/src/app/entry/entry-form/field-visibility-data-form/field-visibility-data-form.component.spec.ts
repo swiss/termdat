@@ -53,10 +53,6 @@ describe('FieldVisibilityDataFormComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it.each([
         [
             true,

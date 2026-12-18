@@ -71,10 +71,6 @@ describe('NoteTemplatesComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     describe('Initialization', () => {
         it('should initialize with default language "de"', () => {
             expect(component.language).toBe('de');

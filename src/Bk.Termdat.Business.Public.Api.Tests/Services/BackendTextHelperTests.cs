@@ -1,6 +1,4 @@
 using System;
-using System.Linq;
-using AutoFixture;
 using Bk.Termdat.Business.Domain.Models;
 using Bk.Termdat.Business.Public.Api.Services;
 using NUnit.Framework;
@@ -11,17 +9,11 @@ namespace Bk.Termdat.Business.Public.Api.Tests.Services;
 internal class BackendTextHelperTests
 {
     private BackendTextHelperService backendTextHelperService;
-    private Fixture fixture;
 
     [SetUp]
     public void SetUp()
     {
         backendTextHelperService = new BackendTextHelperService();
-
-        fixture = new();
-        fixture.Behaviors.OfType<ThrowingRecursionBehavior>().ToList()
-            .ForEach(b => fixture.Behaviors.Remove(b));
-        fixture.Behaviors.Add(new OmitOnRecursionBehavior());
     }
 
     [TestCase(Reliability.Approved, "de")]

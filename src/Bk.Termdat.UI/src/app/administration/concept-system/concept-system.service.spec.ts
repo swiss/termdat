@@ -24,10 +24,6 @@ describe('ConceptSystemService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get concept system by id', async () => {
         const data: ConceptSystemModification = {
             id: 2,

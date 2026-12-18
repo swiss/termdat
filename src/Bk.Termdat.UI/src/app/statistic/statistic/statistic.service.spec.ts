@@ -41,10 +41,6 @@ describe('StatisticsService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get statistic search result', () => {
         let data: StatisticSearchResult;
         const fromDate = new Date('2022-06-22T14:15:00.00');

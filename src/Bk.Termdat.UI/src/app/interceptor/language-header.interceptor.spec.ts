@@ -1,4 +1,3 @@
-import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
 import {LanguageHeaderInterceptor} from './language-header.interceptor';
 
@@ -24,23 +23,15 @@ describe('LanguageHeaderInterceptor', () => {
     };
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            providers: [LanguageHeaderInterceptor, {provide: TranslateService, useValue: translateServiceMock}],
-        });
-
         headerMock.test = 'test';
         headerMock.append.mockImplementation(() => headerMock);
         requestMock.clone.mockImplementation(() => requestMock);
 
-        interceptor = TestBed.inject(LanguageHeaderInterceptor);
+        interceptor = new LanguageHeaderInterceptor(translateServiceMock as unknown as TranslateService);
     });
 
     afterEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('should be created', () => {
-        expect(interceptor).toBeTruthy();
     });
 
     it('should intercept and add the current language', () => {

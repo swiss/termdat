@@ -19,10 +19,6 @@ describe('LenochClassificationService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get lenoch classifications', () => {
         const classifications = [{id: 1}, {id: 2}, {id: 3}];
         let data: LenochClassificationSummary[];

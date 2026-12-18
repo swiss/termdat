@@ -128,11 +128,7 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
-    it('should not update when form is invalid', async () => {
+    it('should not update when form is invalid', () => {
         component.form.controls.searchValue.setValue('');
         component.form.controls.replaceValue.setValue('b');
         component.form.controls.searchField.setValue('note');
@@ -145,7 +141,7 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(1);
     });
 
-    it('should update an entry and show success message', async () => {
+    it('should update an entry and show success message', () => {
         component.form.controls.searchValue.setValue('a');
         component.form.controls.replaceValue.setValue('b');
         component.form.controls.searchField.setValue('note');
@@ -167,7 +163,7 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         expect(routerMock.navigate).toHaveBeenCalledTimes(0);
     });
 
-    it('should show warning if value was not found', async () => {
+    it('should show warning if value was not found', () => {
         component.form.controls.searchValue.setValue('xyz');
         component.form.controls.replaceValue.setValue('b');
         component.form.controls.searchField.setValue('note');
@@ -197,7 +193,7 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         expect(routerMock.navigate).toHaveBeenCalledTimes(0);
     });
 
-    it('should show an error when error is thrown', async () => {
+    it('should show an error when error is thrown', () => {
         component.form.controls.searchValue.setValue('a');
         component.form.controls.replaceValue.setValue('b');
         component.form.controls.searchField.setValue('note');
@@ -210,20 +206,20 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(1);
     });
 
-    it('should save selected languages in local storage', async () => {
+    it('should save selected languages in local storage', () => {
         component.form.controls.language.setValue([1, 2]);
 
         expect(localStorageMock.setItem).toHaveBeenCalledWith(StorageKeys.SELECTED_SEARCH_AND_REPLACE_LANGUAGES_LOCAL_STORAGE_KEY, '[1,2]');
     });
 
-    it('should use selected languages from local storage', async () => {
+    it('should use selected languages from local storage', () => {
         localStorageMock.getItem.mockImplementation(x => (x === StorageKeys.SELECTED_SEARCH_AND_REPLACE_LANGUAGES_LOCAL_STORAGE_KEY ? '[1,2]' : ''));
 
         component.ngOnInit();
         expect(component.languageControl.value).toStrictEqual([1, 2]);
     });
 
-    it('should use default languages', async () => {
+    it('should use default languages', () => {
         localStorageMock.getItem.mockImplementation(_ => '');
 
         component.ngOnInit();

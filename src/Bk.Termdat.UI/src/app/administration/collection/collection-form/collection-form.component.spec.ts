@@ -127,7 +127,7 @@ describe('CollectionFormComponent', () => {
         expect(component.saved.emit).toHaveBeenCalledTimes(1);
     });
 
-    it('cannot save when invalid', async () => {
+    it('cannot save when invalid', () => {
         vi.spyOn(component.saved, 'emit');
 
         component.save();

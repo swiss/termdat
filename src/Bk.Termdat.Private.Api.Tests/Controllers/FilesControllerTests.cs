@@ -5,12 +5,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using Bk.Termdat.Business.Resource.Models;
+using Bk.Termdat.Business.Services;
 using Bk.Termdat.Business.Services.Interfaces;
 using Bk.Termdat.Private.Api.Controllers;
 using Bk.Termdat.Private.Api.HostedServices;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -77,15 +80,55 @@ internal class FilesControllerTests
         file.FileName.Returns(fileName);
         fileImportService.IsFileValid(file).Returns((true, null!, document, fileType));
 
-        var result = await filesController.Import(importRequest);
+        var queue = new BackgroundTaskQueue(capacity: 2);
+        var controllerWithQueue = new FilesController(
+            fileImportService,
+            queue,
+            new NullLogger<FilesController>(),
+            identityService,
+            authorizationService);
+
+        var result = await controllerWithQueue.Import(importRequest);
 
         var response = result as OkObjectResult;
         Assert.That(response, Is.Not.Null);
         var importResponse = response.Value as FileImportResponse;
         Assert.That(importResponse, Is.Not.Null);
         Assert.That(importResponse.AdminInfoCode, Does.StartWith(expectedAdminInfoCodePrefix));
-        await backgroundTaskQueue.Received(1)
-            .QueueBackgroundWorkItemAsync(Arg.Any<Func<CancellationToken, IServiceProvider, Task>>());
+
+        var queuedWorkItem = await queue.DequeueBackgroundWorkItemAsync(CancellationToken.None);
+
+        var scopedImportService = Substitute.For<IFileImportService>();
+        var authProvider = new OverrideableAuthorizationServiceProvider(null!);
+        var idProvider = new OverrideableIdentityServiceProvider(null!);
+        var services = new ServiceCollection();
+        services.AddSingleton<ILogger<QueuedBackgroundService>>(NullLogger<QueuedBackgroundService>.Instance);
+        services.AddScoped(_ => authProvider);
+        services.AddScoped(_ => idProvider);
+        services.AddScoped(_ => scopedImportService);
+        await using var provider = services.BuildServiceProvider();
+
+        await queuedWorkItem(CancellationToken.None, provider);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(authProvider.Provider, Is.Not.Null);
+            Assert.That(idProvider.Provider, Is.Not.Null);
+        }
+        await scopedImportService.Received(1).ImportDocument(
+            document,
+            fileType,
+            importResponse.AdminInfoCode,
+            "A",
+            importRequest.EntryOffice,
+            importRequest.EntryCollection,
+            importRequest.Status,
+            importRequest.Reliability,
+            importRequest.SubjectIds,
+            importRequest.DomainIds,
+            importRequest.GlossaryIds,
+            importRequest.AdminInfos,
+            importRequest.Comment);
     }
 
     [Test]

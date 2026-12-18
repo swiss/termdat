@@ -161,10 +161,6 @@ describe('EntryTemplateComponent', () => {
         expect(canDeactivate).toEqual(true);
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('can save a template based entry', async () => {
         await fixture.whenStable();
 

@@ -50,10 +50,6 @@ describe('MultiEditHeaderDataComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should read ids on init', () => {
         expect(component.ids).toEqual([1, 2]);
     });

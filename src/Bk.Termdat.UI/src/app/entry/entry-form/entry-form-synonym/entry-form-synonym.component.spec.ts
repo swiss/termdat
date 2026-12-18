@@ -95,10 +95,6 @@ describe('EntryFormSynonymComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should default language to de', () => {
         expect(component.language).toEqual('de');
     });

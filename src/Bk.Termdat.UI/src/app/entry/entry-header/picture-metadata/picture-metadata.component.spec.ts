@@ -6,7 +6,6 @@ import {Subject} from 'rxjs';
 import {PictureMetadataComponent} from './picture-metadata.component';
 
 describe('PictureMetadataComponent', () => {
-    let component: PictureMetadataComponent;
     let fixture: ComponentFixture<PictureMetadataComponent>;
 
     const onLangChange$ = new Subject<LangChangeEvent>();
@@ -30,12 +29,7 @@ describe('PictureMetadataComponent', () => {
     beforeEach(() => {
         translateServiceMock.getCurrentLang.mockReturnValue('de');
         fixture = TestBed.createComponent(PictureMetadataComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should show the description of the new language after a language change', async () => {

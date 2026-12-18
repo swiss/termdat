@@ -1,5 +1,5 @@
 import {TestBed} from '@angular/core/testing';
-import {MAT_DATE_LOCALE, NativeDateAdapter} from '@angular/material/core';
+import {MAT_DATE_LOCALE} from '@angular/material/core';
 import {TdDateAdapter} from './td-date-adapter';
 
 describe('TdDateAdapter', () => {
@@ -7,17 +7,9 @@ describe('TdDateAdapter', () => {
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-            providers: [
-                {provide: MAT_DATE_LOCALE, useValue: 'de'},
-                {provide: TdDateAdapter, useClass: TdDateAdapter},
-                {provide: NativeDateAdapter, useClass: NativeDateAdapter},
-            ],
+            providers: [{provide: MAT_DATE_LOCALE, useValue: 'de'}],
         });
         dateAdapter = TestBed.inject(TdDateAdapter);
-    });
-
-    it('should create an instance', () => {
-        expect(dateAdapter).toBeTruthy();
     });
 
     it('should parse dd.MM.yyyy', () => {

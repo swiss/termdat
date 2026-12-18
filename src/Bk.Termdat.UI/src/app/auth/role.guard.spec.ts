@@ -1,8 +1,6 @@
-﻿import {TestBed} from '@angular/core/testing';
-import {ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree} from '@angular/router';
+﻿import {ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree} from '@angular/router';
 import {firstValueFrom, Observable, ReplaySubject, tap} from 'rxjs';
 import {Mock} from 'vitest';
-import {CONSOLE} from '../shared/injection.tokens';
 import {AuthService} from './auth.service';
 import {Role} from './Role';
 import {RoleGuard} from './role.guard';
@@ -39,23 +37,12 @@ describe('RoleGuard', () => {
             login: vi.fn(),
         };
 
-        TestBed.configureTestingModule({
-            providers: [
-                {provide: Router, useValue: routerMock},
-                {provide: AuthService, useValue: authServiceMock},
-                {provide: CONSOLE, useValue: consoleMock},
-            ],
-        });
-        guard = TestBed.inject(RoleGuard);
+        guard = new RoleGuard(routerMock as unknown as Router, authServiceMock as unknown as AuthService, consoleMock as unknown as Console);
         routerMock.createUrlTree.mockReturnValue(urlTree);
     });
 
     afterEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('should be created', () => {
-        expect(guard).toBeTruthy();
     });
 
     it('waits for auth completion before evaluating roles', async () => {

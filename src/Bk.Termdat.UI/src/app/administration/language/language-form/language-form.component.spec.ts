@@ -55,10 +55,6 @@ describe('LanguageFormComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should call save on click', () => {
         vi.spyOn(component.saved, 'emit');
 
@@ -76,7 +72,7 @@ describe('LanguageFormComponent', () => {
         expect(component.saved.emit).toHaveBeenCalledTimes(1);
     });
 
-    it('cannot save when invalid', async () => {
+    it('cannot save when invalid', () => {
         vi.spyOn(component.saved, 'emit');
 
         component.save();

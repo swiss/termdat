@@ -179,10 +179,6 @@ describe('EntryDetailMetadataComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should validate correctly', () => {
         component.entryDetail = {} as EntryDetail;
         expect(component.isValidated()).toEqual(false);
@@ -240,19 +236,19 @@ describe('EntryDetailMetadataComponent', () => {
         expect(fixture.debugElement.query(By.css('legend'))).toBeTruthy();
     });
 
-    it('should add obsolete class when collection is obsolete', async () => {
+    it('should add obsolete class when collection is obsolete', () => {
         const obsolete = fixture.debugElement.queryAll(By.css('.obsolete'));
 
         expect(obsolete.length).toEqual(2);
     });
 
-    it('should add inactive message when collection is inactive', async () => {
+    it('should add inactive message when collection is inactive', () => {
         const inactiveCollection = fixture.debugElement.queryAll(By.css('.collectionInactive'));
 
         expect(inactiveCollection.length).toEqual(1);
     });
 
-    it('should render LINDAS chip when collection is exported to LINDAS', async () => {
+    it('should render LINDAS chip when collection is exported to LINDAS', () => {
         const lindasChip = fixture.debugElement.queryAll(By.css('.chip.lindas'));
 
         expect(lindasChip.length).toEqual(1);

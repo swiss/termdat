@@ -49,10 +49,6 @@ describe('EntryService', () => {
         vi.clearAllMocks();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should delete entry', () => {
         const id = 1;
         service.delete(id).subscribe(() => {});

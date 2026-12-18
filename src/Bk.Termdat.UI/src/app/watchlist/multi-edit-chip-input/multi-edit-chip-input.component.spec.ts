@@ -34,10 +34,6 @@ describe('MultiEditChipInputComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should emit add', () => {
         vi.spyOn(component.addEvent, 'emit');
         component.form.controls.multiSelect.setValue([{value: 'test', displayText: 'test', deleted: false, tag: 'test'}]);

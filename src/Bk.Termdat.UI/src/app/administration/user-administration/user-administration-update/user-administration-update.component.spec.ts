@@ -132,10 +132,6 @@ describe('UserAdministrationUpdateComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should fill the form with the loaded account and the ids of its collections and glossaries', () => {
         expect(component.form.getRawValue()).toEqual({
             id: 1,
@@ -188,7 +184,7 @@ describe('UserAdministrationUpdateComponent', () => {
         expect(routerMock.navigate).not.toHaveBeenCalled();
     });
 
-    it('cannot save when form invalid', async () => {
+    it('cannot save when form invalid', () => {
         component.form.controls.collections.patchValue(null);
 
         component.save();
@@ -198,7 +194,7 @@ describe('UserAdministrationUpdateComponent', () => {
         expect(component.form.controls.collections.invalid).toBe(true);
     });
 
-    it('should disable field glossaries for non-writer users', async () => {
+    it('should disable field glossaries for non-writer users', () => {
         userAccountServiceMock.get.mockReturnValue(of(userAccountDetailSuperReader));
 
         component.ngOnInit();
@@ -206,7 +202,7 @@ describe('UserAdministrationUpdateComponent', () => {
         expect(component.form.controls.glossaries.disabled).toBe(true);
     });
 
-    it('should enable field glossaries for writer users', async () => {
+    it('should enable field glossaries for writer users', () => {
         userAccountServiceMock.get.mockReturnValue(of(userAccountDetailWriter));
 
         component.ngOnInit();

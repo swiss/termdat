@@ -1,5 +1,4 @@
 import {RendererFactory2} from '@angular/core';
-import {TestBed} from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
 import {EntryLockedService} from './entry-locked.service';
 
@@ -26,22 +25,12 @@ describe('EntryLockedService', () => {
         });
         translateServiceMock.instant.mockImplementation(key => key);
 
-        TestBed.configureTestingModule({
-            providers: [
-                {provide: RendererFactory2, useValue: rendererFactoryMock},
-                {provide: TranslateService, useValue: translateServiceMock},
-            ],
-        });
-        service = TestBed.inject(EntryLockedService);
+        service = new EntryLockedService(translateServiceMock as unknown as TranslateService, rendererFactoryMock as unknown as RendererFactory2);
     });
 
     afterEach(() => {
         vi.clearAllMocks();
         register = [];
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
     });
 
     it('should run canUnload on watched components when beforeunload() is triggered', () => {

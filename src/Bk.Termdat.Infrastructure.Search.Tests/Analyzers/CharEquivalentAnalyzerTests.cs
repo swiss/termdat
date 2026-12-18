@@ -1,14 +1,29 @@
+using System.Collections.Generic;
+using System.IO;
 using Bk.Termdat.Infrastructure.Search.Analyzers;
 using Lucene.Net.Analysis;
+using Lucene.Net.Analysis.TokenAttributes;
 using Lucene.Net.Util;
 using NUnit.Framework;
 
 namespace Bk.Termdat.Infrastructure.Search.Tests.Analyzers;
 
 [TestFixture]
-internal class CharEquivalentAnalyzerTests : BaseTokenStreamTestCase
+internal sealed class CharEquivalentAnalyzerTests
 {
-    private readonly CharEquivalentsAnalyzer analyzer = new(LuceneVersion.LUCENE_48);
+    private CharEquivalentsAnalyzer analyzer;
+
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        analyzer = new CharEquivalentsAnalyzer(LuceneVersion.LUCENE_48);
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        analyzer.Dispose();
+    }
 
     [TestCase("Confédération suisse", new[] { "confederation", "suisse" })]
     [TestCase("Hœ Hœ Hœ", new[] { "hoe", "hoe", "hoe" })]
@@ -62,9 +77,25 @@ internal class CharEquivalentAnalyzerTests : BaseTokenStreamTestCase
     [TestCase("d\"party d\'party d`party d´party dʹparty d‘party d’party d′party d″party d‴party d‵party d‶party d‷party", new[] { "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party" })]
     [TestCase("dʹparty dʺparty dʻparty dʼparty dʽparty dʾparty dʿparty dˊparty dˋparty dʿparty dˈparty d˝party dˮparty", new[] { "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party" })]
     [TestCase("dꞌparty d«party d»party d‚party d‛party d“party d”party d„party d‟party d＇party", new[] { "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party" })]
-    public void TestCharEquivalentsGerman(string input, string[] expectedTokens)
+    public void PreprocessEquivalentsText_WithGermanInput_ProducesExpectedTokens(string input, string[] expectedTokens)
     {
         input = CharEquivalentsAnalyzer.PreprocessEquivalentsText(input, 2);
         AssertAnalyzesTo(analyzer, input, expectedTokens);
+    }
+
+    private static void AssertAnalyzesTo(Analyzer analyzer, string input, string[] expectedTokens)
+    {
+        var actualTokens = new List<string>();
+        using var reader = new StringReader(input);
+        using var tokenStream = analyzer.GetTokenStream("field", reader);
+        var termAttr = tokenStream.AddAttribute<ICharTermAttribute>();
+        tokenStream.Reset();
+        while (tokenStream.IncrementToken())
+        {
+            actualTokens.Add(termAttr.ToString());
+        }
+        tokenStream.End();
+
+        Assert.That(actualTokens, Is.EqualTo(expectedTokens));
     }
 }

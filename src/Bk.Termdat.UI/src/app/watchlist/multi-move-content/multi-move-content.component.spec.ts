@@ -115,7 +115,7 @@ describe('MultiMoveContentComponent', () => {
         expect(component.languageOptionDefaultValues.length).toBe(5);
     });
 
-    it('should not update when form is invalid (language missing)', async () => {
+    it('should not update when form is invalid (language missing)', () => {
         component.form.controls.sourceField.setValue('definition');
         component.form.controls.destinationField.setValue('note');
         component.form.controls.language.setValue([]);
@@ -125,7 +125,7 @@ describe('MultiMoveContentComponent', () => {
         expect(entryServiceMock.moveContent).not.toHaveBeenCalled();
     });
 
-    it('should not update when form is invalid (source field missing)', async () => {
+    it('should not update when form is invalid (source field missing)', () => {
         component.form.controls.sourceField.setValue(null);
         component.form.controls.destinationField.setValue('note');
         component.form.controls.language.setValue([1]);
@@ -135,7 +135,7 @@ describe('MultiMoveContentComponent', () => {
         expect(entryServiceMock.moveContent).not.toHaveBeenCalled();
     });
 
-    it('should not update when form is invalid (destination field missing)', async () => {
+    it('should not update when form is invalid (destination field missing)', () => {
         component.form.controls.sourceField.setValue('definition');
         component.form.controls.destinationField.setValue(null);
         component.form.controls.language.setValue([1]);
@@ -145,7 +145,7 @@ describe('MultiMoveContentComponent', () => {
         expect(entryServiceMock.moveContent).not.toHaveBeenCalled();
     });
 
-    it('should update an entry and show success message', async () => {
+    it('should update an entry and show success message', () => {
         component.form.controls.sourceField.setValue('definition');
         component.form.controls.destinationField.setValue('note');
         component.form.controls.language.setValue([1]);
@@ -167,7 +167,7 @@ describe('MultiMoveContentComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(0);
     });
 
-    it('should show an error when error is thrown', async () => {
+    it('should show an error when error is thrown', () => {
         component.form.controls.sourceField.setValue('definition');
         component.form.controls.destinationField.setValue('note');
         component.form.controls.language.setValue([1, 2]);
@@ -179,7 +179,7 @@ describe('MultiMoveContentComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(1);
     });
 
-    it('should show "locked entries" warning', async () => {
+    it('should show "locked entries" warning', () => {
         entryServiceMock.moveContent.mockReturnValue(
             of({
                 dataWasChanged: true,
@@ -203,7 +203,7 @@ describe('MultiMoveContentComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(0);
     });
 
-    it('should show "no changes" warning', async () => {
+    it('should show "no changes" warning', () => {
         entryServiceMock.moveContent.mockReturnValue(of({dataWasChanged: false, lockInfos: [], nonAffectedEntryIds: []}));
 
         component.form.controls.sourceField.setValue('definition');

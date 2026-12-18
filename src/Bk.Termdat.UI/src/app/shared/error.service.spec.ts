@@ -1,12 +1,8 @@
 import {HttpErrorResponse} from '@angular/common/http';
-import {TestBed} from '@angular/core/testing';
-import {MatDialog, MatDialogRef} from '@angular/material/dialog';
 import {Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
 import {ObNotificationService} from '@oblique/oblique';
-import {of} from 'rxjs';
 import {ErrorService} from './error.service';
-import {CONSOLE} from './injection.tokens';
 
 describe('ErrorService', () => {
     let service: ErrorService;
@@ -21,41 +17,23 @@ describe('ErrorService', () => {
     const consoleMock = {
         error: vi.fn(),
     };
-    const matDialogMock = {
-        open: vi.fn(),
-    };
-    const matDialogRefMock = {
-        afterClosed: vi.fn(),
-    };
     const routerMock = {
         navigate: vi.fn(),
     };
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            providers: [
-                {provide: TranslateService, useValue: translateServiceMock},
-                {provide: ObNotificationService, useValue: notificationServiceMock},
-                {provide: MatDialog, useValue: matDialogMock},
-                {provide: MatDialogRef, useValue: matDialogRefMock},
-                {provide: CONSOLE, useValue: consoleMock},
-                {provide: Router, useValue: routerMock},
-            ],
-        });
-
         translateServiceMock.instant.mockImplementation(value => value);
-        matDialogMock.open.mockReturnValue(matDialogRefMock);
-        matDialogRefMock.afterClosed.mockReturnValue(of({}));
 
-        service = TestBed.inject(ErrorService);
+        service = new ErrorService(
+            translateServiceMock as unknown as TranslateService,
+            notificationServiceMock as unknown as ObNotificationService,
+            routerMock as unknown as Router,
+            consoleMock as unknown as Console
+        );
     });
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
     });
 
     it('can handle http errors', () => {

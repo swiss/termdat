@@ -1,9 +1,7 @@
 import {RendererFactory2} from '@angular/core';
-import {TestBed} from '@angular/core/testing';
 import {AbstractControl} from '@angular/forms';
-import {MatDialog, MatDialogModule} from '@angular/material/dialog';
+import {MatDialog} from '@angular/material/dialog';
 import {TranslateService} from '@ngx-translate/core';
-import {MockModule} from 'ng-mocks';
 import {lastValueFrom, of} from 'rxjs';
 import {UnsavedChangeAction} from './unsaved-change-action';
 import {UnsavedChangesComponent} from './unsaved-changes.component';
@@ -44,15 +42,11 @@ describe('UnsavedChangesService', () => {
             register.push([`${target}:${eventName}`, callBack]);
         });
 
-        TestBed.configureTestingModule({
-            imports: [MockModule(MatDialogModule)],
-            providers: [
-                {provide: RendererFactory2, useValue: rendererFactoryMock},
-                {provide: MatDialog, useValue: dialogMock},
-                {provide: TranslateService, useValue: translateServiceMock},
-            ],
-        });
-        service = TestBed.inject(UnsavedChangesService);
+        service = new UnsavedChangesService(
+            dialogMock as unknown as MatDialog,
+            translateServiceMock as unknown as TranslateService,
+            rendererFactoryMock as unknown as RendererFactory2
+        );
 
         saveMock.mockReturnValue(of(true));
     });
@@ -60,10 +54,6 @@ describe('UnsavedChangesService', () => {
     afterEach(() => {
         vi.clearAllMocks();
         register = [];
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
     });
 
     it('should only bind beforeunload, as browsers block unload listeners', () => {

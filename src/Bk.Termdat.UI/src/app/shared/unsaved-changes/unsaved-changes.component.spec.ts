@@ -8,7 +8,6 @@ import {UnsavedChangeAction} from './unsaved-change-action';
 import {UnsavedChangesComponent} from './unsaved-changes.component';
 
 describe('UnsavedChangesComponent', () => {
-    let component: UnsavedChangesComponent;
     let fixture: ComponentFixture<UnsavedChangesComponent>;
     const dialogRefMock = {
         close: vi.fn(),
@@ -23,16 +22,11 @@ describe('UnsavedChangesComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(UnsavedChangesComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
         dialogRefMock.close.mockClear();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should render dialog', () => {

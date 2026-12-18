@@ -27,7 +27,7 @@
 
     <ItemGroup>
         <None Update="Assets\test-image.jpg">
-            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>
 
