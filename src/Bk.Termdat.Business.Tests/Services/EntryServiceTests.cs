@@ -517,7 +517,7 @@ internal class EntryServiceTests
     {
         entry.Deleted = true;
 
-        Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Update(entryUpdate));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Update(entryUpdate));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
     }
@@ -527,7 +527,7 @@ internal class EntryServiceTests
     {
         authorizationService.CanEdit(Arg.Any<DomainModel.Entry>()).Returns(false);
 
-        Assert.ThrowsAsync<ForbiddenException>(async () => await service.Update(entryUpdate));
+        await Assert.ThrowsAsync<ForbiddenException>(async () => await service.Update(entryUpdate));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
         authorizationService.Received(1).CanEdit(entry);
@@ -539,7 +539,7 @@ internal class EntryServiceTests
         entry.Locked = DateTime.UtcNow;
         entry.LockedBy = "test";
 
-        Assert.ThrowsAsync<EntryLockedException>(async () => await service.Update(entryUpdate));
+        await Assert.ThrowsAsync<EntryLockedException>(async () => await service.Update(entryUpdate));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entryUpdate.Id));
     }
@@ -550,7 +550,7 @@ internal class EntryServiceTests
         entry.Locked = DateTime.UtcNow.AddMinutes(-5);
         entry.LockedBy = TestEmail;
 
-        Assert.DoesNotThrowAsync(async () => await service.Update(entryUpdate));
+        await Assert.DoesNotThrowAsync(async () => await service.Update(entryUpdate));
 
         using (Assert.EnterMultipleScope())
         {
@@ -564,7 +564,7 @@ internal class EntryServiceTests
     [Test]
     public async Task Update_WhenEntryIsNotLocked_DoesNotUpdateLockedTime()
     {
-        Assert.DoesNotThrowAsync(async () => await service.Update(entryUpdate));
+        await Assert.DoesNotThrowAsync(async () => await service.Update(entryUpdate));
 
         using (Assert.EnterMultipleScope())
         {
@@ -589,7 +589,7 @@ internal class EntryServiceTests
     {
         entry.Deleted = true;
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.GetDetail(entry.Id));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.GetDetail(entry.Id));
 
         await entryRepository.Received(1).GetByIdForEntryDetail(Arg.Is(entry.Id));
     }
@@ -674,15 +674,15 @@ internal class EntryServiceTests
     }
 
     [Test]
-    public void RestoreMultiple_ForUnknownEntry_ThrowsEntityNotFoundException()
+    public async Task RestoreMultiple_ForUnknownEntry_ThrowsEntityNotFoundException()
     {
         var ids = new[] { 1, 2, 3 };
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.RestoreMultiple(ids));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.RestoreMultiple(ids));
     }
 
     [Test]
-    public void RestoreMultiple_WhenAnyEntryUnauthorized_ThrowsForbiddenException()
+    public async Task RestoreMultiple_WhenAnyEntryUnauthorized_ThrowsForbiddenException()
     {
         var ids = new[] { 1, 2, 3 };
         authorizationService.CanRestore(Arg.Any<DomainModel.Entry>()).Returns(false);
@@ -693,7 +693,7 @@ internal class EntryServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 3 },
         });
 
-        Assert.ThrowsAsync<ForbiddenException>(async () => await service.RestoreMultiple(ids));
+        await Assert.ThrowsAsync<ForbiddenException>(async () => await service.RestoreMultiple(ids));
     }
 
     [Test]
@@ -810,7 +810,7 @@ internal class EntryServiceTests
             ModifiedBy = null,
             ConcurrencyToken = entry.ConcurrencyToken + 1,
         });
-        Assert.ThrowsAsync<ConcurrencyException>(async () => await service.Update(entryUpdate));
+        await Assert.ThrowsAsync<ConcurrencyException>(async () => await service.Update(entryUpdate));
 
         await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
@@ -866,9 +866,9 @@ internal class EntryServiceTests
     }
 
     [Test]
-    public void DeleteMultiple_WithSoftWhenNotFound_ThrowsEntityNotFoundException()
+    public async Task DeleteMultiple_WithSoftWhenNotFound_ThrowsEntityNotFoundException()
     {
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.DeleteMultiple(new[] { 2, 3 }, true));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.DeleteMultiple(new[] { 2, 3 }, true));
     }
 
     private static readonly TestCaseData[] hardDeleteIdCases =
@@ -898,8 +898,9 @@ internal class EntryServiceTests
         await userAccountService.Received(1).UpdateLastAction(TestEmail);
     }
 
-    [Test]
-    public void DeleteMultiple_WhenAnyEntryIsUnauthorized_ThrowsForbiddenException()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task DeleteMultiple_WhenAnyEntryIsUnauthorized_ThrowsForbiddenException(bool soft)
     {
         authorizationService.CanDelete(Arg.Any<DomainModel.Entry>()).Returns(true, false);
         entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>
@@ -909,9 +910,7 @@ internal class EntryServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 4 },
         });
 
-        Assert.ThrowsAsync<ForbiddenException>(async () => await service.DeleteMultiple(new[] { 2, 3, 4 }));
-
-        Assert.ThrowsAsync<ForbiddenException>(async () => await service.DeleteMultiple(new[] { 2, 3, 4 }, false));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.DeleteMultiple(new[] { 2, 3, 4 }, soft));
     }
 
     [Test]
@@ -1104,20 +1103,20 @@ internal class EntryServiceTests
     }
 
     [Test]
-    public void GetModificationDetail_WhenUnauthorized_ThrowsForbiddenException()
+    public async Task GetModificationDetail_WhenUnauthorized_ThrowsForbiddenException()
     {
         authorizationService.CanEdit(Arg.Any<DomainModel.Entry>()).Returns(false);
 
-        Assert.ThrowsAsync<ForbiddenException>(async () => await service.GetModificationDetail(1));
+        await Assert.ThrowsAsync<ForbiddenException>(async () => await service.GetModificationDetail(1));
     }
 
     [Test]
-    public void GetModificationDetail_WhenLocked_ThrowsEntryLockedExceptionForDifferentUsers()
+    public async Task GetModificationDetail_WhenLocked_ThrowsEntryLockedExceptionForDifferentUsers()
     {
         entry.Locked = DateTime.UtcNow;
         entry.LockedBy = "other@mail.ch";
 
-        Assert.ThrowsAsync<EntryLockedException>(async () => await service.GetModificationDetail(1));
+        await Assert.ThrowsAsync<EntryLockedException>(async () => await service.GetModificationDetail(1));
     }
 
     [Test]
@@ -1136,15 +1135,15 @@ internal class EntryServiceTests
     }
 
     [Test]
-    public void ShouldThrowWhenModificationDetailIsNotFound()
+    public async Task GetModificationDetail_WhenNotFound_ThrowsEntityNotFoundException()
     {
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.GetModificationDetail(2));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.GetModificationDetail(2));
     }
 
     [Test]
-    public void ShouldThrowWhenReferenceDetailIsNotFound()
+    public async Task GetReferenceDetail_WhenNotFound_ThrowsEntityNotFoundException()
     {
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.GetReferenceDetail(2));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.GetReferenceDetail(2));
     }
 
     [Test]
@@ -1304,7 +1303,7 @@ internal class EntryServiceTests
     {
         entriesToReplace[0].Deleted = true;
 
-        Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdate));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.MultipleSearchAndReplace(entrySearchAndReplaceUpdate));
 
         await entryRepository.Received(1).GetByIdsForReplace(Arg.Is(entrySearchAndReplaceUpdate.Ids), Arg.Is(entrySearchAndReplaceUpdate.SearchField), Arg.Is(entrySearchAndReplaceUpdate.SearchValue));
     }
@@ -1528,7 +1527,7 @@ internal class EntryServiceTests
     {
         authorizationService.CanEdit(Arg.Any<DomainModel.Entry>()).Returns(false);
 
-        Assert.ThrowsAsync<ForbiddenException>(async () => await service.Lock(entry.Id));
+        await Assert.ThrowsAsync<ForbiddenException>(async () => await service.Lock(entry.Id));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
         authorizationService.Received(1).CanEdit(entry);
@@ -1539,7 +1538,7 @@ internal class EntryServiceTests
     {
         entry.Deleted = true;
 
-        Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Lock(entry.Id));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Lock(entry.Id));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }
@@ -1549,7 +1548,7 @@ internal class EntryServiceTests
     {
         entryRepository.GetByIdForUpdate(Arg.Any<int>()).ReturnsNullForAnyArgs();
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.Lock(entry.Id));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.Lock(entry.Id));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }
@@ -1578,7 +1577,7 @@ internal class EntryServiceTests
     {
         authorizationService.CanEdit(Arg.Any<DomainModel.Entry>()).Returns(false);
 
-        Assert.ThrowsAsync<ForbiddenException>(async () => await service.Unlock(entry.Id));
+        await Assert.ThrowsAsync<ForbiddenException>(async () => await service.Unlock(entry.Id));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
         authorizationService.Received(1).CanEdit(entry);
@@ -1589,7 +1588,7 @@ internal class EntryServiceTests
     {
         entry.Deleted = true;
 
-        Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Unlock(entry.Id));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(async () => await service.Unlock(entry.Id));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }
@@ -1599,7 +1598,7 @@ internal class EntryServiceTests
     {
         entryRepository.GetByIdForUpdate(Arg.Any<int>()).ReturnsNullForAnyArgs();
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.Unlock(entry.Id));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await service.Unlock(entry.Id));
 
         await entryRepository.Received(1).GetByIdForUpdate(Arg.Is(entry.Id));
     }

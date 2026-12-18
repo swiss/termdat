@@ -149,7 +149,7 @@ internal class OfficeServiceTests
     public async Task GetDetails_WhenNotFound_ThrowsEntityNotFoundException()
     {
         officeRepository.GetById(0).Returns(Task.FromResult<DomainModels.Office>(null));
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await officeService.GetDetails(0));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await officeService.GetDetails(0));
 
         await officeRepository.Received().GetById(0);
     }
@@ -208,7 +208,7 @@ internal class OfficeServiceTests
 
         async Task Act() => await officeService.Delete(1);
 
-        Assert.ThrowsAsync<BusinessValidationException>(Act, BackendTexts.EntryOfficeDeleteFailedHasEntries);
+        await Assert.ThrowsAsync<BusinessValidationException>(Act, BackendTexts.EntryOfficeDeleteFailedHasEntries);
         await officeRepository.Received(1).GetById(1);
         officeRepository.DidNotReceiveWithAnyArgs().Delete(Arg.Any<DomainModels.Office>());
     }
@@ -219,7 +219,7 @@ internal class OfficeServiceTests
         officeUpdate.Id = 0;
         officeRepository.GetById(0).Returns(Task.FromResult<DomainModels.Office>(null));
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await officeService.Update(officeUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await officeService.Update(officeUpdate));
         await officeRepository.Received().GetById(0);
     }
 

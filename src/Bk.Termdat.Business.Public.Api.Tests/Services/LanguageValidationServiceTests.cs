@@ -14,7 +14,7 @@ namespace Bk.Termdat.Business.Public.Api.Tests.Services;
 internal class LanguageValidationServiceTests
 {
     private LanguageValidationService languageValidationService;
-    private ILanguageRepository languageRepositoryMock;
+    private ILanguageRepository languageRepository;
 
     private Fixture fixture;
 
@@ -26,19 +26,19 @@ internal class LanguageValidationServiceTests
             .ForEach(b => fixture.Behaviors.Remove(b));
         fixture.Behaviors.Add(new OmitOnRecursionBehavior());
 
-        languageRepositoryMock = Substitute.For<ILanguageRepository>();
+        languageRepository = Substitute.For<ILanguageRepository>();
 
-        languageValidationService = new LanguageValidationService(languageRepositoryMock);
+        languageValidationService = new LanguageValidationService(languageRepository);
     }
 
     [Test]
-    public async Task ValidateLanguageIsoCodeReturnsId()
+    public async Task ValidateLanguageIsoCode_WithValidIsoCode_ReturnsId()
     {
         var languages = fixture.CreateMany<Language>().ToList();
         var languageIsoCode = fixture.Create<string>();
         languages.First().IsoCode = languageIsoCode;
 
-        languageRepositoryMock.GetAllForValidation().Returns(languages);
+        languageRepository.GetAllForValidation().Returns(languages);
 
         var languageId = await languageValidationService.ValidateLanguageIsoCode(languageIsoCode);
 
@@ -46,13 +46,13 @@ internal class LanguageValidationServiceTests
     }
 
     [Test]
-    public void ValidateLanguageIsoCodeThrows()
+    public async Task ValidateLanguageIsoCode_WithUnknownIsoCode_ThrowsBusinessValidationException()
     {
         var languages = fixture.CreateMany<Language>().ToList();
         var languageIsoCode = fixture.Create<string>();
 
-        languageRepositoryMock.GetAllForValidation().Returns(languages);
+        languageRepository.GetAllForValidation().Returns(languages);
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => languageValidationService.ValidateLanguageIsoCode(languageIsoCode));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => languageValidationService.ValidateLanguageIsoCode(languageIsoCode));
     }
 }

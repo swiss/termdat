@@ -174,7 +174,7 @@ internal class NewsServiceTests
         newsRepository.GetById(0)
             .Returns(Task.FromResult<DomainModels.NewsItem>(null));
 
-        Assert.ThrowsAsync<EntityNotFoundException>(
+        await Assert.ThrowsAsync<EntityNotFoundException>(
             async () => await newsService.GetDetails(0)
         );
 
@@ -320,7 +320,7 @@ internal class NewsServiceTests
         newsRepository.GetById(1)
             .Returns(Task.FromResult<DomainModels.NewsItem>(null));
 
-        Assert.ThrowsAsync<EntityNotFoundException>(
+        await Assert.ThrowsAsync<EntityNotFoundException>(
             async () => await newsService.Delete(1));
 
         await newsRepository.Received(1).GetById(1);
@@ -483,7 +483,7 @@ internal class NewsServiceTests
         newsRepository.GetById(1).Returns(newsItem);
         newsRepository.GetPreviousBySortIndex(1).Returns((DomainModels.NewsItem)null);
 
-        var exception = Assert.ThrowsAsync<BusinessValidationException>(
+        var exception = await Assert.ThrowsAsync<BusinessValidationException>(
             async () => await newsService.MoveItemUp(1)
         );
 
@@ -537,7 +537,7 @@ internal class NewsServiceTests
         newsRepository.GetById(2).Returns(newsItem);
         newsRepository.GetNextBySortIndex(2).Returns((DomainModels.NewsItem)null);
 
-        var exception = Assert.ThrowsAsync<BusinessValidationException>(
+        var exception = await Assert.ThrowsAsync<BusinessValidationException>(
             () => newsService.MoveItemDown(2)
         );
 

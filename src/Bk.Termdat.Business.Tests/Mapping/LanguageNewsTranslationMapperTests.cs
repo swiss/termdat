@@ -163,7 +163,7 @@ internal class LanguageNewsTranslationMapperTests
 
     [TestCase("Titel", null)]
     [TestCase(null, "Text")]
-    public void Map_WhenOnlyTitleOrTextIsSet_ThrowsArgumentException(string title, string text)
+    public async Task Map_WhenOnlyTitleOrTextIsSet_ThrowsArgumentException(string title, string text)
     {
         var source = new NewsItemCreate
         {
@@ -179,7 +179,7 @@ internal class LanguageNewsTranslationMapperTests
             TextRm = null,
         };
 
-        Assert.ThrowsAsync<ArgumentException>(async () =>
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             _ = (await mapper.Map(source)).ToList();
         });

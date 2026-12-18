@@ -54,12 +54,12 @@ internal class LindasOperationExecutorTests
     }
 
     [Test]
-    public void Execute_WhenTimeoutAttemptsExhausted_ShouldThrowNonCancellationFailure()
+    public async Task Execute_WhenTimeoutAttemptsExhausted_ShouldThrowNonCancellationFailure()
     {
         var executor = CreateExecutor(new ImmediateTimeProvider());
         var calls = 0;
 
-        Assert.ThrowsAsync<HttpRequestException>(() =>
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
             executor.Execute("target", "operation", () =>
             {
                 calls++;
@@ -70,12 +70,12 @@ internal class LindasOperationExecutorTests
     }
 
     [Test]
-    public void Execute_WhenAttemptsExhausted_ShouldThrow()
+    public async Task Execute_WhenAttemptsExhausted_ShouldThrow()
     {
         var executor = CreateExecutor(new ImmediateTimeProvider());
         var calls = 0;
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             executor.Execute("target", "operation", () =>
             {
                 calls++;
@@ -90,14 +90,14 @@ internal class LindasOperationExecutorTests
     }
 
     [Test]
-    public void Execute_ForCancellation_ShouldNotInvokeOperation()
+    public async Task Execute_ForCancellation_ShouldNotInvokeOperation()
     {
         var executor = CreateExecutor(new ImmediateTimeProvider());
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var calls = 0;
 
-        Assert.ThrowsAsync<OperationCanceledException>(() =>
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
             executor.Execute("target", "operation", () =>
             {
                 calls++;
@@ -108,13 +108,13 @@ internal class LindasOperationExecutorTests
     }
 
     [Test]
-    public void Execute_WhenCallerCancelsDuringOperation_ShouldNotRetry()
+    public async Task Execute_WhenCallerCancelsDuringOperation_ShouldNotRetry()
     {
         var executor = CreateExecutor(new ImmediateTimeProvider());
         using var cancellation = new CancellationTokenSource();
         var calls = 0;
 
-        Assert.ThrowsAsync<TaskCanceledException>(() =>
+        await Assert.ThrowsAsync<TaskCanceledException>(() =>
             executor.Execute("target", "operation", async () =>
             {
                 calls++;

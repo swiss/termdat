@@ -115,9 +115,9 @@ internal class DomainServiceTests
     }
 
     [Test]
-    public void CreateShouldThrow()
+    public async Task Create_WithNullModification_ThrowsArgumentNullException()
     {
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await domainService.Create(null));
+        await Assert.ThrowsAsync<ArgumentNullException>(async () => await domainService.Create(null));
     }
 
     [Test]
@@ -136,14 +136,33 @@ internal class DomainServiceTests
     }
 
     [Test]
-    public void Update_WithInvalidInput_ThrowsException()
+    public async Task Update_WhenDomainNotFound_ThrowsEntityNotFoundException()
     {
         domainRepository.GetById(1).Returns(null as DomainModels.Domain);
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await domainService.Update(domainModification));
 
-        domainModification.Id = null;
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await domainService.Update(null));
-        Assert.ThrowsAsync<ArgumentException>(async () => await domainService.Update(domainModification));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => domainService.Update(domainModification));
+    }
+
+    private static readonly TestCaseData[] invalidUpdateCases =
+    [
+        new TestCaseData(null, typeof(ArgumentNullException)).SetArgDisplayNames("null"),
+        new TestCaseData(
+            new DomainModification
+            {
+                Id = null,
+                DescriptionDe = "de",
+                DescriptionEn = "en",
+                DescriptionFr = "fr",
+                DescriptionIt = "it",
+                DescriptionRm = "rm",
+            },
+            typeof(ArgumentException)).SetArgDisplayNames("Id=null"),
+    ];
+
+    [TestCaseSource(nameof(invalidUpdateCases))]
+    public async Task Update_WithInvalidInput_ThrowsExpectedException(DomainModification modification, Type expectedExceptionType)
+    {
+        await Assert.ThrowsAsync(expectedExceptionType, () => domainService.Update(modification));
     }
 
     [Test]
@@ -175,7 +194,7 @@ internal class DomainServiceTests
     {
         domainRepository.GetById(Arg.Any<int>()).Returns(null as DomainModels.Domain);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await domainService.Delete(domain.Id));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await domainService.Delete(domain.Id));
         domainRepository.DidNotReceive().Delete(Arg.Any<DomainModels.Domain>());
         await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
@@ -185,7 +204,7 @@ internal class DomainServiceTests
     {
         domainRepository.GetEntryCountById(domain.Id).Returns(1);
 
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await domainService.Delete(domain.Id));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await domainService.Delete(domain.Id));
         domainRepository.DidNotReceive().Delete(Arg.Any<DomainModels.Domain>());
         await unitOfWork.DidNotReceive().SaveChangesAsync();
     }

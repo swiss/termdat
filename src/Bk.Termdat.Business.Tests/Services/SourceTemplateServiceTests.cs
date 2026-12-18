@@ -293,7 +293,7 @@ internal class SourceTemplateServiceTests
     {
         sourceTemplateRepository.GetById(999).Returns((SourceTemplate)null);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(999, sourceTemplateUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(999, sourceTemplateUpdate));
 
         sourceTemplateRepository.DidNotReceive().Update(Arg.Any<SourceTemplate>(), Arg.Any<SourceTemplate>());
         await unitOfWork.DidNotReceive().SaveChangesAsync();
@@ -304,7 +304,7 @@ internal class SourceTemplateServiceTests
     {
         sourceTemplateRepository.GetById(999).Returns((SourceTemplate)null);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Delete(999));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => service.Delete(999));
 
         sourceTemplateRepository.DidNotReceive().Delete(Arg.Any<SourceTemplate>());
         await unitOfWork.DidNotReceive().SaveChangesAsync();
@@ -379,7 +379,7 @@ internal class SourceTemplateServiceTests
 
     private async Task AssertThrowsCurrentUserNotFound(Func<Task> call)
     {
-        var exception = Assert.ThrowsAsync<EntityNotFoundException>(() => call());
+        var exception = await Assert.ThrowsAsync<EntityNotFoundException>(() => call());
 
         Assert.That(exception.Message, Is.EqualTo(BackendTexts.CurrentUserAccountNotFound));
         await sourceTemplateRepository.DidNotReceive().Create(Arg.Any<SourceTemplate>());

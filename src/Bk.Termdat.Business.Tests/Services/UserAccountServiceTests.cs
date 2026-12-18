@@ -297,12 +297,12 @@ internal class UserAccountServiceTests
     }
 
     [Test]
-    public void UpdateLastAction_WithInvalidEmail_ThrowsEntityNotFoundException()
+    public async Task UpdateLastAction_WithInvalidEmail_ThrowsEntityNotFoundException()
     {
         const string email = "test@test.ch";
         userAccountRepository.GetByEmail(email).ReturnsNull();
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await userAccountService.UpdateLastAction(email));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await userAccountService.UpdateLastAction(email));
     }
 
     [Test]
@@ -440,7 +440,7 @@ internal class UserAccountServiceTests
     }
 
     [Test]
-    public void Update_WithNotWriterOrSuperReaderUser_ThrowsBusinessValidationException()
+    public async Task Update_WithNotWriterOrSuperReaderUser_ThrowsBusinessValidationException()
     {
         var currentEmail = fixture.Create<string>();
         identityService.GetCurrentEmail().Returns(currentEmail);
@@ -487,11 +487,11 @@ internal class UserAccountServiceTests
         userAccountValidationService.ValidateCollections(userAccountModification).Returns(newCollections.ToList());
         userAccountValidationService.ValidateGlossaries(userAccountModification).Returns(newGlossaries.ToList());
 
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await userAccountService.Update(userAccountModification));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await userAccountService.Update(userAccountModification));
     }
 
     [Test]
-    public void Update_WithNotExistingUser_ThrowsEntityNotFoundException()
+    public async Task Update_WithNotExistingUser_ThrowsEntityNotFoundException()
     {
         var currentEmail = fixture.Create<string>();
         identityService.GetCurrentEmail().Returns(currentEmail);
@@ -524,6 +524,6 @@ internal class UserAccountServiceTests
         userAccountValidationService.ValidateCollections(userAccountModification).Returns(newCollections.ToList());
         userAccountValidationService.ValidateGlossaries(userAccountModification).Returns(newGlossaries.ToList());
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await userAccountService.Update(userAccountModification));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await userAccountService.Update(userAccountModification));
     }
 }

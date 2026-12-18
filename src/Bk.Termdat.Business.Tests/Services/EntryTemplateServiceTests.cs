@@ -285,7 +285,7 @@ internal class EntryTemplateServiceTests
     {
         entryTemplateCreate.TemplateName = "Test";
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => entryTemplateService.Create(entryTemplateCreate));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => entryTemplateService.Create(entryTemplateCreate));
         await repository.Received(1).TemplateNameExistsForUser(1, "Test");
     }
 
@@ -305,7 +305,7 @@ internal class EntryTemplateServiceTests
     {
         entryTemplateUpdate.Id = 0;
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.Update(entryTemplateUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.Update(entryTemplateUpdate));
         await repository.Received(1).GetById(0);
     }
 
@@ -322,7 +322,7 @@ internal class EntryTemplateServiceTests
     [Test]
     public async Task Delete_WhenCalledWithInvalidId_ShouldThrow()
     {
-        Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.Delete(0));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.Delete(0));
 
         await repository.Received(1).GetById(Arg.Is(0));
         repository.Received(0).Delete(Arg.Any<EntryTemplate>());
@@ -367,27 +367,27 @@ internal class EntryTemplateServiceTests
     }
 
     [Test]
-    public void GetTemplateById_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
+    public async Task GetTemplateById_WhenTemplateDoesNotExist_ShouldThrowEntityNotFoundException()
     {
         repository.GetById(Arg.Is(999)).Returns((EntryTemplate)null);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(999));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(999));
     }
 
     [Test]
-    public void GetTemplateById_WhenOfficeDoesNotExist_ShouldThrowEntityNotFoundException()
+    public async Task GetTemplateById_WhenOfficeDoesNotExist_ShouldThrowEntityNotFoundException()
     {
         officeRepository.GetById(1).Returns((Office)null);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(333));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(333));
     }
 
     [Test]
-    public void GetTemplateById_WhenCollectionDoesNotExist_ShouldThrowEntityNotFoundException()
+    public async Task GetTemplateById_WhenCollectionDoesNotExist_ShouldThrowEntityNotFoundException()
     {
         collectionRepository.GetById(123).Returns((Collection)null);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(333));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => entryTemplateService.GetTemplateById(333));
     }
 
     private static string GetTestEntryJson()

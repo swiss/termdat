@@ -241,7 +241,7 @@ internal class CollectionServiceTests
     {
         collectionRepository.GetById(collectionUpdate.Id).Returns(Task.FromResult<DomainModels.Collection>(null));
         await unitOfWork.DidNotReceive().SaveChangesAsync();
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await collectionService.Update(collectionUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await collectionService.Update(collectionUpdate));
     }
 
     [Test]
@@ -271,7 +271,7 @@ internal class CollectionServiceTests
     public async Task GetDetail_NonExistingCollection_ShouldThrowEntityNotFoundException()
     {
         collectionRepository.GetById(0).Returns(Task.FromResult<DomainModels.Collection>(null));
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await collectionService.GetDetail(0));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await collectionService.GetDetail(0));
 
         await collectionRepository.Received().GetById(0);
     }
@@ -345,23 +345,29 @@ internal class CollectionServiceTests
         }
     }
 
-    [Test]
-    public void Delete_NonExistingCollection_ThrowsException()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Delete_NonExistingCollection_ThrowsException(bool soft)
     {
-        var exceptionSoftDelete = Assert.ThrowsAsync<EntityNotFoundException>(() => collectionService.Delete(2));
-        Assert.That(exceptionSoftDelete, Is.Not.Null);
-        Assert.That(exceptionSoftDelete.Message, Is.EqualTo(string.Format(CultureInfo.InvariantCulture, BackendTexts.CollectionNotFound, 2)));
-        var exceptionDelete = Assert.ThrowsAsync<EntityNotFoundException>(() => collectionService.Delete(2));
-        Assert.That(exceptionDelete, Is.Not.Null);
-        Assert.That(exceptionDelete.Message, Is.EqualTo(string.Format(CultureInfo.InvariantCulture, BackendTexts.CollectionNotFound, 2)));
+        var exception = await Assert.ThrowsAsync<EntityNotFoundException>(() => collectionService.Delete(2, soft));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.Message, Is.EqualTo(string.Format(CultureInfo.InvariantCulture, BackendTexts.CollectionNotFound, 2)));
+        }
     }
 
     [Test]
-    public void Restore_NonExistingCollection_ThrowsException()
+    public async Task Restore_NonExistingCollection_ThrowsException()
     {
-        var exception = Assert.ThrowsAsync<EntityNotFoundException>(() => collectionService.Restore(2));
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo(string.Format(CultureInfo.InvariantCulture, BackendTexts.CollectionNotFound, 2)));
+        var exception = await Assert.ThrowsAsync<EntityNotFoundException>(() => collectionService.Restore(2));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.Message, Is.EqualTo(string.Format(CultureInfo.InvariantCulture, BackendTexts.CollectionNotFound, 2)));
+        }
     }
 
     [Test]
@@ -406,7 +412,7 @@ internal class CollectionServiceTests
             EntryCount = 1
         });
 
-        var exception = Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.Delete(1, soft: false));
+        var exception = await Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.Delete(1, soft: false));
         Assert.That(exception, Is.Not.Null);
         using (Assert.EnterMultipleScope())
         {
@@ -424,7 +430,7 @@ internal class CollectionServiceTests
             EntryCount = 0
         });
 
-        var exception = Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.Delete(1, soft: false));
+        var exception = await Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.Delete(1, soft: false));
         Assert.That(exception, Is.Not.Null);
         using (Assert.EnterMultipleScope())
         {
@@ -434,11 +440,11 @@ internal class CollectionServiceTests
     }
 
     [Test]
-    public void Delete_WhenQueueIndexUpdateFails_DoesNotThrow()
+    public async Task Delete_WhenQueueIndexUpdateFails_DoesNotThrow()
     {
         searchQueueClient.QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>()).ThrowsForAnyArgs(new ArgumentException("SHOULD NOT THROW"));
 
-        Assert.DoesNotThrowAsync(() => collectionService.Delete(1));
+        await Assert.DoesNotThrowAsync(() => collectionService.Delete(1));
     }
 
     [Test]
@@ -456,11 +462,11 @@ internal class CollectionServiceTests
     }
 
     [Test]
-    public void Restore_WhenQueueIndexUpdateFails_DoesNotThrow()
+    public async Task Restore_WhenQueueIndexUpdateFails_DoesNotThrow()
     {
         searchQueueClient.QueueIndexUpdateByIds(Arg.Any<IEnumerable<int>>()).ThrowsForAnyArgs(new ArgumentException("SHOULD NOT THROW"));
 
-        Assert.DoesNotThrowAsync(() => collectionService.Restore(1));
+        await Assert.DoesNotThrowAsync(() => collectionService.Restore(1));
     }
 
     [Test]

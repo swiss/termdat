@@ -76,7 +76,7 @@ internal class ExceptionMiddlewareTests
         next = _ => Task.FromException(new ForbiddenException("SHOULD BE CATCHED"));
         middleware = new ExceptionMiddleware(next, false);
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await middleware.InvokeAsync(httpContext, logger);
         });
@@ -114,7 +114,7 @@ internal class ExceptionMiddlewareTests
         next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await middleware.InvokeAsync(context, logger);
         });
@@ -131,7 +131,7 @@ internal class ExceptionMiddlewareTests
     ];
 
     [TestCaseSource(nameof(badRequestExceptions))]
-    public void InvokeAsync_WithBadRequestException_CatchesExceptionAndInvokesInvalidModelStateResponseFactory(Exception exception)
+    public async Task InvokeAsync_WithBadRequestException_CatchesExceptionAndInvokesInvalidModelStateResponseFactory(Exception exception)
     {
         var invalidModelStateResponseFactoryCalled = false;
         var apiBehaviorOptions = Substitute.For<IOptions<ApiBehaviorOptions>>();
@@ -156,7 +156,7 @@ internal class ExceptionMiddlewareTests
         next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await middleware.InvokeAsync(context, logger);
         });
@@ -164,7 +164,7 @@ internal class ExceptionMiddlewareTests
     }
 
     [Test]
-    public void InvokeAsync_WithDbUpdateExceptionForUniqueViolation_CatchesException()
+    public async Task InvokeAsync_WithDbUpdateExceptionForUniqueViolation_CatchesException()
     {
         var invalidModelStateResponseFactoryCalled = false;
         var invalidModelStateError = string.Empty;
@@ -193,7 +193,7 @@ internal class ExceptionMiddlewareTests
         next = _ => Task.FromException(new DbUpdateException("SHOULD BE CATCHED", new PostgresException("PostgresSql Exception", "hups", "really?", PostgresErrorCodes.UniqueViolation)));
         middleware = new ExceptionMiddleware(next, false);
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await middleware.InvokeAsync(context, logger);
         });
@@ -229,7 +229,7 @@ internal class ExceptionMiddlewareTests
         next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await middleware.InvokeAsync(httpContext, logger);
         });
@@ -266,7 +266,7 @@ internal class ExceptionMiddlewareTests
         next = _ => Task.FromException(exception);
         middleware = new ExceptionMiddleware(next, false);
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await middleware.InvokeAsync(httpContext, logger);
         });
@@ -288,7 +288,7 @@ internal class ExceptionMiddlewareTests
         next = _ => Task.FromException(new ArgumentException("SHOULD CATCH THIS WITH DETAILS"));
         middleware = new ExceptionMiddleware(next, true);
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await middleware.InvokeAsync(httpContext, logger);
         });

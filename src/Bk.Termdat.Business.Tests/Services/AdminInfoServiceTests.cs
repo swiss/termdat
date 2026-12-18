@@ -231,7 +231,7 @@ internal class AdminInfoServiceTests
     public async Task GetDetails_WhenNotExisting_ShouldThrowEntityNotFoundException()
     {
         adminInfoRepository.GetById(0).Returns(Task.FromResult<AdminInfo>(null));
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await adminInfoService.GetDetails(0));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await adminInfoService.GetDetails(0));
 
         await adminInfoRepository.Received().GetById(0);
     }
@@ -242,7 +242,7 @@ internal class AdminInfoServiceTests
         adminInfoUpdate.Id = 0;
         adminInfoRepository.GetById(0).Returns(Task.FromResult<AdminInfo>(null));
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await adminInfoService.Update(adminInfoUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await adminInfoService.Update(adminInfoUpdate));
         await adminInfoRepository.Received().GetById(0);
     }
 
@@ -264,7 +264,7 @@ internal class AdminInfoServiceTests
         adminInfoUpdate.Id = 0;
         adminInfoRepository.GetById(0).Returns(Task.FromResult<AdminInfo>(null));
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await adminInfoService.Delete(adminInfoUpdate.Id));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await adminInfoService.Delete(adminInfoUpdate.Id));
         await adminInfoRepository.Received().GetById(0);
     }
 

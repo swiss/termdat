@@ -20,8 +20,8 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class StatisticServiceTests
 {
     private StatisticService statisticService;
-    private IMapper mapperMock;
-    private IStatisticRepository statisticRepositoryMock;
+    private IMapper mapper;
+    private IStatisticRepository statisticRepository;
     private Statistic statistic;
     private StatisticSummary statisticSummary;
     private StatisticSummary newStatisticSummary;
@@ -32,13 +32,13 @@ internal class StatisticServiceTests
     private IEnumerable<Statistic> veryOldStatistics;
     private IEnumerable<StatisticSummary> statisticSummaries;
     private StatisticSearchQuery searchQuery;
-    private readonly IUnitOfWork unitOfWorkMock = Substitute.For<IUnitOfWork>();
+    private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
     [SetUp]
     public void SetUp()
     {
-        mapperMock = Substitute.For<IMapper>();
-        statisticRepositoryMock = Substitute.For<IStatisticRepository>();
+        mapper = Substitute.For<IMapper>();
+        statisticRepository = Substitute.For<IStatisticRepository>();
 
         statistic = new Statistic
         {
@@ -173,29 +173,29 @@ internal class StatisticServiceTests
             ToDate = DateTime.UtcNow,
         };
 
-        statisticRepositoryMock.GetById(1).Returns(statistic);
-        statisticRepositoryMock.GetAll().Returns(statistics);
-        statisticRepositoryMock.GetBySummary(statisticSummary).Returns(statistic);
-        statisticRepositoryMock.GetBySearchQuery(searchQuery).Returns(statistics);
-        statisticRepositoryMock.GetObsoleteStatistics().Returns(veryOldStatistics);
+        statisticRepository.GetById(1).Returns(statistic);
+        statisticRepository.GetAll().Returns(statistics);
+        statisticRepository.GetBySummary(statisticSummary).Returns(statistic);
+        statisticRepository.GetBySearchQuery(searchQuery).Returns(statistics);
+        statisticRepository.GetObsoleteStatistics().Returns(veryOldStatistics);
 
-        mapperMock.Map<Statistic>(statisticSummary).Returns(statistic);
-        mapperMock.Map<StatisticDetail>(statistic).Returns(statisticDetail);
-        mapperMock.Map<IEnumerable<StatisticSummary>>(statistics).Returns(statisticSummaries);
-        mapperMock.Map<Statistic>(statisticUpdate).Returns(statistic);
-        mapperMock.Map<Statistic>(statisticCreate).Returns(statistic);
-        mapperMock.Map<StatisticUpdate>(statisticSummary).Returns(statisticUpdate);
-        mapperMock.Map<StatisticCreate>(newStatisticSummary).Returns(statisticCreate);
+        mapper.Map<Statistic>(statisticSummary).Returns(statistic);
+        mapper.Map<StatisticDetail>(statistic).Returns(statisticDetail);
+        mapper.Map<IEnumerable<StatisticSummary>>(statistics).Returns(statisticSummaries);
+        mapper.Map<Statistic>(statisticUpdate).Returns(statistic);
+        mapper.Map<Statistic>(statisticCreate).Returns(statistic);
+        mapper.Map<StatisticUpdate>(statisticSummary).Returns(statisticUpdate);
+        mapper.Map<StatisticCreate>(newStatisticSummary).Returns(statisticCreate);
 
-        statisticService = new StatisticService(mapperMock, statisticRepositoryMock, unitOfWorkMock, Substitute.For<ILogger<StatisticService>>());
+        statisticService = new StatisticService(mapper, statisticRepository, unitOfWork, Substitute.For<ILogger<StatisticService>>());
     }
 
     [TearDown]
     public void TearDown()
     {
-        mapperMock.ClearSubstitute();
-        statisticRepositoryMock.ClearSubstitute();
-        unitOfWorkMock.ClearSubstitute();
+        mapper.ClearSubstitute();
+        statisticRepository.ClearSubstitute();
+        unitOfWork.ClearSubstitute();
     }
 
     [Test]
@@ -203,8 +203,8 @@ internal class StatisticServiceTests
     {
         var allStatistics = await statisticService.GetAll();
 
-        await statisticRepositoryMock.Received(1).GetAll();
-        mapperMock.Received(1).Map<IEnumerable<StatisticSummary>>(statistics);
+        await statisticRepository.Received(1).GetAll();
+        mapper.Received(1).Map<IEnumerable<StatisticSummary>>(statistics);
         Assert.That(allStatistics.Count, Is.EqualTo(2));
     }
 
@@ -213,8 +213,8 @@ internal class StatisticServiceTests
     {
         var searchResult = await statisticService.GetBySearchQuery(searchQuery);
 
-        await statisticRepositoryMock.Received(1).GetBySearchQuery(searchQuery);
-        mapperMock.Received(1).Map<IEnumerable<StatisticSummary>>(Arg.Any<IEnumerable<Statistic>>());
+        await statisticRepository.Received(1).GetBySearchQuery(searchQuery);
+        mapper.Received(1).Map<IEnumerable<StatisticSummary>>(Arg.Any<IEnumerable<Statistic>>());
 
         Assert.That(searchResult.TotalCount, Is.EqualTo(2));
     }
@@ -224,12 +224,12 @@ internal class StatisticServiceTests
     {
         var result = await statisticService.Create(statisticCreate);
 
-        mapperMock.Received().Map<Statistic>(statisticCreate);
+        mapper.Received().Map<Statistic>(statisticCreate);
 
-        await statisticRepositoryMock.Received().Create(statistic);
-        await unitOfWorkMock.Received().SaveChangesAsync();
-        await statisticRepositoryMock.GetById(statistic.Id);
-        mapperMock.Received().Map<StatisticDetail>(statistic);
+        await statisticRepository.Received().Create(statistic);
+        await unitOfWork.Received().SaveChangesAsync();
+        await statisticRepository.Received(1).GetById(statistic.Id);
+        mapper.Received().Map<StatisticDetail>(statistic);
 
         Assert.That(result, Is.EqualTo(statisticDetail));
     }
@@ -239,7 +239,7 @@ internal class StatisticServiceTests
     {
         var result = await statisticService.CreateOrUpdateStatistic(statisticSummary);
 
-        mapperMock.Received(1).Map<StatisticUpdate>(statisticSummary);
+        mapper.Received(1).Map<StatisticUpdate>(statisticSummary);
 
         Assert.That(result, Is.EqualTo(statisticDetail));
     }
@@ -249,7 +249,7 @@ internal class StatisticServiceTests
     {
         var result = await statisticService.CreateOrUpdateStatistic(newStatisticSummary);
 
-        mapperMock.Received(1).Map<StatisticCreate>(newStatisticSummary);
+        mapper.Received(1).Map<StatisticCreate>(newStatisticSummary);
 
         Assert.That(result, Is.EqualTo(statisticDetail));
     }
@@ -258,21 +258,22 @@ internal class StatisticServiceTests
     public async Task Update_WhenNotExisting_ShouldThrowEntityNotFoundException()
     {
         statisticUpdate.Id = 999;
-        statisticRepositoryMock.GetById(0).Returns(Task.FromResult<Statistic>(null));
+        statisticRepository.GetById(0).Returns(Task.FromResult<Statistic>(null));
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await statisticService.Update(statisticUpdate));
-        await statisticRepositoryMock.Received().GetById(999);
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await statisticService.Update(statisticUpdate));
+        await statisticRepository.Received().GetById(999);
     }
 
     [Test]
     public async Task Update_WhenCalled_ShouldReturnStatisticDetail()
     {
         var firstStatistic = statistics.First();
-        mapperMock.Map<Statistic>(statisticUpdate).Returns(firstStatistic);
-        mapperMock.Map<StatisticDetail>(statistic).Returns(statisticDetail);
-        statisticRepositoryMock.Update(statistic, firstStatistic);
+        mapper.Map<Statistic>(statisticUpdate).Returns(firstStatistic);
+        mapper.Map<StatisticDetail>(statistic).Returns(statisticDetail);
 
         var result = await statisticService.Update(statisticUpdate);
+
+        statisticRepository.Received(1).Update(statistic, firstStatistic);
         Assert.That(result, Is.EqualTo(statisticDetail));
     }
 
@@ -280,10 +281,10 @@ internal class StatisticServiceTests
     public async Task Delete_WhenNotExisting_ShouldThrowEntityNotFoundException()
     {
         statisticUpdate.Id = 0;
-        statisticRepositoryMock.GetById(0).Returns(Task.FromResult<Statistic>(null));
+        statisticRepository.GetById(0).Returns(Task.FromResult<Statistic>(null));
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await statisticService.Delete(statisticUpdate.Id));
-        await statisticRepositoryMock.Received().GetById(0);
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await statisticService.Delete(statisticUpdate.Id));
+        await statisticRepository.Received().GetById(0);
     }
 
     [Test]
@@ -291,9 +292,9 @@ internal class StatisticServiceTests
     {
         await statisticService.Delete(1);
 
-        await statisticRepositoryMock.Received(1).GetById(Arg.Is(1));
-        statisticRepositoryMock.Received(1).Delete(Arg.Any<Statistic>());
-        await unitOfWorkMock.Received(1).SaveChangesAsync();
+        await statisticRepository.Received(1).GetById(Arg.Is(1));
+        statisticRepository.Received(1).Delete(Arg.Any<Statistic>());
+        await unitOfWork.Received(1).SaveChangesAsync();
     }
 
     [Test]
@@ -301,9 +302,9 @@ internal class StatisticServiceTests
     {
         await statisticService.DeleteBySearchQuery(searchQuery);
 
-        await statisticRepositoryMock.Received(1).GetBySearchQuery(searchQuery);
+        await statisticRepository.Received(1).GetBySearchQuery(searchQuery);
 
-        statisticRepositoryMock.Received(2).Delete(Arg.Any<Statistic>());
+        statisticRepository.Received(2).Delete(Arg.Any<Statistic>());
     }
 
     [Test]
@@ -311,8 +312,8 @@ internal class StatisticServiceTests
     {
         await statisticService.DeleteObsoleteStatistics();
 
-        await statisticRepositoryMock.Received(1).GetObsoleteStatistics();
+        await statisticRepository.Received(1).GetObsoleteStatistics();
 
-        statisticRepositoryMock.Received(1).DeleteStatistics(Arg.Any<IEnumerable<Statistic>>());
+        statisticRepository.Received(1).DeleteStatistics(Arg.Any<IEnumerable<Statistic>>());
     }
 }
