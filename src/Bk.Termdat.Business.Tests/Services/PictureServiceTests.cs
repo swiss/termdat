@@ -212,57 +212,77 @@ internal class PictureServiceTests
         pictureRepository.Received(1).Update(Arg.Is(picture), Arg.Any<Picture>());
     }
 
-    [Test]
-    public void CanOnlyCreateWithPictureAndFile()
+    [TestCase(false, "dto")]
+    [TestCase(true, "file")]
+    public async Task Create_WithMissingPictureOrFile_ThrowsArgumentNullException(bool includeDto, string expectedParamName)
     {
-        var exception = Assert.ThrowsAsync<ArgumentNullException>(async () => await pictureService.Create(null, null));
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Value cannot be null. (Parameter 'dto')"));
+        var inputDto = includeDto ? dto : null;
 
-        var exception2 = Assert.ThrowsAsync<ArgumentNullException>(async () => await pictureService.Create(dto, null));
-        Assert.That(exception2, Is.Not.Null);
-        Assert.That(exception2.Message, Is.EqualTo("Value cannot be null. (Parameter 'file')"));
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() => pictureService.Create(inputDto, null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.ParamName, Is.EqualTo(expectedParamName));
+            Assert.That(exception.Message, Is.EqualTo($"Value cannot be null. (Parameter '{expectedParamName}')"));
+        }
     }
 
     [Test]
-    public void CanOnlyUpdateWithProvidedPicture()
+    public async Task Update_WithNullPicture_ThrowsArgumentNullException()
     {
-        var exception = Assert.ThrowsAsync<ArgumentNullException>(async () => await pictureService.Update(null));
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Value cannot be null. (Parameter 'dto')"));
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(async () => await pictureService.Update(null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.Message, Is.EqualTo("Value cannot be null. (Parameter 'dto')"));
+        }
     }
 
     [Test]
-    public void CanOnlyUpdateWhenPictureAlreadyExists()
+    public async Task Update_WhenEntryDoesNotExist_ThrowsEntityNotFoundException()
     {
         dto.EntryId = 2;
-        var exception = Assert.ThrowsAsync<EntityNotFoundException>(async () => await pictureService.Update(dto));
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Kein Eintrag mit der ID='2' vorhanden."));
+        var exception = await Assert.ThrowsAsync<EntityNotFoundException>(async () => await pictureService.Update(dto));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.Message, Is.EqualTo("Kein Eintrag mit der ID='2' vorhanden."));
+        }
     }
 
     [Test]
-    public void ThrowsExceptionWhenImageHasUnsupportedType()
+    public async Task Create_WithNonImageFile_ThrowsBusinessValidationException()
     {
         using var ms = new MemoryStream("TEST IMAGE"u8.ToArray());
         var brokenFile = new FormFile(ms, 0, ms.Length, "test-image", "test-image.jpg");
 
-        var exception = Assert.ThrowsAsync<BusinessValidationException>(async () => await pictureService.Create(dto, brokenFile));
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Das Dateiformat der Abbildung ist kein Bildformat oder wird nicht unterstützt."));
-        Assert.That(exception.ModelKey, Is.EqualTo("file"));
+        var exception = await Assert.ThrowsAsync<BusinessValidationException>(async () => await pictureService.Create(dto, brokenFile));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.Message, Is.EqualTo("Das Dateiformat der Abbildung ist kein Bildformat oder wird nicht unterstützt."));
+            Assert.That(exception.ModelKey, Is.EqualTo("file"));
+        }
     }
 
     [Test]
-    public void ThrowsExceptionWhenImageHasWrongType()
+    public async Task Create_WithUnsupportedImageFormat_ThrowsBusinessValidationException()
     {
         using var ms = CreateOnePixelImage(SKEncodedImageFormat.Bmp);
         var bitmapFile = new FormFile(ms, 0, ms.Length, "test-image", "test-image.bmp");
 
-        var exception = Assert.ThrowsAsync<BusinessValidationException>(async () => await pictureService.Create(dto, bitmapFile));
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.Message, Is.EqualTo("Das Dateiformat der Abbildung ist kein Bildformat oder wird nicht unterstützt."));
-        Assert.That(exception.ModelKey, Is.EqualTo("file"));
+        var exception = await Assert.ThrowsAsync<BusinessValidationException>(async () => await pictureService.Create(dto, bitmapFile));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.Message, Is.EqualTo("Das Dateiformat der Abbildung ist kein Bildformat oder wird nicht unterstützt."));
+            Assert.That(exception.ModelKey, Is.EqualTo("file"));
+        }
     }
 
     [Test]

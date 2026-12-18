@@ -148,7 +148,7 @@ internal class SearchServiceTests
         {
             Assert.That(translations.Count(t => t.LanguageId == search.LanguageIdIn), Is.EqualTo(inLanguages));
             Assert.That(translations.Count(t => t.LanguageId == search.LanguageIdOut), Is.EqualTo(outLanguages));
-            Assert.That(translations, Has.None.Matches<EntryLanguage>(t => t.LanguageId == int.MaxValue));
+            Assert.That(translations, Has.None.Matches<EntryLanguage>(t => t?.LanguageId == int.MaxValue));
         }
     }
 
@@ -256,15 +256,15 @@ internal class SearchServiceTests
                 }
             }
             // The entry comment is internal and must never be returned as a hit, even if the comment field was searched
-            Assert.That(result, Has.All.Matches<EntryDetail>(r => r.Hits!.All(h => !h.ContainsKey("comment"))));
+            Assert.That(result, Has.All.Matches<EntryDetail>(r => r?.Hits?.All(h => !h.ContainsKey("comment")) == true));
         }
     }
 
-    private static Predicate<EntryDetail> HasHit(string key, string prefix)
+    private static Predicate<EntryDetail?> HasHit(string key, string prefix)
     {
-        return entry => entry.Hits!.Any(hit => hit.Any(field =>
+        return entry => entry?.Hits?.Any(hit => hit.Any(field =>
             field.Key.Equals(key, StringComparison.Ordinal)
-            && field.Value.StartsWith(prefix, StringComparison.Ordinal)));
+            && field.Value.StartsWith(prefix, StringComparison.Ordinal))) == true;
     }
 
     private SearchArrangement ArrangeSearch(ReturnType returnType, PrivateApiResourceModels.SearchFields? searchFields = null)

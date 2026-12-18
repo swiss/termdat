@@ -203,7 +203,7 @@ internal class LanguageServiceTests
     {
         languageRepository.GetById(languageUpdate.Id).Returns(Task.FromResult<Language>(null));
         await unitOfWork.DidNotReceive().SaveChangesAsync();
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await languageService.Update(languageUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await languageService.Update(languageUpdate));
     }
 
     [Test]

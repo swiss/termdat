@@ -86,7 +86,7 @@ internal class SearchQueryServiceTests
     }
 
     [Test]
-    public void Search_WhenCalledWithTooManyEntryIdsForWriter_ThrowsException()
+    public async Task Search_WhenCalledWithTooManyEntryIdsForWriter_ThrowsException()
     {
         var entryIds = GetSeparatedEntryNumbers();
         var entryIdsArray = entryIds.Split(",");
@@ -102,7 +102,7 @@ internal class SearchQueryServiceTests
 
         var query = new SearchQuery { EntryIds = entryIds };
 
-        Assert.ThrowsAsync<SearchException>(() => searchService.Search(query));
+        await Assert.ThrowsAsync<SearchException>(() => searchService.Search(query));
     }
 
     [Test]

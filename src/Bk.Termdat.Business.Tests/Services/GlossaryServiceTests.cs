@@ -218,7 +218,7 @@ internal class GlossaryServiceTests
     {
         glossaryRepository.GetById(glossaryUpdate.Id).Returns(Task.FromResult<DomainModels.Glossary>(null));
         await unitOfWork.DidNotReceive().SaveChangesAsync();
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await glossaryService.Update(glossaryUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await glossaryService.Update(glossaryUpdate));
     }
 
     [Test]
@@ -244,7 +244,7 @@ internal class GlossaryServiceTests
     public async Task GetDetail_WhenGlossaryNotFound_ShouldThrowEntityNotFoundException()
     {
         glossaryRepository.GetById(0).Returns(Task.FromResult<DomainModels.Glossary>(null));
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await glossaryService.GetDetail(0));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await glossaryService.GetDetail(0));
 
         await glossaryRepository.Received().GetById(0);
     }

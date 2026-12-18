@@ -201,7 +201,7 @@ internal class ExcelDataServiceTests
     }
 
     [TestCaseSource(nameof(invalidRowCases))]
-    public void ComposeEntryCreateItems_WithInvalidRow_ShouldThrowBusinessValidationException(
+    public async Task ComposeEntryCreateItems_WithInvalidRow_ShouldThrowBusinessValidationException(
         Func<XLWorkbook> createWorkbook,
         string expectedModelKey,
         string expectedMessage)
@@ -209,7 +209,7 @@ internal class ExcelDataServiceTests
         var testableSut = CreateTestableService();
         using var workbook = createWorkbook();
 
-        var ex = Assert.ThrowsAsync<BusinessValidationException>(async () =>
+        var ex = await Assert.ThrowsAsync<BusinessValidationException>(async () =>
             await testableSut.ComposeEntryCreateItemsAccessor(
                 workbook, 1, 2,
                 Status.InProgress, Reliability.Tentative,

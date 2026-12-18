@@ -10,11 +10,11 @@ namespace Bk.Termdat.Private.Api.Tests.HostedServices;
 internal sealed class BackgroundTaskQueueTests
 {
     [Test]
-    public void QueueBackgroundWorkItemAsync_NullWorkItem_ThrowsArgumentNullException()
+    public async Task QueueBackgroundWorkItemAsync_NullWorkItem_ThrowsArgumentNullException()
     {
         var queue = new BackgroundTaskQueue(capacity: 2);
 
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await queue.QueueBackgroundWorkItemAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(async () => await queue.QueueBackgroundWorkItemAsync(null!));
     }
 
     [Test]
@@ -38,12 +38,12 @@ internal sealed class BackgroundTaskQueueTests
     }
 
     [Test]
-    public void DequeueBackgroundWorkItemAsync_CancelledToken_ThrowsOperationCanceledException()
+    public async Task DequeueBackgroundWorkItemAsync_CancelledToken_ThrowsOperationCanceledException()
     {
         var queue = new BackgroundTaskQueue(capacity: 1);
         using var cts = new CancellationTokenSource();
-        cts.Cancel();
+        await cts.CancelAsync();
 
-        Assert.CatchAsync<OperationCanceledException>(async () => await queue.DequeueBackgroundWorkItemAsync(cts.Token));
+        await Assert.CatchAsync<OperationCanceledException>(async () => await queue.DequeueBackgroundWorkItemAsync(cts.Token));
     }
 }

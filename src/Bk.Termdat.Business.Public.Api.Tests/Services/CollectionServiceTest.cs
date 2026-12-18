@@ -68,7 +68,7 @@ internal class CollectionServiceTest
         var isoCode = fixture.Create<string>();
         languageValidationService.When(x => x.ValidateLanguageIsoCode(isoCode)).Do(_ => throw new BusinessValidationException(string.Empty, string.Empty));
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.GetAllActiveApi(isoCode));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => collectionService.GetAllActiveApi(isoCode));
         await collectionRepository.DidNotReceive().GetAllActiveApi();
     }
 }

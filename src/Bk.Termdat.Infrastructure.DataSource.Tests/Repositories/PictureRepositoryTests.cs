@@ -105,9 +105,9 @@ internal class PictureRepositoryTests
     }
 
     [Test]
-    public async Task CanDelete()
+    public async Task Delete_WithMissingAndExistingPicture_RemovesPictureWithoutThrowing()
     {
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
         {
             await pictureRepository.Delete(200);
             await context.SaveChangesAsync();

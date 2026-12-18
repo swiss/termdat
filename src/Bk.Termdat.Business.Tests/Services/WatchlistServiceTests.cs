@@ -120,7 +120,7 @@ internal class WatchlistServiceTests
         IEnumerable<int> requestedIds = null;
         entryRepository.GetByIdsForExport(Arg.Do<IEnumerable<int>>(x => requestedIds = x)).Returns(new List<Entry>());
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await watchlistService.CreateExportPdf(new[] { 1, 2, 3 }));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await watchlistService.CreateExportPdf(new[] { 1, 2, 3 }));
         Assert.That(requestedIds, Is.EquivalentTo(new[] { 1, 2, 3 }));
         await entryRepository.Received(1).GetByIdsForExport(Arg.Any<IEnumerable<int>>());
         await documentService.DidNotReceiveWithAnyArgs().CreatePdfFromTemplate(Arg.Any<string>(), Arg.Any<object>(), Arg.Any<string>());
@@ -159,7 +159,7 @@ internal class WatchlistServiceTests
             }
         });
 
-        Assert.DoesNotThrowAsync(async () => await watchlistService.CreateExportPdf(new[] { 1, 2, 3 }));
+        await Assert.DoesNotThrowAsync(async () => await watchlistService.CreateExportPdf(new[] { 1, 2, 3 }));
         Assert.That(requestedIds, Is.EquivalentTo(new[] { 1, 2, 3 }));
         await entryRepository.Received(1).GetByIdsForExport(Arg.Any<IEnumerable<int>>());
         mapper.Received(1).Map<List<WatchlistExportEntry>>(Arg.Any<object>());

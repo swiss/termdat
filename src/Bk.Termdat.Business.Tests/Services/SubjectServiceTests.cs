@@ -113,14 +113,32 @@ internal class SubjectServiceTests
     }
 
     [Test]
-    public void Update_WithUnknownOrInvalidSubject_Throws()
+    public async Task Update_WhenSubjectNotFound_ThrowsEntityNotFoundException()
     {
         subjectRepository.GetById(1).Returns(null as Subject);
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await subjectService.Update(subjectModification));
 
-        subjectModification.Id = null;
-        Assert.ThrowsAsync<ArgumentException>(async () => await subjectService.Update(null));
-        Assert.ThrowsAsync<ArgumentException>(async () => await subjectService.Update(subjectModification));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => subjectService.Update(subjectModification));
+    }
+
+    private static readonly TestCaseData[] invalidUpdateCases =
+    [
+        new TestCaseData((SubjectModification)null).SetArgDisplayNames("null"),
+        new TestCaseData(new SubjectModification
+        {
+            Id = null,
+            DescriptionDe = "de",
+            DescriptionEn = "en",
+            DescriptionFr = "fr",
+            DescriptionIt = "it",
+            DescriptionRm = "rm",
+            Domains = [],
+        }).SetArgDisplayNames("Id=null"),
+    ];
+
+    [TestCaseSource(nameof(invalidUpdateCases))]
+    public async Task Update_WithInvalidSubject_ThrowsArgumentException(SubjectModification modification)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => subjectService.Update(modification));
     }
 
     [Test]
@@ -173,10 +191,10 @@ internal class SubjectServiceTests
     }
 
     [Test]
-    public void GetDetail_WhenNotFound_ThrowsEntityNotFoundException()
+    public async Task GetDetail_WhenNotFound_ThrowsEntityNotFoundException()
     {
         subjectRepository.GetById(20).Returns(null as Subject);
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await subjectService.GetDetail(20));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await subjectService.GetDetail(20));
     }
 
     [Test]
@@ -297,7 +315,7 @@ internal class SubjectServiceTests
     {
         subjectRepository.GetById(Arg.Any<int>()).Returns(null as Subject);
 
-        Assert.ThrowsAsync<EntityNotFoundException>(async () => await subjectService.Delete(subjects.First().Id));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await subjectService.Delete(subjects.First().Id));
         subjectRepository.DidNotReceive().Delete(Arg.Any<Subject>());
         await unitOfWork.DidNotReceive().SaveChangesAsync();
     }
@@ -307,7 +325,7 @@ internal class SubjectServiceTests
     {
         subjectRepository.GetEntryCountById(subjects.First().Id).Returns(1);
 
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await subjectService.Delete(subjects.First().Id));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await subjectService.Delete(subjects.First().Id));
         subjectRepository.DidNotReceive().Delete(Arg.Any<Subject>());
         await unitOfWork.DidNotReceive().SaveChangesAsync();
     }

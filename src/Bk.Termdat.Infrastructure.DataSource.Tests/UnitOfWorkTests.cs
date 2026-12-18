@@ -108,7 +108,7 @@ internal class UnitOfWorkTests
     }
 
     [Test]
-    public void SaveChangesAsync_ThrowsConcurrencyException_WhenContextHasChanged()
+    public async Task SaveChangesAsync_WhenContextHasChanged_ThrowsConcurrencyException()
     {
         var remoteEntity = new Business.Domain.Models.Entry()
         {
@@ -122,7 +122,7 @@ internal class UnitOfWorkTests
         };
 
         context.Entries.Add(remoteEntity);
-        uow.SaveChanges();
+        await uow.SaveChangesAsync();
 
         Assert.That(context.Entry(remoteEntity).State, Is.EqualTo(EntityState.Unchanged));
 
@@ -133,6 +133,6 @@ internal class UnitOfWorkTests
 
         Assert.That(context.Entry(remoteEntity).State, Is.EqualTo(EntityState.Modified));
 
-        Assert.ThrowsAsync<DbUpdateConcurrencyException>(async () => await uow.SaveChangesAsync());
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(async () => await uow.SaveChangesAsync());
     }
 }

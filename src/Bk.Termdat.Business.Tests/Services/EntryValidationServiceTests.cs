@@ -529,14 +529,18 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void CanValidatePictureThrowsBusinessValidationException()
+    public async Task ValidatePicture_WithUnknownLanguage_ThrowsBusinessValidationException()
     {
         picture.Translations.Add(new() { EntryId = 1, Description = "SHOULD THROW ERROR", LanguageId = 10 });
 
-        var exception = Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidatePicture(picture));
-        Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.ModelKey, Is.EqualTo("Language"));
-        Assert.That(exception.Message, Is.EqualTo("Die Sprache mit der ID='10' wurde nicht gefunden."));
+        var exception = await Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidatePicture(picture));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(exception.ModelKey, Is.EqualTo("Language"));
+            Assert.That(exception.Message, Is.EqualTo("Die Sprache mit der ID='10' wurde nicht gefunden."));
+        }
     }
 
     [TestCase(0, Description = "Only new references")]
@@ -574,11 +578,11 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateReferences_ReferencedEntriesNotExisting_ThrowsBusinessValidationException()
+    public async Task ValidateReferences_ReferencedEntriesNotExisting_ThrowsBusinessValidationException()
     {
         entryRepository.GetByIds(Arg.Any<IEnumerable<int>>()).Returns(new List<DomainModel.Entry>());
 
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateReferences(entryModification, entry));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateReferences(entryModification, entry));
     }
 
     [Test]
@@ -643,10 +647,10 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateSubjectsShouldThrow()
+    public async Task ValidateSubjects_WithDuplicateSubjectIds_ThrowsBusinessValidationException()
     {
         entryModification.SubjectIds = new List<int> { 1, 1 };
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateSubjects(entryModification));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateSubjects(entryModification));
     }
 
     [Test]
@@ -660,11 +664,11 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateSubjects_SubjectsNotFound_ThrowsBusinessValidationException()
+    public async Task ValidateSubjects_SubjectsNotFound_ThrowsBusinessValidationException()
     {
         subjectRepository.GetByIds(Arg.Any<IList<int>>()).Returns(new List<DomainModel.Subject> { subjects[0] });
 
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateSubjects(entryModification));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateSubjects(entryModification));
     }
 
     [Test]
@@ -689,19 +693,19 @@ internal class EntryValidationServiceTests
     }
 
     [Test]
-    public void ValidateDomains_DomainsNotFound_ThrowsBusinessValidationException()
+    public async Task ValidateDomains_DomainsNotFound_ThrowsBusinessValidationException()
     {
         domainRepository.GetByIds(Arg.Any<IList<int>>()).Returns(new List<DomainModel.Domain> { domains[0] });
 
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateDomains(entryModification));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateDomains(entryModification));
     }
 
     [Test]
-    public void ShouldThrowBusinessValidationExceptionWhenValidateDomainsDetectsNonMatchingDomains()
+    public async Task ValidateDomains_WithNonMatchingSubjectDomains_ThrowsBusinessValidationException()
     {
         entryModification.SubjectIds = new List<int> { 1 };
 
-        Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateDomains(entryModification));
+        await Assert.ThrowsAsync<BusinessValidationException>(async () => await service.ValidateDomains(entryModification));
     }
 
     [Test]

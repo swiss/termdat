@@ -179,9 +179,9 @@ internal class ConceptSystemServiceTests
     }
 
     [Test]
-    public void GetDetailThrowsNotEntityFoundException()
+    public async Task GetDetail_WhenNotFound_ThrowsEntityNotFoundException()
     {
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.GetDetail(2));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => service.GetDetail(2));
     }
 
     [Test]
@@ -200,19 +200,19 @@ internal class ConceptSystemServiceTests
     }
 
     [Test]
-    public void Create_WhenCollectionNotFound_ShouldThrowEntityNotFoundException()
+    public async Task Create_WhenCollectionNotFound_ShouldThrowEntityNotFoundException()
     {
         collectionRepository.GetById(conceptSystem.CollectionId).ReturnsNull();
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Create(conceptSystemCreate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => service.Create(conceptSystemCreate));
     }
 
     [Test]
-    public void CreateShouldThrowWhenCollectionAlreadyUsed()
+    public async Task Create_WhenCollectionAlreadyUsed_ThrowsBusinessValidationException()
     {
         conceptSystem.Collection.ConceptSystem = conceptSystem;
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.Create(conceptSystemCreate));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.Create(conceptSystemCreate));
     }
 
     [Test]
@@ -230,23 +230,23 @@ internal class ConceptSystemServiceTests
     }
 
     [Test]
-    public void Update_WhenConceptSystemNotFound_ShouldThrowEntityNotFoundException()
+    public async Task Update_WhenConceptSystemNotFound_ShouldThrowEntityNotFoundException()
     {
         conceptSystemRepository.GetByIdForEdit(conceptSystem.Id).ReturnsNull();
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(conceptSystemUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
-    public void Update_WhenCollectionNotFound_ShouldThrowEntityNotFoundException()
+    public async Task Update_WhenCollectionNotFound_ShouldThrowEntityNotFoundException()
     {
         collectionRepository.GetById(conceptSystem.CollectionId).ReturnsNull();
 
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(conceptSystemUpdate));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
-    public void Update_WhenCollectionAlreadyUsed_ShouldThrowBusinessValidationException()
+    public async Task Update_WhenCollectionAlreadyUsed_ShouldThrowBusinessValidationException()
     {
         conceptSystemUpdate.CollectionId = 11;
         collectionRepository.GetById(11).Returns(new Collection
@@ -257,17 +257,17 @@ internal class ConceptSystemServiceTests
             ConceptSystem = new() { Title = null, CreatedBy = null, ModifiedBy = null }
         });
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
-    public void Update_WhenPositionsUsed_ShouldThrowBusinessValidationException()
+    public async Task Update_WhenPositionsUsed_ShouldThrowBusinessValidationException()
     {
         conceptSystemUpdate.CollectionId = 11;
         collectionRepository.GetById(11).Returns(new Collection { Code = null, CreatedBy = null, ModifiedBy = null });
         entryRepository.GetIdsByConceptPositionIds(null).ReturnsForAnyArgs(Enumerable.Range(1, 2));
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.Update(conceptSystemUpdate));
     }
 
     [Test]
@@ -279,16 +279,16 @@ internal class ConceptSystemServiceTests
     }
 
     [Test]
-    public void DeleteShouldThrowWhenConceptSystemNotFound()
+    public async Task Delete_WhenConceptSystemNotFound_ThrowsEntityNotFoundException()
     {
-        Assert.ThrowsAsync<EntityNotFoundException>(() => service.Delete(2));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => service.Delete(2));
     }
 
     [Test]
-    public void Delete_WhenPositionsUsed_ShouldThrowBusinessValidationException()
+    public async Task Delete_WhenPositionsUsed_ShouldThrowBusinessValidationException()
     {
         entryRepository.GetIdsByConceptPositionIds(null).ReturnsForAnyArgs(Enumerable.Range(1, 2));
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.Delete(1));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.Delete(1));
     }
 }

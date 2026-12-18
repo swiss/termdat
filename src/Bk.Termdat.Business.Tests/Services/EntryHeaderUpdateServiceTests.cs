@@ -790,7 +790,7 @@ internal class EntryHeaderUpdateServiceTests
     }
 
     [Test]
-    public void UpdateMandatoryHeaderFields_ForEntryWithoutPermission_ShouldThrowForbiddenException()
+    public async Task UpdateMandatoryHeaderFields_ForEntryWithoutPermission_ShouldThrowForbiddenException()
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(false);
         entryRepository.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns(
@@ -806,11 +806,11 @@ internal class EntryHeaderUpdateServiceTests
 
         mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(new Entry { CreatedBy = null, ModifiedBy = null });
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
     }
 
     [Test]
-    public void UpdateMandatoryHeaderFields_ForEntryWithDeletedFlag_ShouldThrowCanNotBeChangedException()
+    public async Task UpdateMandatoryHeaderFields_ForEntryWithDeletedFlag_ShouldThrowCanNotBeChangedException()
     {
         entryRepository.GetByIdsForUpdate(Arg.Is(entryHeaderUpdate.Ids)).Returns(
         [
@@ -825,7 +825,7 @@ internal class EntryHeaderUpdateServiceTests
 
         mapper.Map<Entry>(Arg.Any<EntryUpdate>()).Returns(new Entry { CreatedBy = null, ModifiedBy = null });
 
-        Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
     }
 
     [TestCaseSource(nameof(subjectAndDomainCases))]
@@ -996,7 +996,7 @@ internal class EntryHeaderUpdateServiceTests
     }
 
     [Test]
-    public void UpdateMandatoryHeaderFields_AsNonAdminWithoutCollectionPermission_ShouldThrowForbiddenException()
+    public async Task UpdateMandatoryHeaderFields_AsNonAdminWithoutCollectionPermission_ShouldThrowForbiddenException()
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(true);
         authorizationService.IsAdmin().Returns(false);
@@ -1012,11 +1012,11 @@ internal class EntryHeaderUpdateServiceTests
         ]);
         authorizationService.GetAuthorizedCollectionIds().Returns([4]);
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateMandatoryHeaderFields(entryHeaderUpdate));
     }
 
     [Test]
-    public void UpdateGlossaries_ForEntryWithoutPermission_ShouldThrowForbiddenException()
+    public async Task UpdateGlossaries_ForEntryWithoutPermission_ShouldThrowForbiddenException()
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(false);
         var ids = new List<int> { 1 };
@@ -1037,11 +1037,11 @@ internal class EntryHeaderUpdateServiceTests
             Ids = ids
         };
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateGlossaries(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateGlossaries(dto));
     }
 
     [Test]
-    public void UpdateGlossaries_ForEntryWithDeletedFlag_ShouldThrowCanNotBeChangedException()
+    public async Task UpdateGlossaries_ForEntryWithDeletedFlag_ShouldThrowCanNotBeChangedException()
     {
         var ids = new List<int> { 1 };
         entryRepository.GetByIdsForUpdate(Arg.Is(ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }]);
@@ -1052,11 +1052,11 @@ internal class EntryHeaderUpdateServiceTests
             Ids = ids
         };
 
-        Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateGlossaries(dto));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateGlossaries(dto));
     }
 
     [Test]
-    public void UpdateGlossaries_ForUnknownAction_ShouldThrowInvalidEnumArgumentException()
+    public async Task UpdateGlossaries_ForUnknownAction_ShouldThrowInvalidEnumArgumentException()
     {
         var dto = new EntryChipFieldUpdate
         {
@@ -1065,11 +1065,11 @@ internal class EntryHeaderUpdateServiceTests
             Action = (MultiEditAction)5
         };
 
-        Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateGlossaries(dto));
+        await Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateGlossaries(dto));
     }
 
     [Test]
-    public void UpdateGlossaries_AsNonAdminWithoutGlossaryPermission_ShouldThrowForbiddenException()
+    public async Task UpdateGlossaries_AsNonAdminWithoutGlossaryPermission_ShouldThrowForbiddenException()
     {
         var dto = new EntryChipFieldUpdate
         {
@@ -1081,11 +1081,11 @@ internal class EntryHeaderUpdateServiceTests
         authorizationService.IsAdmin().Returns(false);
         authorizationService.GetAuthorizedGlossaryIds().Returns([4]);
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateGlossaries(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateGlossaries(dto));
     }
 
     [Test]
-    public void UpdateGlossaries_ForInvalidCode_ShouldThrowInvalidEnumArgumentException()
+    public async Task UpdateGlossaries_ForInvalidCode_ShouldThrowInvalidEnumArgumentException()
     {
         var dto = new EntryChipFieldUpdate
         {
@@ -1094,7 +1094,7 @@ internal class EntryHeaderUpdateServiceTests
             Action = (MultiEditAction)5
         };
 
-        Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateGlossaries(dto));
+        await Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateGlossaries(dto));
     }
 
     [TestCaseSource(nameof(glossaryActionCases))]
@@ -1154,7 +1154,7 @@ internal class EntryHeaderUpdateServiceTests
     }
 
     [Test]
-    public void UpdateAdminInfos_ForEntryWithoutPermission_ShouldThrowForbiddenException()
+    public async Task UpdateAdminInfos_ForEntryWithoutPermission_ShouldThrowForbiddenException()
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(false);
 
@@ -1168,11 +1168,11 @@ internal class EntryHeaderUpdateServiceTests
             Action = MultiEditAction.Add
         };
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateAdminInfos(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateAdminInfos(dto));
     }
 
     [Test]
-    public void UpdateAdminInfos_ForUnknownAction_ShouldThrowInvalidEnumArgumentException()
+    public async Task UpdateAdminInfos_ForUnknownAction_ShouldThrowInvalidEnumArgumentException()
     {
         var dto = new EntryChipFieldInputUpdate
         {
@@ -1184,7 +1184,7 @@ internal class EntryHeaderUpdateServiceTests
             Action = (MultiEditAction)5
         };
 
-        Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateAdminInfos(dto));
+        await Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateAdminInfos(dto));
     }
 
     [TestCaseSource(nameof(adminInfoActionCases))]
@@ -1244,7 +1244,7 @@ internal class EntryHeaderUpdateServiceTests
     }
 
     [Test]
-    public void UpdateRelatedCollections_ForEntryWithoutPermission_ShouldThrowForbiddenException()
+    public async Task UpdateRelatedCollections_ForEntryWithoutPermission_ShouldThrowForbiddenException()
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(false);
 
@@ -1255,11 +1255,11 @@ internal class EntryHeaderUpdateServiceTests
             Action = MultiEditAction.Set
         };
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateRelatedCollections(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateRelatedCollections(dto));
     }
 
     [Test]
-    public void UpdateRelatedCollections_ForUnknownAction_ShouldThrowInvalidEnumArgumentException()
+    public async Task UpdateRelatedCollections_ForUnknownAction_ShouldThrowInvalidEnumArgumentException()
     {
         var dto = new EntryChipFieldUpdate
         {
@@ -1268,11 +1268,11 @@ internal class EntryHeaderUpdateServiceTests
             Action = (MultiEditAction)5
         };
 
-        Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateRelatedCollections(dto));
+        await Assert.ThrowsAsync<InvalidEnumArgumentException>(() => service.UpdateRelatedCollections(dto));
     }
 
     [Test]
-    public void UpdateRelatedCollections_AsNonAdminWithoutCollectionPermission_ShouldThrowForbiddenException()
+    public async Task UpdateRelatedCollections_AsNonAdminWithoutCollectionPermission_ShouldThrowForbiddenException()
     {
         var dto = new EntryChipFieldUpdate
         {
@@ -1283,7 +1283,7 @@ internal class EntryHeaderUpdateServiceTests
         authorizationService.IsAdmin().Returns(false);
         authorizationService.GetAuthorizedCollectionIds().Returns([4]);
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateRelatedCollections(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateRelatedCollections(dto));
     }
 
     [TestCaseSource(nameof(relatedCollectionActionCases))]
@@ -1344,7 +1344,7 @@ internal class EntryHeaderUpdateServiceTests
     }
 
     [Test]
-    public void UpdateComment_ForEntryWithoutPermission_ShouldThrowForbiddenException()
+    public async Task UpdateComment_ForEntryWithoutPermission_ShouldThrowForbiddenException()
     {
         authorizationService.CanEdit(Arg.Is<Entry>(y => y.Id == 1)).Returns(false);
         var ids = new List<int> { 1 };
@@ -1355,11 +1355,11 @@ internal class EntryHeaderUpdateServiceTests
             Comment = "Add comment"
         };
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateComment(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateComment(dto));
     }
 
     [Test]
-    public void UpdateComment_ForDeletedEntry_ShouldCallServicesCanNotBeChangedException()
+    public async Task UpdateComment_ForDeletedEntry_ShouldThrowCanNotBeChangedException()
     {
         var ids = new List<int> { 1 };
         var dto = new EntryCommentUpdate
@@ -1370,7 +1370,7 @@ internal class EntryHeaderUpdateServiceTests
         };
         entryRepository.GetByIdsForUpdate(Arg.Is(ids)).Returns([new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true }]);
 
-        Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateComment(dto));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateComment(dto));
     }
 
     [TestCaseSource(nameof(commentChangeCases))]
@@ -1518,7 +1518,7 @@ internal class EntryHeaderUpdateServiceTests
             ConceptSystemPositionId = 5
         };
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateConceptSystemPosition(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateConceptSystemPosition(dto));
 
         await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -1542,7 +1542,7 @@ internal class EntryHeaderUpdateServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false }
         });
-        Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateConceptSystemPosition(dto));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateConceptSystemPosition(dto));
 
         await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -1562,7 +1562,7 @@ internal class EntryHeaderUpdateServiceTests
             ConceptSystemPositionId = 5
         };
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateConceptSystemPosition(dto));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateConceptSystemPosition(dto));
 
         await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -1712,7 +1712,7 @@ internal class EntryHeaderUpdateServiceTests
             LanguageIds = [1]
         };
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateSource(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateSource(dto));
 
         await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -1738,7 +1738,7 @@ internal class EntryHeaderUpdateServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false }
         });
-        Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateSource(dto));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(() => service.UpdateSource(dto));
 
         await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -1760,7 +1760,7 @@ internal class EntryHeaderUpdateServiceTests
             LanguageIds = [1]
         };
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateSource(dto));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateSource(dto));
 
         await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -1788,7 +1788,7 @@ internal class EntryHeaderUpdateServiceTests
             LanguageIds = [1]
         };
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateSource(dto));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.UpdateSource(dto));
 
         await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -2053,7 +2053,7 @@ internal class EntryHeaderUpdateServiceTests
             ForAllSynonyms = true
         };
 
-        Assert.ThrowsAsync<ForbiddenException>(() => service.MoveContent(dto));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.MoveContent(dto));
 
         await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -2079,7 +2079,7 @@ internal class EntryHeaderUpdateServiceTests
             new() { CreatedBy = null, ModifiedBy = null, Id = 1, Deleted = true },
             new() { CreatedBy = null, ModifiedBy = null, Id = 2, Deleted = false }
         });
-        Assert.ThrowsAsync<CanNotBeChangedException>(() => service.MoveContent(dto));
+        await Assert.ThrowsAsync<CanNotBeChangedException>(() => service.MoveContent(dto));
 
         await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -2104,7 +2104,7 @@ internal class EntryHeaderUpdateServiceTests
             ForAllSynonyms = true
         };
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
 
         await entryRepository.DidNotReceiveWithAnyArgs().GetByIdsForUpdate(Arg.Any<IEnumerable<int>>());
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
@@ -2128,7 +2128,7 @@ internal class EntryHeaderUpdateServiceTests
         };
         entryRepository.GetByIdsForUpdate(Arg.Any<IEnumerable<int>>()).Returns(entriesForContentMove);
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => service.MoveContent(dto));
 
         await entryRepository.Received(1).GetByIdsForUpdate(Arg.Is<List<int>>(arg => arg.SequenceEqual(ids)));
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();

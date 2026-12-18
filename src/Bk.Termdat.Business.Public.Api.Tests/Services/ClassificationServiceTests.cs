@@ -69,7 +69,7 @@ internal class ClassificationServiceTests
         var isoCode = fixture.Create<string>();
         languageValidationService.When(x => x.ValidateLanguageIsoCode(isoCode)).Do(_ => throw new BusinessValidationException(string.Empty, string.Empty));
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => classificationService.GetAll(isoCode));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => classificationService.GetAll(isoCode));
         await classificationRepository.DidNotReceive().GetAll();
     }
 

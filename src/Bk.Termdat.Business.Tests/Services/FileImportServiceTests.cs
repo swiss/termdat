@@ -194,12 +194,12 @@ internal class FileImportServiceTests
     }
 
     [Test]
-    public void ImportDocument_WithInvalidDocumentTypeForTbx_ShouldThrowInvalidOperationException()
+    public async Task ImportDocument_WithInvalidDocumentTypeForTbx_ShouldThrowInvalidOperationException()
     {
         var sut = CreateService();
         using var workbook = new XLWorkbook();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await sut.ImportDocument(
                 workbook, "tbx", "TBX-Import-XYZ", "test@test.com",
                 1, 2, Status.InProgress, Reliability.FirstDraft,
@@ -210,12 +210,12 @@ internal class FileImportServiceTests
     }
 
     [Test]
-    public void ImportDocument_WithInvalidDocumentTypeForXlsx_ShouldThrowInvalidOperationException()
+    public async Task ImportDocument_WithInvalidDocumentTypeForXlsx_ShouldThrowInvalidOperationException()
     {
         var sut = CreateService();
         var xDocument = new XDocument();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await sut.ImportDocument(
                 xDocument, "xlsx", "XLSX-Import-XYZ", "test@test.com",
                 1, 2, Status.InProgress, Reliability.FirstDraft,
@@ -226,12 +226,12 @@ internal class FileImportServiceTests
     }
 
     [Test]
-    public void ImportDocument_WithUnsupportedFileType_ShouldThrowInvalidOperationException()
+    public async Task ImportDocument_WithUnsupportedFileType_ShouldThrowInvalidOperationException()
     {
         var sut = CreateService();
         var document = new object();
 
-        var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await sut.ImportDocument(
                 document, "pdf", "PDF-Import-XYZ", "test@test.com",
                 1, 2, Status.InProgress, Reliability.FirstDraft,

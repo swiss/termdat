@@ -204,14 +204,14 @@ internal class EntryServiceTests
 
 
     [Test]
-    public void GetByIdsShouldThrowWithTooManyIds()
+    public async Task GetByIds_WithTooManyIds_ThrowsBusinessValidationException()
     {
         var entryIds = Enumerable.Range(1, publicApiOptions.MaximumEntryIds + 1).ToArray();
 
         var inLanguageIsoCode = fixture.Create<string>();
         var outLanguageIsoCode = fixture.Create<string>();
 
-        Assert.ThrowsAsync<BusinessValidationException>(() => entryService.GetByIds(entryIds, inLanguageIsoCode, outLanguageIsoCode));
+        await Assert.ThrowsAsync<BusinessValidationException>(() => entryService.GetByIds(entryIds, inLanguageIsoCode, outLanguageIsoCode));
     }
 
 }
