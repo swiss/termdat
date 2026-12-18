@@ -126,6 +126,7 @@ internal class ExceptionMiddlewareTests
     [
         new TestCaseData(new SearchException("SHOULD BE CATCHED")).SetArgDisplayNames(nameof(SearchException)),
         new TestCaseData(new BusinessValidationException(string.Empty, "SHOULD BE CATCHED")).SetArgDisplayNames(nameof(BusinessValidationException)),
+        new TestCaseData(new CanNotBeChangedException("SHOULD BE CATCHED")).SetArgDisplayNames(nameof(CanNotBeChangedException)),
     ];
 
     [TestCaseSource(nameof(badRequestExceptions))]

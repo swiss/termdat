@@ -112,4 +112,38 @@ describe('NewsFormComponent', () => {
         expect(component.form.controls.validTo.value).toEqual(newsItem.validTo);
         expect(component.form.controls.isEnabled.value).toBe(true);
     });
+
+    it('should not emit saved when form is invalid', () => {
+        const emitSpy = vi.spyOn(component.saved, 'emit');
+
+        component.save();
+
+        expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('should emit saved with form values when form is valid', () => {
+        const emitSpy = vi.spyOn(component.saved, 'emit');
+        const newsItem: NewsItemModification = {
+            isEnabled: true,
+            validFrom: new Date('2025-01-01'),
+            validTo: new Date('2025-01-02'),
+            titleDe: 'Titel DE',
+            titleFr: 'Titre FR',
+            titleIt: 'Titolo IT',
+            titleRm: 'Titlu RM',
+            titleEn: 'Title EN',
+            textDe: 'Text DE',
+            textFr: 'Text FR',
+            textIt: 'Text IT',
+            textRm: 'Text RM',
+            textEn: 'Text EN',
+        };
+        fixture.componentRef.setInput('initialData', newsItem);
+        fixture.detectChanges();
+
+        component.save();
+
+        expect(emitSpy).toHaveBeenCalledTimes(1);
+        expect(emitSpy).toHaveBeenCalledWith(expect.objectContaining({titleDe: 'Titel DE', isEnabled: true}));
+    });
 });
