@@ -22,10 +22,6 @@ describe('NewsService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should load news summaries and convert date strings to Date objects', () => {
         const response: NewsItemSummary[] = [
             {

@@ -34,10 +34,6 @@ describe('SourceTemplatesService', () => {
         httpMock = TestBed.inject(HttpTestingController);
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get default source templates', () => {
         let templates: SourceTemplateDefaults;
         service.getSourceTemplateDefaults().subscribe(value => (templates = value));

@@ -100,10 +100,6 @@ describe('EntryDetailComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should update the details when languages$ emits', () => {
         expect(component.details()).toEqual({
             Deutsch: [entryDetail.languageDetails![0]],

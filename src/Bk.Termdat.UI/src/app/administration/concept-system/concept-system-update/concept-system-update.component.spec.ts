@@ -12,7 +12,6 @@ import {ConceptSystemService} from '../concept-system.service';
 import {ConceptSystemUpdateComponent} from './concept-system-update.component';
 
 describe('ConceptSystemUpdateComponent', () => {
-    let component: ConceptSystemUpdateComponent;
     let fixture: ComponentFixture<ConceptSystemUpdateComponent>;
 
     const conceptSystemServiceMock = {
@@ -60,7 +59,6 @@ describe('ConceptSystemUpdateComponent', () => {
         paramMock.get.mockReturnValue(1);
 
         fixture = TestBed.createComponent(ConceptSystemUpdateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
 
         await fixture.whenStable();
@@ -68,10 +66,6 @@ describe('ConceptSystemUpdateComponent', () => {
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should update on save', () => {

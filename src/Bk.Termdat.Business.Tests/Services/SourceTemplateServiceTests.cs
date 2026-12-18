@@ -211,14 +211,12 @@ internal class SourceTemplateServiceTests
 
     private static void AssertSourceTemplateDefaults(SourceTemplateDefault sourceTemplate, CultureInfo cultureInfo)
     {
-        BackendTexts.Culture = cultureInfo;
-
-        Assert.That(sourceTemplate.FederalLawSr, Is.EqualTo(BackendTexts.SourceTemplateFederalLawSr));
-        Assert.That(sourceTemplate.FederalLawAs, Is.EqualTo(BackendTexts.SourceTemplateFederalLawAs));
-        Assert.That(sourceTemplate.FederalLawBbl, Is.EqualTo(BackendTexts.SourceTemplateFederalLawBbl));
-        Assert.That(sourceTemplate.FederalCourt, Is.EqualTo(BackendTexts.SourceTemplateFederalCourt));
-        Assert.That(sourceTemplate.FederalCouncilMessage, Is.EqualTo(BackendTexts.SourceTemplateBundesratMessage));
-        Assert.That(sourceTemplate.Internet, Is.EqualTo(BackendTexts.SourceTemplateInternet));
+        Assert.That(sourceTemplate.FederalLawSr, Is.EqualTo(BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawSr), cultureInfo)));
+        Assert.That(sourceTemplate.FederalLawAs, Is.EqualTo(BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawAs), cultureInfo)));
+        Assert.That(sourceTemplate.FederalLawBbl, Is.EqualTo(BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalLawBbl), cultureInfo)));
+        Assert.That(sourceTemplate.FederalCourt, Is.EqualTo(BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateFederalCourt), cultureInfo)));
+        Assert.That(sourceTemplate.FederalCouncilMessage, Is.EqualTo(BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateBundesratMessage), cultureInfo)));
+        Assert.That(sourceTemplate.Internet, Is.EqualTo(BackendTexts.ResourceManager.GetString(nameof(BackendTexts.SourceTemplateInternet), cultureInfo)));
     }
 
     [Test]

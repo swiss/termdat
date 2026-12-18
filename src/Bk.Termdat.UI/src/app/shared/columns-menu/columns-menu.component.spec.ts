@@ -41,10 +41,6 @@ describe('ColumnsMenuComponent', () => {
         component = fixture.componentInstance;
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     describe('Toggleable Columns Getter', () => {
         beforeEach(() => {
             component.columns = mockColumns;

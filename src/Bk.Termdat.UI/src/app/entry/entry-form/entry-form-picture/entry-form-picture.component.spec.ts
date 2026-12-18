@@ -96,10 +96,6 @@ describe('EntryFormPictureComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('setups picture form correctly', () => {
         expect(component.form.pristine).toEqual(true);
         expect(component.form.touched).toEqual(false);

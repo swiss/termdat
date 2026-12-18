@@ -1,6 +1,4 @@
-import {TestBed} from '@angular/core/testing';
 import {DisplayMode} from '../../../shared/DisplayMode';
-import {LOCAL_STORAGE} from '../../../shared/injection.tokens';
 import {DisplayService} from './display.service';
 
 describe('DisplayService', () => {
@@ -12,18 +10,11 @@ describe('DisplayService', () => {
     };
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            providers: [{provide: LOCAL_STORAGE, useValue: localStorageMock}],
-        });
-        service = TestBed.inject(DisplayService);
+        service = new DisplayService(localStorageMock as unknown as Storage);
     });
 
     afterEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
     });
 
     it('should set display mode to storage', () => {

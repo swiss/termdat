@@ -64,10 +64,6 @@ describe('ChiplistAutocompleteComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should throw when form control is missing', () => {
         component.formControlName = '';
         component.formControl = undefined;

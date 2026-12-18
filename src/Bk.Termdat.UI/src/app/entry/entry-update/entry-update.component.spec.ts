@@ -226,10 +226,6 @@ describe('EntryUpdateComponent', () => {
         expect(unsavedChangesServiceMock.createDeactivateConfirmDialog).toHaveBeenCalledTimes(1);
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('can update an entry', async () => {
         await fixture.whenStable();
 

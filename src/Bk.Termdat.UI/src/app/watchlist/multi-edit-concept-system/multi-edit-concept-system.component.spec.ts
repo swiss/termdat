@@ -91,10 +91,6 @@ describe('MultiEditConceptSystemComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should set Ids and collection Id', () => {
         expect(component.idsToModify).toStrictEqual([1, 2, 3]);
         expect(component.collectionId).toBe(4);

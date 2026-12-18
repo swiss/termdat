@@ -78,10 +78,6 @@ describe('LanguageService', () => {
         httpMock = TestBed.inject(HttpTestingController);
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get current language id', () => {
         service['currentLanguageSummaries'] = languageSummaries;
         const currentLangId = service.getCurrentLanguageId();

@@ -90,10 +90,6 @@ describe('ProfileComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should retrieve user info', () => {
         expect(component.userInfo()?.name).toBe(userInfo.name);
         expect(component.userInfo()?.email).toBe(userInfo.email);

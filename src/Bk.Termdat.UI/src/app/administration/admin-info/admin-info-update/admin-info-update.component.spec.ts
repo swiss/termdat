@@ -12,7 +12,6 @@ import {AdminInfoService} from '../admin-info.service';
 import {AdminInfoUpdateComponent} from './admin-info-update.component';
 
 describe('AdminInfoUpdateComponent', () => {
-    let component: AdminInfoUpdateComponent;
     let fixture: ComponentFixture<AdminInfoUpdateComponent>;
 
     const adminInfoServiceMock = {
@@ -61,7 +60,6 @@ describe('AdminInfoUpdateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(AdminInfoUpdateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
@@ -69,9 +67,6 @@ describe('AdminInfoUpdateComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
     it('should update on save', () => {
         const form = fixture.debugElement.query(By.directive(AdminInfoFormComponent)).componentInstance;
         form.saved.emit({});

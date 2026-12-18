@@ -12,7 +12,6 @@ import {LanguageFormComponent} from '../language-form/language-form.component';
 import {LanguageUpdateComponent} from './language-update.component';
 
 describe('LanguageUpdateComponent', () => {
-    let component: LanguageUpdateComponent;
     let fixture: ComponentFixture<LanguageUpdateComponent>;
 
     const languageServiceMock = {
@@ -60,16 +59,11 @@ describe('LanguageUpdateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(LanguageUpdateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should update on save', () => {

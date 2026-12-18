@@ -41,10 +41,6 @@ describe('ExternalLinksFormComponent', () => {
         await fixture.whenStable();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should setup correctly', () => {
         expect(component.createForm).toBeDefined();
         expect(component.createForm.pristine).toEqual(true);

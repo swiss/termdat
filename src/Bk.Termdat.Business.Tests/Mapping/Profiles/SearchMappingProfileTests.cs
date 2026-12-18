@@ -15,27 +15,41 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 [TestFixture]
 internal class SearchMappingProfileTests
 {
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
     private ResourceModels.SearchQuery searchQuery;
     private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
     private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
 
-    [SetUp]
-    public void SetUp()
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
     {
         var services = new ServiceCollection();
         services.AddScoped(_ => authorizationServiceMock);
         services.AddScoped(_ => identityServiceMock);
         services.AddTransient<PopulateModifiedAndCreatedAction>();
-        var provider = services.BuildServiceProvider();
+        serviceProvider = services.BuildServiceProvider();
 
         using var loggerFactory = LoggerFactory.Create(_ => { });
         var config = new MapperConfiguration(c =>
         {
-            c.ConstructServicesUsing(provider.GetRequiredService);
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
             c.AddProfile(new SearchMappingProfile());
         }, loggerFactory);
         mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
+
+    [SetUp]
+    public void SetUp()
+    {
+        authorizationServiceMock.ClearSubstitute();
+        identityServiceMock.ClearSubstitute();
 
         searchQuery = new ResourceModels.SearchQuery()
         {

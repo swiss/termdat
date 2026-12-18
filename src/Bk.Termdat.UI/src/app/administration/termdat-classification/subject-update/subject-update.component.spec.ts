@@ -71,10 +71,6 @@ describe('TermdatClassificationSubjectUpdateComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should navigate back when no id-param provided', () => {
         vi.clearAllMocks();
 

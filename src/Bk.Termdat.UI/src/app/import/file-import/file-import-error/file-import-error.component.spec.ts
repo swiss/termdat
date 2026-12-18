@@ -27,10 +27,6 @@ describe('FileImportErrorComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should set datasource on ngOnChanges', () => {
         component.errorList = ['test', 'values'];
 

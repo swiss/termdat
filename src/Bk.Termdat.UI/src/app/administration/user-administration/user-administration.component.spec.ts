@@ -120,10 +120,6 @@ describe('UserAdministrationComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should load user account details on init', () => {
         expect(userAccountServiceMock.getUserAccountDetails).toHaveBeenCalledTimes(1);
 

@@ -77,10 +77,6 @@ describe('NewsComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should load news on init', () => {
         const news = [
             {
@@ -293,20 +289,6 @@ describe('NewsComponent', () => {
         });
         // eslint-disable-next-line dot-notation
         expect(component['isCustomSorted']()).toBe(false);
-    });
-
-    it('should set filtered state when applying non-empty filter', () => {
-        const event = {
-            target: {
-                value: ' test ',
-            },
-        } as unknown as Event;
-
-        component.applyFilter(event);
-
-        expect(component.dataSource.filter).toBe('test');
-        // eslint-disable-next-line dot-notation
-        expect(component['isFiltered']()).toBe(true);
     });
 
     it('should set filtered state when applying non-empty filter', () => {

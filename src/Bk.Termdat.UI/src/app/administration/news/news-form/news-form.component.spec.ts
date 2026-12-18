@@ -86,10 +86,6 @@ describe('NewsFormComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should patch form values when initialData is provided', () => {
         const newsItem: NewsItemModification = {
             isEnabled: true,

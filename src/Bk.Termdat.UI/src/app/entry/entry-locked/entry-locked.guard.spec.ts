@@ -1,4 +1,3 @@
-import {TestBed} from '@angular/core/testing';
 import {ActivatedRouteSnapshot, RouterStateSnapshot} from '@angular/router';
 import {CanLockedComponentDeactivate} from './CanLockedComponentDeactivate';
 import {EntryLockedGuard} from './entry-locked.guard';
@@ -7,12 +6,7 @@ describe('EntryLockedGuard', () => {
     let guard: EntryLockedGuard;
 
     beforeEach(() => {
-        TestBed.configureTestingModule({});
-        guard = TestBed.inject(EntryLockedGuard);
-    });
-
-    it('should be created', () => {
-        expect(guard).toBeTruthy();
+        guard = new EntryLockedGuard();
     });
 
     it('should call canDeactivate on component', () => {

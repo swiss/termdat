@@ -111,10 +111,6 @@ describe('SearchResultCardComponent', () => {
         vi.useRealTimers();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should mark main office ACH correctly', () => {
         expect(component.isMainOffice).toBe(true);
     });

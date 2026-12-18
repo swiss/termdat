@@ -55,10 +55,6 @@ describe('CollectionService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get collections details', () => {
         let data: CollectionDetail[];
         service.getCollectionDetails().subscribe(result => (data = result));

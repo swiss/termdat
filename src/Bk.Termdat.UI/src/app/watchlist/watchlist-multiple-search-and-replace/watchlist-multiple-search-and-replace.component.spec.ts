@@ -128,10 +128,6 @@ describe('WatchlistMultipleSearchAndReplaceComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should not update when form is invalid', async () => {
         component.form.controls.searchValue.setValue('');
         component.form.controls.replaceValue.setValue('b');

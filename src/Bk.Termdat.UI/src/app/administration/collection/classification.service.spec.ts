@@ -17,10 +17,6 @@ describe('ClassificationService', () => {
         httpMock = TestBed.inject(HttpTestingController);
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get classifications', () => {
         let data: ClassificationSummary[];
         service.getClassifications().subscribe(result => (data = result));

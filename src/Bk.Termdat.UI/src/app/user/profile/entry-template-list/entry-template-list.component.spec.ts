@@ -78,10 +78,6 @@ describe('EntryTemplateListComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should load the entry templates on init', () => {
         expect(entryTemplateServiceMock.getEntryTemplates).toHaveBeenCalled();
         expect(component.dataSource.data).toEqual([entryTemplate]);

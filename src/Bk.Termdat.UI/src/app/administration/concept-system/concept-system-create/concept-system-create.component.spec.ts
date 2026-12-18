@@ -11,7 +11,6 @@ import {ConceptSystemService} from '../concept-system.service';
 import {ConceptSystemCreateComponent} from './concept-system-create.component';
 
 describe('ConceptSystemCreateComponent', () => {
-    let component: ConceptSystemCreateComponent;
     let fixture: ComponentFixture<ConceptSystemCreateComponent>;
 
     const httpApiInterceptorEventsMock = {
@@ -47,7 +46,6 @@ describe('ConceptSystemCreateComponent', () => {
         }).compileComponents();
 
         fixture = TestBed.createComponent(ConceptSystemCreateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
 
         await fixture.whenStable();
@@ -55,10 +53,6 @@ describe('ConceptSystemCreateComponent', () => {
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should create on save', () => {

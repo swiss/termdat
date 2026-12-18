@@ -41,10 +41,6 @@ describe('GlossaryFormComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('cannot save when invalid', async () => {
         vi.spyOn(component.saved, 'emit');
 

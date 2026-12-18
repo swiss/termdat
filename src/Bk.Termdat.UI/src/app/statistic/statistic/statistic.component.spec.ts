@@ -133,10 +133,6 @@ describe('StatisticComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should set paginator and sort', () => {
         expect(component.pagination()).toBeDefined();
         expect(component.sort).toBeDefined();

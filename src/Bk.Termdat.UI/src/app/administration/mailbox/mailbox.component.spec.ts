@@ -30,10 +30,6 @@ describe('MailboxComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should show email adress as disabled', async () => {
         await fixture.whenStable();
 

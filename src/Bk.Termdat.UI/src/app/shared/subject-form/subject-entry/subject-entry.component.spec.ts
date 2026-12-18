@@ -77,10 +77,6 @@ describe('SubjectEntryComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should load domains according to subjectId', async () => {
         component.ngOnInit();
 

@@ -30,6 +30,7 @@ internal class EntryMappingProfileTests
 
     private static readonly UserRole[] editorRoles = [.. adminAndSuperUserRoles, UserRole.Writer];
 
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
     private Entry entry;
     private Entry referencedEntry1;
@@ -44,12 +45,63 @@ internal class EntryMappingProfileTests
     private readonly INoteSubCodeTranslationService noteSubCodeTranslationService = Substitute.For<INoteSubCodeTranslationService>();
     private readonly ICultureService cultureService = Substitute.For<ICultureService>();
 
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped(_ => cultureService);
+        services.AddScoped(_ => privateOptions);
+        services.AddScoped(_ => authorizationService);
+        services.AddScoped(_ => noteSubCodeTranslationService);
+        services.AddTransient<EntryWatchlistValueResolver>();
+        services.AddTransient(typeof(TranslationResolver<,>));
+        services.AddTransient(typeof(LanguageTranslationResolver<,>));
+        services.AddTransient<EntrySummaryIsMainOfficeResolver>();
+        services.AddTransient<EntryDetailIsMainOfficeResolver>();
+        services.AddTransient<WatchlistEntryIsMainOfficeResolver>();
+        services.AddTransient<EntryCanBeAddedToWatchListResolver>();
+        services.AddTransient<EntryCanDeleteResolver>();
+        services.AddTransient<EntryCanRestoreResolver>();
+        services.AddTransient<EntryCanEditCollectionResolver>();
+        services.AddTransient<EntryCanEditResolver>();
+        services.AddTransient<EntryLockedResolver>();
+        services.AddTransient<EntryLockedByResolver>();
+        services.AddTransient<EntryDetailConceptUriResolver>();
+        services.AddTransient<EntryDetailRelatedCollectionsResolver>();
+        services.AddTransient<EntryDetailIdentificationResolver>();
+        services.AddTransient<EntryDetailCommentResolver>();
+        services.AddTransient<EntryDetailAdminInfosResolver>();
+        services.AddTransient<EntryDetailCreatedByResolver>();
+        services.AddTransient<EntryDetailModifiedByResolver>();
+        services.AddTransient<EntryLanguageNoteTooltipResolver>();
+        services.AddTransient<EntryLanguageDetailAuthorizationAction>();
+        services.AddTransient<EntryWatchlistGlossariesResolver>();
+        services.AddTransient<EntryWatchlistAdminInfosResolver>();
+        serviceProvider = services.BuildServiceProvider();
+
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        var config = new MapperConfiguration(c =>
+        {
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
+            c.AddProfile(new EntryMappingProfile());
+            c.AddProfile(new SharedMappingProfile());
+        }, loggerFactory);
+        mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
+
     [SetUp]
     public void SetUp()
     {
         privateOptions.ClearSubstitute();
         authorizationService.ClearSubstitute();
         cultureService.ClearSubstitute();
+        noteSubCodeTranslationService.ClearSubstitute();
 
         cultureService.GetTranslation(Arg.Any<IEnumerable<IEntityNameTranslation>>()).Returns(x =>
         {
@@ -69,46 +121,6 @@ internal class EntryMappingProfileTests
                 new() { Code = "USG", Tooltip = "Usg tooltip" },
                 new() { Code = "EXP", Tooltip = "Exp tooltip" }
             });
-
-        using var loggerFactory = LoggerFactory.Create(_ => { });
-        var config = new MapperConfiguration(c =>
-        {
-            var services = new ServiceCollection();
-            services.AddScoped(_ => cultureService);
-            services.AddScoped(_ => privateOptions);
-            services.AddScoped(_ => authorizationService);
-            services.AddScoped(_ => noteSubCodeTranslationService);
-            services.AddTransient<EntryWatchlistValueResolver>();
-            services.AddTransient(typeof(TranslationResolver<,>));
-            services.AddTransient(typeof(LanguageTranslationResolver<,>));
-            services.AddTransient<EntrySummaryIsMainOfficeResolver>();
-            services.AddTransient<EntryDetailIsMainOfficeResolver>();
-            services.AddTransient<WatchlistEntryIsMainOfficeResolver>();
-            services.AddTransient<EntryCanBeAddedToWatchListResolver>();
-            services.AddTransient<EntryCanDeleteResolver>();
-            services.AddTransient<EntryCanRestoreResolver>();
-            services.AddTransient<EntryCanEditCollectionResolver>();
-            services.AddTransient<EntryCanEditResolver>();
-            services.AddTransient<EntryLockedResolver>();
-            services.AddTransient<EntryLockedByResolver>();
-            services.AddTransient<EntryDetailConceptUriResolver>();
-            services.AddTransient<EntryDetailRelatedCollectionsResolver>();
-            services.AddTransient<EntryDetailIdentificationResolver>();
-            services.AddTransient<EntryDetailCommentResolver>();
-            services.AddTransient<EntryDetailAdminInfosResolver>();
-            services.AddTransient<EntryDetailCreatedByResolver>();
-            services.AddTransient<EntryDetailModifiedByResolver>();
-            services.AddTransient<EntryLanguageNoteTooltipResolver>();
-            services.AddTransient<EntryLanguageDetailAuthorizationAction>();
-            services.AddTransient<EntryWatchlistGlossariesResolver>();
-            services.AddTransient<EntryWatchlistAdminInfosResolver>();
-            var provider = services.BuildServiceProvider();
-
-            c.ConstructServicesUsing(provider.GetRequiredService);
-            c.AddProfile(new EntryMappingProfile());
-            c.AddProfile(new SharedMappingProfile());
-        }, loggerFactory);
-        mapper = config.CreateMapper();
 
         referencedEntry1 = GenerateReferencedEntry(2);
         referencedEntry2 = GenerateReferencedEntry(3);

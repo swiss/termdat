@@ -1,4 +1,3 @@
-import {TestBed} from '@angular/core/testing';
 import {MatDialog} from '@angular/material/dialog';
 import {ObGlobalEventsService} from '@oblique/oblique';
 import {Subject} from 'rxjs';
@@ -18,29 +17,13 @@ describe('EasterEggService', () => {
     };
 
     beforeEach(() => {
-        TestBed.configureTestingModule({
-            providers: [
-                {
-                    provide: MatDialog,
-                    useValue: dialogMock,
-                },
-                {
-                    provide: ObGlobalEventsService,
-                    useValue: globalEventsServiceMock,
-                },
-            ],
-        });
-        service = TestBed.inject(EasterEggService);
+        service = new EasterEggService(globalEventsServiceMock as unknown as ObGlobalEventsService, dialogMock as unknown as MatDialog);
         service.init();
     });
 
     afterEach(() => {
         service.ngOnDestroy();
         vi.resetAllMocks();
-    });
-
-    it('should be created', () => {
-        expect(service).toBeTruthy();
     });
 
     it('should destroy properly', () => {

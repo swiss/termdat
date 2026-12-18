@@ -55,10 +55,6 @@ describe('LanguageFormComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should call save on click', () => {
         vi.spyOn(component.saved, 'emit');
 

@@ -37,10 +37,6 @@ describe('SelectAllComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should initialize isChecked and isIndeterminate', () => {
         expect(component.isChecked()).toEqual(false);
         expect(component.isIndeterminate()).toEqual(false);

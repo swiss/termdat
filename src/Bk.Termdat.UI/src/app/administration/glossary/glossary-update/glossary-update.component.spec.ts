@@ -13,7 +13,6 @@ import {GlossaryService} from '../glossary.service';
 import {GlossaryUpdateComponent} from './glossary-update.component';
 
 describe('GlossaryUpdateComponent', () => {
-    let component: GlossaryUpdateComponent;
     let fixture: ComponentFixture<GlossaryUpdateComponent>;
 
     const glossaryServiceMock = {
@@ -62,16 +61,11 @@ describe('GlossaryUpdateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(GlossaryUpdateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should update on save', () => {

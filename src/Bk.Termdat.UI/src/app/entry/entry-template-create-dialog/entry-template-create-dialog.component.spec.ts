@@ -43,10 +43,6 @@ describe('EntryTemplateCreateDialogComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('closes dialog on confirm', () => {
         component.ngOnInit();
         fixture.detectChanges();

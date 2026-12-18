@@ -122,10 +122,6 @@ describe('CreateComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should set correct defaultEntry', () => {
         expect(component.entryDefault!.collection.id).toEqual(123);
         expect(component.entryDefault!.office.id).toEqual(1);

@@ -36,10 +36,6 @@ describe('AddLanguageDialogComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should setup checkboxes from dialog data', () => {
         expect(component.form.controls).toHaveLength(3);
         expect(component.form.controls[0].value).toEqual(false);

@@ -152,10 +152,6 @@ describe('WatchlistUpdateMultipleHeaderComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should show the error of a header field', async () => {
         component.form.controls.office.setErrors({required: true});
         component.form.controls.office.markAsTouched();

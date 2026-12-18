@@ -78,10 +78,6 @@ describe('DuplicateCheckComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     describe('exactlyOneValidator', () => {
         let form: FormGroup<{collection: FormControl<number | null>; glossary: FormControl<number | null>}>;
 
@@ -135,12 +131,12 @@ describe('DuplicateCheckComponent', () => {
         expect(component.form.get('collection')?.disabled).toBe(true);
     });
 
-    it('should disable collection when glossary is selected', () => {
+    it('should disable glossary when collection is selected', () => {
         component.form.patchValue({
-            glossary: 123,
+            collection: 123,
         });
 
-        expect(component.form.get('collection')?.disabled).toBe(true);
+        expect(component.form.get('glossary')?.disabled).toBe(true);
     });
 
     it('should enable glossary again when collection is cleared', () => {

@@ -115,10 +115,6 @@ describe('ReferenceEntryComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should use defaults on init', () => {
         expect(component.loading()).toEqual(false);
         expect(component.mode).toEqual(ReferenceEntryMode.Create);

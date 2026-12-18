@@ -12,6 +12,7 @@ using Bk.Termdat.Business.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using NSubstitute.ClearExtensions;
 using NUnit.Framework;
 
 namespace Bk.Termdat.Business.Public.Api.Tests.Mapping;
@@ -19,18 +20,16 @@ namespace Bk.Termdat.Business.Public.Api.Tests.Mapping;
 [TestFixture]
 internal class PublicApiMappingProfileTests
 {
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
     private ITermdatUrlService termdatUrlService;
     private IBackendTextHelperService backendTextHelperService;
     private Fixture fixture;
 
-    [SetUp]
-    public void SetUp()
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
     {
         fixture = new();
-        fixture.Behaviors.OfType<ThrowingRecursionBehavior>().ToList()
-            .ForEach(b => fixture.Behaviors.Remove(b));
-        fixture.Behaviors.Add(new OmitOnRecursionBehavior());
 
         termdatUrlService = Substitute.For<ITermdatUrlService>();
         backendTextHelperService = Substitute.For<IBackendTextHelperService>();
@@ -43,14 +42,27 @@ internal class PublicApiMappingProfileTests
         services.AddTransient<EntryDetailStatusResolver>();
         services.AddTransient<EntryDetailReliabilityResolver>();
         services.AddTransient<EntryLanguageReferencesAction>();
-        var provider = services.BuildServiceProvider();
+        serviceProvider = services.BuildServiceProvider();
 
         var config = new MapperConfiguration(c =>
         {
-            c.ConstructServicesUsing(provider.GetRequiredService);
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
             c.AddProfile(new PublicApiMappingProfile());
         }, loggerFactory);
         mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
+
+    [SetUp]
+    public void SetUp()
+    {
+        termdatUrlService.ClearSubstitute();
+        backendTextHelperService.ClearSubstitute();
     }
 
     [Test]
@@ -170,7 +182,7 @@ internal class PublicApiMappingProfileTests
     {
         var languageId = fixture.Create<int>();
         var languageCode = fixture.Create<string>();
-        var entry = fixture.Create<Entry>();
+        var entry = PublicApiTestData.CreateEntry();
         var arrangement = ArrangeEntryForLanguage(entry, languageId, languageCode);
         var firstEntryLanguage = entry.Translations.First();
         firstEntryLanguage.LanguageId = languageId;
@@ -258,7 +270,7 @@ internal class PublicApiMappingProfileTests
     {
         var languageId = fixture.Create<int>();
         var languageCode = fixture.Create<string>();
-        var entry = fixture.Create<Entry>();
+        var entry = PublicApiTestData.CreateEntry();
         var arrangement = ArrangeEntryForLanguage(entry, languageId, languageCode);
         entry.Translations = null!;
 
@@ -280,7 +292,7 @@ internal class PublicApiMappingProfileTests
     {
         var languageId = fixture.Create<int>();
         var languageCode = fixture.Create<string>();
-        var entry = fixture.Create<Entry>();
+        var entry = PublicApiTestData.CreateEntry();
         var arrangement = ArrangeEntryForLanguage(entry, languageId, languageCode);
         entry.Translations.ToList().ForEach(t =>
         {

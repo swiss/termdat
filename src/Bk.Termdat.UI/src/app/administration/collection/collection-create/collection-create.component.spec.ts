@@ -12,7 +12,6 @@ import {CollectionService} from '../collection.service';
 import {CollectionCreateComponent} from './collection-create.component';
 
 describe('CollectionsCreateComponent', () => {
-    let component: CollectionCreateComponent;
     let fixture: ComponentFixture<CollectionCreateComponent>;
 
     const collectionServiceMock = {
@@ -52,16 +51,11 @@ describe('CollectionsCreateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(CollectionCreateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should create on save', () => {

@@ -75,7 +75,7 @@ internal class LanguageUpdateValidatorTests
 
         var result = validator.TestValidate(model);
         result.ShouldNotHaveValidationErrorFor(m => m.IsoCode);
-        result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);
+        result.ShouldHaveValidationErrorFor(m => m.DescriptionDe);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionFr);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionIt);
         result.ShouldHaveValidationErrorFor(m => m.DescriptionRm);

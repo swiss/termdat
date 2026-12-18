@@ -270,10 +270,6 @@ describe('SearchFormExtendedComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should render fields if isSuperUser is true', async () => {
         isAdminSubject.next(false);
         isSuperUserSubject.next(true);

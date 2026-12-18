@@ -24,11 +24,43 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 [TestFixture]
 internal class AdministrationMappingProfileTests
 {
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
     private readonly ICultureService cultureService = Substitute.For<ICultureService>();
     private readonly IOptions<PrivateOptions> privateOptions = Substitute.For<IOptions<PrivateOptions>>();
     private readonly IOptions<AuthorizationOptions> authOptions = Substitute.For<IOptions<AuthorizationOptions>>();
     private AuthorizationOptions options;
+
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        var services = new ServiceCollection();
+        services.AddSingleton(cultureService);
+        services.AddSingleton(authOptions);
+        services.AddTransient(typeof(TranslationResolver<,>));
+        services.AddTransient(typeof(LanguageTranslationResolver<,>));
+        services.AddTransient<RoleValueResolver>();
+        services.AddTransient<HasFullAccessResolver>();
+        services.AddTransient<IsWriterResolver>();
+        services.AddTransient<IsSuperReaderResolver>();
+        serviceProvider = services.BuildServiceProvider();
+
+        var config = new MapperConfiguration(c =>
+        {
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
+            c.AddProfile(new AdministrationMappingProfile());
+            c.AddProfile(new SharedMappingProfile());
+        }, loggerFactory);
+
+        mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
 
     [SetUp]
     public void SetUp()
@@ -49,27 +81,6 @@ internal class AdministrationMappingProfileTests
             var translations = x.Arg<IEnumerable<DomainModels.IEntityNameTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
-
-        using var loggerFactory = LoggerFactory.Create(_ => { });
-        var services = new ServiceCollection();
-        services.AddSingleton(cultureService);
-        services.AddSingleton(authOptions);
-        services.AddTransient(typeof(TranslationResolver<,>));
-        services.AddTransient(typeof(LanguageTranslationResolver<,>));
-        services.AddTransient<RoleValueResolver>();
-        services.AddTransient<HasFullAccessResolver>();
-        services.AddTransient<IsWriterResolver>();
-        services.AddTransient<IsSuperReaderResolver>();
-        var provider = services.BuildServiceProvider();
-
-        var config = new MapperConfiguration(c =>
-        {
-            c.ConstructServicesUsing(provider.GetRequiredService);
-            c.AddProfile(new AdministrationMappingProfile());
-            c.AddProfile(new SharedMappingProfile());
-        }, loggerFactory);
-
-        mapper = config.CreateMapper();
     }
 
     [TearDown]

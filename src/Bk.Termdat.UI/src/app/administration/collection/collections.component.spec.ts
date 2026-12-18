@@ -143,10 +143,6 @@ describe('CollectionsComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should set paginator and sort', () => {
         expect(component.paginator).toBeDefined();
         expect(component.dataSource.paginator).toEqual(component.paginator);

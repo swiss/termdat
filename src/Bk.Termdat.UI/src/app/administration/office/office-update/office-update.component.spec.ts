@@ -12,7 +12,6 @@ import {OfficeService} from '../office.service';
 import {OfficeUpdateComponent} from './office-update.component';
 
 describe('OfficeUpdateComponent', () => {
-    let component: OfficeUpdateComponent;
     let fixture: ComponentFixture<OfficeUpdateComponent>;
 
     const officeServiceMock = {
@@ -61,7 +60,6 @@ describe('OfficeUpdateComponent', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(OfficeUpdateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
     });
 
@@ -69,9 +67,6 @@ describe('OfficeUpdateComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
     it('should update on save', () => {
         const form = fixture.debugElement.query(By.directive(OfficeFormComponent)).componentInstance;
         form.saved.emit({});

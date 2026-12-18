@@ -45,10 +45,6 @@ describe('FileImportService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should import a file', () => {
         let data: FileImportResult;
         service.importFile(fileImport).subscribe(result => (data = result));

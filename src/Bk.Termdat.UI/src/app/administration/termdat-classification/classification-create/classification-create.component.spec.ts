@@ -11,7 +11,6 @@ import {TermdatClassificationService} from '../termdat-classification.service';
 import {TermdatClassificationCreateComponent} from './classification-create.component';
 
 describe('TermdatClassificationCreateComponent', () => {
-    let component: TermdatClassificationCreateComponent;
     let fixture: ComponentFixture<TermdatClassificationCreateComponent>;
 
     const httpApiInterceptorEventsMock = {
@@ -47,7 +46,6 @@ describe('TermdatClassificationCreateComponent', () => {
         }).compileComponents();
 
         fixture = TestBed.createComponent(TermdatClassificationCreateComponent);
-        component = fixture.componentInstance;
         fixture.detectChanges();
 
         await fixture.whenStable();
@@ -55,10 +53,6 @@ describe('TermdatClassificationCreateComponent', () => {
 
     afterEach(() => {
         vi.resetAllMocks();
-    });
-
-    it('should create', () => {
-        expect(component).toBeTruthy();
     });
 
     it('should create on save', () => {

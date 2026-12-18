@@ -18,9 +18,36 @@ namespace Bk.Termdat.Business.Tests.Mapping.Profiles;
 [TestFixture]
 internal class SharedMappingProfileTests
 {
+    private ServiceProvider serviceProvider;
     private IMapper mapper;
 
     private readonly ICultureService cultureService = Substitute.For<ICultureService>();
+
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped(_ => cultureService);
+        services.AddTransient(typeof(TranslationResolver<,>));
+        services.AddTransient(typeof(LanguageTranslationResolver<,>));
+        services.AddTransient(typeof(NewsItemTextResolver<,>));
+        services.AddTransient(typeof(NewsItemTitleResolver<,>));
+        serviceProvider = services.BuildServiceProvider();
+
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        var config = new MapperConfiguration(c =>
+        {
+            c.ConstructServicesUsing(serviceProvider.GetRequiredService);
+            c.AddProfile(new SharedMappingProfile());
+        }, loggerFactory);
+        mapper = config.CreateMapper();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        serviceProvider.Dispose();
+    }
 
     [SetUp]
     public void Setup()
@@ -44,22 +71,6 @@ internal class SharedMappingProfileTests
             var translations = x.Arg<IEnumerable<DomainModels.LanguageTranslation>>();
             return translations.FirstOrDefault(t => t.Language.IsoCode == "current")?.Name;
         });
-
-        var services = new ServiceCollection();
-        services.AddScoped(_ => cultureService);
-        services.AddTransient(typeof(TranslationResolver<,>));
-        services.AddTransient(typeof(LanguageTranslationResolver<,>));
-        services.AddTransient(typeof(NewsItemTextResolver<,>));
-        services.AddTransient(typeof(NewsItemTitleResolver<,>));
-        var provider = services.BuildServiceProvider();
-
-        using var loggerFactory = LoggerFactory.Create(_ => { });
-        var config = new MapperConfiguration(c =>
-        {
-            c.ConstructServicesUsing(provider.GetRequiredService);
-            c.AddProfile(new SharedMappingProfile());
-        }, loggerFactory);
-        mapper = config.CreateMapper();
     }
 
     [Test]

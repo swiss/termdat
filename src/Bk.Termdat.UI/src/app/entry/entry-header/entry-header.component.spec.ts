@@ -179,10 +179,6 @@ describe('EntryDetailMetadataComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should validate correctly', () => {
         component.entryDetail = {} as EntryDetail;
         expect(component.isValidated()).toEqual(false);

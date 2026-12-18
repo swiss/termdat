@@ -126,10 +126,6 @@ describe('EntryButtonListComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should set currentEntry', async () => {
         await fixture.whenStable();
 

@@ -43,10 +43,6 @@ describe('AdminInfoFormComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should call save on save click', () => {
         component.form.patchValue({
             code: 'code1',

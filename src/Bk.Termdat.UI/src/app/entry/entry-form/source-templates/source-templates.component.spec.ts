@@ -52,10 +52,6 @@ describe('SourceTemplatesComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('loads source templates by user for the selected language', () => {
         expect(sourceTemplatesServiceMock.getSourceTemplateTexts).toHaveBeenCalledWith('de');
         expect(component.sourceTemplatesByUser()).toEqual(sourceTemplateTexts);

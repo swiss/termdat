@@ -30,10 +30,6 @@ describe('MultiEditChipComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should emit add', () => {
         vi.spyOn(component.addEvent, 'emit');
         component.form.controls.multiSelect.setValue(['2']);

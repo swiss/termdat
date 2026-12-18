@@ -52,10 +52,6 @@ describe('WatchlistService', () => {
             vi.clearAllMocks();
         });
 
-        it('should be created', () => {
-            expect(service).toBeTruthy();
-        });
-
         it('should get entries', () => {
             const entryIds = [1, 2, 3];
 
@@ -96,14 +92,17 @@ describe('WatchlistService', () => {
         ])('should add to watchlist', (idsToAdd: number[], expected: string) => {
             localStorageMock.getItem.mockReturnValue('');
 
+            let emitted: number[] | undefined;
             service.watchlist$
-                .pipe(skip(1)) // Skip the watchlist emmited by constructor()
+                .pipe(skip(1)) // Skip the watchlist emitted by constructor()
                 .subscribe(watchlist => {
-                    idsToAdd.every(id => expect(watchlist).toContain(id));
+                    emitted = watchlist;
                 });
 
             service.add(...idsToAdd);
 
+            expect(emitted).toBeDefined();
+            idsToAdd.forEach(id => expect(emitted).toContain(id));
             expect(localStorageMock.setItem).toHaveBeenCalledTimes(1);
             expect(localStorageMock.setItem).toHaveBeenCalledWith(watchlistLocalStorageName, expected);
         });
@@ -127,14 +126,17 @@ describe('WatchlistService', () => {
         ])('should remove from watchlist', (idsToRemove: number[], expected: string) => {
             localStorageMock.getItem.mockReturnValue('1,2,3,1, non');
 
+            let emitted: number[] | undefined;
             service.watchlist$
-                .pipe(skip(1)) // Skip the watchlist emmited by constructor()
+                .pipe(skip(1)) // Skip the watchlist emitted by constructor()
                 .subscribe(watchlist => {
-                    idsToRemove.every(id => expect(watchlist).not.toContain(id));
+                    emitted = watchlist;
                 });
 
             service.remove(...idsToRemove);
 
+            expect(emitted).toBeDefined();
+            idsToRemove.forEach(id => expect(emitted).not.toContain(id));
             expect(localStorageMock.setItem).toHaveBeenCalledTimes(1);
             expect(localStorageMock.setItem).toHaveBeenCalledWith(watchlistLocalStorageName, expected);
             expect(localStorageMock.removeItem).toHaveBeenCalledTimes(1);
@@ -142,14 +144,16 @@ describe('WatchlistService', () => {
         });
 
         it('should remove all items from watchlist', () => {
+            let emitted: number[] | undefined;
             service.watchlist$
-                .pipe(skip(1)) // Skip the watchlist emmited by constructor()
+                .pipe(skip(1)) // Skip the watchlist emitted by constructor()
                 .subscribe(watchlist => {
-                    expect(watchlist.length).toBe(0);
+                    emitted = watchlist;
                 });
 
             service.removeAll();
 
+            expect(emitted).toEqual([]);
             expect(localStorageMock.removeItem).toHaveBeenCalledTimes(1);
             expect(localStorageMock.removeItem).toHaveBeenCalledWith(selectedWatchlistItemsLocalStorageName);
         });
@@ -248,10 +252,6 @@ describe('WatchlistService', () => {
             vi.clearAllMocks();
         });
 
-        it('should be created', () => {
-            expect(service).toBeTruthy();
-        });
-
         it('should return empty array on missing watchlist', async () => {
             const watchlist = await firstValueFrom(service.watchlist$);
             expect(watchlist).toMatchObject([]);
@@ -296,10 +296,6 @@ describe('WatchlistService', () => {
             httpMock.verify();
             vi.clearAllMocks();
             vi.restoreAllMocks();
-        });
-
-        it('should be created', () => {
-            expect(service).toBeTruthy();
         });
 
         it('should request pdf export', async () => {

@@ -3,7 +3,6 @@ using Bk.Termdat.Business.Domain.Models;
 using Bk.Termdat.LindasExport.Api.Constants;
 using Bk.Termdat.LindasExport.Api.Models;
 using VDS.RDF;
-using VDS.RDF.Parsing;
 using VDS.RDF.Writing;
 using Collection = Bk.Termdat.LindasExport.Api.Models.Collection;
 using Domain = Bk.Termdat.LindasExport.Api.Models.Domain;
@@ -400,29 +399,15 @@ internal class CollectionIntegrationTests
         Assert.That(nTriplesData, Is.EqualTo(expectedData));
     }
 
-#pragma warning disable S2699 // Not a real unit test
-    [Test]
-    public void TurtleFileToTripleHelperTest()
-    {
-        // Note:
-        // This test is not a real unit test.
-        // It is a helper that provides an easy way to get the appropriate triples from a turtle file definition.
-
-        using var graph = new Graph();
-        var turtleParser = new TurtleParser();
-        var nTriplesWriter = new NTriplesWriter();
-
-        turtleParser.Load(graph, "Models/TestData/turtleData.ttl");
-        // Have a look at the generated triples :-)
-        StringWriter.Write(graph, nTriplesWriter);
-    }
-#pragma warning restore S2699
-
     [TestCaseSource(nameof(_testCases))]
-    public void GetTriples_ForCollections_ShouldReturnTriples(Collection collection, Entry entry, string expectedResult)
+    public void GetTriples_ForCollections_ShouldReturnTriples(Collection collectionTemplate, Entry entry, string expectedResult)
     {
-        collection.Entries.Clear();
-        collection.Entries.Add(entry);
+        var collection = new Collection
+        {
+            Code = collectionTemplate.Code,
+            Names = collectionTemplate.Names,
+            Entries = [entry]
+        };
 
         using var graph = new Graph { BaseUri = UriFactory.Create(Uris.TermdatGraph) };
 
@@ -440,12 +425,16 @@ internal class CollectionIntegrationTests
     [Test]
     public void GetTriples_WithAddCubeLinkData_ShouldReturnTriplesWithCubeLinkAdditions()
     {
-        _collectionPFS17.Entries.Clear();
-        _collectionPFS17.Entries.Add(_entry109117);
+        var collection = new Collection
+        {
+            Code = _collectionPFS17.Code,
+            Names = _collectionPFS17.Names,
+            Entries = [_entry109117]
+        };
 
         using var graph = new Graph { BaseUri = UriFactory.Create(Uris.TermdatGraph) };
 
-        var triples = _collectionPFS17.GetTriples(graph, true);
+        var triples = collection.GetTriples(graph, true);
         graph.Assert(triples);
 
         var writer = new NTriplesWriter();

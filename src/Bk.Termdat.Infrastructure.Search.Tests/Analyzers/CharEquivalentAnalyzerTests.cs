@@ -6,6 +6,7 @@ using NUnit.Framework;
 namespace Bk.Termdat.Infrastructure.Search.Tests.Analyzers;
 
 [TestFixture]
+[NonParallelizable]
 internal class CharEquivalentAnalyzerTests : BaseTokenStreamTestCase
 {
     private readonly CharEquivalentsAnalyzer analyzer = new(LuceneVersion.LUCENE_48);

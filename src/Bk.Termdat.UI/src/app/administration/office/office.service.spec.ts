@@ -50,10 +50,6 @@ describe('OfficeService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get office summary', () => {
         let data: OfficeSummary[];
         service.getOffices().subscribe(result => (data = result));

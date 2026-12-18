@@ -27,10 +27,6 @@ describe('TermdatClassificationService', () => {
         httpMock.verify();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should get subject summaries', async () => {
         const data: SubjectSummary[] = [
             {id: 1, name: 'Test Name 1', domains: []},

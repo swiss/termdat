@@ -164,10 +164,6 @@ describe('EntryCopyComponent', () => {
         expect(canDeactivate).toEqual(true);
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('can save a copied entry', async () => {
         await fixture.whenStable();
 

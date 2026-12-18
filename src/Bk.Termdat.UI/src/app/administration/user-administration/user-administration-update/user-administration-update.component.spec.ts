@@ -132,10 +132,6 @@ describe('UserAdministrationUpdateComponent', () => {
         vi.resetAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should fill the form with the loaded account and the ids of its collections and glossaries', () => {
         expect(component.form.getRawValue()).toEqual({
             id: 1,

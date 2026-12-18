@@ -63,10 +63,6 @@ describe('AutocompleteComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should get form control', () => {
         component.formControlName = undefined;
         component.formControl = formControl;

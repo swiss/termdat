@@ -35,10 +35,6 @@ describe('UserAccountService', () => {
         vi.resetAllMocks();
     });
 
-    it('should be created', () => {
-        expect(service).toBeTruthy();
-    });
-
     it('should load user account summaries', () => {
         let data;
         service.getUserAccountSummaries().subscribe(result => (data = result));

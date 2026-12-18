@@ -1,4 +1,3 @@
-import {TestBed} from '@angular/core/testing';
 import {ActivatedRouteSnapshot, RouterStateSnapshot} from '@angular/router';
 import {CanComponentDeactivate} from './CanComponentDeactivate';
 import {UnsavedChangesGuard} from './unsaved-changes.guard';
@@ -7,12 +6,7 @@ describe('UnsavedChangesGuard', () => {
     let guard: UnsavedChangesGuard;
 
     beforeEach(() => {
-        TestBed.configureTestingModule({});
-        guard = TestBed.inject(UnsavedChangesGuard);
-    });
-
-    it('should be created', () => {
-        expect(guard).toBeTruthy();
+        guard = new UnsavedChangesGuard();
     });
 
     it('should call canDeactivate on component', () => {

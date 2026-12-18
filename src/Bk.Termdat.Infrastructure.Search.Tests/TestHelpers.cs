@@ -3,19 +3,18 @@ using System.Collections.Generic;
 using Bk.Termdat.Business.Domain.Models;
 using Bk.Termdat.Business.Domain.Projections;
 using Bogus;
-using NUnit.Framework;
 
 namespace Bk.Termdat.Infrastructure.Search.Tests;
 
-[SetUpFixture]
 public static class TestHelpers
 {
-    public static IList<IndexEntry> GenerateIndexEntries(int count = 4000)
+    public static IList<IndexEntry> GenerateIndexEntries(int count = 4000, int entryIdModulo = 1000)
     {
         var i = 0;
 
         var faker = new Faker<IndexEntry>()
-            .RuleFor(e => e.EntryId, _ => i++ % 1000)
+            .UseSeed(8675309)
+            .RuleFor(e => e.EntryId, _ => i++ % entryIdModulo)
             .RuleFor(e => e.LanguageId, f => f.PickRandom(new List<int> { 2, 3, 6, 7 }))
             .RuleFor(e => e.LenochClassifications, new[] { 200, 300 })
             .RuleFor(e => e.CollectionId, f => f.PickRandom(new List<int> { 68, 10301, 10299, 10297, 10292 }))

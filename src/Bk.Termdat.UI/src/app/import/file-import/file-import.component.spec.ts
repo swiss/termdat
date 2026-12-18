@@ -152,10 +152,6 @@ describe('FileImportComponent', () => {
         fixture.detectChanges();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('should load the master data and reload it on language change', () => {
         expect(component.offices()).toEqual(offices);
         expect(component.collections()).toEqual(collections);
