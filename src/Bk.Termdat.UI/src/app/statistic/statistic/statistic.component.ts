@@ -25,7 +25,7 @@ import {
 } from '@angular/material/table';
 import {MatTooltip} from '@angular/material/tooltip';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {ObButtonDirective, ObInputClearDirective, ObNotificationService, ObUnsavedChangesDirective} from '@oblique/oblique';
+import {ObButtonDirective, ObInputClearDirective, ObNotificationService} from '@oblique/oblique';
 import {StatisticSearchResult} from 'api/StatisticSearchResult';
 import {StatisticSummary} from 'api/StatisticSummary';
 import {merge, Observable, Subject} from 'rxjs';
@@ -76,7 +76,6 @@ import {StatisticService} from './statistic.service';
         MatNoDataRow,
         DatePipe,
         TranslatePipe,
-        ObUnsavedChangesDirective,
     ],
 })
 export class StatisticComponent implements OnInit {

@@ -13,10 +13,10 @@ import {MatTableModule} from '@angular/material/table';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
-import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, ObUnsavedChangesDirective, WINDOW} from '@oblique/oblique';
+import {ObHttpApiInterceptorEvents, ObInputClearModule, ObNotificationService, ObUnsavedChangesService, WINDOW} from '@oblique/oblique';
 import {StatisticSearchResult} from 'api/StatisticSearchResult';
 import {StatisticSummary} from 'api/StatisticSummary';
-import {MockComponent, MockDirective, MockModule} from 'ng-mocks';
+import {MockComponent, MockModule} from 'ng-mocks';
 import {EMPTY, of, Subject, throwError} from 'rxjs';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
 import {ErrorService} from '../../shared/error.service';
@@ -31,6 +31,7 @@ describe('StatisticComponent', () => {
     const langChangeSubject = new Subject();
     const translateServiceMock = {
         translate: vi.fn((key: string) => signal(key)),
+        instant: vi.fn((key: string) => key),
         onLangChange: langChangeSubject.asObservable(),
         getCurrentLang: vi.fn(() => 'de'),
     };
@@ -80,7 +81,6 @@ describe('StatisticComponent', () => {
                 ReactiveFormsModule,
                 StatisticComponent,
                 MockComponent(ConfirmDeleteDialogComponent),
-                MockDirective(ObUnsavedChangesDirective),
             ],
             providers: [
                 {provide: WINDOW, useValue: window},
@@ -131,6 +131,7 @@ describe('StatisticComponent', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+        vi.restoreAllMocks();
     });
 
     it('should create', () => {
@@ -285,5 +286,18 @@ describe('StatisticComponent', () => {
         expect(dialogMock.open).toHaveBeenCalled();
         expect(dialogRefMock.afterClosed).toHaveBeenCalled();
         expect(notificationServiceMock.warning).not.toHaveBeenCalled();
+    });
+
+    it('should let the user leave without confirmation after changing the filter', async () => {
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const filterInput: HTMLInputElement = fixture.nativeElement.querySelector('input[formcontrolname="filterText"]');
+
+        filterInput.value = 'test';
+        filterInput.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+
+        expect(component.formGroup.dirty).toBe(true);
+        expect(TestBed.inject(ObUnsavedChangesService).canDeactivate()).toBe(true);
+        expect(confirmSpy).not.toHaveBeenCalled();
     });
 });
