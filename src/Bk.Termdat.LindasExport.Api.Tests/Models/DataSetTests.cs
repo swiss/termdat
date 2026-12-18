@@ -8,7 +8,7 @@ namespace Bk.Termdat.LindasExport.Api.Tests.Models;
 internal class DataSetTests
 {
     [Test]
-    public void GetTriples_ShouldSucceed()
+    public void GetTriples_WithGraph_ReturnsExpectedDataSetTriples()
     {
         using var graph = new Graph();
         var triples = DataSet.GetTriples(graph).ToList();

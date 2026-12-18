@@ -31,12 +31,14 @@ internal sealed class NewsControllerTests
 
     private ServiceProvider serviceProvider;
     private INewsService newsService;
+    private NewsController controller;
     private RequestDelegate pipeline;
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
         newsService = Substitute.For<INewsService>();
+        controller = new NewsController(newsService);
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -102,7 +104,7 @@ internal sealed class NewsControllerTests
     [TestCase("PUT", "/api/news/5/move-up")]
     [TestCase("PUT", "/api/news/5/move-down")]
     [TestCase("DELETE", "/api/news/5")]
-    public async Task AdminMutationEndpoints_WithoutAdminRole_ReturnsForbidden(string method, string path)
+    public async Task MutationEndpoints_WithoutAdminRole_ReturnsForbidden(string method, string path)
     {
         var context = await SendAsync(method, path, "allow,writer");
 
@@ -112,7 +114,6 @@ internal sealed class NewsControllerTests
     [Test]
     public async Task Update_WithMismatchedRouteAndBodyId_ReturnsBadRequest()
     {
-        var controller = new NewsController(newsService);
         var update = new NewsItemUpdate
         {
             Id = 99,
@@ -137,8 +138,6 @@ internal sealed class NewsControllerTests
     [Test]
     public async Task Update_WithNullBody_ReturnsBadRequest()
     {
-        var controller = new NewsController(newsService);
-
         var result = await controller.Update(5, null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -147,8 +146,6 @@ internal sealed class NewsControllerTests
     [Test]
     public async Task Create_WithNullBody_ReturnsBadRequest()
     {
-        var controller = new NewsController(newsService);
-
         var result = await controller.Create(null!);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
@@ -164,17 +161,20 @@ internal sealed class NewsControllerTests
     }
 
     [Test]
-    public async Task MoveUpAndMoveDown_AsAdmin_CallsServiceAndReturnsOk()
+    public async Task MoveUp_AsAdmin_CallsServiceAndReturnsOk()
     {
-        var upContext = await SendAsync(HttpMethods.Put, "/api/news/3/move-up", "allow,admin");
-        var downContext = await SendAsync(HttpMethods.Put, "/api/news/4/move-down", "allow,admin");
+        var context = await SendAsync(HttpMethods.Put, "/api/news/3/move-up", "allow,admin");
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(upContext.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
-            Assert.That(downContext.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
-        }
+        Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
         await newsService.Received(1).MoveItemUp(3);
+    }
+
+    [Test]
+    public async Task MoveDown_AsAdmin_CallsServiceAndReturnsOk()
+    {
+        var context = await SendAsync(HttpMethods.Put, "/api/news/4/move-down", "allow,admin");
+
+        Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
         await newsService.Received(1).MoveItemDown(4);
     }
 
@@ -204,13 +204,16 @@ internal sealed class NewsControllerTests
     }
 
 #pragma warning disable CA1812 // Instantiated by ASP.NET Core authentication DI.
-    private sealed class HeaderRolesAuthenticationHandler(
+    private sealed class HeaderRolesAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 #pragma warning restore CA1812
-        IOptionsMonitor<AuthenticationSchemeOptions> options,
-        ILoggerFactory logger,
-        UrlEncoder encoder)
-        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
+        public HeaderRolesAuthenticationHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder)
+            : base(options, logger, encoder)
+        {
+        }
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (!Request.Headers.TryGetValue(RolesHeader, out var headerValues))

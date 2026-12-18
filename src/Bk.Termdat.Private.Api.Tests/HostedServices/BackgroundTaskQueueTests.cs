@@ -18,7 +18,7 @@ internal sealed class BackgroundTaskQueueTests
     }
 
     [Test]
-    public async Task QueueAndDequeue_MultipleItems_PreservesFifoOrder()
+    public async Task DequeueBackgroundWorkItemAsync_WithMultipleQueuedItems_PreservesFifoOrder()
     {
         var queue = new BackgroundTaskQueue(capacity: 3);
         Func<CancellationToken, IServiceProvider, Task> first = (_, _) => Task.CompletedTask;
@@ -44,6 +44,6 @@ internal sealed class BackgroundTaskQueueTests
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
-        Assert.ThrowsAsync<TaskCanceledException>(async () => await queue.DequeueBackgroundWorkItemAsync(cts.Token));
+        Assert.CatchAsync<OperationCanceledException>(async () => await queue.DequeueBackgroundWorkItemAsync(cts.Token));
     }
 }

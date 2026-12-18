@@ -66,7 +66,7 @@ internal class CollectionCreateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new CollectionCreate
@@ -93,7 +93,7 @@ internal class CollectionCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new CollectionCreate

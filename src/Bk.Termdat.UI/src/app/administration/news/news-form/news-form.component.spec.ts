@@ -81,7 +81,7 @@ describe('NewsFormComponent', () => {
         vi.clearAllMocks();
     });
 
-    it('should patch form values when initialData is provided', () => {
+    it('should patch form values when initialData is provided', async () => {
         const newsItem: NewsItemModification = {
             isEnabled: true,
             validFrom: new Date('2025-01-01'),
@@ -99,7 +99,7 @@ describe('NewsFormComponent', () => {
         };
 
         fixture.componentRef.setInput('initialData', newsItem);
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(component.form.controls.titleDe.value).toBe('Titel DE');
         expect(component.form.controls.textDe.value).toBe('Text DE');
@@ -116,7 +116,7 @@ describe('NewsFormComponent', () => {
         expect(emitSpy).not.toHaveBeenCalled();
     });
 
-    it('should emit saved with form values when form is valid', () => {
+    it('should emit saved with form values when form is valid', async () => {
         const emitSpy = vi.spyOn(component.saved, 'emit');
         const newsItem: NewsItemModification = {
             isEnabled: true,
@@ -134,7 +134,7 @@ describe('NewsFormComponent', () => {
             textEn: 'Text EN',
         };
         fixture.componentRef.setInput('initialData', newsItem);
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         component.save();
 

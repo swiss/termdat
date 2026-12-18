@@ -1,3 +1,4 @@
+using System.Linq;
 using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Resource.Validators;
 using FluentValidation.TestHelper;
@@ -67,18 +68,20 @@ internal sealed class PictureValidatorTests
 
         var result = validator.TestValidate(model);
 
-        using (Assert.EnterMultipleScope())
-        {
-            result.ShouldHaveValidationErrorFor(p => p.DescriptionDe);
-            result.ShouldHaveValidationErrorFor(p => p.DescriptionEn);
-            result.ShouldHaveValidationErrorFor(p => p.DescriptionFr);
-            result.ShouldHaveValidationErrorFor(p => p.DescriptionIt);
-            result.ShouldHaveValidationErrorFor(p => p.DescriptionRm);
-            result.ShouldHaveValidationErrorFor(p => p.SourceDe);
-            result.ShouldHaveValidationErrorFor(p => p.SourceEn);
-            result.ShouldHaveValidationErrorFor(p => p.SourceFr);
-            result.ShouldHaveValidationErrorFor(p => p.SourceIt);
-            result.ShouldHaveValidationErrorFor(p => p.SourceRm);
-        }
+        Assert.That(
+            result.Errors.Select(e => e.PropertyName),
+            Is.SupersetOf(new[]
+            {
+                nameof(PictureDetail.DescriptionDe),
+                nameof(PictureDetail.DescriptionEn),
+                nameof(PictureDetail.DescriptionFr),
+                nameof(PictureDetail.DescriptionIt),
+                nameof(PictureDetail.DescriptionRm),
+                nameof(PictureDetail.SourceDe),
+                nameof(PictureDetail.SourceEn),
+                nameof(PictureDetail.SourceFr),
+                nameof(PictureDetail.SourceIt),
+                nameof(PictureDetail.SourceRm),
+            }));
     }
 }

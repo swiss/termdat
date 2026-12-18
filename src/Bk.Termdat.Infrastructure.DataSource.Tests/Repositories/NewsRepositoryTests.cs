@@ -85,7 +85,7 @@ internal sealed class NewsRepositoryTests
     }
 
     [Test]
-    public async Task GetAllActive_ReturnsOnlyEnabledInDateRangeOrderedBySortIndex()
+    public async Task GetAllActive_WithMixedStatesAndDateRanges_ReturnsEnabledInDateRangeOrderedBySortIndex()
     {
         var active = (await repository.GetAllActive()).ToList();
 
@@ -93,7 +93,7 @@ internal sealed class NewsRepositoryTests
     }
 
     [Test]
-    public async Task GetAll_ReturnsAllItemsOrderedBySortIndexWithTranslations()
+    public async Task GetAll_WithSeededItems_ReturnsAllItemsOrderedBySortIndexWithTranslations()
     {
         var all = (await repository.GetAll()).ToList();
 
@@ -105,22 +105,31 @@ internal sealed class NewsRepositoryTests
     }
 
     [Test]
-    public async Task GetNextAndPreviousBySortIndex_ReturnsAdjacentItems()
+    public async Task GetNextBySortIndex_WithFollowingItem_ReturnsNextItem()
     {
         var next = await repository.GetNextBySortIndex(2);
-        var previous = await repository.GetPreviousBySortIndex(2);
-        var nextSortIndex = await repository.GetNextSortIndex();
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(next?.Id, Is.EqualTo(3));
-            Assert.That(previous?.Id, Is.EqualTo(2));
-            Assert.That(nextSortIndex, Is.EqualTo(5));
-        }
+        Assert.That(next?.Id, Is.EqualTo(3));
     }
 
     [Test]
-    public async Task Update_ModifiesExistingTranslationAndAddsNewLanguageTranslation()
+    public async Task GetPreviousBySortIndex_WithPrecedingItem_ReturnsPreviousItem()
+    {
+        var previous = await repository.GetPreviousBySortIndex(2);
+
+        Assert.That(previous?.Id, Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task GetNextSortIndex_WithExistingItems_ReturnsMaxPlusOne()
+    {
+        var nextSortIndex = await repository.GetNextSortIndex();
+
+        Assert.That(nextSortIndex, Is.EqualTo(5));
+    }
+
+    [Test]
+    public async Task Update_WithExistingAndNewTranslations_UpdatesAndAddsTranslations()
     {
         var existing = await repository.GetById(1);
         var update = new NewsItem
@@ -151,7 +160,7 @@ internal sealed class NewsRepositoryTests
     }
 
     [Test]
-    public async Task CreateAndDelete_PersistChanges()
+    public async Task Create_WithNewItem_PersistsItem()
     {
         var created = new NewsItem
         {
@@ -166,10 +175,18 @@ internal sealed class NewsRepositoryTests
 
         await repository.Create(created);
         await context.SaveChangesAsync();
-        Assert.That(await repository.GetById(99), Is.Not.Null);
 
-        repository.Delete(created);
+        Assert.That(await repository.GetById(99), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task Delete_WithExistingItem_RemovesItem()
+    {
+        var existing = await repository.GetById(1);
+
+        repository.Delete(existing);
         await context.SaveChangesAsync();
-        Assert.That(await repository.GetById(99), Is.Null);
+
+        Assert.That(await repository.GetById(1), Is.Null);
     }
 }

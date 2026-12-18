@@ -229,12 +229,11 @@ internal sealed class TokenServiceTests
         var ticket = new AuthenticationTicket(user, properties, CookieAuthenticationDefaults.AuthenticationScheme);
         var authResult = AuthenticateResult.Success(ticket);
 
-        var mockAuth = Substitute.For<IAuthenticationService>();
-        mockAuth.AuthenticateAsync(Arg.Any<HttpContext>(), Arg.Any<string?>()).Returns(authResult);
-        authService = mockAuth;
+        authService = Substitute.For<IAuthenticationService>();
+        authService.AuthenticateAsync(Arg.Any<HttpContext>(), Arg.Any<string?>()).Returns(authResult);
 
         var services = new ServiceCollection();
-        services.AddSingleton(mockAuth);
+        services.AddSingleton(authService);
         var provider = services.BuildServiceProvider();
 
         var httpContext = new DefaultHttpContext

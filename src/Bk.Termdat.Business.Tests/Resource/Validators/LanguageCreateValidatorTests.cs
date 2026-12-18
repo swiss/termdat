@@ -58,7 +58,7 @@ internal class LanguageCreateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new LanguageCreate
@@ -81,7 +81,7 @@ internal class LanguageCreateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new LanguageCreate

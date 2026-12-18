@@ -59,7 +59,7 @@ internal class OfficeUpdateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldHaveValidationErrorsWhenDescriptionExceedsMaxLength()
+    public void Validate_WhenDescriptionExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new OfficeUpdate
@@ -82,7 +82,7 @@ internal class OfficeUpdateValidatorTests
     }
 
     [Test]
-    public void ValidatorShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new OfficeUpdate

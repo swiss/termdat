@@ -31,7 +31,7 @@ internal class ConceptSystemUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldHaveErrorsWhenTitleExceedsMaxLength()
+    public void Validate_WhenTitleExceedsMaxLength_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new ConceptSystemUpdate
@@ -52,7 +52,7 @@ internal class ConceptSystemUpdateValidatorTests
     }
 
     [Test]
-    public void ValidationShouldBeValid()
+    public void Validate_WithValidModel_ShouldBeValid()
     {
         var faker = new Faker();
         var model = new ConceptSystemUpdate

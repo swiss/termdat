@@ -11,14 +11,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using TermdatAuthorizationOptions = Bk.Termdat.CrossCutting.Configuration.AuthorizationOptions;
 
 namespace Bk.Termdat.Common.Api.Tests;
 
 [TestFixture]
 internal sealed class ServiceCollectionExtensionTests
 {
-    private static readonly TermdatAuthorizationOptions TestAuthOptions = new()
+    private static readonly CrossCutting.Configuration.AuthorizationOptions testAuthOptions = new()
     {
         Allow = "allow",
         Admin = "admin",
@@ -26,6 +25,37 @@ internal sealed class ServiceCollectionExtensionTests
         SuperUser = "superUser",
         SuperReader = "superReader",
     };
+
+    private IUserAccountRepository userAccountRepository;
+    private ServiceProvider serviceProvider;
+    private IAuthorizationService authorizationService;
+    private JwtBearerOptions jwtOptions;
+
+    [SetUp]
+    public void SetUp()
+    {
+        userAccountRepository = Substitute.For<IUserAccountRepository>();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(userAccountRepository);
+        services.AddTermdatAuthorizationPolicies(testAuthOptions);
+        services.AddAuthenticationWithJwtBearer(new CrossCutting.Configuration.AuthenticationOptions
+        {
+            Url = "https://idp.example.test",
+            ClientId = "termdat-api",
+            IsHttps = true,
+        });
+        serviceProvider = services.BuildServiceProvider();
+        authorizationService = serviceProvider.GetRequiredService<IAuthorizationService>();
+        jwtOptions = serviceProvider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+    }
+
+    [TearDown]
+    public async Task TearDown()
+    {
+        await serviceProvider.DisposeAsync();
+    }
 
     [TestCase(AuthorizationPolicies.RequireAdminPolicy, new string[0], false)]
     [TestCase(AuthorizationPolicies.RequireAdminPolicy, new[] { "admin" }, false)]
@@ -48,14 +78,8 @@ internal sealed class ServiceCollectionExtensionTests
     [TestCase(AuthorizationPolicies.RequireAdminOrWriterOrSuperUserOrSuperReaderPolicy, new[] { "superReader" }, false)]
     [TestCase(AuthorizationPolicies.RequireAdminOrWriterOrSuperUserOrSuperReaderPolicy, new[] { "allow" }, false)]
     [TestCase(AuthorizationPolicies.RequireAdminOrWriterOrSuperUserOrSuperReaderPolicy, new[] { "allow", "superReader" }, true)]
-    public async Task AddTermdatAuthorizationPolicies_EvaluatesRoleRequirements(string policy, string[] roles, bool expectedSucceeded)
+    public async Task AddTermdatAuthorizationPolicies_WithRoles_EvaluatesRoleRequirements(string policy, string[] roles, bool expectedSucceeded)
     {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddTermdatAuthorizationPolicies(TestAuthOptions);
-        await using var provider = services.BuildServiceProvider();
-
-        var authorizationService = provider.GetRequiredService<IAuthorizationService>();
         var claims = new List<Claim>();
         foreach (var role in roles)
         {
@@ -71,7 +95,6 @@ internal sealed class ServiceCollectionExtensionTests
     [Test]
     public async Task AddAuthenticationWithJwtBearer_OnTokenValidated_AddsCollectionAndGlossaryClaims()
     {
-        var userAccountRepository = Substitute.For<IUserAccountRepository>();
         userAccountRepository.GetDetailByEmail("user@example.test").Returns(new UserAccount
         {
             Email = "user@example.test",
@@ -90,22 +113,8 @@ internal sealed class ServiceCollectionExtensionTests
             ],
         });
 
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddSingleton(userAccountRepository);
-        services.AddAuthenticationWithJwtBearer(new CrossCutting.Configuration.AuthenticationOptions
-        {
-            Url = "https://idp.example.test",
-            ClientId = "termdat-api",
-            IsHttps = true,
-        });
-        await using var provider = services.BuildServiceProvider();
-
-        var jwtOptions = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Email, "user@example.test")], JwtBearerDefaults.AuthenticationScheme));
-        var httpContext = new DefaultHttpContext { RequestServices = provider };
-        var scheme = new AuthenticationScheme(JwtBearerDefaults.AuthenticationScheme, null, typeof(JwtBearerHandler));
-        var tokenValidatedContext = new TokenValidatedContext(httpContext, scheme, jwtOptions) { Principal = principal };
+        var tokenValidatedContext = CreateTokenValidatedContext(principal);
 
         await jwtOptions.Events.OnTokenValidated(tokenValidatedContext);
 
@@ -119,28 +128,19 @@ internal sealed class ServiceCollectionExtensionTests
     [Test]
     public async Task AddAuthenticationWithJwtBearer_OnTokenValidatedWithoutEmail_SkipsRepositoryLookup()
     {
-        var userAccountRepository = Substitute.For<IUserAccountRepository>();
-
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddSingleton(userAccountRepository);
-        services.AddAuthenticationWithJwtBearer(new CrossCutting.Configuration.AuthenticationOptions
-        {
-            Url = "https://idp.example.test",
-            ClientId = "termdat-api",
-            IsHttps = false,
-        });
-        await using var provider = services.BuildServiceProvider();
-
-        var jwtOptions = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
         var principal = new ClaimsPrincipal(new ClaimsIdentity([], JwtBearerDefaults.AuthenticationScheme));
-        var httpContext = new DefaultHttpContext { RequestServices = provider };
-        var scheme = new AuthenticationScheme(JwtBearerDefaults.AuthenticationScheme, null, typeof(JwtBearerHandler));
-        var tokenValidatedContext = new TokenValidatedContext(httpContext, scheme, jwtOptions) { Principal = principal };
+        var tokenValidatedContext = CreateTokenValidatedContext(principal);
 
         await jwtOptions.Events.OnTokenValidated(tokenValidatedContext);
 
         await userAccountRepository.DidNotReceive().GetDetailByEmail(Arg.Any<string>());
         Assert.That(principal.FindFirstValue(CustomClaimTypes.CollectionIds), Is.Null);
+    }
+
+    private TokenValidatedContext CreateTokenValidatedContext(ClaimsPrincipal principal)
+    {
+        var httpContext = new DefaultHttpContext { RequestServices = serviceProvider };
+        var scheme = new AuthenticationScheme(JwtBearerDefaults.AuthenticationScheme, null, typeof(JwtBearerHandler));
+        return new TokenValidatedContext(httpContext, scheme, jwtOptions) { Principal = principal };
     }
 }

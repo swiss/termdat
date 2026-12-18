@@ -52,8 +52,18 @@ internal sealed class MessageQueueBackgroundServiceTests
     }
 
     [Test]
-    public async Task ExecuteAsync_DispatchesAddUpdateDeleteMessagesAndAcks()
+    public async Task ExecuteAsync_WithAddUpdateDeleteMessages_DispatchesAndAcks()
     {
+        List<IndexEntry>? addedEntries = null;
+        List<IndexEntry>? updatedEntries = null;
+        List<int>? deletedEntryIds = null;
+        searchRepository.When(r => r.AddEntries(Arg.Any<IEnumerable<IndexEntry>>()))
+            .Do(call => addedEntries = [.. call.Arg<IEnumerable<IndexEntry>>()]);
+        searchRepository.When(r => r.UpdateEntries(Arg.Any<IEnumerable<IndexEntry>>()))
+            .Do(call => updatedEntries = [.. call.Arg<IEnumerable<IndexEntry>>()]);
+        searchRepository.When(r => r.DeleteEntries(Arg.Any<IEnumerable<int>>()))
+            .Do(call => deletedEntryIds = [.. call.Arg<IEnumerable<int>>()]);
+
         using var service = new MessageQueueBackgroundService(channelFactory, serviceProvider.GetRequiredService<IServiceScopeFactory>());
         await service.StartAsync(CancellationToken.None);
         if (service.ExecuteTask is not null)
@@ -94,9 +104,16 @@ internal sealed class MessageQueueBackgroundServiceTests
 
         await service.StopAsync(CancellationToken.None);
 
-        searchRepository.Received(1).AddEntries(Arg.Is<IEnumerable<IndexEntry>>(e => e != null));
-        searchRepository.Received(1).UpdateEntries(Arg.Is<IEnumerable<IndexEntry>>(e => e != null));
-        searchRepository.Received(1).DeleteEntries(Arg.Is<IEnumerable<int>>(ids => ids != null));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(addedEntries?.Select(e => e.EntryId), Is.EqualTo(new[] { 10 }));
+            Assert.That(updatedEntries?.Select(e => e.EntryId), Is.EqualTo(new[] { 20 }));
+            Assert.That(deletedEntryIds, Is.EqualTo(new[] { 30, 31 }));
+        }
+
+        searchRepository.Received(1).AddEntries(Arg.Any<IEnumerable<IndexEntry>>());
+        searchRepository.Received(1).UpdateEntries(Arg.Any<IEnumerable<IndexEntry>>());
+        searchRepository.Received(1).DeleteEntries(Arg.Any<IEnumerable<int>>());
         await channel.Received(1).BasicAckAsync(1, false, Arg.Any<CancellationToken>());
         await channel.Received(1).BasicAckAsync(2, false, Arg.Any<CancellationToken>());
         await channel.Received(1).BasicAckAsync(3, false, Arg.Any<CancellationToken>());

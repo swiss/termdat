@@ -19,7 +19,7 @@ internal class EntryLanguageDetailValidatorTests
     }
 
     [Test]
-    public void ShouldHaveErrorWhenMaximumLengthExceeded()
+    public void Validate_WhenMaximumLengthExceeded_ShouldHaveErrors()
     {
         var faker = new Faker();
         var model = new EntryModificationLanguageDetail

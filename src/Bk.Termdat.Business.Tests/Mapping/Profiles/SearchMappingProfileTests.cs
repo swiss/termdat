@@ -18,15 +18,15 @@ internal class SearchMappingProfileTests
     private ServiceProvider serviceProvider;
     private IMapper mapper;
     private ResourceModels.SearchQuery searchQuery;
-    private readonly IAuthorizationService authorizationServiceMock = Substitute.For<IAuthorizationService>();
-    private readonly IIdentityService identityServiceMock = Substitute.For<IIdentityService>();
+    private readonly IAuthorizationService authorizationService = Substitute.For<IAuthorizationService>();
+    private readonly IIdentityService identityService = Substitute.For<IIdentityService>();
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
         var services = new ServiceCollection();
-        services.AddScoped(_ => authorizationServiceMock);
-        services.AddScoped(_ => identityServiceMock);
+        services.AddScoped(_ => authorizationService);
+        services.AddScoped(_ => identityService);
         services.AddTransient<PopulateModifiedAndCreatedAction>();
         serviceProvider = services.BuildServiceProvider();
 
@@ -48,8 +48,8 @@ internal class SearchMappingProfileTests
     [SetUp]
     public void SetUp()
     {
-        authorizationServiceMock.ClearSubstitute();
-        identityServiceMock.ClearSubstitute();
+        authorizationService.ClearSubstitute();
+        identityService.ClearSubstitute();
 
         searchQuery = new ResourceModels.SearchQuery()
         {
@@ -120,7 +120,7 @@ internal class SearchMappingProfileTests
     [TearDown]
     public void TearDown()
     {
-        authorizationServiceMock.ClearSubstitute();
+        authorizationService.ClearSubstitute();
     }
 
     [Test]
@@ -131,7 +131,7 @@ internal class SearchMappingProfileTests
     }
 
     [Test]
-    public void ShouldMapSearchFilterParameter()
+    public void Map_WithSearchQuery_MapsSearchFilterParameter()
     {
         var result = mapper.Map<ResourceModels.SearchFilterParameter>(searchQuery);
 
@@ -197,8 +197,8 @@ internal class SearchMappingProfileTests
     public void Map_ForRoleWriter_UpdatesCreatedByAndModifiedByFields()
     {
         const string email = "writer@test.ch";
-        authorizationServiceMock.IsWriter().Returns(true);
-        identityServiceMock.GetCurrentEmail().Returns(email);
+        authorizationService.IsWriter().Returns(true);
+        identityService.GetCurrentEmail().Returns(email);
 
         searchQuery.CreatedByUser = true;
         searchQuery.ModifiedByUser = true;

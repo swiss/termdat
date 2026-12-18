@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Bk.Termdat.Business.Resource.Models;
 using Bk.Termdat.Business.Resource.Validators;
 using FluentValidation.TestHelper;
@@ -38,21 +39,23 @@ internal sealed class NewsItemValidatorTests
 
         var result = createValidator.TestValidate(model);
 
-        using (Assert.EnterMultipleScope())
-        {
-            result.ShouldHaveValidationErrorFor(m => m.TitleDe);
-            result.ShouldHaveValidationErrorFor(m => m.TitleFr);
-            result.ShouldHaveValidationErrorFor(m => m.TitleEn);
-            result.ShouldHaveValidationErrorFor(m => m.TitleIt);
-            result.ShouldHaveValidationErrorFor(m => m.TitleRm);
-            result.ShouldHaveValidationErrorFor(m => m.TextDe);
-            result.ShouldHaveValidationErrorFor(m => m.TextFr);
-            result.ShouldHaveValidationErrorFor(m => m.TextEn);
-            result.ShouldHaveValidationErrorFor(m => m.TextIt);
-            result.ShouldHaveValidationErrorFor(m => m.TextRm);
-            result.ShouldHaveValidationErrorFor(m => m.ValidFrom);
-            result.ShouldHaveValidationErrorFor(m => m.ValidTo);
-        }
+        Assert.That(
+            result.Errors.Select(e => e.PropertyName),
+            Is.SupersetOf(new[]
+            {
+                nameof(NewsItemCreate.TitleDe),
+                nameof(NewsItemCreate.TitleFr),
+                nameof(NewsItemCreate.TitleEn),
+                nameof(NewsItemCreate.TitleIt),
+                nameof(NewsItemCreate.TitleRm),
+                nameof(NewsItemCreate.TextDe),
+                nameof(NewsItemCreate.TextFr),
+                nameof(NewsItemCreate.TextEn),
+                nameof(NewsItemCreate.TextIt),
+                nameof(NewsItemCreate.TextRm),
+                nameof(NewsItemCreate.ValidFrom),
+                nameof(NewsItemCreate.ValidTo),
+            }));
     }
 
     [Test]
@@ -79,19 +82,21 @@ internal sealed class NewsItemValidatorTests
 
         var result = updateValidator.TestValidate(model);
 
-        using (Assert.EnterMultipleScope())
-        {
-            result.ShouldHaveValidationErrorFor(m => m.TitleDe);
-            result.ShouldHaveValidationErrorFor(m => m.TitleFr);
-            result.ShouldHaveValidationErrorFor(m => m.TitleEn);
-            result.ShouldHaveValidationErrorFor(m => m.TitleIt);
-            result.ShouldHaveValidationErrorFor(m => m.TitleRm);
-            result.ShouldHaveValidationErrorFor(m => m.TextDe);
-            result.ShouldHaveValidationErrorFor(m => m.TextFr);
-            result.ShouldHaveValidationErrorFor(m => m.TextEn);
-            result.ShouldHaveValidationErrorFor(m => m.TextIt);
-            result.ShouldHaveValidationErrorFor(m => m.TextRm);
-        }
+        Assert.That(
+            result.Errors.Select(e => e.PropertyName),
+            Is.SupersetOf(new[]
+            {
+                nameof(NewsItemUpdate.TitleDe),
+                nameof(NewsItemUpdate.TitleFr),
+                nameof(NewsItemUpdate.TitleEn),
+                nameof(NewsItemUpdate.TitleIt),
+                nameof(NewsItemUpdate.TitleRm),
+                nameof(NewsItemUpdate.TextDe),
+                nameof(NewsItemUpdate.TextFr),
+                nameof(NewsItemUpdate.TextEn),
+                nameof(NewsItemUpdate.TextIt),
+                nameof(NewsItemUpdate.TextRm),
+            }));
     }
 
     [Test]
@@ -131,8 +136,8 @@ internal sealed class NewsItemValidatorTests
 
         using (Assert.EnterMultipleScope())
         {
-            createValidator.TestValidate(createModel).ShouldNotHaveAnyValidationErrors();
-            updateValidator.TestValidate(updateModel).ShouldNotHaveAnyValidationErrors();
+            Assert.That(createValidator.TestValidate(createModel).Errors, Is.Empty);
+            Assert.That(updateValidator.TestValidate(updateModel).Errors, Is.Empty);
         }
     }
 }

@@ -10,12 +10,12 @@ namespace Bk.Termdat.Business.Tests.Services;
 internal class EntryNotePatternServiceTest
 {
     private EntryNotePatternService service;
-    private readonly IOptions<EntryNotePatternOptions> entryNotePatternOptionsMock = Substitute.For<IOptions<EntryNotePatternOptions>>();
+    private readonly IOptions<EntryNotePatternOptions> entryNotePatternOptions = Substitute.For<IOptions<EntryNotePatternOptions>>();
 
     [SetUp]
     public void SetUp()
     {
-        entryNotePatternOptionsMock.Value.Returns(new EntryNotePatternOptions
+        entryNotePatternOptions.Value.Returns(new EntryNotePatternOptions
         {
             ObsoletePattern = "veraltet|désuet|disusato|antiquà|obsolete",
             RarePattern = "selten|rare|raro|rar|rare",
@@ -23,7 +23,7 @@ internal class EntryNotePatternServiceTest
             StartingPattern = "USG:"
         });
 
-        service = new EntryNotePatternService(entryNotePatternOptionsMock);
+        service = new EntryNotePatternService(entryNotePatternOptions);
     }
 
     [TestCase("USG: disusato; HIS: 1915-1929 (a)(b)", true)]
@@ -84,18 +84,19 @@ internal class EntryNotePatternServiceTest
     [TestCase("USG: selten", false, true, false)]
     [TestCase("USG: zu vermeiden", false, false, true)]
     [TestCase("Anmerkung ohne Einstufung", false, false, false)]
-    public void DetermineNotePatterns_ShouldCallChecksCorrectly(string note, bool isObsolete, bool isRare, bool shouldAvoid)
+    public void DetermineEntryNotePatterns_WithUsageNote_ReturnsFlagsAndCallsChecks(string note, bool isObsolete, bool isRare, bool shouldAvoid)
     {
-        service = Substitute.For<EntryNotePatternService>(entryNotePatternOptionsMock);
+        service = Substitute.For<EntryNotePatternService>(entryNotePatternOptions);
         var (actualIsObsolete, actualIsRare, actualShouldAvoid) = service.DetermineEntryNotePatterns(note);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(actualIsObsolete, Is.EqualTo(isObsolete));
             Assert.That(actualIsRare, Is.EqualTo(isRare));
             Assert.That(actualShouldAvoid, Is.EqualTo(shouldAvoid));
-            service.Received(1).IsObsolete(note);
-            service.Received(1).IsRare(note);
-            service.Received(1).ShouldAvoid(note);
         }
+
+        service.Received(1).IsObsolete(note);
+        service.Received(1).IsRare(note);
+        service.Received(1).ShouldAvoid(note);
     }
 }

@@ -49,7 +49,7 @@ describe('GlossaryFormComponent', () => {
         expect(component.saved.emit).not.toHaveBeenCalled();
     });
 
-    it('should reset form with formatted audit dates when glossary input is set', () => {
+    it('should reset form with formatted audit dates when glossary input is set', async () => {
         fixture.componentRef.setInput('glossary', {
             id: 7,
             code: 'GLOS1',
@@ -64,7 +64,7 @@ describe('GlossaryFormComponent', () => {
             modified: new Date('2026-02-20T14:45:00.000Z'),
             modifiedBy: 'editor@termdat.ch',
         });
-        fixture.detectChanges();
+        await fixture.whenStable();
 
         expect(component.form.controls.code.value).toBe('GLOS1');
         expect(component.form.controls.descriptionDe.value).toBe('DE');

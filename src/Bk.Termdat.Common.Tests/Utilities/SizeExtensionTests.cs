@@ -13,7 +13,7 @@ internal sealed class SizeExtensionTests
     [TestCase(1536L, SizeExtension.SizeUnits.KB, "1.50 KB")]
     [TestCase(1048576L, SizeExtension.SizeUnits.MB, "1.00 MB")]
     [TestCase(1073741824L, SizeExtension.SizeUnits.GB, "1.00 GB")]
-    public void ToSize_FormatsValueInRequestedUnit(long bytes, SizeExtension.SizeUnits unit, string expected)
+    public void ToSize_WithUnit_FormatsValueInRequestedUnit(long bytes, SizeExtension.SizeUnits unit, string expected)
     {
         var formatted = bytes.ToSize(unit);
 

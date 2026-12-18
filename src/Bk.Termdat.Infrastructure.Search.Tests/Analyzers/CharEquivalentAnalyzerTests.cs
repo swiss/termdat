@@ -77,7 +77,7 @@ internal sealed class CharEquivalentAnalyzerTests
     [TestCase("d\"party d\'party d`party d´party dʹparty d‘party d’party d′party d″party d‴party d‵party d‶party d‷party", new[] { "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party" })]
     [TestCase("dʹparty dʺparty dʻparty dʼparty dʽparty dʾparty dʿparty dˊparty dˋparty dʿparty dˈparty d˝party dˮparty", new[] { "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party" })]
     [TestCase("dꞌparty d«party d»party d‚party d‛party d“party d”party d„party d‟party d＇party", new[] { "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party", "d", "party" })]
-    public void TestCharEquivalentsGerman(string input, string[] expectedTokens)
+    public void PreprocessEquivalentsText_WithGermanInput_ProducesExpectedTokens(string input, string[] expectedTokens)
     {
         input = CharEquivalentsAnalyzer.PreprocessEquivalentsText(input, 2);
         AssertAnalyzesTo(analyzer, input, expectedTokens);
