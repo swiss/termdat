@@ -29,7 +29,7 @@ import {ObButtonDirective, ObInputClearDirective, ObNotificationService, ObUnsav
 import {StatisticSearchResult} from 'api/StatisticSearchResult';
 import {StatisticSummary} from 'api/StatisticSummary';
 import {merge, Observable, Subject} from 'rxjs';
-import {catchError, filter, finalize, switchMap} from 'rxjs/operators';
+import {catchError, distinctUntilChanged, filter, finalize, skip, startWith, switchMap} from 'rxjs/operators';
 import {ConfirmData} from '../../shared/confirm-delete-dialog/confirm-data';
 import {ConfirmDeleteDialogComponent} from '../../shared/confirm-delete-dialog/confirm-delete-dialog.component';
 import {currentLang} from '../../shared/current-lang';
@@ -129,9 +129,9 @@ export class StatisticComponent implements OnInit {
         merge(
             this.reload,
             this.translateService.onLangChange,
-            this.fromDateControl.valueChanges,
-            this.toDateControl.valueChanges,
-            this.filterTextControl.valueChanges
+            this.changedValues(this.fromDateControl),
+            this.changedValues(this.toDateControl),
+            this.changedValues(this.filterTextControl)
         )
             .pipe(
                 switchMap(() => this.search()),
@@ -182,8 +182,6 @@ export class StatisticComponent implements OnInit {
         this.filterTextControl.setValue('');
 
         this.dataSource.paginator?.firstPage();
-
-        this.reload.next();
     }
 
     delete(statistic: StatisticSummary): void {
@@ -255,6 +253,11 @@ export class StatisticComponent implements OnInit {
                     message: 'statistic.bulkDelete.successMessage',
                 })
             );
+    }
+
+    // A changed date range re-validates both date controls, which emit their unchanged values again; only a changed value starts a new search.
+    private changedValues(control: AbstractControl): Observable<unknown> {
+        return control.valueChanges.pipe(startWith(control.value), distinctUntilChanged(), skip(1));
     }
 
     private showResult(result: StatisticSearchResult): void {

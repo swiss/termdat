@@ -147,6 +147,45 @@ describe('StatisticComponent', () => {
         expect(component.dataSource.data).toEqual(statisticSummaries);
     });
 
+    it('should load statistics only once on init when the response arrives after the first render', async () => {
+        const response = new Subject<StatisticSearchResult>();
+        statisticServiceMock.getStatisticsBySearchQuery.mockClear();
+        statisticServiceMock.getStatisticsBySearchQuery.mockReturnValue(response);
+        const delayedFixture = TestBed.createComponent(StatisticComponent);
+        delayedFixture.detectChanges();
+        await delayedFixture.whenStable();
+
+        response.next(searchResult);
+        await delayedFixture.whenStable();
+
+        expect(statisticServiceMock.getStatisticsBySearchQuery).toHaveBeenCalledTimes(1);
+        expect(delayedFixture.componentInstance.dataSource.data).toEqual(statisticSummaries);
+    });
+
+    it('should reload statistics only once when the start date changes', async () => {
+        const response = new Subject<StatisticSearchResult>();
+        statisticServiceMock.getStatisticsBySearchQuery.mockClear();
+        statisticServiceMock.getStatisticsBySearchQuery.mockReturnValue(response);
+        const startDate = new Date(new Date().setMonth(new Date().getMonth() - 1));
+
+        component.formGroup.controls.fromDate.setValue(startDate);
+        response.next(searchResult);
+        await fixture.whenStable();
+
+        expect(statisticServiceMock.getStatisticsBySearchQuery).toHaveBeenCalledTimes(1);
+        expect(statisticServiceMock.getStatisticsBySearchQuery).toHaveBeenCalledWith(expect.anything(), '', null, startDate, expect.any(Date));
+    });
+
+    it('should reload statistics only once when the filter is cleared', () => {
+        component.formGroup.controls.filterText.setValue('test');
+        statisticServiceMock.getStatisticsBySearchQuery.mockClear();
+
+        component.clearFilter();
+
+        expect(statisticServiceMock.getStatisticsBySearchQuery).toHaveBeenCalledTimes(1);
+        expect(statisticServiceMock.getStatisticsBySearchQuery).toHaveBeenCalledWith(expect.anything(), '', '', expect.any(Date), expect.any(Date));
+    });
+
     it('should reload statistics on language change', () => {
         component.dataSource.data = [];
 
