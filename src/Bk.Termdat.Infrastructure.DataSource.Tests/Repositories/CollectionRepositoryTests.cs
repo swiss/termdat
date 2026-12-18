@@ -264,14 +264,14 @@ internal class CollectionRepositoryTests
     {
         var data = (await collectionRepository.GetAuthorizedByIds(new[] { 1, 3 })).ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(data, Is.Not.Empty);
             Assert.That(data, Has.Count.EqualTo(1));
 
             Assert.That(data.First().Id, Is.EqualTo(1));
             Assert.That(data.First().Code, Is.EqualTo("ABC11"));
-        });
+        }
     }
 
     [Test]

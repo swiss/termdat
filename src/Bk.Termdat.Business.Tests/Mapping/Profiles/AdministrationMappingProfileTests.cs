@@ -1390,7 +1390,7 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.Email, Is.EqualTo(userAccount.Email));
@@ -1406,7 +1406,7 @@ internal class AdministrationMappingProfileTests
                 Is.EqualTo(userAccount.AuthorizedGlossaries.First().Code));
             Assert.That(mappedDetail.Collections.First().Code,
                 Is.EqualTo(userAccount.AuthorizedCollections.First().Code));
-        });
+        }
     }
 
     [TestCaseSource(nameof(roleMapTestCases))]
@@ -1417,12 +1417,12 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.HasRole, Is.EqualTo(hasRole));
             Assert.That(mappedDetail.Role, Is.EqualTo(expectedRoleText));
-        });
+        }
     }
 
     [TestCaseSource(nameof(hasFullAccessMapTestCases))]
@@ -1433,11 +1433,11 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.HasFullAccess, Is.EqualTo(expectedAccess));
-        });
+        }
     }
 
     [TestCaseSource(nameof(isWriterAccessMapTestCases))]
@@ -1448,11 +1448,11 @@ internal class AdministrationMappingProfileTests
 
         var mappedDetail = mapper.Map<ResourceModels.UserAccountDetail>(userAccount);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(mappedDetail, Is.Not.Null);
             Assert.That(mappedDetail.IsWriter, Is.EqualTo(expectedAccess));
-        });
+        }
     }
 
     [Test]

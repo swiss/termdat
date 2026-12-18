@@ -24,7 +24,7 @@ internal class EntryUpdateValidatorTests
         var faker = new Faker();
         var model = new EntryUpdate
         {
-            Comment = faker.Random.String(4001)
+            Comment = faker.Random.String2(4001)
         };
         var result = validator.TestValidate(model);
         result.ShouldHaveValidationErrorFor(entryUpdate => entryUpdate.Comment);

@@ -351,7 +351,7 @@ internal class LindasMapperTests
     {
         var result = lindasMapper.Map(collection);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Code, Is.EqualTo(collection.Code));
@@ -461,6 +461,6 @@ internal class LindasMapperTests
             Assert.That(part2.PhraseologyCitation, Is.EqualTo(entryLanguage2.PhraseologySource));
             Assert.That(part2.Definition, Is.EqualTo(entryLanguage2.Definition));
             Assert.That(part2.Deprecated, Is.True);
-        });
+        }
     }
 }

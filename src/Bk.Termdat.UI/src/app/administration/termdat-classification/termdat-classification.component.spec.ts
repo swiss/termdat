@@ -231,7 +231,7 @@ describe('TermdatClassificationComponent', () => {
         expect(renderedRowSpans('domainId')).toEqual(expectedRowSpans([1, 1, 1, 1]));
     });
 
-    it('should load termdat classification on init', async () => {
+    it('should load termdat classification on init', () => {
         expect(termdatClassificationServiceMock.getSubjectDetails).toHaveBeenCalledTimes(1);
         expect(component.dataSource.data).toEqual(classifications);
     });
@@ -403,7 +403,7 @@ describe('TermdatClassificationComponent', () => {
         expect(errorServiceMock.handleHttpError).toHaveBeenCalled();
     });
 
-    it('should handle http error on delete subject', async () => {
+    it('should handle http error on delete subject', () => {
         termdatClassificationServiceMock.deleteSubject.mockReturnValueOnce(throwError(() => 'Error'));
         // The real ErrorService rethrows, which the delete leaves unhandled; returning EMPTY keeps the error out of the test run.
         errorServiceMock.handleHttpError.mockReturnValueOnce(EMPTY);

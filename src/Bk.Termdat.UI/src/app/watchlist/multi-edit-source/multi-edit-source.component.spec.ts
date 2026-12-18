@@ -117,7 +117,7 @@ describe('MultiEditSourceComponent', () => {
         expect(component.languageOptionDefaultValues.length).toBe(5);
     });
 
-    it('should not update when form is invalid', async () => {
+    it('should not update when form is invalid', () => {
         component.form.controls.source.setValue('source');
         component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([]);
@@ -127,7 +127,7 @@ describe('MultiEditSourceComponent', () => {
         expect(entryServiceMock.updateMultipleSource).not.toHaveBeenCalled();
     });
 
-    it('should update an entry and show success message', async () => {
+    it('should update an entry and show success message', () => {
         locationMock.getState.mockReturnValue({ids: [1, 2, 3, 4, 5]});
         component.form.controls.source.setValue('source');
         component.form.controls.sources.controls.noteSource.setValue(true);
@@ -148,7 +148,7 @@ describe('MultiEditSourceComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(0);
     });
 
-    it('should show an error when error is thrown', async () => {
+    it('should show an error when error is thrown', () => {
         component.form.controls.source.setValue('a');
         component.form.controls.sources.controls.noteSource.setValue(true);
         component.form.controls.language.setValue([1, 2]);
@@ -160,7 +160,7 @@ describe('MultiEditSourceComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(1);
     });
 
-    it('should show "locked entries" warning', async () => {
+    it('should show "locked entries" warning', () => {
         entryServiceMock.updateMultipleSource.mockReturnValue(
             of({
                 dataWasChanged: true,
@@ -184,7 +184,7 @@ describe('MultiEditSourceComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(0);
     });
 
-    it('should show "not fully updated" warning', async () => {
+    it('should show "not fully updated" warning', () => {
         entryServiceMock.updateMultipleSource.mockReturnValue(
             of({
                 dataWasChanged: true,
@@ -206,7 +206,7 @@ describe('MultiEditSourceComponent', () => {
         expect(notificationServiceMock.error).toHaveBeenCalledTimes(0);
     });
 
-    it('should show "no changes" warning', async () => {
+    it('should show "no changes" warning', () => {
         entryServiceMock.updateMultipleSource.mockReturnValue(
             of({
                 dataWasChanged: false,

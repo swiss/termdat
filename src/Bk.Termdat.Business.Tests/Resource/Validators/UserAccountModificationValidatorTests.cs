@@ -50,7 +50,7 @@ internal class UserAccountModificationValidatorTests
             Id = 1,
             AuthorizedCollectionIds = new List<int> { 1 },
             AuthorizedGlossaryIds = new List<int> { 1 },
-            Information = faker.Random.String(1001)
+            Information = faker.Random.String2(1001)
         };
 
         var result = validator.TestValidate(model);

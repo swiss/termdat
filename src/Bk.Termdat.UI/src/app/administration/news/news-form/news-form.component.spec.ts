@@ -11,16 +11,10 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ObUnsavedChangesDirective, WINDOW} from '@oblique/oblique';
 import {NewsItemModification} from 'api/NewsItemModification';
 import {MockDirectives, MockModule, MockPipe} from 'ng-mocks';
-import {of, Subject} from 'rxjs';
+import {of} from 'rxjs';
 import {ConfigsService} from '../../../config.service';
+import {createTranslateServiceMock} from '../../../shared/testing/translate-service.mock';
 import {NewsFormComponent} from './news-form.component';
-
-const translateService = {
-    getCurrentLang: vi.fn().mockReturnValue('de'),
-    onLangChange: new Subject(),
-    get: vi.fn((key: string) => of(key)),
-    instant: vi.fn((key: string) => key),
-};
 
 const routeMock = {
     snapshot: {
@@ -42,6 +36,7 @@ describe('NewsFormComponent', () => {
     let fixture: ComponentFixture<NewsFormComponent>;
 
     beforeEach(async () => {
+        const translateService = createTranslateServiceMock();
         await TestBed.configureTestingModule({
             imports: [
                 NewsFormComponent,

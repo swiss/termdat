@@ -51,7 +51,7 @@ internal class OfficeUpdateValidatorTests
             DescriptionFr = null,
             DescriptionIt = null,
             DescriptionRm = null,
-            Code = faker.Random.String(6)
+            Code = faker.Random.String2(6)
         };
 
         var result = validator.TestValidate(model);
@@ -64,12 +64,12 @@ internal class OfficeUpdateValidatorTests
         var faker = new Faker();
         var model = new OfficeUpdate
         {
-            Code = faker.Random.String(1, 5),
-            DescriptionDe = faker.Random.String(1001, 1002),
-            DescriptionFr = faker.Random.String(1001, 1002),
-            DescriptionEn = faker.Random.String(1001, 1002),
-            DescriptionIt = faker.Random.String(1001, 1002),
-            DescriptionRm = faker.Random.String(1001, 1002),
+            Code = faker.Random.String2(1, 5),
+            DescriptionDe = faker.Random.String2(1001, 1002),
+            DescriptionFr = faker.Random.String2(1001, 1002),
+            DescriptionEn = faker.Random.String2(1001, 1002),
+            DescriptionIt = faker.Random.String2(1001, 1002),
+            DescriptionRm = faker.Random.String2(1001, 1002),
         };
 
         var result = validator.TestValidate(model);
@@ -87,12 +87,12 @@ internal class OfficeUpdateValidatorTests
         var faker = new Faker();
         var model = new OfficeUpdate
         {
-            Code = faker.Random.String(1, 5),
-            DescriptionDe = faker.Random.String(1, 100),
-            DescriptionFr = faker.Random.String(1, 100),
-            DescriptionEn = faker.Random.String(1, 100),
-            DescriptionIt = faker.Random.String(1, 100),
-            DescriptionRm = faker.Random.String(1, 100),
+            Code = faker.Random.String2(1, 5),
+            DescriptionDe = faker.Random.String2(1, 100),
+            DescriptionFr = faker.Random.String2(1, 100),
+            DescriptionEn = faker.Random.String2(1, 100),
+            DescriptionIt = faker.Random.String2(1, 100),
+            DescriptionRm = faker.Random.String2(1, 100),
         };
 
         var result = validator.TestValidate(model);

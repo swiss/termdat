@@ -60,7 +60,7 @@ internal class CollectionUpdateValidatorTests
             DescriptionIt = null,
             DescriptionRm = null,
             ModifiedBy = null,
-            Code = faker.Random.String(11)
+            Code = faker.Random.String2(11)
         };
 
         var result = validator.TestValidate(model);
@@ -79,14 +79,14 @@ internal class CollectionUpdateValidatorTests
         {
             CreatedBy = null,
             ModifiedBy = null,
-            Code = faker.Random.String(1, 5),
-            DescriptionDe = faker.Random.String(1001, 1002),
-            DescriptionFr = faker.Random.String(1001, 1002),
-            DescriptionEn = faker.Random.String(1001, 1002),
-            DescriptionIt = faker.Random.String(1001, 1002),
-            DescriptionRm = faker.Random.String(1001, 1002),
-            Documentation = faker.Random.String(1001, 1002),
-            Description = faker.Random.String(1001, 1002)
+            Code = faker.Random.String2(1, 5),
+            DescriptionDe = faker.Random.String2(1001, 1002),
+            DescriptionFr = faker.Random.String2(1001, 1002),
+            DescriptionEn = faker.Random.String2(1001, 1002),
+            DescriptionIt = faker.Random.String2(1001, 1002),
+            DescriptionRm = faker.Random.String2(1001, 1002),
+            Documentation = faker.Random.String2(1001, 1002),
+            Description = faker.Random.String2(1001, 1002)
         };
 
         var result = validator.TestValidate(model);
@@ -109,13 +109,13 @@ internal class CollectionUpdateValidatorTests
             CreatedBy = null,
             ModifiedBy = null,
             Id = faker.Random.Int(1),
-            Code = faker.Random.String(1, 10),
-            DescriptionDe = faker.Random.String(1, 200),
-            DescriptionFr = faker.Random.String(1, 200),
-            DescriptionEn = faker.Random.String(1, 200),
-            DescriptionIt = faker.Random.String(1, 200),
-            DescriptionRm = faker.Random.String(1, 200),
-            Description = faker.Random.String(1, 200)
+            Code = faker.Random.String2(1, 10),
+            DescriptionDe = faker.Random.String2(1, 200),
+            DescriptionFr = faker.Random.String2(1, 200),
+            DescriptionEn = faker.Random.String2(1, 200),
+            DescriptionIt = faker.Random.String2(1, 200),
+            DescriptionRm = faker.Random.String2(1, 200),
+            Description = faker.Random.String2(1, 200)
         };
 
         var result = validator.TestValidate(model);

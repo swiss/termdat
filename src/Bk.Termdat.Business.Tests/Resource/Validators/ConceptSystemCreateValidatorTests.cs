@@ -36,12 +36,12 @@ internal class ConceptSystemCreateValidatorTests
         var faker = new Faker();
         var model = new ConceptSystemCreate
         {
-            Title = faker.Random.String(1001, 1002),
+            Title = faker.Random.String2(1001, 1002),
             Positions = new List<ConceptSystemPositionCreate>
             {
                 new()
                 {
-                    Value = faker.Random.String(1001, 1002)
+                    Value = faker.Random.String2(1001, 1002)
                 }
             }
         };
@@ -57,11 +57,11 @@ internal class ConceptSystemCreateValidatorTests
         var faker = new Faker();
         var model = new ConceptSystemCreate
         {
-            Title = faker.Random.String(1, 200),
+            Title = faker.Random.String2(1, 200),
             CollectionId = faker.Random.Number(1, 100),
             Positions = Enumerable.Range(0, faker.Random.Number(1, 4)).Select(_ => new ConceptSystemPositionCreate
             {
-                Value = faker.Random.String(1, 200)
+                Value = faker.Random.String2(1, 200)
             }).ToList()
         };
 

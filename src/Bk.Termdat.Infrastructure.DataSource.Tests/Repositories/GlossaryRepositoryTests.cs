@@ -180,7 +180,7 @@ internal class GlossaryRepositoryTests
     {
         var data = (await glossaryRepository.GetAuthorizedByIds(new[] { 1, 3 })).ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(data, Is.Not.Empty);
             Assert.That(data, Has.Count.EqualTo(2));
@@ -190,7 +190,7 @@ internal class GlossaryRepositoryTests
 
             Assert.That(data.Last().Id, Is.EqualTo(3));
             Assert.That(data.Last().Code, Is.EqualTo("Glo3"));
-        });
+        }
     }
 
     private static void AssertGlossaries(List<Glossary> data)

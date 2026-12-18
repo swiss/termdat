@@ -1012,12 +1012,12 @@ internal class EntryMappingProfileTests
     {
         var result = mapper.Map<EntryTemplateSummary>(entryTemplate);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Id, Is.EqualTo(entryTemplate.Id));
             Assert.That(result.TemplateName, Is.EqualTo(entryTemplate.Name));
-        });
+        }
     }
 
     private static void AssertEntryModification(Entry result, IEntryModification entryModification)

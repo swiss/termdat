@@ -32,7 +32,7 @@ internal class EntryTemplateRepositoryTests
     {
         var data = (await entryTemplateRepository.GetForUser(1)).ToList();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(data, Is.Not.Empty);
             Assert.That(data, Has.Count.EqualTo(2));
@@ -44,7 +44,7 @@ internal class EntryTemplateRepositoryTests
             Assert.That(data.Last().Name, Is.EqualTo("TemplateZ"));
 
             Assert.That(data, Is.Ordered.Ascending.By(nameof(EntryTemplate.Name)));
-        });
+        }
     }
 
     [Test]
@@ -52,12 +52,12 @@ internal class EntryTemplateRepositoryTests
     {
         var data = await entryTemplateRepository.GetById(1);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(data.Id, Is.EqualTo(1));
             Assert.That(data.Name, Is.EqualTo("TemplateZ"));
             Assert.That(data.UserAccountId, Is.EqualTo(1));
-        });
+        }
     }
 
     [Test]

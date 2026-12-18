@@ -1126,11 +1126,11 @@ internal class SearchRepositoryTests
 
         var result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
             Assert.That(result.EntryIds, Is.Not.Empty);
-        });
+        }
 
         var entryCounter = result.EntryIds.Count();
 
@@ -1144,23 +1144,23 @@ internal class SearchRepositoryTests
                 e.Abbreviation.Contains(searchPhrase) ||
                 e.Phraseology.Contains(searchPhrase));
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 Assert.That(dataEntries, Is.Not.Empty);
                 Assert.That(hasMatchingEntry, Is.True);
-            });
+            }
         }
 
         searchFilterParameter.ModifiedPeriodPriority = true;
 
         result = sharedGeneratedRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.Not.Null);
             Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
             Assert.That(result.EntryIds.Count, Is.GreaterThan(entryCounter));
-        });
+        }
 
         var entryId = result.EntryIds.First();
         var dataEntriesModified = indexEntries.Where(d => d.EntryId == entryId).ToList();
@@ -1168,11 +1168,11 @@ internal class SearchRepositoryTests
         var hasMatchingModifiedEntry = dataEntriesModified.Any(e =>
             e.Modified > DateTime.UtcNow.AddDays(-382) && e.Modified < DateTime.UtcNow.AddDays(-378));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(dataEntriesModified, Is.Not.Empty);
             Assert.That(hasMatchingModifiedEntry, Is.True);
-        });
+        }
     }
 
     [Test]

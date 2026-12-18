@@ -88,7 +88,7 @@ internal class EntryNotePatternServiceTest
     {
         service = Substitute.For<EntryNotePatternService>(entryNotePatternOptionsMock);
         var (actualIsObsolete, actualIsRare, actualShouldAvoid) = service.DetermineEntryNotePatterns(note);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(actualIsObsolete, Is.EqualTo(isObsolete));
             Assert.That(actualIsRare, Is.EqualTo(isRare));
@@ -96,6 +96,6 @@ internal class EntryNotePatternServiceTest
             service.Received(1).IsObsolete(note);
             service.Received(1).IsRare(note);
             service.Received(1).ShouldAvoid(note);
-        });
+        }
     }
 }

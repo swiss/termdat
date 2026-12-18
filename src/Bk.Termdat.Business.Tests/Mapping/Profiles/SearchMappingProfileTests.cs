@@ -135,12 +135,12 @@ internal class SearchMappingProfileTests
     {
         var result = mapper.Map<ResourceModels.SearchFilterParameter>(searchQuery);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             AssertSearchFilterParameterMapping(result);
             Assert.That(result.CreatedBy, Is.EqualTo(searchQuery.CreatedBy.ToLowerInvariant()));
             Assert.That(result.ModifiedBy, Is.EqualTo(searchQuery.ModifiedBy.ToLowerInvariant()));
-        });
+        }
     }
 
     [TestCaseSource(nameof(_searchFieldsTestCases))]
@@ -205,12 +205,12 @@ internal class SearchMappingProfileTests
 
         var result = mapper.Map<ResourceModels.SearchFilterParameter>(searchQuery);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             AssertSearchFilterParameterMapping(result);
             Assert.That(result.CreatedBy, Is.EqualTo(email));
             Assert.That(result.ModifiedBy, Is.EqualTo(email));
-        });
+        }
     }
 
     [Test]
