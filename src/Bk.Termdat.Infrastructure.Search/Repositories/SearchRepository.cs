@@ -19,6 +19,7 @@ using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
 using Lucene.Net.Index;
 using Lucene.Net.Queries;
+using Lucene.Net.Queries.Function.ValueSources;
 using Lucene.Net.QueryParsers.Classic;
 using Lucene.Net.Search;
 using Lucene.Net.Search.Grouping;
@@ -131,31 +132,25 @@ public class SearchRepository : ISearchRepository
         }
 
         var allQueries = new BooleanQuery();
+        var rankingCriteria = GetPriorityCriteria(searchFilterParameter);
 
         // Search without phrase shall return everything and matches can be reduced by using the extended search
-        if (!string.IsNullOrEmpty(searchFilterParameter.Phrase))
+        if (string.IsNullOrEmpty(searchFilterParameter.Phrase))
         {
-            var query = GetSearchQuery(searchFilterParameter.Phrase, searchFields, searchFilterParameter.SourceLanguageIds);
-            allQueries.Add(query, Occur.MUST);
+            allQueries.Add(new MatchAllDocsQuery(), Occur.MUST);
         }
         else
         {
-            var query = new MatchAllDocsQuery();
-            allQueries.Add(query, Occur.MUST);
-        }
+            Query query = GetSearchQuery(searchFilterParameter.Phrase, searchFields, searchFilterParameter.SourceLanguageIds);
 
-        if (IsPrioritySearch(searchFilterParameter))
-        {
-            // if priority search is used, we get the criteria here and add them to a BooleanQuery
-            var priorityQueries = GetPriorityQueries(searchFilterParameter);
-
-            foreach (var priorityQuery in priorityQueries)
+            if (rankingCriteria.Count > 0)
             {
-                allQueries.Add(priorityQuery, Occur.SHOULD);
+                var exactMatchQuery = GetExactMatchQuery(searchFilterParameter.Phrase, searchFields);
+                rankingCriteria.Add(exactMatchQuery);
+                query = new ExactMatchScoreQuery(query, exactMatchQuery);
             }
 
-            // special handling of the date range priority search required
-            allQueries = GetPriorityNumericRangeQuery(allQueries, searchFilterParameter);
+            allQueries.Add(query, Occur.MUST);
         }
 
         if (searchFilterParameter.HasMissingSource)
@@ -173,15 +168,9 @@ public class SearchRepository : ISearchRepository
             var groupingSearch = new GroupingSearch(SearchGateway.IdField);
             groupingSearch.SetAllGroups(true);
             groupingSearch.SetIncludeScores(true);
-            groupingSearch.SetIncludeMaxScore(true);
             groupingSearch.SetFillSortFields(true);
 
-            var sort = new Sort(
-                SortField.FIELD_SCORE,
-                new SortField(SearchGateway.LanguageCountSortField, SortFieldType.STRING, true),
-                new SortField(SearchGateway.ModifiedSortField, SortFieldType.STRING, true)
-            );
-            groupingSearch.SetGroupSort(sort);
+            groupingSearch.SetGroupSort(GetSort(rankingCriteria).Rewrite(searcher));
 
             if (logger.IsEnabled(LogLevel.Debug))
             {
@@ -200,11 +189,7 @@ public class SearchRepository : ISearchRepository
                 throw new SearchException("Query to complex", ex);
             }
 
-            var resultGroups = result.Groups
-                .OrderByDescending(g => g.MaxScore)
-                .ThenByDescending(g => g.ScoreDocs.Sum(sd => sd.Score)).ToList();
-
-            var groupedIds = resultGroups
+            var groupedIds = result.Groups
                 .Select(resultGroup => resultGroup.ScoreDocs.First())
                 .Select(groupedTopDoc => searcher.Doc(groupedTopDoc.Doc))
                 .Select(foundDoc => int.Parse(foundDoc.Get(SearchGateway.IdField))).ToList();
@@ -380,10 +365,19 @@ public class SearchRepository : ISearchRepository
         return value;
     }
 
-    private static BytesRef ToIntBytesRef(string dateTimeString)
+    private static string ToKeyword(string value)
     {
-        var value = ToInt64DateTime(dateTimeString);
-        return new BytesRef(BitConverter.GetBytes(value));
+        return value.Trim().ToUpperInvariant();
+    }
+
+    private static IEnumerable<StringField> GetKeywordFields(string field, string value)
+    {
+        // Editors enter several values in one field separated by semicolons, e.g. "NR; N"
+        return value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Append(value)
+            .Select(ToKeyword)
+            .Distinct()
+            .Select(keyword => new StringField(field, keyword, Field.Store.NO));
     }
 
 #pragma warning disable S3776 // Cognitive Complexity of methods should not be too high
@@ -407,9 +401,10 @@ public class SearchRepository : ISearchRepository
             new StringField(SearchGateway.DeletedField, entry.Deleted.ToString(), Field.Store.NO),
             new Int64Field(SearchGateway.ModifiedField, ToInt64DateTime(ToIndexDateTime(entry.Modified)), Field.Store.NO),
 
-            // Sort fields
-            new SortedDocValuesField(SearchGateway.LanguageCountSortField, new BytesRef(entry.LanguageCount)),
-            new SortedDocValuesField(SearchGateway.ModifiedSortField, ToIntBytesRef(ToSortDateTime(entry.Modified))),
+            // Sort fields are compared byte by byte, so their values need a fixed width
+            new SortedDocValuesField(SearchGateway.LanguageCountSortField, new BytesRef(entry.LanguageCount.ToString("D3", CultureInfo.InvariantCulture))),
+            new SortedDocValuesField(SearchGateway.ModifiedSortField, new BytesRef(ToSortDateTime(entry.Modified))),
+            new SortedDocValuesField(SearchGateway.ReliabilitySortField, new BytesRef(((int)entry.Reliability).ToString(CultureInfo.InvariantCulture))),
         };
 
         if (!string.IsNullOrWhiteSpace(entry.CreatedBy))
@@ -426,63 +421,63 @@ public class SearchRepository : ISearchRepository
         {
             fields.Add(new TextField(SearchGateway.TerminusField, entry.Terminus, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.TerminusEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Terminus, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.TerminusKeywordField, entry.Terminus.ToUpperInvariant(), Field.Store.NO));
+            fields.AddRange(GetKeywordFields(SearchGateway.TerminusKeywordField, entry.Terminus));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Name))
         {
             fields.Add(new TextField(SearchGateway.NameField, entry.Name, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.NameEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Name, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.NameKeywordField, entry.Name.ToUpperInvariant(), Field.Store.NO));
+            fields.AddRange(GetKeywordFields(SearchGateway.NameKeywordField, entry.Name));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Abbreviation))
         {
             fields.Add(new TextField(SearchGateway.AbbreviationField, entry.Abbreviation, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.AbbreviationEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Abbreviation, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.AbbreviationKeywordField, entry.Abbreviation.ToUpperInvariant(), Field.Store.NO));
+            fields.AddRange(GetKeywordFields(SearchGateway.AbbreviationKeywordField, entry.Abbreviation));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Phraseology))
         {
             fields.Add(new TextField(SearchGateway.PhraseologyField, entry.Phraseology, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.PhraseologyEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Phraseology, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.PhraseologyKeywordField, entry.Phraseology.ToUpperInvariant(), Field.Store.NO));
+            fields.AddRange(GetKeywordFields(SearchGateway.PhraseologyKeywordField, entry.Phraseology));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Definition))
         {
             fields.Add(new TextField(SearchGateway.DefinitionField, entry.Definition, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.DefinitionEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Definition, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.DefinitionKeywordField, entry.Definition.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.DefinitionKeywordField, ToKeyword(entry.Definition), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Note))
         {
             fields.Add(new TextField(SearchGateway.NoteField, entry.Note, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.NoteEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Note, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.NoteKeywordField, entry.Note.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.NoteKeywordField, ToKeyword(entry.Note), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Context))
         {
             fields.Add(new TextField(SearchGateway.ContextField, entry.Context, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.ContextEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Context, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.ContextKeywordField, entry.Context.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.ContextKeywordField, ToKeyword(entry.Context), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Country))
         {
             fields.Add(new TextField(SearchGateway.CountryField, entry.Country, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.CountryEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Country, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.CountryKeywordField, entry.Country.ToUpperInvariant(), Field.Store.NO));
+            fields.Add(new StringField(SearchGateway.CountryKeywordField, ToKeyword(entry.Country), Field.Store.NO));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Metadata))
         {
             fields.Add(new TextField(SearchGateway.MetadataField, entry.Metadata, Field.Store.YES));
             fields.Add(new TextField(SearchGateway.MetadataEquivalentsField, CharEquivalentsAnalyzer.PreprocessEquivalentsText(entry.Metadata, entry.LanguageId), Field.Store.NO));
-            fields.Add(new StringField(SearchGateway.MetadataKeywordField, entry.Metadata.ToUpperInvariant(), Field.Store.NO));
+            fields.AddRange(GetKeywordFields(SearchGateway.MetadataKeywordField, entry.Metadata));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Comment))
@@ -1028,112 +1023,72 @@ public class SearchRepository : ISearchRepository
         return filter;
     }
 
-    private List<Query> GetPriorityQueries(SearchFilterParameter searchFilterParameter)
+    private static Sort GetSort(IEnumerable<Query> rankingCriteria)
     {
-        var priorityQueries = new List<Query>();
+        var sortFields = rankingCriteria
+            .Select(criterion => new QueryValueSource(criterion, 0f).GetSortField(true))
+            .Append(SortField.FIELD_SCORE)
+            .Append(new SortField(SearchGateway.LanguageCountSortField, SortFieldType.STRING, true))
+            .Append(new SortField(SearchGateway.ModifiedSortField, SortFieldType.STRING, true))
+            .Append(new SortField(SearchGateway.ReliabilitySortField, SortFieldType.STRING, true));
 
-        priorityQueries.AddRange(GetHighestPriorityQueries(searchFilterParameter));
-
-        priorityQueries.AddRange(GetHighPriorityQueries(searchFilterParameter));
-
-        priorityQueries.AddRange(GetMidPriorityQueries(searchFilterParameter));
-
-        priorityQueries.AddRange(GetLowPriorityQueries(searchFilterParameter));
-
-        return priorityQueries;
+        return new Sort(sortFields.ToArray());
     }
 
-    private List<Query> GetHighestPriorityQueries(SearchFilterParameter searchFilterParameter)
+    private static ConstantScoreQuery GetExactMatchQuery(string searchPhrase, SearchFields searchFields)
     {
-        var priorityQueries = new List<Query>();
+        var keyword = ToKeyword(searchPhrase);
 
-        if (searchFilterParameter.StatusPriority && searchFilterParameter.Status?.Length > 0)
-        {
-            priorityQueries.AddRange(searchFilterParameter.Status.Select(s => CreateBoostedQueryTerm(SearchGateway.StatusField, ((int)s).ToString(CultureInfo.InvariantCulture), options.QueryBoostHighestPriority * 1.5f * options.QueryBoostPriorityMultiplier)));
-        }
-
-        if (searchFilterParameter.OfficesPriority && searchFilterParameter.Offices?.Length > 0)
-        {
-            priorityQueries.AddRange(searchFilterParameter.Offices.Select(o => CreateBoostedQueryTerm(SearchGateway.OfficeIdField, o.ToString(CultureInfo.InvariantCulture), options.QueryBoostHighestPriority * options.QueryBoostPriorityMultiplier)));
-        }
-
-        if (searchFilterParameter.ReliabilityPriority && searchFilterParameter.Reliability?.Length > 0)
-        {
-            priorityQueries.AddRange(searchFilterParameter.Reliability.Select(r => CreateBoostedQueryTerm(SearchGateway.ReliabilityField, ((int)r).ToString(CultureInfo.InvariantCulture), 1.5f * options.QueryBoostHighestPriority * options.QueryBoostPriorityMultiplier)));
-        }
-
-        return priorityQueries;
+        return new ConstantScoreQuery(new TermsFilter(GetSearchKeywordFields(searchFields).Select(field => new Term(field, keyword)).ToList()));
     }
 
-    private List<Query> GetHighPriorityQueries(SearchFilterParameter searchFilterParameter)
+    private static List<Query> GetPriorityCriteria(SearchFilterParameter searchFilterParameter)
     {
-        var priorityQueries = new List<Query>();
+        var criteria = new List<Query>();
 
-        // Boost indicates the priority factor, according to AC its: Languages, Status, Collections, Lenoch Classifications..
-        if (searchFilterParameter.CollectionsPriority && searchFilterParameter.Collections?.Length > 0)
-        {
-            priorityQueries.AddRange(searchFilterParameter.Collections.Select(c => CreateBoostedQueryTerm(SearchGateway.CollectionIdField, c.ToString(CultureInfo.InvariantCulture), options.QueryBoostVeryHighPriority * 1.5f * options.QueryBoostPriorityMultiplier)));
-        }
+        // The order of the criteria defines their priority: an entry matching an earlier one always ranks first
+        AddCriterionIfSet(searchFilterParameter.StatusPriority, SearchGateway.StatusField, searchFilterParameter.Status?.Select(s => (int)s));
+        AddCriterionIfSet(searchFilterParameter.ReliabilityPriority, SearchGateway.ReliabilityField, searchFilterParameter.Reliability?.Select(r => (int)r));
+        AddCriterionIfSet(searchFilterParameter.OfficesPriority, SearchGateway.OfficeIdField, searchFilterParameter.Offices);
+        AddCriterionIfSet(searchFilterParameter.CollectionsPriority, SearchGateway.CollectionIdField, searchFilterParameter.Collections);
 
         if (searchFilterParameter.SubjectDomainsPriority && searchFilterParameter.SubjectDomains?.Length > 0)
         {
-            priorityQueries.AddRange(GetSubjectDomainsBoostedQueries(searchFilterParameter.SubjectDomains, options.QueryBoostVeryHighPriority * options.QueryBoostPriorityMultiplier));
+            criteria.Add(new ConstantScoreQuery(GetSubjectDomainsBooleanFilter(searchFilterParameter.SubjectDomains)));
         }
 
-        if (searchFilterParameter.LenochClassificationPriority && searchFilterParameter.LenochClassifications?.Length > 0)
-        {
-            priorityQueries.AddRange(searchFilterParameter.LenochClassifications.Select(lc => CreateBoostedQueryTerm(SearchGateway.LenochClassificationsField, lc.ToString(CultureInfo.InvariantCulture), 0.5f * options.QueryBoostVeryHighPriority * options.QueryBoostPriorityMultiplier)));
-        }
+        AddCriterionIfSet(searchFilterParameter.AdminInfosPriority, SearchGateway.AdminInfosField, searchFilterParameter.AdminInfos);
+        AddTextCriterionIfSet(searchFilterParameter.CreatedByPriority, SearchGateway.CreatedByField, searchFilterParameter.CreatedBy);
+        AddCriterionIfSet(searchFilterParameter.LenochClassificationPriority, SearchGateway.LenochClassificationsField, searchFilterParameter.LenochClassifications);
+        AddTextCriterionIfSet(searchFilterParameter.DeletedPriority && searchFilterParameter.Deleted, SearchGateway.DeletedField, true.ToString());
+        AddTextCriterionIfSet(searchFilterParameter.ModifiedByPriority, SearchGateway.ModifiedByField, searchFilterParameter.ModifiedBy);
 
-        if (searchFilterParameter.DeletedPriority && searchFilterParameter.Deleted)
-        {
-            priorityQueries.Add(CreateBoostedQueryTerm(SearchGateway.DeletedField, searchFilterParameter.Deleted.ToString(), options.QueryBoostVeryHighPriority * 0.5f * options.QueryBoostPriorityMultiplier));
-        }
-
-        return priorityQueries;
-    }
-
-    private List<Query> GetMidPriorityQueries(SearchFilterParameter searchFilterParameter)
-    {
-        var priorityQueries = new List<Query>();
-
-        if (searchFilterParameter.AdminInfosPriority && searchFilterParameter.AdminInfos?.Length > 0)
-        {
-            priorityQueries.AddRange(searchFilterParameter.AdminInfos.Select(o => CreateBoostedQueryTerm(SearchGateway.AdminInfosField, o.ToString(CultureInfo.InvariantCulture), options.QueryBoostHighPriority * options.QueryBoostPriorityMultiplier)));
-        }
-
-        return priorityQueries;
-    }
-
-    private List<Query> GetLowPriorityQueries(SearchFilterParameter searchFilterParameter)
-    {
-        var priorityQueries = new List<Query>();
-
-        if (searchFilterParameter.CreatedByPriority && !string.IsNullOrEmpty(searchFilterParameter.CreatedBy))
-        {
-            priorityQueries.Add(CreateBoostedQueryTerm(SearchGateway.CreatedByField, searchFilterParameter.CreatedBy, options.QueryBoostLowPriority * 1.5f * options.QueryBoostPriorityMultiplier));
-        }
-
-        if (searchFilterParameter.ModifiedByPriority && !string.IsNullOrEmpty(searchFilterParameter.ModifiedBy))
-        {
-            priorityQueries.Add(CreateBoostedQueryTerm(SearchGateway.ModifiedByField, searchFilterParameter.ModifiedBy, options.QueryBoostLowPriority * options.QueryBoostPriorityMultiplier));
-        }
-
-        return priorityQueries;
-    }
-
-    private static BooleanQuery GetPriorityNumericRangeQuery(BooleanQuery allQueries, SearchFilterParameter searchFilterParameter)
-    {
-        // Boosting query sets all other queries to be lower rated, so this has to happen after adding all the other queries. NumericRangeQuery has no own Boost option.
-        if (searchFilterParameter.ModifiedPeriodPriority && searchFilterParameter.ModifiedFrom != null && searchFilterParameter.ModifiedTo != null)
+        if (searchFilterParameter.ModifiedPeriodPriority && searchFilterParameter.ModifiedFrom is not null && searchFilterParameter.ModifiedTo is not null)
         {
             var startDateTime = ToInt64DateTime(ToIndexDateTime(searchFilterParameter.ModifiedFrom.Value));
             var endDateTime = ToInt64DateTime(ToIndexDateTime(searchFilterParameter.ModifiedTo.Value));
-
-            allQueries.Add(new BoostingQuery(NumericRangeQuery.NewInt64Range(SearchGateway.ModifiedField, startDateTime, endDateTime, true, true), allQueries, 0.1f), Occur.SHOULD);
+            criteria.Add(new ConstantScoreQuery(NumericRangeFilter.NewInt64Range(SearchGateway.ModifiedField, startDateTime, endDateTime, true, true)));
         }
 
-        return allQueries;
+        return criteria;
+
+        void AddCriterionIfSet(bool hasPriority, string field, IEnumerable<int>? values)
+        {
+            var terms = values?.Select(value => new Term(field, value.ToString(CultureInfo.InvariantCulture))).ToList();
+
+            if (hasPriority && terms?.Count > 0)
+            {
+                criteria.Add(new ConstantScoreQuery(new TermsFilter(terms)));
+            }
+        }
+
+        void AddTextCriterionIfSet(bool hasPriority, string field, string? value)
+        {
+            if (hasPriority && !string.IsNullOrEmpty(value))
+            {
+                criteria.Add(new ConstantScoreQuery(new TermsFilter(new Term(field, value))));
+            }
+        }
     }
 
     private static BooleanFilter GetFilterExtended(SearchFilterParameter searchFilterParameter, bool includeDeleted, bool includeDeactivatedCollectionEntries)
@@ -1265,46 +1220,6 @@ public class SearchRepository : ISearchRepository
         return finalFilter;
     }
 
-    private static List<Query> GetSubjectDomainsBoostedQueries(string[] subjectDomainsArray, float boost)
-    {
-        var queries = new List<Query>();
-
-        foreach (var subjectDomain in subjectDomainsArray)
-        {
-            var split = subjectDomain.Split('-');
-
-            if (split.Length == 0)
-            {
-                throw new InvalidOperationException($"Invalid syntax used for search query: {nameof(SearchFilterParameter.SubjectDomains)}");
-            }
-
-            var subjectId = split[0];
-
-            Query query;
-            var subjectQuery = new TermQuery(new Term(SearchGateway.SubjectsField, subjectId));
-            if (split.Length >= 2)
-            {
-                var domainId = split[1];
-                query = new BooleanQuery
-                {
-                    { subjectQuery, Occur.MUST },
-                    { new TermQuery(new Term(SearchGateway.DomainsField, domainId)), Occur.MUST },
-                };
-                query.Boost = boost;
-            }
-            else
-            {
-                query = new TermQuery(new Term(SearchGateway.SubjectsField, subjectId))
-                {
-                    Boost = boost
-                };
-            }
-            queries.Add(query);
-        }
-
-        return queries;
-    }
-
     private static void AddFilterIfSet<T>(T[]? parameter, Action filterAction, bool priority, bool exclude = false)
     {
         if (parameter != null && parameter.Length > 0 && (exclude || !priority))
@@ -1320,26 +1235,6 @@ public class SearchRepository : ISearchRepository
             var occur = exclude ? Occur.MUST_NOT : Occur.MUST;
             filter.Add(new TermFilter(new Term(fieldName, parameter)), occur);
         }
-    }
-
-    private static TermQuery CreateBoostedQueryTerm(string field, string value, float boost)
-    {
-        return new TermQuery(new Term(field, value)) { Boost = boost };
-    }
-
-    private static bool IsPrioritySearch(SearchFilterParameter searchFilterParameter)
-    {
-        return searchFilterParameter.AdminInfosPriority ||
-               searchFilterParameter.CollectionsPriority ||
-               searchFilterParameter.LenochClassificationPriority ||
-               searchFilterParameter.OfficesPriority ||
-               searchFilterParameter.StatusPriority ||
-               searchFilterParameter.SubjectDomainsPriority ||
-               searchFilterParameter.CreatedByPriority ||
-               searchFilterParameter.ModifiedByPriority ||
-               searchFilterParameter.ModifiedPeriodPriority ||
-               searchFilterParameter.ReliabilityPriority ||
-               searchFilterParameter.DeletedPriority;
     }
 
     private static BooleanQuery BuildMissingSourceQuery(SearchFields fields)

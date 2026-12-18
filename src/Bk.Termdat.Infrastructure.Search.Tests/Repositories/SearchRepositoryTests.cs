@@ -23,6 +23,8 @@ namespace Bk.Termdat.Infrastructure.Search.Tests.Repositories;
 [TestFixture]
 internal class SearchRepositoryTests
 {
+    private const string RankingPhrase = "Aufsicht";
+
     private SearchRepository searchRepository;
     private SearchGateway gateway;
     private SearchFilterParameter searchFilterParameter;
@@ -36,15 +38,13 @@ internal class SearchRepositoryTests
         AchOfficeId = 1,
         QueryBoostHighestPriority = 10.0f,
         QueryBoostVeryHighPriority = 7.5f,
-        QueryBoostHighPriority = 5.0f,
         QueryBoostMidPriority = 4.0f,
         QueryBoostLowPriority = 3.0f,
         QueryBoostVeryLowPriority = 2.0f,
         QueryBoostLowestPriority = 1.5f,
         RecommendationMinLength = 4,
         RecommendationResultSize = 10,
-        RecreateIndexOnStartUp = true,
-        QueryBoostPriorityMultiplier = 10f
+        RecreateIndexOnStartUp = true
     };
 
     [SetUp]
@@ -1091,7 +1091,7 @@ internal class SearchRepositoryTests
     }
 
     [Test]
-    public async Task Search_WithMutationDateRangeAndPriorityFindsMoreHits()
+    public async Task Search_WithMutationDateRangeAndPriority_FindsMoreHits()
     {
         var searchPhrase = "CSS";
         GenerateFilterParameterAndFields(searchPhrase);
@@ -1102,8 +1102,11 @@ internal class SearchRepositoryTests
 
         var result = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds, Is.Not.Empty);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds, Is.Not.Empty);
+        });
 
         var entryCounter = result.EntryIds.Count();
 
@@ -1117,26 +1120,35 @@ internal class SearchRepositoryTests
                 e.Abbreviation.Contains(searchPhrase) ||
                 e.Phraseology.Contains(searchPhrase));
 
-            Assert.That(dataEntries, Is.Not.Empty);
-            Assert.That(hasMatchingEntry, Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(dataEntries, Is.Not.Empty);
+                Assert.That(hasMatchingEntry, Is.True);
+            });
         }
 
         searchFilterParameter.ModifiedPeriodPriority = true;
 
         result = searchRepository.Search(searchFilterParameter, searchFields);
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
-        Assert.That(result.EntryIds.Count, Is.GreaterThan(entryCounter));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(100));
+            Assert.That(result.EntryIds.Count, Is.GreaterThan(entryCounter));
+        });
 
         var entryId = result.EntryIds.First();
         var dataEntriesModified = indexEntries.Where(d => d.EntryId == entryId).ToList();
 
         var hasMatchingModifiedEntry = dataEntriesModified.Any(e =>
-            e.Modified > DateTime.UtcNow.AddDays(-382) && e.Modified > DateTime.UtcNow.AddDays(-378));
+            e.Modified > DateTime.UtcNow.AddDays(-382) && e.Modified < DateTime.UtcNow.AddDays(-378));
 
-        Assert.That(dataEntriesModified, Is.Not.Empty);
-        Assert.That(hasMatchingModifiedEntry, Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(dataEntriesModified, Is.Not.Empty);
+            Assert.That(hasMatchingModifiedEntry, Is.True);
+        });
     }
 
     [Test]
@@ -1695,6 +1707,180 @@ internal class SearchRepositoryTests
         Assert.That(ids[2], Is.EqualTo(1));
     }
 
+    [TestCase(new[] { 2, 10, 7, 9 })]
+    [TestCase(new[] { 9, 2, 10, 7 })]
+    public async Task Search_WithEqualScores_SortsByLanguageCountDescending(int[] languageCounts)
+    {
+        var data = languageCounts.Select(count => CreateRankingEntry(count, languageCount: count));
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 10, 9, 7, 2 }));
+    }
+
+    [TestCase(new[] { 20190905, 20260128, 20250721, 20091029 })]
+    [TestCase(new[] { 20091029, 20250721, 20260128, 20190905 })]
+    public async Task Search_WithEqualScoresAndLanguageCounts_SortsByModifiedDescending(int[] modifiedDates)
+    {
+        var data = modifiedDates.Select(date => CreateRankingEntry(date, modified: new DateTime(date / 10000, date / 100 % 100, date % 100, 0, 0, 0, DateTimeKind.Utc)));
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 20260128, 20250721, 20190905, 20091029 }));
+    }
+
+    [Test]
+    public async Task Search_WithEqualScores_PrefersLanguageCountOverModified()
+    {
+        List<IndexEntry> data =
+        [
+            CreateRankingEntry(1, languageCount: 2, modified: new DateTime(2019, 9, 5, 0, 0, 0, DateTimeKind.Utc)),
+            CreateRankingEntry(2, languageCount: 5, modified: new DateTime(2009, 10, 29, 0, 0, 0, DateTimeKind.Utc)),
+        ];
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 2, 1 }));
+    }
+
+    [TestCase("Aufsicht ")]
+    [TestCase(" Aufsicht")]
+    public async Task Search_WithSurroundingWhitespaceInEntry_RanksEntryAsExactMatch(string name)
+    {
+        List<IndexEntry> data =
+        [
+            CreateRankingEntry(1, languageCount: 2),
+            CreateRankingEntry(2, name, languageCount: 5),
+        ];
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 2, 1 }));
+    }
+
+    [Test]
+    public async Task Search_WithEqualScoresLanguageCountsAndDates_SortsByReliabilityDescending()
+    {
+        List<IndexEntry> data =
+        [
+            CreateRankingEntry(0, reliability: Business.Domain.Models.Reliability.FirstDraft),
+            CreateRankingEntry(3, reliability: Business.Domain.Models.Reliability.Verified),
+            CreateRankingEntry(4, reliability: Business.Domain.Models.Reliability.Approved),
+            CreateRankingEntry(1, reliability: Business.Domain.Models.Reliability.Tentative),
+        ];
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 4, 3, 1, 0 }));
+    }
+
+    [TestCase(8, 1)]
+    [TestCase(3, 3)]
+    public async Task Search_WithStatusAndOfficePriority_SortsByStatusThenOfficeThenProximity(int pageSize, int pageCount)
+    {
+        const string longPartialMatch = "Verordnung über die Aufsicht und die Bewilligungen im Bereich der beruflichen Vorsorge";
+        const Business.Domain.Models.Status inProgress = Business.Domain.Models.Status.InProgress;
+        List<IndexEntry> expectedOrder =
+        [
+            CreateRankingEntry(1),
+            CreateRankingEntry(2, "Abteilung Aufsicht"),
+            CreateRankingEntry(3, longPartialMatch, languageCount: 5),
+            CreateRankingEntry(4, officeId: 3, abbreviation: RankingPhrase),
+            CreateRankingEntry(5, longPartialMatch, officeId: 3),
+            CreateRankingEntry(6, status: inProgress, abbreviation: RankingPhrase),
+            CreateRankingEntry(7, longPartialMatch, status: inProgress),
+            CreateRankingEntry(8, officeId: 3, status: inProgress, abbreviation: RankingPhrase),
+        ];
+        await searchRepository.ImportEntries(expectedOrder.AsEnumerable().Reverse().ToAsyncEnumerable(), CancellationToken.None);
+        GenerateFilterParameterAndFields(RankingPhrase);
+        PrioritizeValidatedAchEntries();
+        searchFilterParameter.PageSize = pageSize;
+
+        var entryIds = new List<int>();
+        for (var pageIndex = 1; pageIndex <= pageCount; pageIndex++)
+        {
+            searchFilterParameter.PageIndex = pageIndex;
+            entryIds.AddRange(searchRepository.Search(searchFilterParameter, searchFields).EntryIds);
+        }
+
+        Assert.That(entryIds, Is.EqualTo(expectedOrder.Select(e => e.EntryId)));
+    }
+
+    [TestCase("NR", "NR; N")]
+    [TestCase("nr", "N;NR")]
+    [TestCase("Serien-Nr.", "Serien-Nr.")]
+    public async Task Search_WithPriority_TreatsAllExactMatchesAsEquallyClose(string phrase, string abbreviation)
+    {
+        List<IndexEntry> data =
+        [
+            CreateRankingEntry(1, phrase, abbreviation: phrase, languageCount: 3),
+            CreateRankingEntry(2, "Anderer Name", abbreviation: abbreviation, languageCount: 5),
+            CreateRankingEntry(3, $"{phrase} {phrase} Zusatz", languageCount: 7),
+        ];
+        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
+        GenerateFilterParameterAndFields(phrase);
+        PrioritizeValidatedAchEntries();
+
+        var result = searchRepository.Search(searchFilterParameter, searchFields);
+
+        Assert.That(result.EntryIds, Is.EqualTo(new[] { 2, 1, 3 }));
+    }
+
+    [Test]
+    public async Task Search_WithoutPriority_IgnoresStatusAndOffice()
+    {
+        List<IndexEntry> data =
+        [
+            CreateRankingEntry(1, "Abteilung Aufsicht"),
+            CreateRankingEntry(2, officeId: 3, status: Business.Domain.Models.Status.InProgress),
+        ];
+
+        var entryIds = await ImportAndSearchRankingEntries(data);
+
+        Assert.That(entryIds, Is.EqualTo(new[] { 2, 1 }));
+    }
+
+    [Test]
+    public async Task Search_WithAllPriorities_SortsByPriorityOfCriteria()
+    {
+        var expectedOrder = Enumerable.Range(1, 9)
+            .Select(id => CreateRankingEntry(id, officeId: 3, status: Business.Domain.Models.Status.InProgress, reliability: Business.Domain.Models.Reliability.FirstDraft))
+            .ToList();
+        expectedOrder[0].Status = Business.Domain.Models.Status.Validated;
+        expectedOrder[1].Reliability = Business.Domain.Models.Reliability.Verified;
+        expectedOrder[2].OfficeId = 1;
+        expectedOrder[3].CollectionId = 10301;
+        expectedOrder[4].Subjects = [10];
+        expectedOrder[4].Domains = [100];
+        expectedOrder[5].AdminInfos = [4];
+        expectedOrder[6].CreatedBy = "test@test.ch";
+        expectedOrder[7].ModifiedBy = "test@test.ch";
+        expectedOrder[8].Modified = new DateTime(2020, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        expectedOrder.Add(CreateRankingEntry(10, officeId: 3, status: Business.Domain.Models.Status.InProgress, reliability: Business.Domain.Models.Reliability.FirstDraft, languageCount: 7));
+        await searchRepository.ImportEntries(expectedOrder.AsEnumerable().Reverse().ToAsyncEnumerable(), CancellationToken.None);
+        GenerateFilterParameterAndFields(RankingPhrase);
+        PrioritizeValidatedAchEntries();
+        searchFilterParameter.Reliability = [Reliability.Verified];
+        searchFilterParameter.ReliabilityPriority = true;
+        searchFilterParameter.Collections = [10301];
+        searchFilterParameter.CollectionsPriority = true;
+        searchFilterParameter.SubjectDomains = ["10-100"];
+        searchFilterParameter.SubjectDomainsPriority = true;
+        searchFilterParameter.AdminInfos = [4];
+        searchFilterParameter.AdminInfosPriority = true;
+        searchFilterParameter.CreatedBy = "test@test.ch";
+        searchFilterParameter.CreatedByPriority = true;
+        searchFilterParameter.ModifiedBy = "test@test.ch";
+        searchFilterParameter.ModifiedByPriority = true;
+        searchFilterParameter.ModifiedFrom = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        searchFilterParameter.ModifiedTo = new DateTime(2020, 12, 31, 0, 0, 0, DateTimeKind.Utc);
+        searchFilterParameter.ModifiedPeriodPriority = true;
+
+        var result = searchRepository.Search(searchFilterParameter, searchFields);
+
+        Assert.That(result.EntryIds, Is.EqualTo(expectedOrder.Select(e => e.EntryId)));
+    }
+
     [TestCaseSource(nameof(subjectAndDomainFilterTestCases))]
     public async Task Search_CanFilterSubjectsAndDomains(IEnumerable<string> subjectDomainIds, int expectedHits)
     {
@@ -2133,6 +2319,49 @@ internal class SearchRepositoryTests
         Assert.That(result.EntryIds.Count, Is.EqualTo(1));
 
         Assert.That(result.EntryIds.First(), Is.EqualTo(4));
+    }
+
+    private async Task<IEnumerable<int>> ImportAndSearchRankingEntries(IEnumerable<IndexEntry> data)
+    {
+        await searchRepository.ImportEntries(data.ToAsyncEnumerable(), CancellationToken.None);
+        GenerateFilterParameterAndFields(RankingPhrase);
+
+        return searchRepository.Search(searchFilterParameter, searchFields).EntryIds;
+    }
+
+    private static IndexEntry CreateRankingEntry(
+        int entryId,
+        string name = RankingPhrase,
+        string abbreviation = null,
+        int officeId = 1,
+        Business.Domain.Models.Status status = Business.Domain.Models.Status.Validated,
+        Business.Domain.Models.Reliability reliability = Business.Domain.Models.Reliability.Approved,
+        int languageCount = 1,
+        DateTime modified = default)
+    {
+        return new IndexEntry
+        {
+            EntryId = entryId,
+            SequenceId = 1,
+            LanguageId = 2,
+            OfficeId = officeId,
+            CollectionId = 68,
+            CollectionIsActive = true,
+            Status = status,
+            Reliability = reliability,
+            Name = name,
+            Abbreviation = abbreviation,
+            LanguageCount = languageCount,
+            Modified = modified,
+        };
+    }
+
+    private void PrioritizeValidatedAchEntries()
+    {
+        searchFilterParameter.Status = [Status.Validated];
+        searchFilterParameter.StatusPriority = true;
+        searchFilterParameter.Offices = [searchOptions.AchOfficeId];
+        searchFilterParameter.OfficesPriority = true;
     }
 
     private void GenerateFilterParameterAndFields(string phrase)
